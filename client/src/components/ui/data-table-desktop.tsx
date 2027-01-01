@@ -7,8 +7,10 @@ import {
   ALIGN_CLASS,
   cellClassName,
   columnAlign,
+  isCovered,
   renderCellContent,
   type DataTableColumn,
+  type DataTableRowProps,
   type DataTableSort,
 } from "./data-table-model";
 import type { DataTableRowHandlers } from "./data-table-rows";
@@ -69,12 +71,14 @@ export function HeaderCell<Row>({
 
 function DataTableBodyCell<Row>({ column, row, index }: { column: DataTableColumn<Row>; row: Row; index: number }) {
   const span = column.rowSpan?.(row, index);
-  if (span === 0) return null;
+  if (span === 0 || isCovered(column, row, index)) return null;
+  const columnsWide = column.colSpan?.(row, index);
   const extra = column.cellProps?.(row, index);
   const Cell = column.rowHeader ? TableRowHeader : TableCell;
   return (
     <Cell
       rowSpan={span && span > 1 ? span : undefined}
+      colSpan={columnsWide && columnsWide > 1 ? columnsWide : undefined}
       {...extra}
       className={cn(
         ALIGN_CLASS[columnAlign(column)],
@@ -144,17 +148,22 @@ export function DataTableFooter<Row>({
   columns,
   showColumnFooter,
   footerRows,
+  rowProps,
   sticky,
 }: {
   columns: readonly DataTableColumn<Row>[];
   showColumnFooter: boolean;
   footerRows?: React.ReactNode;
+  rowProps?: DataTableRowProps;
   sticky?: boolean;
 }) {
   return (
     <TableFooter className={cn(sticky && "sticky bottom-0 z-20 bg-muted")}>
       {showColumnFooter ? (
-        <TableRow className="border-t-2 bg-muted font-semibold odd:bg-muted even:bg-muted">
+        <TableRow
+          {...rowProps}
+          className={cn("border-t-2 bg-muted font-semibold odd:bg-muted even:bg-muted", rowProps?.className)}
+        >
           {columns.map((column) => (
             <TableCell
               key={column.id}

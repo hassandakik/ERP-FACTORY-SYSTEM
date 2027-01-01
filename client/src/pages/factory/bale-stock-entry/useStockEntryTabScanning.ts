@@ -1,15 +1,13 @@
 // Extracted from ./useStockEntryTabCartActions.ts
 import { useEffect, useMemo } from "react";
 import { useFactoryOperationalLocations } from "@/hooks/useFactoryOperationalLocations";
-import { useMutation } from "@tanstack/react-query";
-import { queryClient } from "@/lib/queryClient";
 import type { FactoryBaleProduct } from "@shared/schema";
 import { stockEntryProductMatchesSearch } from "./stockEntryProductSearch";
 import { MAX_ITEMS_PER_ENTRY, useStockEntryTabFormState } from "./useStockEntryTabFormState";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 /** A fresh one-bale cart line for a product, at its configured default weight. */
 function newCartLine(product: FactoryBaleProduct) {
@@ -111,7 +109,7 @@ export function useStockEntryTabScanning({
   | "tr"
 >) {
   const { t } = useModuleTranslation(factoryProductionCatalog);
-  const quickCreateMutation = useMutation({
+  const quickCreateMutation = useSaveAction({
     mutationFn: async () => {
       const body: {
         name: string;
@@ -129,15 +127,15 @@ export function useStockEntryTabScanning({
       const response = await modeApiRequest("POST", API.factory.baleProducts.path, body);
       return await response.json();
     },
-    onSuccess: (newProduct: FactoryBaleProduct) => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/bale-products?profile=picker"] });
-      toast({
-        title: t("factory-production.productCreated"),
-        description: t("factory-production.createdWithArticleCode", {
-          name: String(newProduct.name),
-          articleCode: String(newProduct.articleCode),
-        }),
-      });
+    invalidate: [["/api/factory/bale-products?profile=picker"]],
+    success: (newProduct: FactoryBaleProduct) => ({
+      title: t("factory-production.productCreated"),
+      description: t("factory-production.createdWithArticleCode", {
+        name: String(newProduct.name),
+        articleCode: String(newProduct.articleCode),
+      }),
+    }),
+    onSaved: (newProduct: FactoryBaleProduct) => {
       setQuickCreateOpen(false);
       setQuickCreateName("");
       setQuickCreateCategoryId("");
@@ -160,7 +158,7 @@ export function useStockEntryTabScanning({
         return [...prev, newCartLine(newProduct)];
       });
     },
-    onError: saveErrorToast(toast, { title: t("factory-production.saveFailed") }),
+    errorTitle: t("factory-production.saveFailed"),
   });
 
   const activeProducts = useMemo(() => (baleProducts || []).filter((p) => p.active), [baleProducts]);

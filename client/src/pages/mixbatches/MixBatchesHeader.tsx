@@ -13,16 +13,12 @@ import { mixbatchesCatalog } from "@/i18n/catalog/mixbatches";
 export function MixBatchesHeader({
   handleExportReport,
   recordChanges,
-  setSourceBatchId,
-  setSelectedBaleIds,
   setAssignDialogOpen,
   canCreateBatch,
   setCreateDialogOpen,
 }: {
   handleExportReport: () => Promise<void>;
   recordChanges: ExistingRecordChangeAccess;
-  setSourceBatchId: Dispatch<SetStateAction<string>>;
-  setSelectedBaleIds: Dispatch<SetStateAction<Set<number>>>;
   setAssignDialogOpen: Dispatch<SetStateAction<boolean>>;
   canCreateBatch: boolean;
   setCreateDialogOpen: Dispatch<SetStateAction<boolean>>;
@@ -36,15 +32,7 @@ export function MixBatchesHeader({
       <div className="flex items-center gap-2">
         <ExportButton onClick={voidAsync(handleExportReport)} data-testid="button-report" />
         {recordChanges.allowed && (
-          <Button
-            variant="outline"
-            onClick={() => {
-              setSourceBatchId("");
-              setSelectedBaleIds(new Set());
-              setAssignDialogOpen(true);
-            }}
-            data-testid="button-assign-to-bales"
-          >
+          <Button variant="outline" onClick={() => setAssignDialogOpen(true)} data-testid="button-assign-to-bales">
             <Link2 className="h-4 w-4 me-2" />
             {t("mixbatches.assignToBales")}
           </Button>

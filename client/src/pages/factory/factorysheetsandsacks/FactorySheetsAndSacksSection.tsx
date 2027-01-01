@@ -1,6 +1,5 @@
 // Extracted from ./FactorySheetsAndSacks.tsx to keep that module under the source-size cap.
 import { ExportButton } from "@/components/export/ReportExportMenu";
-import { queryClient } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -9,9 +8,9 @@ import { Check, Columns3, RefreshCw } from "lucide-react";
 import { TYPE_LABELS, TYPES } from "./utils";
 import { OPTIONAL_COLUMNS, useFactorySheetsAndSacksState } from "./useFactorySheetsAndSacksState";
 import { SearchField } from "@/components/ui/search-field";
-import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
+import { refreshLists } from "@/lib/refreshGroups";
 
 export function FactorySheetsAndSacksSection({
   columnVisible,
@@ -126,7 +125,7 @@ export function FactorySheetsAndSacksSection({
           className="h-9 w-9"
           title={mt("factory-stock.refreshStock")}
           aria-label={mt("factory-stock.refreshStock")}
-          onClick={voidAsync(() => queryClient.invalidateQueries({ queryKey: ["/api/factory/sheets-sacks"] }))}
+          onClick={() => refreshLists([["/api/factory/sheets-sacks"]])}
         >
           <RefreshCw className="h-4 w-4" />
         </Button>

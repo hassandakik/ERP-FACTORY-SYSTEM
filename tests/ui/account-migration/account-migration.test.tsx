@@ -111,7 +111,7 @@ describe("moving accounts", () => {
 
     const confirm = async (name: string) => {
       await page.user.click(screen.getByRole("button", { name: "Execute migration" }));
-      const dialog = within(await screen.findByRole("dialog"));
+      const dialog = within(await screen.findByRole("alertdialog"));
       expect(dialog.getByText(/^This will move 2 accounts from North to South/)).toBeInTheDocument();
       await page.user.click(dialog.getByRole("button", { name }));
     };
@@ -242,14 +242,15 @@ it("moves accounts back only after confirmation, and says when it was refused", 
   });
   const ask = async (name: string) => {
     await page.user.click(await screen.findByRole("button", { name: "Move back to North" }));
-    const dialog = within(await screen.findByRole("dialog", { name: "Move accounts back?" }));
+    const dialog = within(await screen.findByRole("alertdialog", { name: "Move accounts back?" }));
     expect(dialog.getByText(/^Return 1 account\(s\) to North/)).toBeInTheDocument();
     await page.user.click(dialog.getByRole("button", { name }));
   };
   await ask("Cancel");
   expect(page.writes()).toEqual([]);
   await ask("Confirm move back");
-  expect(await screen.findByText("Vouchers were locked")).toBeInTheDocument();
+  // The reason is in the notice and in the confirmation, which stays open for another try.
+  expect(await screen.findAllByText("Vouchers were locked")).not.toHaveLength(0);
   page.api.post(`${ROOT}/undo`, { success: true });
   await page.user.click(screen.getByRole("button", { name: "Confirm move back" }));
   expect(await screen.findByText("1 account returned to the original company.")).toBeInTheDocument();

@@ -2,8 +2,8 @@ import { erpEndpoints } from "@/lib/api/erpEndpoints";
 // Extracted from ./FactorySackIntakeLookup.tsx
 import { defined } from "@shared/defined";
 import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useQuery } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 import { canUseSackFactory } from "./useSackOperatorAccess";
 import { useSackReviewGuard } from "./useSackReviewGuard";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -11,6 +11,7 @@ import { getJson, type Location } from "./retailInventoryTypes";
 import type { SupplierOption } from "./retailSupplierImportTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
+import { useSaveAction, shownOnScreen } from "@/hooks/use-save-action";
 
 export type Candidate = {
   factoryCompanyId: number;
@@ -87,21 +88,22 @@ export function useBaleSearch({ companyId, disabled, onReserved }: Omit<LookupPr
     },
     enabled: active && factoryAllowed && search !== null,
   });
-  const link = useMutation<{ destinationReservationId: number }>({
+  const link = useSaveAction<{ destinationReservationId: number }>({
     mutationFn: async () => {
       if (!active || !factoryAllowed || !chosen || !supplier || !location)
         throw new Error(t("retail.chooseAFactoryBale"));
       return reserveFactoryBale(chosen, supplier, location);
     },
-    onSuccess: (result) => {
+    invalidate: [["retail-sack-reservations", companyId]],
+    onSaved: (result) => {
       setError("");
       setSearch(null);
       setChosen(null);
       setReference("");
-      void queryClient.invalidateQueries({ queryKey: ["retail-sack-reservations", companyId] });
       onReserved(result.destinationReservationId);
     },
-    onError: (e) => setError(e.message),
+    errorTitle: shownOnScreen,
+    onFailed: (e) => setError(e.message ?? ""),
   });
   const locked = disabled || link.isPending || !active;
 

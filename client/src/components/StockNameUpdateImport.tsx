@@ -221,17 +221,11 @@ export function StockNameUpdateImport() {
           />
 
           <div className="flex justify-end">
-            <Button
-              onClick={() => mutation.mutate()}
-              disabled={mutation.isPending || changeRows.length === 0 || blockingProblemCount > 0}
-              className="gap-2"
-              data-testid="button-update-stock-names-by-code"
-            >
-              <Upload className="h-4 w-4" />
-              {mutation.isPending
-                ? t("stock-items.updating")
-                : t("stock-items.applyNameChanges", { count: String(changeRows.length) })}
-            </Button>
+            <ApplyNameChangesButton
+              blockingProblemCount={blockingProblemCount}
+              changeRows={changeRows}
+              mutation={mutation}
+            />
           </div>
         </>
       )}
@@ -243,5 +237,31 @@ export function StockNameUpdateImport() {
         </Alert>
       )}
     </div>
+  );
+}
+
+function ApplyNameChangesButton({
+  blockingProblemCount,
+  changeRows,
+  mutation,
+}: {
+  blockingProblemCount: number;
+  changeRows: unknown[];
+  mutation: { mutate: () => void; isPending: boolean };
+}) {
+  const { t } = useModuleTranslation(stockItemsCatalog);
+  return (
+    <Button
+      type="button"
+      onClick={() => mutation.mutate()}
+      disabled={mutation.isPending || changeRows.length === 0 || blockingProblemCount > 0}
+      className="gap-2"
+      data-testid="button-update-stock-names-by-code"
+    >
+      <Upload className="h-4 w-4" />
+      {mutation.isPending
+        ? t("stock-items.updating")
+        : t("stock-items.applyNameChanges", { count: String(changeRows.length) })}
+    </Button>
   );
 }

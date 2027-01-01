@@ -1,8 +1,8 @@
+import { useFormDialogValue } from "@/components/form-dialog/useFormDialogForm";
 import { lookupReferenceNumber } from "./lookupReferenceNumber";
 import { useEffect, useEffectEvent, useRef } from "react";
-import { useMutation } from "@tanstack/react-query";
 import type { ReferenceLookupResult, ReturnToStockResult, SwapResult } from "./types";
-import { isGloballyHandledError, readError } from "./useBarcodeLookupScanActions";
+import { readError } from "./useBarcodeLookupScanActions";
 import { useBarcodeLookupState } from "./useBarcodeLookupState";
 import { useBarcodeLookupActions } from "./useBarcodeLookupActions";
 import { useBarcodeSwapPreview } from "./useBarcodeSwapPreview";
@@ -10,10 +10,19 @@ import { invalidateBaleCorrectionQueries } from "./invalidateBaleCorrectionQueri
 import { formatNumber } from "@/lib/format/numbers";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { barcodelookupCatalog, barcodelookupText } from "@/i18n/catalog/barcodelookup";
-import { doneToast, errorToast } from "@/lib/errorToast";
+import { doneToast } from "@/lib/errorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
+import { isHandledGlobally } from "@/lib/saveErrorToast";
 
-const requestFailure = (error: unknown) =>
-  error instanceof Error ? error.message : barcodelookupText("barcodelookup.requestFailed");
+/** The order's new total, added to the message when the move changed an invoice. */
+function invoiceUpdatedText(data: Pick<ReturnToStockResult, "invoiceNumber" | "newGrandTotal">): string {
+  if (!data.invoiceNumber) return "";
+  const newGrandTotal = formatNumber(parseFloat(data.newGrandTotal || "0"), {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  return ` ${barcodelookupText("barcodelookup.invoiceUpdatedTo", { invoiceNumber: data.invoiceNumber, newGrandTotal })}`;
+}
 
 export function useBarcodeLookupModel() {
   const { t } = useModuleTranslation(barcodelookupCatalog);
@@ -36,6 +45,7 @@ export function useBarcodeLookupModel() {
     setRestoreReason,
     showChangeProductDialog,
     setShowChangeProductDialog,
+    changeProductForm,
     changeProductSearch,
     setChangeProductSearch,
     selectedNewProductId,
@@ -44,8 +54,7 @@ export function useBarcodeLookupModel() {
     setShowReturnToStockDialog,
     showSwapDialog,
     setShowSwapDialog,
-    swapRef,
-    setSwapRef,
+    swapForm,
     swapPreview,
     setSwapPreview,
     weightEditBale,
@@ -57,21 +66,23 @@ export function useBarcodeLookupModel() {
     wrapAdminAction,
     AdminDialog,
   } = lookupState;
+  const [swapRef, setSwapRef] = useFormDialogValue(swapForm, "swapRef");
 
-  const referenceLookup = useMutation({
+  const referenceLookup = useSaveAction({
     mutationFn: async (refNum: string): Promise<ReferenceLookupResult> => {
       const response = await modeApiRequest("GET", `/api/lookup/reference/${encodeURIComponent(refNum)}`);
       if (!response.ok) throw await readError(response, t("barcodelookup.lookupFailed2"));
       return (await response.json()) as ReferenceLookupResult;
     },
-    onSuccess: (data, referenceNumber) => {
+    onSaved: (data, referenceNumber) => {
       successfulReference.current = referenceNumber;
       setReferenceResult(data);
       setArticleResult(null);
     },
-    onError: (error: unknown) => {
-      if (isGloballyHandledError(error)) return;
-      toast(errorToast(t("barcodelookup.notFound"), requestFailure(error)));
+    errorTitle: t("barcodelookup.notFound"),
+    errorFallback: t("barcodelookup.requestFailed"),
+    onFailed: (error) => {
+      if (isHandledGlobally(error)) return;
       successfulReference.current = null;
       setReferenceResult(null);
     },
@@ -82,7 +93,6 @@ export function useBarcodeLookupModel() {
       modeApiRequest,
       setArticleResult,
       setReferenceResult,
-      toast,
       recordChanges,
       showChangeProductDialog,
       changeProductSearch,
@@ -111,7 +121,7 @@ export function useBarcodeLookupModel() {
     orderInfoLoading,
   } = lookupActions;
 
-  const returnToStockMutation = useMutation({
+  const returnToStockMutation = useSaveAction({
     mutationFn: async (baleId: number): Promise<ReturnToStockResult> => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       // An open V5 loading keeps the physical bale IN_STOCK; detach its active
@@ -121,30 +131,27 @@ export function useBarcodeLookupModel() {
       if (!response.ok) throw await readError(response, t("barcodelookup.failedToReturnBale"));
       return (await response.json()) as ReturnToStockResult;
     },
-    onSuccess: (data, baleId) => {
+    success: (data) =>
+      doneToast(
+        t("barcodelookup.baleReturnedToStock"),
+        t("barcodelookup.baleRemovedFromOrder", { invoiceMessage: invoiceUpdatedText(data) })
+      ),
+    onSaved: (_data, baleId) => {
       setShowReturnToStockDialog(false);
       invalidateBaleCorrectionQueries(queryClient);
       // Direct factory-bale lookups may have no printed label. Keep the submitted
       // reference, and do not let unsubmitted search input choose the refresh.
       const referenceNumber = referenceResult?.baleInfo?.id === baleId ? successfulReference.current : null;
       if (referenceNumber) referenceLookup.mutate(referenceNumber);
-      const invoiceMessage = data.invoiceNumber
-        ? ` ${t("barcodelookup.invoiceUpdatedTo", { invoiceNumber: data.invoiceNumber, newGrandTotal: formatNumber(parseFloat(data.newGrandTotal || "0"), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) })}`
-        : "";
-      toast(
-        doneToast(t("barcodelookup.baleReturnedToStock"), t("barcodelookup.baleRemovedFromOrder", { invoiceMessage }))
-      );
     },
-    onError: (error: unknown) => {
-      if (isGloballyHandledError(error)) return;
-      toast(errorToast(t("barcodelookup.updateFailed"), requestFailure(error)));
-    },
+    errorTitle: t("barcodelookup.updateFailed"),
+    errorFallback: t("barcodelookup.requestFailed"),
   });
 
   const swapPreviewActions = useBarcodeSwapPreview({ modeApiRequest, setSwapPreview, toast, swapRef });
   const { swapPreviewMutation } = swapPreviewActions;
 
-  const swapMutation = useMutation({
+  const swapMutation = useSaveAction({
     mutationFn: async ({
       currentBaleRef,
       replacementBaleRef,
@@ -157,30 +164,24 @@ export function useBarcodeLookupModel() {
       if (!response.ok) throw await readError(response, t("barcodelookup.swapFailed2"));
       return (await response.json()) as SwapResult;
     },
-    onSuccess: (data) => {
+    success: (data) =>
+      doneToast(
+        t("barcodelookup.baleSwapped"),
+        t("barcodelookup.inTheOrder", {
+          replacedRef: data.replacedRef,
+          replacementRef: data.replacementRef,
+          invoiceMessage: invoiceUpdatedText(data),
+        })
+      ),
+    onSaved: () => {
       setShowSwapDialog(false);
       setSwapRef("");
       setSwapPreview(null);
       const referenceNumber = lookupReferenceNumber(referenceResult);
       if (referenceNumber) referenceLookup.mutate(referenceNumber);
-      const invoiceMessage = data.invoiceNumber
-        ? ` ${t("barcodelookup.invoiceUpdatedTo", { invoiceNumber: data.invoiceNumber, newGrandTotal: formatNumber(parseFloat(data.newGrandTotal || "0"), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) })}`
-        : "";
-      toast(
-        doneToast(
-          t("barcodelookup.baleSwapped"),
-          t("barcodelookup.inTheOrder", {
-            replacedRef: data.replacedRef,
-            replacementRef: data.replacementRef,
-            invoiceMessage,
-          })
-        )
-      );
     },
-    onError: (error: unknown) => {
-      if (isGloballyHandledError(error)) return;
-      toast(errorToast(t("barcodelookup.swapFailed"), requestFailure(error)));
-    },
+    errorTitle: t("barcodelookup.swapFailed"),
+    errorFallback: t("barcodelookup.requestFailed"),
   });
 
   useEffect(() => {
@@ -232,6 +233,7 @@ export function useBarcodeLookupModel() {
     setRestoreReason,
     showChangeProductDialog,
     setShowChangeProductDialog,
+    changeProductForm,
     changeProductSearch,
     setChangeProductSearch,
     selectedNewProductId,
@@ -240,6 +242,7 @@ export function useBarcodeLookupModel() {
     setShowReturnToStockDialog,
     showSwapDialog,
     setShowSwapDialog,
+    swapForm,
     swapRef,
     setSwapRef,
     swapPreview,

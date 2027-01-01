@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
 import { apiRequest, getAppDate } from "@/lib/queryClient";
 import { API } from "./PropertiesIntercompanyPOImportTypes";
 import type { TestOtwReview, TestParentReview } from "./PropertiesTestCutoverPanel";
 import type { CutoverBaseline, CutoverMapping, CutoverPreview } from "./PropertiesCutoverAuditTypes";
 import { poimportText } from "@/i18n/catalog/poimport";
+import { useSaveAction, shownOnScreen } from "@/hooks/use-save-action";
 
 type FrozenReview = { digest: string; data: unknown };
 
@@ -129,7 +129,6 @@ export function usePropertiesCutoverAudit(companyId: number, erpCompanyId: numbe
   const [baseline, setBaseline] = useState<CutoverBaseline | null>(null);
   const [draft, setDraft] = useState<Record<number, CutoverMapping>>({});
   const [preview, setPreview] = useState<CutoverPreview | null>(null);
-  const [page, setPage] = useState(0);
   const [error, setError] = useState("");
   const [reviewAttested, setReviewAttested] = useState(false);
   const [frozenReview, setFrozenReview] = useState<FrozenReview | null>(null);
@@ -147,38 +146,40 @@ export function usePropertiesCutoverAudit(companyId: number, erpCompanyId: numbe
     setPreview(null);
     setOtwReview(null);
     setParentReview(null);
-    setPage(0);
     setFrozenReview(null);
     setReviewAttested(false);
   };
-  const capture = useMutation({
+  const capture = useSaveAction({
     mutationFn: () => captureCutoverBaseline(companyId, erpCompanyId, asOf),
-    onMutate: () => {
+    onStart: () => {
       setError("");
       resetForBaseline();
     },
-    onSuccess: setBaseline,
-    onError: (e: Error) => setError(e.message),
+    onSaved: (captured) => setBaseline(captured),
+    errorTitle: shownOnScreen,
+    onFailed: (e) => setError(e.message ?? ""),
   });
-  const verify = useMutation({
+  const verify = useSaveAction({
     mutationFn: () => verifyCutoverMapping(erpCompanyId, baseline, draft),
-    onMutate: () => {
+    onStart: () => {
       setError("");
       setPreview(null);
       setOtwReview(null);
       setFrozenReview(null);
     },
-    onSuccess: setPreview,
-    onError: (e: Error) => setError(e.message),
+    onSaved: (verified) => setPreview(verified),
+    errorTitle: shownOnScreen,
+    onFailed: (e) => setError(e.message ?? ""),
   });
-  const freeze = useMutation({
+  const freeze = useSaveAction({
     mutationFn: () => freezePhase2Review(erpCompanyId, baseline, draft, reviewAttested, preview),
-    onMutate: () => {
+    onStart: () => {
       setError("");
       setFrozenReview(null);
     },
-    onSuccess: setFrozenReview,
-    onError: (e: Error) => setError(e.message),
+    onSaved: (frozen) => setFrozenReview(frozen),
+    errorTitle: shownOnScreen,
+    onFailed: (e) => setError(e.message ?? ""),
   });
   return {
     asOf,
@@ -189,8 +190,6 @@ export function usePropertiesCutoverAudit(companyId: number, erpCompanyId: numbe
     baseline,
     draft,
     preview,
-    page,
-    setPage,
     error,
     reviewAttested,
     attestReview: (checked: boolean) => {

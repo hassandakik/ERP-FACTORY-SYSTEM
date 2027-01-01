@@ -1,7 +1,5 @@
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
-import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,38 +13,43 @@ import { TwoFactorSettingsCard } from "@/pages/settings/TwoFactorSettingsCard";
 import { MIN_PASSWORD_LENGTH, isPasswordTooShort } from "@shared/passwordPolicy";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { settingsCatalog } from "@/i18n/catalog/settings";
+import { useSaveAction, shownOnScreen } from "@/hooks/use-save-action";
+import { isHandledGlobally } from "@/lib/saveErrorToast";
+
+async function changePassword(
+  passwords: { currentPassword: string; newPassword: string; confirmPassword: string },
+  fallback: string
+) {
+  const res = await apiRequest("PATCH", "/api/me/password", passwords);
+  if (!res.ok) {
+    const data = await res.json();
+    throw new Error(data.message || fallback);
+  }
+  return res.json();
+}
 
 export default function MySettings() {
   const { t } = useModuleTranslation(settingsCatalog);
-  const { toast } = useToast();
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [clientError, setClientError] = useState<string | null>(null);
 
-  const changePasswordMutation = useMutation({
-    mutationFn: async () => {
-      const res = await apiRequest("PATCH", "/api/me/password", {
-        currentPassword,
-        newPassword,
-        confirmPassword,
-      });
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.message || t("settings.failedToChangePassword"));
-      }
-      return res.json();
-    },
-    onSuccess: () => {
+  const changePasswordMutation = useSaveAction({
+    mutationFn: () =>
+      changePassword({ currentPassword, newPassword, confirmPassword }, t("settings.failedToChangePassword")),
+    success: { title: t("settings.passwordChanged"), description: t("settings.yourPasswordHasBeen") },
+    onSaved: () => {
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
       setClientError(null);
-      toast({ title: t("settings.passwordChanged"), description: t("settings.yourPasswordHasBeen") });
     },
-    onError: (error: Error) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      setClientError(error.message);
+    // The form shows the reason itself.
+    errorTitle: shownOnScreen,
+    onFailed: (error) => {
+      if (isHandledGlobally(error)) return;
+      setClientError(error.message ?? "");
     },
   });
 

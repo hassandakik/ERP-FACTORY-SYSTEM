@@ -20,6 +20,7 @@ function AddProductionRowButton({
   const { t } = useModuleTranslation(settingsDataToolsCatalog);
   return (
     <Button
+      type="button"
       variant="outline"
       size="sm"
       onClick={() =>
@@ -34,6 +35,10 @@ function AddProductionRowButton({
     </Button>
   );
 }
+
+const SearchNote = ({ children }: { children: string }) => (
+  <div className="text-center text-sm text-muted-foreground py-4">{children}</div>
+);
 
 export function SilentProductionDialogSectionContent({
   allStockItems,
@@ -74,11 +79,11 @@ export function SilentProductionDialogSectionContent({
               const term = silentProdSearchTerm.toLowerCase();
               if (!term) {
                 return (
-                  <div className="text-center text-sm text-muted-foreground py-4">
+                  <SearchNote>
                     {silentLocInventoryLoading
                       ? t("settings-data-tools.loadingItems")
                       : t("settings-data-tools.typeAboveToSearch")}
-                  </div>
+                  </SearchNote>
                 );
               }
               const filtered = allStockItems.filter(
@@ -87,17 +92,14 @@ export function SilentProductionDialogSectionContent({
                   (stockItem.code && stockItem.code.toLowerCase().includes(term))
               );
               if (filtered.length === 0) {
-                return (
-                  <div className="text-center text-sm text-muted-foreground py-4">
-                    {t("settings-data-tools.noItemsFound")}
-                  </div>
-                );
+                return <SearchNote>{t("settings-data-tools.noItemsFound")}</SearchNote>;
               }
               return filtered.map((stockItem) => {
                 const locationRow = silentLocInventory.find((inventory) => inventory.stockItemId === stockItem.id);
                 const currentQty = locationRow ? parseFloat(locationRow.quantity || "0") : 0;
                 return (
                   <button
+                    type="button"
                     key={stockItem.id}
                     className="w-full text-start px-2 py-1.5 rounded-md hover-elevate active-elevate-2 flex items-center justify-between gap-2"
                     onClick={() => {
@@ -202,6 +204,7 @@ export function SilentProductionDialogSectionContent({
               </div>
               <div className="col-span-1 justify-self-end sm:col-span-1 flex justify-center">
                 <Button
+                  type="button"
                   aria-label={t("settings-data-tools.remove")}
                   size="icon"
                   variant="ghost"

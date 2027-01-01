@@ -1,4 +1,4 @@
-import type { QueryClient, QueryKey } from "@tanstack/react-query";
+import type { InvalidateQueryFilters, QueryClient, QueryKey } from "@tanstack/react-query";
 import { QUERY_GC_TIMES, QUERY_STALE_TIMES } from "./queryPolicies";
 
 export type QueryParamValue = string | number | boolean | null | undefined;
@@ -82,14 +82,9 @@ export function queryMatchesApiFamily(queryKey: QueryKey, family: string): boole
 }
 
 /** Exact endpoint-family matching constrained to one company cache identity. */
-export function queryMatchesCompanyApiFamily(
-  queryKey: QueryKey,
-  family: string,
-  companyId: CompanyIdentity
-): boolean {
+export function queryMatchesCompanyApiFamily(queryKey: QueryKey, family: string, companyId: CompanyIdentity): boolean {
   return (
-    queryMatchesApiFamily(queryKey, family) &&
-    queryCompanyIdentity(queryKey) === normalizeCompanyIdentity(companyId)
+    queryMatchesApiFamily(queryKey, family) && queryCompanyIdentity(queryKey) === normalizeCompanyIdentity(companyId)
   );
 }
 
@@ -102,6 +97,14 @@ export function invalidateApiFamily(
     predicate: (query) => queryMatchesApiFamily(query.queryKey, family),
     refetchType: options.refetchType ?? "active",
   });
+}
+
+/** Every query of one company under an API path, for `invalidate` and `refreshLists`. */
+export function companyApiFamily(family: string, companyId: CompanyIdentity): InvalidateQueryFilters {
+  return {
+    predicate: (query) => queryMatchesCompanyApiFamily(query.queryKey, family, companyId),
+    refetchType: "active",
+  };
 }
 
 export function invalidateCompanyApiFamily(
@@ -166,11 +169,9 @@ export function unwrapPage<T>(
   fallback: { page?: number; pageSize?: number } = {}
 ): NormalizedPage<T> {
   const data = unwrapList(payload);
-  const page = !Array.isArray(payload) && payload?.page ? payload.page : fallback.page ?? 1;
+  const page = !Array.isArray(payload) && payload?.page ? payload.page : (fallback.page ?? 1);
   const pageSize =
-    (!Array.isArray(payload) && (payload?.pageSize ?? payload?.limit)) ||
-    fallback.pageSize ||
-    Math.max(data.length, 1);
+    (!Array.isArray(payload) && (payload?.pageSize ?? payload?.limit)) || fallback.pageSize || Math.max(data.length, 1);
   const total = !Array.isArray(payload) && typeof payload?.total === "number" ? payload.total : data.length;
   const totalPages =
     !Array.isArray(payload) && typeof payload?.totalPages === "number"
@@ -179,9 +180,7 @@ export function unwrapPage<T>(
         ? 0
         : Math.ceil(total / pageSize);
   const hasMore =
-    !Array.isArray(payload) && typeof payload?.hasMore === "boolean"
-      ? payload.hasMore
-      : page < totalPages;
+    !Array.isArray(payload) && typeof payload?.hasMore === "boolean" ? payload.hasMore : page < totalPages;
   return { data, total, page, pageSize, totalPages, hasMore };
 }
 

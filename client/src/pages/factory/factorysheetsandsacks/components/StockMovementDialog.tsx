@@ -134,9 +134,7 @@ export function StockMovementDialog({
         })
       }
       pending={mutation.isPending}
-      submitDisabled={pcs <= 0}
-      submitLabel={text.submit(pcs)}
-      submitVariant={mode === "deduct" ? "destructive" : undefined}
+      submit={{ disabled: pcs <= 0, label: text.submit(pcs), variant: mode === "deduct" ? "destructive" : undefined }}
       otherErrors="caller"
       contentClassName="max-w-sm"
     >

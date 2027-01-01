@@ -4,7 +4,7 @@ import { useQueries, useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
-import { keyStartsWith, queryClient } from "@/lib/queryClient";
+import { keyStartsWith } from "@/lib/queryClient";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { getApiRequest } from "@/lib/factoryApi";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
@@ -14,6 +14,7 @@ import type { FactoryMyAccess } from "@shared/apiTypes";
 import { factoryRecordChangeAccess } from "../invoice-detail-bilingual/factoryRecordChangeAccess";
 import type { CatalogStockItem, Customer, Proforma, ProformaLine } from "./types";
 import { API } from "@/lib/api/endpoints";
+import { refreshListsAndWait } from "@/lib/refreshGroups";
 
 export function useFactoryProformasUiState() {
   const { selectedCompany } = useCompany();
@@ -147,7 +148,7 @@ export function useFactoryProformasUiState() {
   });
 
   const invalidateCustomerProformas = () =>
-    queryClient.invalidateQueries({ predicate: keyStartsWith("/api/factory/customer-proformas") });
+    refreshListsAndWait([{ predicate: keyStartsWith("/api/factory/customer-proformas") }]);
 
   // Phase 4: opening/expanding a proforma no longer downloads the ERP stock
   // catalog. The add-item dialog is the only consumer, and it only needs the

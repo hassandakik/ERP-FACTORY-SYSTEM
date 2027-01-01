@@ -14,6 +14,7 @@ import { monthAgo, today } from "./utils";
 import { isExistingRecordReadOnlyRole } from "@shared/createOnlyRolePolicy";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { transporterstatementCatalog, transporterstatementText } from "@/i18n/catalog/transporterstatement";
+import { refreshLists } from "@/lib/refreshGroups";
 
 function statementTotals(statement: StatementResponse) {
   let totalDebit = 0;
@@ -99,9 +100,7 @@ export function useTransporterStatementData() {
 
   // Settings mutation callback
   function handleSettingsSaved() {
-    void queryClient.invalidateQueries({
-      queryKey: ["/api/transporter-statement", selectedAccountId, "statement"],
-    });
+    refreshLists([["/api/transporter-statement", selectedAccountId, "statement"]]);
   }
 
   // Due date mutation

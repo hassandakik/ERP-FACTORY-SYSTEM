@@ -1,7 +1,8 @@
 import { assertRecordChange } from "./utils";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
+import { refreshLists } from "@/lib/refreshGroups";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryPayrollCatalog } from "@/i18n/catalog/factory-payroll";
@@ -44,7 +45,7 @@ export function useWorkerAdvanceRepayment(onRecorded: () => void) {
         "/api/factory/payrolls/preview",
         "/api/factory/payrolls/preview/projection",
       ]) {
-        void queryClient.invalidateQueries({ queryKey: [key] });
+        refreshLists([[key]]);
       }
       onRecorded();
     },

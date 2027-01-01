@@ -19,10 +19,7 @@ import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { type PeriodFilterValue } from "@/components/ui/period-filter";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Location, MonthlyStockMovement, StockItemData, StockMovementSummaryData } from "../types";
-import { useMobileCardTable } from "@/components/ui/mobile-card-table";
-import { activationProps } from "@/lib/keyboardActivation";
-import { formatNumber } from "@/lib/format/numbers";
-import { StockMovementTableHead } from "./StockMovementTableHead";
+import { StockMovementTable } from "./StockMovementTable";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import {
   stockTransferOrderCatalog,
@@ -51,7 +48,6 @@ type StockMovementDialogProps = {
 
 export function StockMovementDialog(props: StockMovementDialogProps) {
   const { t, tNode } = useModuleTranslation(stockTransferOrderCatalog);
-  const mobileCards = useMobileCardTable();
   const typedHistoryData = props.historyData as StockMovementSummaryData | undefined;
   const monthlyData = typedHistoryData?.monthlyData ?? [];
   const columns: StockReportColumn<NonNullable<StockMovementSummaryData["monthlyData"]>[number]>[] =
@@ -81,8 +77,13 @@ export function StockMovementDialog(props: StockMovementDialogProps) {
   const hasMovement = monthlyData.some(
     (month) => month.inwardQty > 0 || month.outwardQty > 0 || month.openingQty !== 0 || month.closingQty !== 0
   );
-  const formatRate = (value: number) => formatNumber(value, { minimumFractionDigits: 2, zero: "—" });
-  const formatValue = (value: number) => (value === 0 ? "—" : props.formatAmount(value));
+  const openDetail = (month: MonthlyStockMovement, direction: "in" | "out") => {
+    props.setDetailYear(parseInt(props.historyPeriod.fromDate.slice(0, 4)));
+    props.setDetailMonth(month.month);
+    props.setDetailMonthName(month.monthName);
+    props.setDetailDirection(direction);
+    props.setDetailOpen(true);
+  };
 
   return (
     <Dialog
@@ -106,162 +107,28 @@ export function StockMovementDialog(props: StockMovementDialogProps) {
         </div>
 
         {!props.historyLoading && typedHistoryData && <StockReportColumnControls menus={menus} allSurfaces />}
-        <div className="flex-1 overflow-auto min-h-0 border rounded-md">
-          {props.historyLoading ? (
-            <div className="space-y-2 p-4">
-              {[1, 2, 3, 4].map((value) => (
-                <Skeleton key={value} className="h-9 w-full" />
-              ))}
-            </div>
-          ) : !hasMovement ? (
-            <div className="text-center py-12 text-muted-foreground text-sm">
-              {t("stock-transfer-order.noStockMovementFor")}
-            </div>
-          ) : (
-            <table
-              {...mobileCards.tableProps}
-              data-mobile-card-density="compact"
-              className="w-full text-sm border-collapse md:min-w-[700px]"
-            >
-              <StockMovementTableHead />
-              <tbody>
-                {menus.filteredRows.length === 0 && (
-                  <tr>
-                    <td colSpan={13} className="py-6 text-center text-muted-foreground">
-                      {t("stock-transfer-order.noMatchingMonths")}
-                    </td>
-                  </tr>
-                )}
-                {menus.filteredRows.map((month) => {
-                  const active =
-                    month.inwardQty > 0 || month.outwardQty > 0 || month.openingQty !== 0 || month.closingQty !== 0;
-                  return (
-                    <tr
-                      key={month.month}
-                      className={`border-b transition-colors ${active ? "" : "text-muted-foreground/50"}`}
-                    >
-                      <td className="font-medium px-3 py-2 border-e">{month.monthName}</td>
-                      <td className="text-end px-3 py-2 tabular-nums border-e text-muted-foreground">
-                        {formatNumber(month.openingQty, { zero: "—" })}
-                      </td>
-                      <td className="text-end px-3 py-2 tabular-nums border-e text-muted-foreground">
-                        {formatRate(month.openingRate)}
-                      </td>
-                      <td className="text-end px-3 py-2 tabular-nums border-e text-muted-foreground">
-                        {formatValue(month.openingValue)}
-                      </td>
-                      <MonthInwardCell month={month} props={props} />
-                      <td className="text-end px-3 py-2 tabular-nums border-e text-success-soft-foreground">
-                        {formatRate(month.inwardRate)}
-                      </td>
-                      <td className="text-end px-3 py-2 tabular-nums border-e text-success-soft-foreground">
-                        {formatValue(month.inwardValue)}
-                      </td>
-                      <td
-                        className={`text-end px-3 py-2 tabular-nums border-e text-destructive-soft-foreground font-medium ${month.outwardQty > 0 ? "cursor-pointer underline underline-offset-2 decoration-dotted hover:text-destructive-soft-foreground" : ""}`}
-                        {...activationProps(
-                          () => {
-                            if (month.outwardQty <= 0) return;
-                            props.setDetailYear(parseInt(props.historyPeriod.fromDate.slice(0, 4)));
-                            props.setDetailMonth(month.month);
-                            props.setDetailMonthName(month.monthName);
-                            props.setDetailDirection("out");
-                            props.setDetailOpen(true);
-                          },
-                          { role: null }
-                        )}
-                        title={month.outwardQty > 0 ? t("stock-transfer-order.clickToSeeIndividual") : undefined}
-                      >
-                        {formatNumber(month.outwardQty, { zero: "—" })}
-                      </td>
-                      <td className="text-end px-3 py-2 tabular-nums border-e text-destructive-soft-foreground">
-                        {formatRate(month.outwardRate)}
-                      </td>
-                      <td className="text-end px-3 py-2 tabular-nums border-e text-destructive-soft-foreground">
-                        {formatValue(month.outwardValue)}
-                      </td>
-                      <td className="text-end px-3 py-2 tabular-nums font-semibold text-foreground">
-                        {formatNumber(month.closingQty, { zero: "—" })}
-                      </td>
-                      <td className="text-end px-3 py-2 tabular-nums font-medium">{formatRate(month.closingRate)}</td>
-                      <td className="text-end px-3 py-2 tabular-nums font-medium">{formatValue(month.closingValue)}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-              {typedHistoryData?.grandTotal && (
-                <tfoot className="sticky bottom-0 z-10">
-                  <tr className="bg-muted font-bold border-t-2">
-                    <td className="px-3 py-2 border-e">{t("stock-transfer-order.total")}</td>
-                    <td className="text-end px-3 py-2 tabular-nums border-e text-muted-foreground">
-                      {formatNumber(typedHistoryData.grandTotal.openingQty, { zero: "—" })}
-                    </td>
-                    <td className="text-end px-3 py-2 tabular-nums border-e text-muted-foreground">
-                      {formatRate(typedHistoryData.grandTotal.openingRate)}
-                    </td>
-                    <td className="text-end px-3 py-2 tabular-nums border-e text-muted-foreground">
-                      {formatValue(typedHistoryData.grandTotal.openingValue)}
-                    </td>
-                    <td className="text-end px-3 py-2 tabular-nums border-e text-success-soft-foreground">
-                      {formatNumber(typedHistoryData.grandTotal.inwardQty, { zero: "—" })}
-                    </td>
-                    <td className="text-end px-3 py-2 tabular-nums border-e text-success-soft-foreground">
-                      {formatRate(typedHistoryData.grandTotal.inwardRate)}
-                    </td>
-                    <td className="text-end px-3 py-2 tabular-nums border-e text-success-soft-foreground">
-                      {formatValue(typedHistoryData.grandTotal.inwardValue)}
-                    </td>
-                    <td className="text-end px-3 py-2 tabular-nums border-e text-destructive-soft-foreground">
-                      {formatNumber(typedHistoryData.grandTotal.outwardQty, { zero: "—" })}
-                    </td>
-                    <td className="text-end px-3 py-2 tabular-nums border-e text-destructive-soft-foreground">
-                      {formatRate(typedHistoryData.grandTotal.outwardRate)}
-                    </td>
-                    <td className="text-end px-3 py-2 tabular-nums border-e text-destructive-soft-foreground">
-                      {formatValue(typedHistoryData.grandTotal.outwardValue)}
-                    </td>
-                    <td className="text-end px-3 py-2 tabular-nums text-foreground">
-                      {formatNumber(typedHistoryData.grandTotal.closingQty, { zero: "—" })}
-                    </td>
-                    <td className="text-end px-3 py-2 tabular-nums">
-                      {formatRate(typedHistoryData.grandTotal.closingRate)}
-                    </td>
-                    <td className="text-end px-3 py-2 tabular-nums">
-                      {formatValue(typedHistoryData.grandTotal.closingValue)}
-                    </td>
-                  </tr>
-                </tfoot>
-              )}
-            </table>
-          )}
-        </div>
+        {props.historyLoading ? (
+          <div className="flex-1 space-y-2 overflow-auto min-h-0 border rounded-md p-4">
+            {[1, 2, 3, 4].map((value) => (
+              <Skeleton key={value} className="h-9 w-full" />
+            ))}
+          </div>
+        ) : !hasMovement ? (
+          <div className="flex-1 min-h-0 border rounded-md text-center py-12 text-muted-foreground text-sm">
+            {t("stock-transfer-order.noStockMovementFor")}
+          </div>
+        ) : (
+          <StockMovementTable
+            rows={menus.filteredRows}
+            grandTotal={typedHistoryData?.grandTotal}
+            formatAmount={props.formatAmount}
+            onOpenDetail={openDetail}
+          />
+        )}
 
         {renderButtonHistoryClose(props.setHistoryDialogOpen, props.historyLocation, props.historyItem, props.navigate)}
       </DialogContent>
     </Dialog>
-  );
-}
-
-function MonthInwardCell({ month, props }: { month: MonthlyStockMovement; props: StockMovementDialogProps }) {
-  const { t } = useModuleTranslation(stockTransferOrderCatalog);
-  return (
-    <td
-      className={`text-end px-3 py-2 tabular-nums border-e text-success-soft-foreground font-medium ${month.inwardQty > 0 ? "cursor-pointer underline underline-offset-2 decoration-dotted hover:text-success-soft-foreground" : ""}`}
-      {...activationProps(
-        () => {
-          if (month.inwardQty <= 0) return;
-          props.setDetailYear(parseInt(props.historyPeriod.fromDate.slice(0, 4)));
-          props.setDetailMonth(month.month);
-          props.setDetailMonthName(month.monthName);
-          props.setDetailDirection("in");
-          props.setDetailOpen(true);
-        },
-        { role: null }
-      )}
-      title={month.inwardQty > 0 ? t("stock-transfer-order.clickToSeeIndividual") : undefined}
-    >
-      {formatNumber(month.inwardQty, { zero: "—" })}
-    </td>
   );
 }
 

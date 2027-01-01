@@ -114,6 +114,7 @@ describe("Retail product editor: edit", () => {
 
   it("keeps a product without a brand under Other / No Brand", async () => {
     const page = openEditor({ product: TEE, api: (api) => api.patch("/api/retail/products/:id", { id: 12 }) });
+    await waitFor(() => expect(screen.getByRole("button", { name: SAVE.name })).toBeEnabled());
     await page.user.click(screen.getByRole("button", { name: SAVE.name }));
     await waitFor(() => expect(page.api.callsTo("PATCH", "/api/retail/products/12")).toHaveLength(1));
     expect(page.sent("PATCH", "/api/retail/products/12")[0]).toMatchObject({

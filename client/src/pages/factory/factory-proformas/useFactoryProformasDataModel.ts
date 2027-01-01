@@ -3,7 +3,8 @@ import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { useFactoryOperationalLocations } from "@/hooks/useFactoryOperationalLocations";
 // Extracted from ./useFactoryProformasModel.ts to keep that module under the source-size cap.
 import { useQuery } from "@tanstack/react-query";
-import { keyStartsWith, queryClient } from "@/lib/queryClient";
+import { keyStartsWith } from "@/lib/queryClient";
+import { refreshLists } from "@/lib/refreshGroups";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useFactoryProformasUiState } from "./useFactoryProformasUiState";
 import { API } from "@/lib/api/endpoints";
@@ -142,7 +143,7 @@ export function useFactoryProformasDataModel() {
     mutationFn: createLoadingRequest({ modeApiRequest }),
     onSuccess: (data) => {
       toast({ title: t("factory-sales.pendingLoadingCreated"), description: createdLoadingDescription(data) });
-      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
+      refreshLists([{ predicate: keyStartsWith(API.factory.customerOrders.path) }]);
       setCreateLoadingProforma(null);
       setCreateLoadingLocationId("");
       navigate("/factory/sales/loadings");

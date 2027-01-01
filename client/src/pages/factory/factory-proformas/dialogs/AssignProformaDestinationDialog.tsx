@@ -49,10 +49,9 @@ export function AssignProformaDestinationDialog({
         await assignDestinationMutation.mutateAsync({ id: destinationProforma.id, destination: values.destination });
       }}
       pending={assignDestinationMutation.isPending}
-      submitLabel={t("factory-sales.saveDestination")}
+      submit={{ label: t("factory-sales.saveDestination"), testId: "button-save-proforma-destination" }}
       otherErrors="caller"
       contentClassName="max-w-md"
-      submitTestId="button-save-proforma-destination"
     >
       <FormTextField
         control={form.control}

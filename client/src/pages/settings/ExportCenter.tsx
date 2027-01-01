@@ -1,7 +1,7 @@
 import { visibleTabInterval } from "@/lib/queryPolicies";
 import { getErrorDetails } from "@shared/errorUtils";
 import { useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useHubQueryState } from "@/hooks/use-hub-query-state";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -34,6 +34,7 @@ import { voidAsync } from "@/lib/voidAsync";
 import { useSendViaWhatsApp } from "./useSendViaWhatsApp";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { settingsExportsCatalog } from "@/i18n/catalog/settings-exports";
+import { refreshLists } from "@/lib/refreshGroups";
 
 const EXPORT_CENTER_TABS = ["daily", "stock-containers", "wa-groups"] as const;
 type ExportCenterTab = (typeof EXPORT_CENTER_TABS)[number];
@@ -67,7 +68,6 @@ function ExportCenterTabs() {
 export function ExportCenter() {
   const { t } = useModuleTranslation(settingsExportsCatalog);
   const { toast } = useToast();
-  const qc = useQueryClient();
   const { data: currentUser } = useQuery(authenticatedUserQueryOptions());
   const canSendWa = canSendAllCompanyExportToWhatsApp(currentUser?.role);
 
@@ -151,7 +151,7 @@ export function ExportCenter() {
       if (gmailUser) body.gmailUser = gmailUser;
       if (gmailPassword) body.gmailAppPassword = gmailPassword;
       await apiRequest("PUT", "/api/export/settings", body);
-      void qc.invalidateQueries({ queryKey: ["/api/export/settings"] });
+      refreshLists([["/api/export/settings"]]);
       setGmailUser("");
       setGmailPassword("");
       toast({ title: t("settings-exports.settingsSaved") });

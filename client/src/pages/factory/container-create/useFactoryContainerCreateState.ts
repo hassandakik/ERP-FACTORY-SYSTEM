@@ -1,9 +1,7 @@
 // Extracted from ./FactoryContainerCreate.tsx to keep that module under the source-size cap.
 import { useEffect, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { useToast } from "@/hooks/use-toast";
+import { useQuery } from "@tanstack/react-query";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import { queryClient } from "@/lib/queryClient";
 import { useLocation } from "wouter";
 import { useEscapeToParent } from "@/hooks/use-escape-to-parent";
 import { factoryApiRequest } from "@/lib/factoryApi";
@@ -12,7 +10,7 @@ import type { ApiListRow } from "@shared/apiTypes";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryContainersCatalog, factoryContainersText } from "@/i18n/catalog/factory-containers";
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 type OtherChargeLine = { amount: string; currencyCode: string; ledgerAccountId: string };
 
@@ -26,7 +24,6 @@ export function useFactoryContainerCreateState() {
   const { t } = useModuleTranslation(factoryContainersCatalog);
   const [, navigate] = useLocation();
   useEscapeToParent("/factory/containers");
-  const { toast } = useToast();
   // Create Only roles may add bale batches and customer-order drafts, not containers.
   const { isCreateOnly } = useExistingRecordChangeAccess();
 
@@ -151,21 +148,18 @@ export function useFactoryContainerCreateState() {
   // Show all active suppliers in the dropdown
   const filteredSupplierList = activeSuppliers;
 
-  const createMutation = useMutation({
+  const createMutation = useSaveAction({
     mutationFn: createRequest({ formData, currency, fxRate, totalKg, ratePerKg, otherChargeLines, t }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [API.factory.containers.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
-      const hasCommission = parseFloat(formData.commissionAmount || "0") > 0;
-      toast({
-        title: t("factory-containers.containerCreated"),
-        description: hasCommission
+    invalidate: [[API.factory.containers.path], [API.ledgerAccounts.list.path]],
+    success: () => ({
+      title: t("factory-containers.containerCreated"),
+      description:
+        parseFloat(formData.commissionAmount || "0") > 0
           ? t("factory-containers.containerCreatedAndCommission")
           : t("factory-containers.containerCreatedSuccessfully"),
-      });
-      navigate("/factory/containers");
-    },
-    onError: saveErrorToast(toast, { title: t("factory-containers.saveFailed") }),
+    }),
+    onSaved: () => navigate("/factory/containers"),
+    errorTitle: t("factory-containers.saveFailed"),
   });
 
   const commissionCcy = (formData.commissionCurrencyCode || currency).toUpperCase();

@@ -516,5 +516,6 @@
   "poimport.eligibleForRehearsal": "Eligible for rehearsal",
   "poimport.heldContainers": "Held",
   "poimport.totalLandedCostUsd": "Total landed cost USD",
-  "poimport.markup2": "Markup"
+  "poimport.markup2": "Markup",
+  "poimport.suppliers": "suppliers"
 }

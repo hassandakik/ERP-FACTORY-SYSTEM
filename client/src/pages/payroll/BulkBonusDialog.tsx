@@ -2,16 +2,16 @@
 import type { PayrollEmployee, PendingBonusMap } from "./payrollContracts";
 import type { Dispatch, SetStateAction } from "react";
 import { DataTable } from "@/components/ui/data-table";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Printer } from "lucide-react";
 import { LabelledInput } from "@/components/ui/labelled-input";
 import type { BulkDialogsProps } from "./BulkDialogsTypes";
 import type { BulkBonusController } from "./useBulkBonus";
 import type { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { BulkBonusAutoCalculator } from "./BulkBonusAutoCalculator";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
 import { BulkBonusReviewStep } from "./BulkBonusReviewStep";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { payrollCatalog } from "@/i18n/catalog/payroll";
@@ -89,6 +89,34 @@ function BulkBonusAmounts({
   );
 }
 
+/** Go back to the amounts, or print the list before posting it. */
+function BulkBonusReviewActions({ bonus }: { bonus: BulkBonusController }) {
+  const { t } = useModuleTranslation(payrollCatalog);
+  const busy = bonus.bulkBonusMutation.isPending;
+  return (
+    <>
+      <Button
+        type="button"
+        variant="outline"
+        onClick={() => bonus.setBulkBonusStep("edit")}
+        disabled={busy}
+        data-testid="button-back-bulk-bonus"
+      >
+        {t("payroll.back")}
+      </Button>
+      <Button
+        type="button"
+        variant="outline"
+        onClick={bonus.handlePrintBulkBonus}
+        data-testid="button-print-bulk-bonus"
+      >
+        <Printer className="h-4 w-4 me-2" />
+        {t("payroll.print")}
+      </Button>
+    </>
+  );
+}
+
 export function BulkBonusDialog({
   bonus,
   formatAmount,
@@ -105,6 +133,8 @@ export function BulkBonusDialog({
     setBulkBonusStep,
     setBulkBonusDialogOpen,
     bulkBonusStep,
+    bulkBonusForm,
+    bulkBonusMutation,
     bulkBonusDate,
     setBulkBonusDate,
     bulkBonusNotes,
@@ -114,8 +144,9 @@ export function BulkBonusDialog({
     bulkBonusAmounts,
     setBulkBonusAmounts,
   } = bonus;
+  const reviewing = bulkBonusStep === "preview";
   return (
-    <Dialog
+    <FormDialog
       open={bulkBonusDialogOpen}
       onOpenChange={(open) => {
         if (!open) {
@@ -123,89 +154,81 @@ export function BulkBonusDialog({
         }
         setBulkBonusDialogOpen(open);
       }}
+      title={t("payroll.bulkBonusDeposit")}
+      contentTestId="dialog-bulk-bonus"
+      form={bulkBonusForm}
+      resetValues={() => bulkBonusForm.getValues()}
+      contentClassName="max-w-4xl w-[95vw] max-h-[85vh] overflow-y-auto"
+      description={reviewing ? t("payroll.reviewBonusesBelow") : t("payroll.enterBonusAmounts")}
+      onSubmit={() => (reviewing ? bulkBonusMutation.mutateAsync() : setBulkBonusStep("preview"))}
+      otherErrors="caller"
+      submitKey="none"
+      pending={bulkBonusMutation.isPending}
+      submit={{
+        disabled: !reviewing && Object.values(bulkBonusAmounts).filter((amt) => parseFloat(amt) > 0).length === 0,
+        label: reviewing ? (
+          t("payroll.confirmDeposit")
+        ) : (
+          <>
+            {t("payroll.preview")} <ChevronRight className="h-4 w-4 ms-1 rtl:-scale-x-100" />
+          </>
+        ),
+        pendingLabel: t("payroll.processing"),
+        testId: reviewing ? "button-confirm-bulk-bonus" : "button-preview-bulk-bonus",
+      }}
+      cancel={{ label: t("payroll.cancel"), hidden: reviewing, testId: "button-cancel-bulk-bonus" }}
+      extraActions={reviewing ? <BulkBonusReviewActions bonus={bonus} /> : null}
     >
-      <DialogContent
-        className="max-w-4xl w-[95vw] max-h-[85vh] overflow-hidden flex flex-col"
-        data-testid="dialog-bulk-bonus"
-      >
-        <DialogHeader>
-          <DialogTitle>{t("payroll.bulkBonusDeposit")}</DialogTitle>
-          <DialogDescription>
-            {bulkBonusStep === "edit" ? t("payroll.enterBonusAmounts") : t("payroll.reviewBonusesBelow")}
-          </DialogDescription>
-        </DialogHeader>
-
-        {bulkBonusStep === "edit" ? (
-          <div className="space-y-4 flex-1 overflow-hidden flex flex-col">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <LabelledInput
-                label={t("payroll.bonusDate")}
-                type="date"
-                value={bulkBonusDate}
-                onChange={(e) => setBulkBonusDate(e.target.value)}
-                data-testid="input-bulk-bonus-date"
-              />
-              <LabelledInput
-                label={t("payroll.notesOptionalLabel")}
-                placeholder={t("payroll.eGQ42025")}
-                value={bulkBonusNotes}
-                onChange={(e) => setBulkBonusNotes(e.target.value)}
-                data-testid="input-bulk-bonus-notes"
-              />
-            </div>
-
-            <BulkBonusAutoCalculator
-              auto={bonus.auto}
-              locations={locations}
-              allCompanyLocations={allCompanyLocations}
+      {!reviewing ? (
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <LabelledInput
+              label={t("payroll.bonusDate")}
+              type="date"
+              value={bulkBonusDate}
+              onChange={(e) => setBulkBonusDate(e.target.value)}
+              data-testid="input-bulk-bonus-date"
             />
+            <LabelledInput
+              label={t("payroll.notesOptionalLabel")}
+              placeholder={t("payroll.eGQ42025")}
+              value={bulkBonusNotes}
+              onChange={(e) => setBulkBonusNotes(e.target.value)}
+              data-testid="input-bulk-bonus-notes"
+            />
+          </div>
 
-            <div className="border rounded-md flex-1 overflow-hidden">
-              <div className="max-h-[400px] overflow-y-auto max-sm:max-h-none max-sm:overflow-visible">
-                <BulkBonusAmounts
-                  pendingBonuses={pendingBonuses}
-                  bulkBonusBreakdowns={bulkBonusBreakdowns}
-                  bulkBonusAmounts={bulkBonusAmounts}
-                  setBulkBonusAmounts={setBulkBonusAmounts}
-                  employeeStaff={employeeStaff}
-                />
-              </div>
-            </div>
+          <BulkBonusAutoCalculator auto={bonus.auto} locations={locations} allCompanyLocations={allCompanyLocations} />
 
-            <div className="shrink-0 flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t">
-              <div className="text-sm">
-                <span className="text-muted-foreground">{t("payroll.total")} </span>
-                <span className="font-semibold font-mono">
-                  {formatAmount(Object.values(bulkBonusAmounts).reduce((sum, amt) => sum + (parseFloat(amt) || 0), 0))}
-                </span>
-                <span className="text-muted-foreground ms-2">
-                  {t("payroll.employeeCount", {
-                    count: Object.values(bulkBonusAmounts).filter((amt) => parseFloat(amt) > 0).length,
-                  })}
-                </span>
-              </div>
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  onClick={() => setBulkBonusDialogOpen(false)}
-                  data-testid="button-cancel-bulk-bonus"
-                >
-                  {t("payroll.cancel")}
-                </Button>
-                <Button
-                  onClick={() => setBulkBonusStep("preview")}
-                  disabled={Object.values(bulkBonusAmounts).filter((amt) => parseFloat(amt) > 0).length === 0}
-                  data-testid="button-preview-bulk-bonus"
-                >
-                  {t("payroll.preview")} <ChevronRight className="h-4 w-4 ms-1 rtl:-scale-x-100" />
-                </Button>
-              </div>
+          <div className="border rounded-md overflow-hidden">
+            <div className="max-h-[400px] overflow-y-auto max-sm:max-h-none max-sm:overflow-visible">
+              <BulkBonusAmounts
+                pendingBonuses={pendingBonuses}
+                bulkBonusBreakdowns={bulkBonusBreakdowns}
+                bulkBonusAmounts={bulkBonusAmounts}
+                setBulkBonusAmounts={setBulkBonusAmounts}
+                employeeStaff={employeeStaff}
+              />
             </div>
           </div>
-        ) : (
-          <BulkBonusReviewStep bonus={bonus} employeeStaff={employeeStaff} formatAmount={formatAmount} />
-        )}
-      </DialogContent>
-    </Dialog>
+
+          <div className="pt-2 border-t">
+            <div className="text-sm">
+              <span className="text-muted-foreground">{t("payroll.total")} </span>
+              <span className="font-semibold font-mono">
+                {formatAmount(Object.values(bulkBonusAmounts).reduce((sum, amt) => sum + (parseFloat(amt) || 0), 0))}
+              </span>
+              <span className="text-muted-foreground ms-2">
+                {t("payroll.employeeCount", {
+                  count: Object.values(bulkBonusAmounts).filter((amt) => parseFloat(amt) > 0).length,
+                })}
+              </span>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <BulkBonusReviewStep bonus={bonus} employeeStaff={employeeStaff} formatAmount={formatAmount} />
+      )}
+    </FormDialog>
   );
 }

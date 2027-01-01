@@ -1,28 +1,13 @@
 import { labelSet } from "@/i18n/labelSet";
-import { formatFixed } from "@/lib/format";
 import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { defineLoadedTableColumns } from "@/hooks/useLoadedTableColumnMenus";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
-import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
-import { Banknote, Users, Loader2, ArrowDownCircle } from "lucide-react";
+import { Banknote, Users, ArrowDownCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { NumericInput } from "@/components/ui/numeric-input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
-import { Separator } from "@/components/ui/separator";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { useFactoryEmployeeWithdrawalsTabState } from "./useFactoryEmployeeWithdrawalsTabState";
+import { FactoryEmployeeBulkWithdrawalDialog } from "./FactoryEmployeeBulkWithdrawalDialog";
 import { FactoryEmployeeWithdrawalsTabDialog } from "./FactoryEmployeeWithdrawalsTabDialog";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryPayrollCatalog, factoryPayrollText } from "@/i18n/catalog/factory-payroll";
@@ -40,7 +25,7 @@ const employeeColumns = defineLoadedTableColumns(
 );
 
 export default function FactoryEmployeeWithdrawalsTab() {
-  const { t, tNode } = useModuleTranslation(factoryPayrollCatalog);
+  const { t } = useModuleTranslation(factoryPayrollCatalog);
   const {
     wrapAdminAction,
     AdminDialog,
@@ -51,10 +36,6 @@ export default function FactoryEmployeeWithdrawalsTab() {
     bulkOpen,
     setSingleForm,
     singleForm,
-    bulkForm,
-    setBulkForm,
-    bulkAmounts,
-    setBulkAmounts,
     isError,
     employeesData,
     listComplete,
@@ -63,7 +44,6 @@ export default function FactoryEmployeeWithdrawalsTab() {
     cashAccounts,
     singleMutation,
     bulkMutation,
-    bulkTotal,
   } = useFactoryEmployeeWithdrawalsTabState();
   const company = useOptionalCompany()?.selectedCompany;
   const ready = listComplete && !singleOpen && !bulkOpen;
@@ -76,16 +56,6 @@ export default function FactoryEmployeeWithdrawalsTab() {
   );
   const shown = ready ? rules.filteredRows : employees;
 
-  const renderLoader2 = () => (
-    <Button
-      onClick={() => wrapAdminAction(() => bulkMutation.mutate(), t("factory-payroll.recordBulkWithdrawal"))}
-      disabled={bulkMutation.isPending || !bulkForm.cashAccountId || bulkTotal <= 0}
-      data-testid="button-confirm-bulk-withdraw"
-    >
-      {bulkMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin me-2" /> : null}
-      {tNode("factory-payroll.recordWithdrawal", { bulkTotal: formatFixed(bulkTotal) })}
-    </Button>
-  );
   return (
     <div className="space-y-4">
       {/* Employees hub "Withdrawals" tab: the Payroll hub PageHeader titles the page; keep the actions only. */}
@@ -141,90 +111,14 @@ export default function FactoryEmployeeWithdrawalsTab() {
         wrapAdminAction={wrapAdminAction}
       />
       {/* Bulk Withdrawal Dialog */}
-      <Dialog
-        open={bulkOpen}
-        onOpenChange={(o) => {
-          if (!o) setBulkOpen(false);
-        }}
-      >
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>{t("factory-payroll.bulkWithdrawalAllEmployees")}</DialogTitle>
-            <DialogDescription>{t("factory-payroll.enterWithdrawalAmountsFor")}</DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label htmlFor="input-bulk-date">{t("factory-payroll.date")}</Label>
-                <Input
-                  id="input-bulk-date"
-                  type="date"
-                  value={bulkForm.date}
-                  onChange={(e) => setBulkForm((f) => ({ ...f, date: e.target.value }))}
-                  data-testid="input-bulk-date"
-                />
-              </div>
-              <div>
-                <Label>{t("factory-payroll.cashAccount")}</Label>
-                <UnifiedAccountPicker
-                  options={cashAccounts.map((account) => ({ value: String(account.id), name: account.name }))}
-                  value={bulkForm.cashAccountId}
-                  onChange={(v) => setBulkForm((f) => ({ ...f, cashAccountId: v }))}
-                  placeholder={t("factory-payroll.selectAccount")}
-                  testId="select-bulk-cash-account"
-                />
-              </div>
-            </div>
-            <div>
-              <Label htmlFor="input-bulk-notes">{t("factory-payroll.notesOptional")}</Label>
-              <Textarea
-                id="input-bulk-notes"
-                placeholder={t("factory-payroll.optionalNotesForAll")}
-                rows={2}
-                value={bulkForm.notes}
-                onChange={(e) => setBulkForm((f) => ({ ...f, notes: e.target.value }))}
-                data-testid="input-bulk-notes"
-              />
-            </div>
-            <Separator />
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <p className="text-sm font-medium">{t("factory-payroll.employeeAmounts")}</p>
-                <Badge variant="outline">
-                  {tNode("factory-payroll.total2", { bulkTotal: formatFixed(bulkTotal) })}
-                </Badge>
-              </div>
-              {employees.map((emp) => (
-                <div key={emp.id} className="flex items-center gap-3">
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium truncate">
-                      {emp.firstName} {emp.lastName}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {tNode("factory-payroll.balance2", { currentBalance: formatFixed(emp.currentBalance) })}
-                    </p>
-                  </div>
-                  <NumericInput
-                    placeholder="0.00"
-                    min="0"
-                    step="0.01"
-                    className="w-28 text-end"
-                    value={bulkAmounts[emp.id] || ""}
-                    onChange={(e) => setBulkAmounts((p) => ({ ...p, [emp.id]: e.target.value }))}
-                    data-testid={`input-bulk-amount-${emp.id}`}
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
-          <DialogFooter className="mt-4">
-            <Button variant="outline" onClick={() => setBulkOpen(false)}>
-              {t("factory-payroll.cancel")}
-            </Button>
-            {renderLoader2()}
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <FactoryEmployeeBulkWithdrawalDialog
+        bulkMutation={bulkMutation}
+        bulkOpen={bulkOpen}
+        cashAccounts={cashAccounts}
+        employees={employees}
+        setBulkOpen={setBulkOpen}
+        wrapAdminAction={wrapAdminAction}
+      />
       {AdminDialog}
     </div>
   );

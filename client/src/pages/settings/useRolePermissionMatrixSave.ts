@@ -1,12 +1,13 @@
 // Extracted from ./RolePermissionMatrix.tsx
 import { useMemo } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useSaveAction, shownOnScreen } from "@/hooks/use-save-action";
 import { apiRequest } from "@/lib/queryClient";
 import { matrixActions, matrixResources, readableResource, type RoleChange } from "./rolePermissionMatrixModel";
 import type { useRolePermissionMatrixDraft } from "./useRolePermissionMatrixDraft";
 import type { useRolePermissionMatrixRoles } from "./useRolePermissionMatrixRoles";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { settingsUsersCatalog, settingsUsersText } from "@/i18n/catalog/settings-users";
+import { refreshListsAndWait } from "@/lib/refreshGroups";
 
 type SaveResponse = { revision: number; applied: number; mode: string };
 
@@ -25,12 +26,11 @@ export function useRolePermissionMatrixSave({
   role,
   setShowReview,
   setNotice,
-  queryClient,
   roles,
   changes,
 }: Pick<
   ReturnType<typeof useRolePermissionMatrixDraft>,
-  "group" | "search" | "companyId" | "catalog" | "reason" | "role" | "setShowReview" | "setNotice" | "queryClient"
+  "group" | "search" | "companyId" | "catalog" | "reason" | "role" | "setShowReview" | "setNotice"
 > &
   Pick<ReturnType<typeof useRolePermissionMatrixRoles>, "roles" | "changes">) {
   const { t } = useModuleTranslation(settingsUsersCatalog);
@@ -54,27 +54,26 @@ export function useRolePermissionMatrixSave({
     roles.data?.mode === "shadow" &&
     !roles.data.enforced;
 
-  const mutation = useMutation<
-    SaveResponse,
-    Error,
-    { changes: RoleChange[]; expectedRevision: number; reason: string }
-  >({
-    mutationFn: async (body) => {
-      const response = await apiRequest("PUT", "/api/permissions-v2/role-rules", { roleKey: role, ...body });
-      return response.json() as Promise<SaveResponse>;
+  const mutation = useSaveAction({
+    mutationFn: async (body: { changes: RoleChange[]; expectedRevision: number; reason: string }) => {
+      try {
+        const response = await apiRequest("PUT", "/api/permissions-v2/role-rules", { roleKey: role, ...body });
+        const result = (await response.json()) as SaveResponse;
+        setNotice(
+          t("settings-users.savedShadowRulesAt", { applied: String(result.applied), revision: String(result.revision) })
+        );
+        return result;
+      } catch (error) {
+        setNotice(t("settings-users.saveFailedRefreshThe", { errorText: String(errorText(error)) }));
+        throw error;
+      } finally {
+        setShowReview(false);
+        // Also after a refusal: the next save must start from the newest revision.
+        await refreshListsAndWait([["/api/permissions-v2/roles", companyId]]);
+      }
     },
-    onSuccess: async (result) => {
-      setShowReview(false);
-      setNotice(
-        t("settings-users.savedShadowRulesAt", { applied: String(result.applied), revision: String(result.revision) })
-      );
-      await queryClient.invalidateQueries({ queryKey: ["/api/permissions-v2/roles", companyId] });
-    },
-    onError: async (error) => {
-      setShowReview(false);
-      setNotice(t("settings-users.saveFailedRefreshThe", { errorText: String(errorText(error)) }));
-      await queryClient.invalidateQueries({ queryKey: ["/api/permissions-v2/roles", companyId] });
-    },
+    // The notice above the matrix shows the failure.
+    errorTitle: shownOnScreen,
   });
   return { visibleResources, companyMatches, canSave, mutation };
 }

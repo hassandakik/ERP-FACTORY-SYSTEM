@@ -1,10 +1,9 @@
 import { errorToast } from "@/lib/errorToast";
 // Extracted from ./CompanyTransfer.tsx to keep that module under the source-size cap.
-import type { ClientErrorLike } from "@/lib/clientError";
 import { useMemo, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useSaveAction } from "@/hooks/use-save-action";
-import { apiRequest, keyStartsWith, queryClient } from "@/lib/queryClient";
+import { apiRequest, keyStartsWith } from "@/lib/queryClient";
 import { companyKeys } from "@/lib/queryKeys";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useToast } from "@/hooks/use-toast";
@@ -123,20 +122,22 @@ export function useCompanyTransferState() {
   });
   const autoConfigQueries = [cfgProperties, cfgErp, cfgFactory];
 
-  const undoMutation = useMutation({
+  const undoMutation = useSaveAction({
     mutationFn: (id: number) => apiRequest("DELETE", `/api/simple-company-transfer/${id}`),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: transferKey });
-      void queryClient.invalidateQueries({ predicate: keyStartsWith("/api/accounts"), refetchType: "active" });
-      void queryClient.invalidateQueries({ predicate: keyStartsWith("/api/stats"), refetchType: "active" });
-      toast({
-        title: t("company-transfer.transferReversed"),
-        description: t("company-transfer.bothCompanyBalancesRestored"),
-      });
+    invalidate: [
+      transferKey,
+      { predicate: keyStartsWith("/api/accounts"), refetchType: "active" },
+      { predicate: keyStartsWith("/api/stats"), refetchType: "active" },
+    ],
+    success: {
+      title: t("company-transfer.transferReversed"),
+      description: t("company-transfer.bothCompanyBalancesRestored"),
+    },
+    onSaved: () => {
       setUndoTarget(null);
     },
-    onError: (error: ClientErrorLike) => {
-      toast(errorToast(t("company-transfer.undoFailed"), error.message));
+    errorTitle: t("company-transfer.undoFailed"),
+    onFailed: () => {
       setUndoTarget(null);
     },
   });
@@ -156,18 +157,16 @@ export function useCompanyTransferState() {
     errorTitle: t("company-transfer.saveFailed"),
   });
 
-  const deleteRuleMutation = useMutation({
+  const deleteRuleMutation = useSaveAction({
     mutationFn: ({ module, id }: { module: string; id: number }) =>
       apiRequest("DELETE", `${MODULE_PREFIXES[module]}/auto-transfer-config/${id}`),
-    onSuccess: (_, { module }) => {
-      void queryClient.invalidateQueries({
-        queryKey: companyKeys.autoTransferConfig(fromCompanyId, MODULE_PREFIXES[module]),
-      });
-      toast({ title: t("company-transfer.ruleRemoved"), description: t("company-transfer.autoTransferRule") });
+    invalidate: (_, { module }) => [companyKeys.autoTransferConfig(fromCompanyId, MODULE_PREFIXES[module])],
+    success: { title: t("company-transfer.ruleRemoved"), description: t("company-transfer.autoTransferRule") },
+    onSaved: () => {
       setDeleteConfirmRuleId(null);
     },
-    onError: (error: ClientErrorLike) => {
-      toast(errorToast(t("company-transfer.deleteFailed"), error.message));
+    errorTitle: t("company-transfer.deleteFailed"),
+    onFailed: () => {
       setDeleteConfirmRuleId(null);
     },
   });

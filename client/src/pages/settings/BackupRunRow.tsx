@@ -3,12 +3,12 @@ import { Download, Mail, MessageSquare, AlertTriangle, ChevronRight } from "luci
 import { Badge } from "@/components/ui/badge";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { useQueryClient } from "@tanstack/react-query";
 import { BackupRun } from "./ExportCenterTypes";
 import { fmtBytes, fmtTime, runTypeLabel, runTypeBadgeClass } from "./ExportCenterHelpers";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { settingsExportsCatalog, SettingsExportsMessage } from "@/i18n/catalog/settings-exports";
+import { refreshLists } from "@/lib/refreshGroups";
 
 /** What the run saved and where it was sent. */
 function BackupRunDetails({
@@ -75,13 +75,12 @@ function BackupRunDetails({
 export function RunRow({ run }: { run: BackupRun }) {
   const { t } = useModuleTranslation(settingsExportsCatalog);
   const { toast } = useToast();
-  const qc = useQueryClient();
 
   const retryEmail = async () => {
     try {
       await apiRequest("POST", `/api/export/retry-email/${run.id}`);
       toast({ title: t("settings-exports.retryRequested"), description: t("settings-exports.systemWillAttemptTo") });
-      void qc.invalidateQueries({ queryKey: ["/api/export/backup-status"] });
+      refreshLists([["/api/export/backup-status"]]);
     } catch (e) {
       toast({
         variant: "destructive",
@@ -95,7 +94,7 @@ export function RunRow({ run }: { run: BackupRun }) {
     try {
       await apiRequest("POST", `/api/export/retry-whatsapp/${run.id}`);
       toast({ title: t("settings-exports.retryRequested"), description: t("settings-exports.systemWillAttemptTo2") });
-      void qc.invalidateQueries({ queryKey: ["/api/export/backup-status"] });
+      refreshLists([["/api/export/backup-status"]]);
     } catch (e) {
       toast({
         variant: "destructive",

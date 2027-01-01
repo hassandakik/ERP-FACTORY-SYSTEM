@@ -135,7 +135,7 @@ beforeEach(() => {
 
 describe("saving a sale", () => {
   it("refuses every write from a view-only POS account", async () => {
-    const { result, spies } = renderPos({ writesDisabled: true });
+    const { result } = renderPos({ writesDisabled: true });
     await act(async () => {
       await result.current.saveMutation.mutate(SALE);
       await result.current.saveDraftMutation.mutate(undefined);
@@ -143,9 +143,7 @@ describe("saving a sale", () => {
     });
 
     expect(harness.apiRequest).not.toHaveBeenCalled();
-    expect(spies.toast).toHaveBeenCalledWith(
-      expect.objectContaining({ description: "This POS account is view-only." })
-    );
+    expect(result.current.message).toMatchObject({ description: "This POS account is view-only." });
   });
 
   it("posts an ordinary company's sale and tells the screen it saved", async () => {
@@ -237,22 +235,22 @@ describe("saving a sale", () => {
 
   it("reports a failed save, worded for a save or an update", async () => {
     harness.apiRequest.mockRejectedValue(new Error(""));
-    const { result, spies } = renderPos({ editVoucherId: "77" });
+    const { result } = renderPos({ editVoucherId: "77" });
     await act(async () => {
       await result.current.saveMutation.mutate(SALE);
     });
 
-    expect(spies.toast).toHaveBeenCalledWith(
-      expect.objectContaining({ title: "Save failed", description: "Failed to update sale", variant: "destructive" })
-    );
+    expect(result.current.message).toMatchObject({
+      title: "Save failed",
+      description: "Failed to update sale",
+      variant: "destructive",
+    });
 
     const created = renderPos();
     await act(async () => {
       await created.result.current.saveMutation.mutate(SALE);
     });
-    expect(created.spies.toast).toHaveBeenCalledWith(
-      expect.objectContaining({ title: "Save failed", description: "Failed to save sale" })
-    );
+    expect(created.result.current.message).toMatchObject({ title: "Save failed", description: "Failed to save sale" });
   });
 });
 
@@ -316,18 +314,18 @@ describe("Supplier Partner and Golden Coast sales", () => {
     await act(async () => {
       await first.result.current.saveMutation.mutate(SALE);
     });
-    expect(first.spies.toast).toHaveBeenCalledWith(
-      expect.objectContaining({ description: "Golden Coast POS is not ready for automatic HADI cash routing." })
-    );
+    expect(first.result.current.message).toMatchObject({
+      description: "Golden Coast POS is not ready for automatic HADI cash routing.",
+    });
 
     readiness(200, { automaticHadiPair: { hadiCompanyId: 9 } });
     const second = renderPos({ isSpCompany: true });
     await act(async () => {
       await second.result.current.saveMutation.mutate({ ...SALE, clientSaleId: "" });
     });
-    expect(second.spies.toast).toHaveBeenCalledWith(
-      expect.objectContaining({ description: "Golden Coast POS requires a stable client sale id." })
-    );
+    expect(second.result.current.message).toMatchObject({
+      description: "Golden Coast POS requires a stable client sale id.",
+    });
     expect(harness.apiRequest).not.toHaveBeenCalled();
   });
 
@@ -388,13 +386,13 @@ describe("Supplier Partner and Golden Coast sales", () => {
           },
         }) as Response
     );
-    const { result, spies } = renderPos({ isSpCompany: true });
+    const { result } = renderPos({ isSpCompany: true });
     await act(async () => {
       await result.current.saveMutation.mutate(SALE);
     });
 
     expect(harness.apiRequest).not.toHaveBeenCalled();
-    expect(spies.toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Save failed", description: message }));
+    expect(result.current.message).toMatchObject({ title: "Save failed", description: message });
   });
 
   it("clears the accepted cart when the sale is queued offline, without a failure toast", async () => {
@@ -414,13 +412,13 @@ describe("Supplier Partner and Golden Coast sales", () => {
     harness.apiRequest.mockRejectedValue(
       Object.assign(new Error("conflict"), { code: "POSTING_IDEMPOTENCY_CONFLICT" })
     );
-    const { result, spies, clientSaleIdRef } = renderPos({ isSpCompany: true, isGoldenCoastPhase6: true });
+    const { result, clientSaleIdRef } = renderPos({ isSpCompany: true, isGoldenCoastPhase6: true });
     await act(async () => {
       await result.current.saveMutation.mutate(SALE);
     });
 
     expect(clientSaleIdRef.current).toBe("fresh-uuid");
-    expect(titles(spies.toast)).toEqual(["Sale request refreshed"]);
+    expect(result.current.message?.title).toBe("Sale request refreshed");
   });
 });
 

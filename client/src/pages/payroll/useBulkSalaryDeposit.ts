@@ -1,15 +1,18 @@
+import type { UseFormReturn } from "react-hook-form";
+import { useFormDialogForm, useFormDialogValue } from "@/components/form-dialog/useFormDialogForm";
+import { z } from "zod";
 import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
-import { useMutation } from "@tanstack/react-query";
-import { queryClient } from "@/lib/queryClient";
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
 import type { PayrollActionEnv, PayrollEmployee, PayrollMutation } from "./payrollContracts";
+import { usePayrollSaveAction } from "./usePayrollSaveAction";
 import { payrollText } from "@/i18n/catalog/payroll";
 
 /** The bulk salary deposit dialog: which employees are paid, and how much each. */
 export interface BulkSalaryDepositController {
   bulkDepositDialogOpen: boolean;
   setBulkDepositDialogOpen: (open: boolean) => void;
+  bulkDepositForm: UseFormReturn<BulkDepositForm>;
   bulkDepositDate: string;
   setBulkDepositDate: (date: string) => void;
   bulkDepositNotes: string;
@@ -30,30 +33,58 @@ const depositSavedMessage = (validSelectedEmployees: PayrollEmployee[]) => ({
   description: payrollText("payroll.depositedSalaryForEmployees", { count: String(validSelectedEmployees.length) }),
 });
 
+const bulkDepositSchema = z.object({
+  bulkDepositSelections: z.custom<Record<number, boolean>>(),
+  bulkDepositAmounts: z.custom<Record<number, string>>(),
+  bulkDepositDate: z.string(),
+  bulkDepositNotes: z.string(),
+});
+
+type BulkDepositForm = z.input<typeof bulkDepositSchema>;
+
+/** Employees without a typed amount start from their saved monthly salary. */
+function withDefaultAmounts(typed: Record<number, string>, employees: PayrollEmployee[]) {
+  const amounts = { ...typed };
+  for (const e of employees) if (amounts[e.id] === undefined) amounts[e.id] = e.monthlySalary ?? "";
+  return amounts;
+}
+
+type BulkDeposit = { employeeId: number; amount: string };
+
+/** The saved monthly salary is only the default deposit amount. */
+const depositsOf = (employees: PayrollEmployee[], amounts: Record<number, string>): BulkDeposit[] =>
+  employees.map((e) => ({ employeeId: e.id, amount: amounts[e.id] ?? e.monthlySalary ?? "" }));
+
+async function sendBulkDeposit(env: PayrollActionEnv, deposits: BulkDeposit[], date: string, notes: string) {
+  env.assertCanChangeRecords();
+  return env.apiRequest("POST", "/api/payroll/bulk-deposit-employees", { deposits, date, notes: notes || "" });
+}
+
 export function useBulkSalaryDeposit(
   env: PayrollActionEnv,
   employeeStaff: PayrollEmployee[]
 ): { openBulkDeposit: () => void; controller: BulkSalaryDepositController } {
   const [bulkDepositDialogOpen, setBulkDepositDialogOpen] = useState(false);
-  const [bulkDepositSelections, setBulkDepositSelections] = useState<Record<number, boolean>>({});
-  const [bulkDepositAmounts, setBulkDepositAmounts] = useState<Record<number, string>>({});
-  const [bulkDepositDate, setBulkDepositDate] = useState(toIsoLocalDate(new Date()));
-  const [bulkDepositNotes, setBulkDepositNotes] = useState("");
-
-  // The saved monthly salary is only the default deposit amount.
-  const depositAmountFor = (employee: PayrollEmployee): string =>
-    bulkDepositAmounts[employee.id] ?? employee.monthlySalary ?? "";
+  const bulkDepositForm = useFormDialogForm(bulkDepositSchema, {
+    bulkDepositSelections: {},
+    bulkDepositAmounts: {},
+    bulkDepositDate: toIsoLocalDate(new Date()),
+    bulkDepositNotes: "",
+  });
+  const [bulkDepositSelections, setBulkDepositSelections] = useFormDialogValue(
+    bulkDepositForm,
+    "bulkDepositSelections"
+  );
+  const [bulkDepositAmounts, setBulkDepositAmounts] = useFormDialogValue(bulkDepositForm, "bulkDepositAmounts");
+  const [bulkDepositDate, setBulkDepositDate] = useFormDialogValue(bulkDepositForm, "bulkDepositDate");
+  const [bulkDepositNotes, setBulkDepositNotes] = useFormDialogValue(bulkDepositForm, "bulkDepositNotes");
 
   const handleSelectAllEmployees = (checked: boolean | "indeterminate") => {
     if (checked) {
       const all: Record<number, boolean> = {};
-      const amounts: Record<number, string> = { ...bulkDepositAmounts };
-      employeeStaff.forEach((e) => {
-        all[e.id] = true;
-        if (amounts[e.id] === undefined) amounts[e.id] = e.monthlySalary ?? "";
-      });
+      for (const e of employeeStaff) all[e.id] = true;
       setBulkDepositSelections(all);
-      setBulkDepositAmounts(amounts);
+      setBulkDepositAmounts(withDefaultAmounts(bulkDepositAmounts, employeeStaff));
     } else {
       setBulkDepositSelections({});
     }
@@ -84,36 +115,30 @@ export function useBulkSalaryDeposit(
     [validSelectedEmployees, bulkDepositAmounts]
   );
 
-  const bulkDepositMutation = useMutation({
-    mutationFn: async () => {
-      env.assertCanChangeRecords();
-      const deposits = validSelectedEmployees.map((employee) => ({
-        employeeId: employee.id,
-        amount: depositAmountFor(employee),
-      }));
-      return env.apiRequest("POST", "/api/payroll/bulk-deposit-employees", {
-        deposits,
-        date: bulkDepositDate,
-        notes: bulkDepositNotes || "",
-      });
-    },
-    onSuccess: () => {
-      env.toast(depositSavedMessage(validSelectedEmployees));
-      void queryClient.invalidateQueries({ queryKey: [API.employees.list.path, env.companyId] });
+  const bulkDepositMutation = usePayrollSaveAction({
+    mutationFn: () =>
+      sendBulkDeposit(env, depositsOf(validSelectedEmployees, bulkDepositAmounts), bulkDepositDate, bulkDepositNotes),
+    invalidate: [[API.employees.list.path, env.companyId]],
+    success: () => depositSavedMessage(validSelectedEmployees),
+    onSaved: () => {
       setBulkDepositDialogOpen(false);
       setBulkDepositSelections({});
       setBulkDepositAmounts({});
     },
-    onError: env.showError(payrollText("payroll.saveFailed")),
+    errorTitle: payrollText("payroll.saveFailed"),
   });
 
   return {
     openBulkDeposit: () => {
-      setBulkDepositSelections({});
-      setBulkDepositAmounts({});
+      bulkDepositForm.reset({
+        ...bulkDepositForm.getValues(),
+        bulkDepositSelections: {},
+        bulkDepositAmounts: {},
+      });
       setBulkDepositDialogOpen(true);
     },
     controller: {
+      bulkDepositForm,
       bulkDepositDialogOpen,
       setBulkDepositDialogOpen,
       bulkDepositDate,

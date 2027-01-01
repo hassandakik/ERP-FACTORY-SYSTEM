@@ -1,16 +1,7 @@
-import { useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { NumericInput } from "@/components/ui/numeric-input";
-import { Label } from "@/components/ui/label";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { FormNumberField, FormTextField } from "@/components/form-dialog/FormDialogFields";
 import { money, retailItemBrandCategory, type CartLine, type RetailLineDiscountType } from "./retailPosTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog, posText } from "@/i18n/catalog/pos";
@@ -31,6 +22,52 @@ function modeOf(line: CartLine): Mode {
   return "none";
 }
 
+interface LineAdjustValues {
+  mode: Mode;
+  value: string;
+  reason: string;
+}
+
+/** What the dialog shows when it opens for a cart line. */
+function lineValues(line: CartLine | null, initialMode?: Mode): LineAdjustValues {
+  if (!line) return { mode: "none", value: "", reason: "" };
+  const mode = initialMode ?? modeOf(line);
+  const reason = line.discountReason ?? "";
+  if (mode === "override")
+    return { mode, value: String(line.priceOverride ?? line.promotion?.promotionPrice ?? line.price), reason };
+  if (mode === "none") return { mode, value: "", reason };
+  return { mode, value: String(line.discountValue ?? ""), reason };
+}
+
+const VALUE_LABEL = {
+  percent: "pos.discountPercent",
+  fixed: "pos.discountPerUnit",
+  override: "pos.newUnitPrice",
+} as const;
+
+const isDiscount = (mode: Mode) => mode === "percent" || mode === "fixed";
+
+/** Whether the amount fits the chosen kind of change, and a discount has its reason. */
+function isAllowed({ mode, value, reason }: LineAdjustValues, line: CartLine): boolean {
+  if (mode === "none") return true;
+  const amount = Number(value);
+  if (!Number.isFinite(amount) || amount < 0) return false;
+  if (mode === "override") return amount > 0;
+  return amount <= (mode === "percent" ? 100 : line.price) && Boolean(reason.trim());
+}
+
+function toAdjustment({ mode, value, reason }: LineAdjustValues): LineAdjustment {
+  const amount = Number(value);
+  if (mode === "percent" || mode === "fixed")
+    return { priceOverride: null, discountType: mode, discountValue: amount, discountReason: reason.trim() };
+  return {
+    priceOverride: mode === "override" ? amount : null,
+    discountType: "none",
+    discountValue: 0,
+    discountReason: null,
+  };
+}
+
 /**
  * Per-line discount / price override. The list price is never edited here — the dialog only
  * records what the cashier entered; the server snapshots original / discount / final price and
@@ -49,101 +86,58 @@ export function RetailLineAdjustDialog({
 }) {
   const { t } = useModuleTranslation(posCatalog);
 
-  const [mode, setMode] = useState<Mode>("none");
-  const [value, setValue] = useState("");
-  const [reason, setReason] = useState("");
-
-  useEffect(() => {
-    if (!line) return;
-    const nextMode = initialMode ?? modeOf(line);
-    setMode(nextMode);
-    if (nextMode === "override") setValue(String(line.priceOverride ?? line.promotion?.promotionPrice ?? line.price));
-    else if (nextMode === "percent" || nextMode === "fixed") setValue(String(line.discountValue ?? ""));
-    else setValue("");
-    setReason(line.discountReason ?? "");
-  }, [line, initialMode]);
+  const form = useForm<LineAdjustValues>({ defaultValues: lineValues(line, initialMode) });
+  const values = form.watch();
+  const { mode } = values;
 
   if (!line) return null;
 
-  const numeric = Number(value);
-  const validNumber = Number.isFinite(numeric) && numeric >= 0;
-  const needsReason = ["percent", "fixed"].includes(mode);
-  const invalid =
-    (mode === "percent" && (!validNumber || numeric > 100)) ||
-    (mode === "fixed" && (!validNumber || numeric > line.price)) ||
-    (mode === "override" && (!validNumber || numeric <= 0)) ||
-    (needsReason && !reason.trim());
-  const renderNumericInput = () => (
-    <div className="space-y-3">
-      <LineAdjustModeButtons mode={mode} setMode={setMode} />
-      {mode !== "none" && (
-        <div>
-          <Label htmlFor="retail-line-adjust-value">
-            {mode === "percent"
-              ? t("pos.discountPercent")
-              : mode === "fixed"
-                ? t("pos.discountPerUnit")
-                : t("pos.newUnitPrice")}
-          </Label>
-          <NumericInput
-            id="retail-line-adjust-value"
-            min="0"
-            step="0.01"
-            value={value}
-            onChange={(event) => setValue(event.target.value)}
-            data-testid="retail-line-adjust-value"
-          />
-        </div>
-      )}
-      {needsReason && (
-        <div>
-          <Label htmlFor="retail-line-adjust-reason">{t("pos.retailLineAdjustDialog.reasonRequired")}</Label>
-          <Input
-            id="retail-line-adjust-reason"
-            value={reason}
-            onChange={(event) => setReason(event.target.value)}
-            placeholder={t("pos.retailLineAdjustDialog.whyThisDiscountIsGiven")}
-            data-testid="retail-line-adjust-reason"
-          />
-        </div>
-      )}
-    </div>
-  );
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent data-testid="retail-line-adjust">
-        <DialogHeader>
-          <DialogTitle>{t("pos.retailLineAdjustDialog.lineDiscountPriceOverride")}</DialogTitle>
-          <DialogDescription data-no-translate>
-            {retailItemBrandCategory(line)} · {line.color} · {line.size} — list {money(line.price)}
-          </DialogDescription>
-        </DialogHeader>
-        {renderNumericInput()}
-        <DialogFooter>
-          <Button variant="ghost" onClick={onClose}>
-            {t("pos.retailLineAdjustDialog.cancel")}
-          </Button>
-          <Button
-            disabled={invalid}
-            onClick={() =>
-              onApply(line, {
-                priceOverride: mode === "override" ? numeric : null,
-                discountType: mode === "percent" || mode === "fixed" ? mode : "none",
-                discountValue: mode === "percent" || mode === "fixed" ? numeric : 0,
-                discountReason: needsReason ? reason.trim() : null,
-              })
-            }
-            data-testid="retail-line-adjust-apply"
-          >
-            {t("pos.retailLineAdjustDialog.apply")}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      open
+      onOpenChange={(open) => !open && onClose()}
+      form={form}
+      resetValues={() => lineValues(line, initialMode)}
+      confirmDiscard={false}
+      onSubmit={() => onApply(line, toAdjustment(values))}
+      title={t("pos.retailLineAdjustDialog.lineDiscountPriceOverride")}
+      description={
+        <span data-no-translate>
+          {retailItemBrandCategory(line)} · {line.color} · {line.size} — list {money(line.price)}
+        </span>
+      }
+      cancel={{ label: t("pos.retailLineAdjustDialog.cancel") }}
+      submit={{
+        label: t("pos.retailLineAdjustDialog.apply"),
+        disabled: !isAllowed(values, line),
+        testId: "retail-line-adjust-apply",
+      }}
+      contentTestId="retail-line-adjust"
+    >
+      <LineAdjustModeButtons mode={mode} setMode={(next) => form.setValue("mode", next)} />
+      {mode !== "none" && (
+        <FormNumberField
+          control={form.control}
+          name="value"
+          label={t(VALUE_LABEL[mode])}
+          inputProps={{ min: "0", step: "0.01" }}
+          testId="retail-line-adjust-value"
+        />
+      )}
+      {isDiscount(mode) && (
+        <FormTextField
+          control={form.control}
+          name="reason"
+          label={t("pos.retailLineAdjustDialog.reasonRequired")}
+          inputProps={{ placeholder: t("pos.retailLineAdjustDialog.whyThisDiscountIsGiven") }}
+          testId="retail-line-adjust-reason"
+        />
+      )}
+    </FormDialog>
   );
 }
 
-function LineAdjustModeButtons({ mode, setMode }: { mode: Mode; setMode: React.Dispatch<React.SetStateAction<Mode>> }) {
+function LineAdjustModeButtons({ mode, setMode }: { mode: Mode; setMode: (mode: Mode) => void }) {
   return (
     <div className="grid grid-cols-2 gap-2">
       {(

@@ -3,23 +3,23 @@ import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useCompany } from "@/contexts/CompanyContext";
 import { SupplierTransferPreviewPanel } from "./SupplierTransferPreviewPanel";
 import { PropertiesParentCutoverPreviewPanel } from "./PropertiesParentCutoverPreviewPanel";
 import { PropertiesTestCutoverPanel } from "./PropertiesTestCutoverPanel";
 import { PropertiesQuickCutoverReview } from "./PropertiesQuickCutoverReview";
-import { signed, type CutoverBaseline } from "./PropertiesCutoverAuditTypes";
-import { usePropertiesCutoverAudit, type PropertiesCutoverAuditState } from "./usePropertiesCutoverAudit";
+import { type CutoverBaseline } from "./PropertiesCutoverAuditTypes";
+import { usePropertiesCutoverAudit } from "./usePropertiesCutoverAudit";
 import {
   CutoverBaselineSummary,
   CutoverCaptureControls,
   CutoverMappingPreview,
   CutoverPhase3Locked,
-  SupplierMappingPager,
+  SupplierMappingActions,
   Phase2ReviewProposals,
   historicalOtwCandidates,
 } from "./PropertiesCutoverPhase2Sections";
+import { SupplierMappingTable } from "./PropertiesCutoverMappingTable";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { poimportCatalog } from "@/i18n/catalog/poimport";
 
@@ -84,97 +84,6 @@ function GroupPreflightTable({
   );
 }
 
-function SupplierMappingTable({
-  audit,
-  baseline,
-  rows,
-  companyId,
-}: {
-  audit: PropertiesCutoverAuditState;
-  baseline: CutoverBaseline;
-  rows: CutoverBaseline["data"]["analysis"]["supplierRows"];
-  companyId: number;
-}) {
-  const { t } = useModuleTranslation(poimportCatalog);
-  const { draft, page, busy } = audit;
-  const targets = baseline.data.documents.supplierMasters.filter(
-    (s) => s.companyId === companyId && s.active && !s.deleted
-  );
-  const allSource = new Map(baseline.data.documents.supplierMasters.map((s) => [s.id, s]));
-  return (
-    <Table mobileLayout="cards">
-      <TableHeader>
-        <TableRow>
-          <TableHead>{t("poimport.sourceSupplierHeading")}</TableHead>
-          <TableHead>{t("poimport.groupBalance")}</TableHead>
-          <TableHead>{t("poimport.candidateIds")}</TableHead>
-          <TableHead>{t("poimport.decision")}</TableHead>
-          <TableHead>{t("poimport.evidenceReference")}</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {rows.slice(page * 50, (page + 1) * 50).map((row) => {
-          const mapping = draft[row.supplierId];
-          const heldOnly =
-            baseline.data.analysis.internalSupplierIds.includes(row.supplierId) ||
-            allSource.get(row.supplierId)?.deleted;
-          const value = mapping?.action === "merge" ? `merge:${mapping.targetSupplierId}` : (mapping?.action ?? "");
-          return (
-            <TableRow key={row.supplierId}>
-              <TableCell>
-                {row.code} — {row.name}
-                {heldOnly ? ` ${t("poimport.holdForSeparateReview")}` : ""}
-              </TableCell>
-              <TableCell>{signed(row.total)}</TableCell>
-              <TableCell>
-                {row.matchCandidates
-                  .map((m) =>
-                    m.conflictingTaxIds
-                      ? t("poimport.taxConflict", { supplierId: m.supplierId, reason: m.reason })
-                      : `#${m.supplierId}: ${m.reason}`
-                  )
-                  .join("; ") || t("poimport.none2")}
-              </TableCell>
-              <TableCell>
-                <select
-                  aria-label={t("poimport.mappingFor", { name: String(row.name) })}
-                  className="max-w-56 rounded-md border border-input bg-background p-2"
-                  disabled={busy}
-                  value={value}
-                  onChange={(e) => audit.setMapping(row.supplierId, e.target.value)}
-                >
-                  <option value="">{t("poimport.unreviewed")}</option>
-                  <option value="hold">{t("poimport.hold")}</option>
-                  {!heldOnly && (
-                    <>
-                      <option value="create">{t("poimport.createSupplier")}</option>
-                      {targets.map((s) => (
-                        <option key={s.id} value={`merge:${s.id}`}>
-                          {t("poimport.merge", { code: String(s.code ?? ""), name: String(s.name ?? "") })}
-                        </option>
-                      ))}
-                    </>
-                  )}
-                </select>
-              </TableCell>
-              <TableCell>
-                <input
-                  aria-label={t("poimport.evidenceFor", { name: String(row.name) })}
-                  className="rounded-md border border-input bg-background p-2"
-                  disabled={!mapping || busy}
-                  maxLength={1000}
-                  value={mapping?.evidence ?? ""}
-                  onChange={(e) => audit.setEvidence(row.supplierId, e.target.value)}
-                />
-              </TableCell>
-            </TableRow>
-          );
-        })}
-      </TableBody>
-    </Table>
-  );
-}
-
 function DetailedPropertiesCutoverAuditPanel({ companyId, erpCompanyId }: { companyId: number; erpCompanyId: number }) {
   const { t } = useModuleTranslation(poimportCatalog);
   const { selectedCompany } = useCompany();
@@ -220,7 +129,7 @@ function DetailedPropertiesCutoverAuditPanel({ companyId, erpCompanyId }: { comp
             <div className="overflow-x-auto">
               <SupplierMappingTable audit={audit} baseline={baseline} rows={rows} companyId={companyId} />
             </div>
-            <SupplierMappingPager audit={audit} rowCount={rows.length} verifyDisabled={verifyDisabled} />
+            <SupplierMappingActions audit={audit} rowCount={rows.length} verifyDisabled={verifyDisabled} />
             {preview && (
               <CutoverMappingPreview audit={audit} preview={preview} baseline={baseline} erpCompanyId={erpCompanyId} />
             )}

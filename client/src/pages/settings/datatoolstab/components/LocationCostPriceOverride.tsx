@@ -1,20 +1,14 @@
+import { useForm } from "react-hook-form";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import type { ApplicationMessageKey } from "@/i18n/applicationTranslations";
 import type { MessageParams } from "@shared/i18n/messageFormat";
 import type { DataTableColumn } from "@/components/ui/data-table";
-import { AlertTriangle, CheckCircle2, FileDown, FileSpreadsheet, Loader2 } from "lucide-react";
+import { AlertTriangle, CheckCircle2, FileDown, FileSpreadsheet } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -89,6 +83,7 @@ export function LocationCostPriceOverride({ locations }: LocationCostPriceOverri
     handleFileChange,
     applyImport,
   } = useLocationCostPriceOverrideState();
+  const form = useForm();
 
   return (
     <>
@@ -136,122 +131,94 @@ export function LocationCostPriceOverride({ locations }: LocationCostPriceOverri
         </CardContent>
       </Card>
 
-      <Dialog
+      <FormDialog
         open={open}
         onOpenChange={(nextOpen) => {
-          if (!isImporting) {
-            if (!nextOpen) resetDialog();
-            setOpen(nextOpen);
-          }
+          if (!nextOpen) resetDialog();
+          setOpen(nextOpen);
+        }}
+        form={form}
+        onSubmit={applyImport}
+        pending={isImporting}
+        submit={{
+          disabled: preview.length === 0 || errors.length > 0,
+          hidden: isComplete,
+          label: t("settings.dataTools.costOverride.apply"),
+          pendingLabel: t("settings.dataTools.costOverride.updating"),
+          testId: "button-apply-cost-price-import",
+        }}
+        title={t("settings.dataTools.costOverride.title")}
+        description={t("settings.dataTools.costOverride.dialogDescription")}
+        contentClassName="max-w-2xl max-h-[85vh] overflow-y-auto"
+        cancel={{
+          label: t(isComplete ? "settings.dataTools.costOverride.close" : "settings.dataTools.costOverride.cancel"),
+          testId: isComplete ? "button-cost-price-import-close" : undefined,
         }}
       >
-        <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>{t("settings.dataTools.costOverride.title")}</DialogTitle>
-            <DialogDescription>{t("settings.dataTools.costOverride.dialogDescription")}</DialogDescription>
-          </DialogHeader>
-          {isComplete ? (
-            <div className="space-y-4">
-              <Alert>
-                <CheckCircle2 className="h-4 w-4 text-success-soft-foreground" />
-                <AlertDescription>{t("settings.dataTools.costOverride.success")}</AlertDescription>
-              </Alert>
+        {isComplete ? (
+          <Alert>
+            <CheckCircle2 className="h-4 w-4 text-success-soft-foreground" />
+            <AlertDescription>{t("settings.dataTools.costOverride.success")}</AlertDescription>
+          </Alert>
+        ) : (
+          <div className="space-y-4">
+            <Alert className="border-warning-soft-border">
+              <AlertTriangle className="h-4 w-4 text-warning-soft-foreground" />
+              <AlertDescription>{t("settings.dataTools.costOverride.warning")}</AlertDescription>
+            </Alert>
+            <div className="flex items-center gap-2">
               <Button
+                type="button"
                 variant="outline"
-                onClick={() => {
-                  resetDialog();
-                  setOpen(false);
-                }}
-                data-testid="button-cost-price-import-close"
+                size="sm"
+                onClick={voidAsync(downloadTemplate)}
+                data-testid="button-download-cost-price-template"
               >
-                {t("settings.dataTools.costOverride.close")}
+                <FileDown className="h-4 w-4 me-1" />
+                {t("settings.dataTools.costOverride.downloadTemplate")}
               </Button>
+              {file && <span className="text-sm text-muted-foreground truncate">{file.name}</span>}
             </div>
-          ) : (
-            <div className="space-y-4">
-              <Alert className="border-warning-soft-border">
-                <AlertTriangle className="h-4 w-4 text-warning-soft-foreground" />
-                <AlertDescription>{t("settings.dataTools.costOverride.warning")}</AlertDescription>
+            <div className="space-y-2">
+              <Label htmlFor="cost-price-import-file">{t("settings.dataTools.costOverride.excelFile")}</Label>
+              <Input
+                id="cost-price-import-file"
+                type="file"
+                accept=".xlsx,.xls"
+                onChange={voidAsync(handleFileChange)}
+                data-testid="input-cost-price-import-file"
+              />
+              <p className="text-xs text-muted-foreground">{t("settings.dataTools.costOverride.fileHint")}</p>
+            </div>
+            {errors.length > 0 && (
+              <Alert variant="destructive">
+                <AlertTriangle className="h-4 w-4" />
+                <AlertDescription>
+                  <ul className="list-disc ps-4 space-y-1">
+                    {errors.map((error, index) => (
+                      <li key={index}>{error}</li>
+                    ))}
+                  </ul>
+                </AlertDescription>
               </Alert>
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={voidAsync(downloadTemplate)}
-                  data-testid="button-download-cost-price-template"
-                >
-                  <FileDown className="h-4 w-4 me-1" />
-                  {t("settings.dataTools.costOverride.downloadTemplate")}
-                </Button>
-                {file && <span className="text-sm text-muted-foreground truncate">{file.name}</span>}
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="cost-price-import-file">{t("settings.dataTools.costOverride.excelFile")}</Label>
-                <Input
-                  id="cost-price-import-file"
-                  type="file"
-                  accept=".xlsx,.xls"
-                  onChange={voidAsync(handleFileChange)}
-                  data-testid="input-cost-price-import-file"
-                />
-                <p className="text-xs text-muted-foreground">{t("settings.dataTools.costOverride.fileHint")}</p>
-              </div>
-              {errors.length > 0 && (
-                <Alert variant="destructive">
-                  <AlertTriangle className="h-4 w-4" />
-                  <AlertDescription>
-                    <ul className="list-disc ps-4 space-y-1">
-                      {errors.map((error, index) => (
-                        <li key={index}>{error}</li>
-                      ))}
-                    </ul>
-                  </AlertDescription>
-                </Alert>
-              )}
-              {preview.length > 0 && (
-                <div className="border rounded-md overflow-hidden">
-                  <div className="max-h-[280px] overflow-y-auto max-sm:max-h-none max-sm:overflow-visible">
-                    <DataTable
-                      columns={locationCostPriceOverrideColumns({ t })}
-                      rows={preview}
-                      rowKey={(row, index) => `${row.barcode}-${index}`}
-                    />
-                  </div>
-                  <div className="border-t px-3 py-2 text-xs text-muted-foreground">
-                    {preview.length} {t("settings.dataTools.costOverride.updatesReady")}
-                  </div>
+            )}
+            {preview.length > 0 && (
+              <div className="border rounded-md overflow-hidden">
+                <div className="max-h-[280px] overflow-y-auto max-sm:max-h-none max-sm:overflow-visible">
+                  <DataTable
+                    columns={locationCostPriceOverrideColumns({ t })}
+                    rows={preview}
+                    rowKey={(row, index) => `${row.barcode}-${index}`}
+                  />
                 </div>
-              )}
-              <DialogFooter>
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    resetDialog();
-                    setOpen(false);
-                  }}
-                  disabled={isImporting}
-                >
-                  {t("settings.dataTools.costOverride.cancel")}
-                </Button>
-                <Button
-                  onClick={voidAsync(applyImport)}
-                  disabled={isImporting || preview.length === 0 || errors.length > 0}
-                  data-testid="button-apply-cost-price-import"
-                >
-                  {isImporting ? (
-                    <>
-                      <Loader2 className="h-4 w-4 me-2 animate-spin" />
-                      {t("settings.dataTools.costOverride.updating")}
-                    </>
-                  ) : (
-                    t("settings.dataTools.costOverride.apply")
-                  )}
-                </Button>
-              </DialogFooter>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+                <div className="border-t px-3 py-2 text-xs text-muted-foreground">
+                  {preview.length} {t("settings.dataTools.costOverride.updatesReady")}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </FormDialog>
     </>
   );
 }

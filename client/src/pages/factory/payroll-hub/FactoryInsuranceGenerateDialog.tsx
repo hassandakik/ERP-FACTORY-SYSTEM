@@ -50,13 +50,15 @@ export function FactoryInsuranceGenerateDialog({
       // The mutation reads the period from the page state, which the selects keep in step.
       onSubmit={() => generateMutation.mutateAsync()}
       pending={generateMutation.isPending}
-      submitLabel={t("factory-payroll.generate")}
-      pendingLabel={t("factory-payroll.generate")}
+      submit={{
+        label: t("factory-payroll.generate"),
+        pendingLabel: t("factory-payroll.generate"),
+        testId: "button-confirm-gen",
+      }}
       confirmDiscard={false}
       otherErrors="caller"
       contentClassName="max-w-sm"
-      submitTestId="button-confirm-gen"
-      cancelTestId="button-cancel-gen"
+      cancel={{ testId: "button-cancel-gen" }}
     >
       <div className="grid grid-cols-2 gap-3">
         <FormSelectField

@@ -1,8 +1,7 @@
 // Extracted from ./RetailSupplierImportDialog.tsx to keep that module under the source-size cap.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { apiRequest, queryClient } from "@/lib/queryClient";
-import { invalidateCompanyApiFamily } from "@/lib/frontendDataArchitecture";
+import { apiRequest } from "@/lib/queryClient";
 import {
   buildRetailSupplierReceiptLabelItems,
   type RetailSupplierReceiptLabelItem,
@@ -22,6 +21,8 @@ import {
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog, retailText } from "@/i18n/catalog/retail";
+import { refreshLists } from "@/lib/refreshGroups";
+import { companyApiFamily } from "@/lib/frontendDataArchitecture";
 
 /** A fresh idempotency key for one supplier stock import. */
 function newSupplierImportKey() {
@@ -32,16 +33,18 @@ function newSupplierImportKey() {
 
 /** Refresh the catalog, stock, supplier and accounting views a recorded supplier purchase changes. */
 function refreshAfterSupplierPurchase(companyId: number) {
-  void queryClient.invalidateQueries({ queryKey: ["retail-products"] });
-  void queryClient.invalidateQueries({ queryKey: ["retail-catalog-navigation"] });
-  void queryClient.invalidateQueries({ queryKey: ["retail-catalog-facets"] });
-  void queryClient.invalidateQueries({ queryKey: ["retail-brands"] });
-  void queryClient.invalidateQueries({ queryKey: ["retail-pos-items"] });
-  void queryClient.invalidateQueries({ queryKey: ["retail-supplier-import-history"] });
-  void queryClient.invalidateQueries({ queryKey: [API.suppliers.list.path] });
-  void queryClient.invalidateQueries({ queryKey: ["/api/accounts"] });
-  void invalidateCompanyApiFamily(queryClient, API.daybook.root.path, companyId);
-  void invalidateCompanyApiFamily(queryClient, API.vouchers.root.path, companyId);
+  refreshLists([
+    ["retail-products"],
+    ["retail-catalog-navigation"],
+    ["retail-catalog-facets"],
+    ["retail-brands"],
+    ["retail-pos-items"],
+    ["retail-supplier-import-history"],
+    [API.suppliers.list.path],
+    ["/api/accounts"],
+    companyApiFamily(API.daybook.root.path, companyId),
+    companyApiFamily(API.vouchers.root.path, companyId),
+  ]);
 }
 
 export function useRetailSupplierImportForm(props: { open: boolean; onOpenChange: (open: boolean) => void }) {

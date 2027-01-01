@@ -1,6 +1,5 @@
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { useEffect, useState } from "react";
-import { useMutation } from "@tanstack/react-query";
 import { getAppDate } from "@/lib/queryClient";
 import { PropertiesTestCutoverPanel } from "./PropertiesTestCutoverPanel";
 import {
@@ -31,18 +30,14 @@ import {
 } from "./PropertiesQuickCutoverControls";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { poimportCatalog } from "@/i18n/catalog/poimport";
+import { useSaveAction, shownOnScreen } from "@/hooks/use-save-action";
+import type { ClientErrorLike } from "@/lib/clientError";
 
 export { parseQuickCutoverDraft } from "./propertiesQuickCutoverModel";
 
-export function PropertiesQuickCutoverReview(props: Props) {
-  const { t } = useModuleTranslation(poimportCatalog);
-  const [asOf, setAsOf] = useState(getAppDate());
+/** The typed draft, kept in this browser tab. */
+function useStoredDraft(props: Props) {
   const [draft, setDraft] = useState<Draft>(() => loadDraft(props));
-  const [baseline, setBaseline] = useState<Baseline | null>(null);
-  const [result, setResult] = useState<Result | null>(null);
-  const [attested, setAttested] = useState(false);
-  const [extra, setExtra] = useState<string[]>([]);
-  const [error, setError] = useState("");
   const [saveWarning, setSaveWarning] = useState(false);
   const draftStorageKey = storageKey(props);
   useEffect(() => {
@@ -53,6 +48,18 @@ export function PropertiesQuickCutoverReview(props: Props) {
       setSaveWarning(true);
     }
   }, [draft, draftStorageKey]);
+  return { draft, setDraft, saveWarning };
+}
+
+export function PropertiesQuickCutoverReview(props: Props) {
+  const { t } = useModuleTranslation(poimportCatalog);
+  const [asOf, setAsOf] = useState(getAppDate());
+  const { draft, setDraft, saveWarning } = useStoredDraft(props);
+  const [baseline, setBaseline] = useState<Baseline | null>(null);
+  const [result, setResult] = useState<Result | null>(null);
+  const [attested, setAttested] = useState(false);
+  const [extra, setExtra] = useState<string[]>([]);
+  const [error, setError] = useState("");
   const invalidate = () => {
     setResult(null);
     setAttested(false);
@@ -75,17 +82,18 @@ export function PropertiesQuickCutoverReview(props: Props) {
     exceptionCandidates,
     visibleExceptions,
   } = deriveQuickCutoverReview({ data, props, draft, extra, result });
-  const capture = useMutation({
+  const capture = useSaveAction({
     mutationFn: () => fetchCutoverBaseline(props, asOf),
-    onMutate: () => {
+    onStart: () => {
       invalidate();
       setBaseline(null);
       setExtra([]);
     },
-    onSuccess: setBaseline,
-    onError: (e: Error) => setError(e.message),
+    onSaved: (captured) => setBaseline(captured),
+    errorTitle: shownOnScreen,
+    onFailed: (e) => setError(e.message ?? ""),
   });
-  const preview = useMutation({
+  const preview = useSaveAction({
     mutationFn: async (): Promise<Result> =>
       await runQuickCutoverPreview({
         erpCompanyId: props.erpCompanyId,
@@ -100,16 +108,17 @@ export function PropertiesQuickCutoverReview(props: Props) {
         purchasing,
         name,
       }),
-    onMutate: () => {
+    onStart: () => {
       setResult(null);
       setError("");
     },
-    onSuccess: setResult,
-    onError: (e: Error & { status?: number; code?: string }) => {
+    onSaved: (reviewed) => setResult(reviewed),
+    errorTitle: shownOnScreen,
+    onFailed: (e: ClientErrorLike & { status?: number }) => {
       if (e.status === 409 && e.code === "PROPERTIES_CUTOVER_BASELINE_STALE") {
         setBaseline(null);
         setAttested(false);
-        setError(t("poimport.draftKeptCaptureAgain", { message: e.message }));
+        setError(t("poimport.draftKeptCaptureAgain", { message: e.message ?? "" }));
       } else {
         setError(previewConflictMessage(e));
       }

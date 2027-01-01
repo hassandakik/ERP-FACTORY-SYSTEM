@@ -5,8 +5,8 @@ import { useAppMode } from "@/contexts/AppModeContext";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { useToast } from "@/hooks/use-toast";
 import { getApiRequest } from "@/lib/factoryApi";
-import { queryClient } from "@/lib/queryClient";
 import { parseNumericText } from "@/components/ui/numeric-input-value";
+import { refreshLists } from "@/lib/refreshGroups";
 
 interface CostPriceSpreadsheetRow {
   barcode?: unknown;
@@ -140,7 +140,7 @@ export function useLocationCostPriceOverrideState() {
         updates: preview,
       });
       const result = (await response.json()) as CostPriceImportResponse;
-      void queryClient.invalidateQueries({ queryKey: [`/api/locations/${locationId}/inventory`] });
+      refreshLists([[`/api/locations/${locationId}/inventory`]]);
       setIsComplete(true);
       toast({
         title: t("settings.dataTools.costOverride.importSuccessful"),

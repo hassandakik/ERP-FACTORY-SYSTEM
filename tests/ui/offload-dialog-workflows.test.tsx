@@ -6,14 +6,13 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, expect, it, vi } from "vitest";
 import { useOffloadDialogModel } from "@/components/OffloadDialogModel";
 import { offloadChargeSummary } from "@/components/offloadChargeSummary";
+import { useForm, type UseFormReturn } from "react-hook-form";
 import type { LinkedContainerTrade } from "@/pages/containers/types";
 
 const calls = {
   erp: vi.spyOn(submit, "submitErpOffload").mockResolvedValue({}),
   sp: vi.spyOn(submit, "submitSpOffload").mockResolvedValue({}),
   linked: vi.spyOn(submit, "submitLinkedOffloadReceipt").mockResolvedValue({}),
-  location: vi.fn(),
-  duties: vi.fn(),
   allowed: true,
   partner: false,
 };
@@ -27,16 +26,24 @@ vi.spyOn(requests, "apiRequest").mockImplementation(async () =>
     locations: [{ id: 6, name: "Main" }],
   })
 );
+type OffloadForm = ReturnType<typeof forms.useOffloadDialogFormState>["form"];
+type OffloadValues = OffloadForm extends UseFormReturn<infer Values> ? Values : never;
+const emptyForm: Partial<OffloadValues> = {
+  correctionAction: "replace",
+  localChargeEvidence: "",
+  confirmedLocalChargeCorrection: false,
+};
 vi.spyOn(forms, "useOffloadDialogFormState").mockImplementation(() => ({
+  form: useForm<OffloadValues>({ defaultValues: emptyForm }),
   recordChanges: { allowed: calls.allowed, isCreateOnly: false, canCreate: () => calls.allowed, reason: "Read only" },
   setLocation: vi.fn(),
   toast: vi.fn(),
   isSpCompany: calls.partner,
   locationId: 6,
-  setLocationId: calls.location,
+  setLocationId: vi.fn(),
   offloadDate: "2026-12-16",
   duties: "10",
-  setDuties: calls.duties,
+  setDuties: vi.fn(),
   setDutiesAccountId: vi.fn(),
   transportFees: "20",
   setTransportFees: vi.fn(),
@@ -139,8 +146,7 @@ it.each([true, false])("routes ordinary submissions by partner status %s", async
 it.each(["replace", "reverse"] as const)("requires correction evidence before %s", async (action) => {
   const model = show(trade);
   await waitFor(() => expect(model.current.receivingOptions.isSuccess).toBe(true));
-  expect(calls.duties).toHaveBeenCalledWith("10");
-  expect(calls.location).toHaveBeenCalledWith(6);
+  expect(model.current.form.getValues()).toMatchObject({ duties: "10", locationId: 6 });
   expect(model.current.canSubmitLinkedReceipt).toBe(false);
   act(() => {
     model.current.setCorrectionAction(action);

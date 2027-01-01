@@ -147,7 +147,9 @@ describe("Location Inventory feature hooks (explicit boundaries)", () => {
       result.current.dialogProps.setSelectedId("chat-2");
       result.current.dialogProps.setEnabled(true);
     });
-    act(() => result.current.dialogProps.onSave());
+    await act(async () => {
+      await result.current.dialogProps.onSave();
+    });
     await waitFor(() => expect(result.current.dialogProps.open).toBe(false));
     expect(api.callsTo("PUT", "/api/locations/5/whatsapp-settings")[0].body).toEqual({
       whatsappGroupChatId: "chat-2",

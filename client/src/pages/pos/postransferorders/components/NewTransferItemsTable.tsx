@@ -41,6 +41,7 @@ export function NewTransferItemsTable({
             data-testid={`input-qty-${item.stockItemId}`}
           />
           <Button
+            type="button"
             size="icon"
             variant="ghost"
             onClick={() => onRemove(idx)}

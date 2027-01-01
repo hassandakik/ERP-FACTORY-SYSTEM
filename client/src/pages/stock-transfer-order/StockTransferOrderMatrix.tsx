@@ -1,4 +1,3 @@
-import { Fragment } from "react";
 import { ChevronDown, ChevronRight, MapPin } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,98 +10,132 @@ import { activationProps } from "@/lib/keyboardActivation";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { stockTransferOrderCatalog } from "@/i18n/catalog/stock-transfer-order";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 
 type Model = ReturnType<typeof useStockTransferOrderModel>;
 
 type MatrixGroup = NonNullable<Model["summaryData"]>["stockGroups"][number];
 type MatrixItem = MatrixGroup["items"][number];
 
-function MatrixGroupRow({ group, model }: { group: MatrixGroup; model: Model }) {
-  const { selectedLocations, toggleGroup, expandedGroups } = model;
+type Line = { kind: "group"; group: MatrixGroup } | { kind: "item"; item: MatrixItem };
+
+const NAME_COLUMN_CLASS = "sticky start-0 border-e shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)]";
+
+function MatrixGroupName({ group, expanded }: { group: MatrixGroup; expanded: boolean }) {
   return (
-    <tr
-      className="border-b transition-colors cursor-pointer hover-elevate bg-muted/50"
-      {...activationProps(
-        voidAsync(() => toggleGroup(group.id)),
-        { role: null }
-      )}
-      data-testid={`group-row-${group.id}`}
-    >
-      <td className="p-4 align-middle font-medium sticky start-0 bg-muted/50 z-20 border-e shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)]">
-        <div className="flex items-center gap-2">
-          {expandedGroups.has(group.id) ? (
-            <ChevronDown className="h-4 w-4" />
-          ) : (
-            <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />
-          )}
-          {group.name}
-          <Badge variant="secondary" className="text-xs">
-            {group.items.length}
-          </Badge>
-        </div>
-      </td>
-      {selectedLocations.map((location) => {
-        const quantity = group.locationData[location.id]?.quantity || 0;
-        return (
-          <td key={location.id} className="p-4 align-middle text-center font-mono text-sm">
-            {quantity > 0 ? formatQuantity(quantity, 0) : "-"}
-          </td>
-        );
-      })}
-    </tr>
+    <div className="flex items-center gap-2">
+      {expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />}
+      {group.name}
+      <Badge variant="secondary" className="text-xs">
+        {group.items.length}
+      </Badge>
+    </div>
   );
 }
 
-function MatrixItemRow({ item, model }: { item: MatrixItem; model: Model }) {
-  const { selectedLocations, flatRowIndexById, focusedCell, setFocusedCell, handleCellClick } = model;
-  const flatRowIndex = flatRowIndexById.get(item.id) ?? -1;
+/** One item's stock in one place; it opens the quantity picker. */
+function MatrixQuantityButton({ item, colIndex, model }: { item: MatrixItem; colIndex: number; model: Model }) {
+  const { selectedLocations, flatRowIndexById, setFocusedCell, handleCellClick } = model;
+  const location = selectedLocations[colIndex];
+  const quantity = item.locationData[location.id]?.quantity || 0;
+  const hasStock = quantity > 0;
   return (
-    <tr data-testid={`item-row-${item.id}`} className="border-b transition-colors hover:bg-muted/50 bg-background">
-      <td className="p-4 align-middle ps-8 sticky start-0 bg-background z-20 border-e shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)]">
-        <p className="text-sm">{item.name}</p>
-      </td>
-      {selectedLocations.map((location, colIndex) => {
-        const quantity = item.locationData[location.id]?.quantity || 0;
-        const hasStock = quantity > 0;
-        const isFocused = focusedCell?.row === flatRowIndex && focusedCell?.col === colIndex;
-        return (
-          <td key={location.id} className="p-1 align-middle" data-focused={isFocused ? "true" : undefined}>
-            <Button
-              variant="ghost"
-              size="sm"
-              className={cn(
-                "w-full font-mono",
-                hasStock && "hover:bg-primary/10 cursor-pointer",
-                isFocused && "ring-2 ring-primary ring-offset-1"
-              )}
-              disabled={!hasStock}
-              onClick={() => {
-                setFocusedCell({ row: flatRowIndex, col: colIndex });
-                void handleCellClick(item, location.id, location.name, quantity);
-              }}
-              data-testid={`cell-item-${item.id}-loc-${location.id}`}
-            >
-              {hasStock ? formatQuantity(quantity, 0) : "-"}
-            </Button>
-          </td>
-        );
-      })}
-    </tr>
+    <Button
+      variant="ghost"
+      size="sm"
+      className={cn(
+        "w-full font-mono",
+        hasStock && "hover:bg-primary/10 cursor-pointer",
+        isFocusedCell(model, item, colIndex) && "ring-2 ring-primary ring-offset-1"
+      )}
+      disabled={!hasStock}
+      onClick={() => {
+        setFocusedCell({ row: flatRowIndexById.get(item.id) ?? -1, col: colIndex });
+        void handleCellClick(item, location.id, location.name, quantity);
+      }}
+      data-testid={`cell-item-${item.id}-loc-${location.id}`}
+    >
+      {hasStock ? formatQuantity(quantity, 0) : "-"}
+    </Button>
+  );
+}
+
+function isFocusedCell({ flatRowIndexById, focusedCell }: Model, item: MatrixItem, colIndex: number) {
+  return focusedCell?.row === (flatRowIndexById.get(item.id) ?? -1) && focusedCell.col === colIndex;
+}
+
+/** Stock items down, places across. The surrounding box holds the focus, so the arrow keys move between cells. */
+function MatrixTable({ model }: { model: Model }) {
+  const { t } = useModuleTranslation(stockTransferOrderCatalog);
+  const { selectedLocations, summaryData, expandedGroups, sortedGroupItems, toggleGroup } = model;
+  const lines = (summaryData?.stockGroups ?? []).flatMap((group): Line[] => [
+    { kind: "group", group },
+    ...(expandedGroups.has(group.id)
+      ? (sortedGroupItems.get(group.id) ?? []).map((item): Line => ({ kind: "item", item }))
+      : []),
+  ]);
+  const columns: DataTableColumn<Line>[] = [
+    {
+      id: "item",
+      header: t("stock-transfer-order.item"),
+      headerClassName: cn(NAME_COLUMN_CLASS, "z-50 h-12 min-w-[200px] bg-muted px-4 sm:h-12 sm:px-4"),
+      className: (line) =>
+        cn(
+          NAME_COLUMN_CLASS,
+          "z-20 p-4 text-sm sm:px-4 sm:py-4",
+          line.kind === "group" ? "bg-muted/50 font-medium" : "bg-background ps-8 sm:ps-8"
+        ),
+      cell: (line) =>
+        line.kind === "group" ? (
+          <MatrixGroupName group={line.group} expanded={expandedGroups.has(line.group.id)} />
+        ) : (
+          line.item.name
+        ),
+    },
+    ...selectedLocations.map((location, colIndex): DataTableColumn<Line> => ({
+      id: `location-${location.id}`,
+      header: location.name,
+      align: "center",
+      headerClassName: "h-12 min-w-[100px] bg-muted px-4 sm:h-12 sm:px-4",
+      className: (line) => (line.kind === "group" ? "p-4 font-mono text-sm sm:px-4 sm:py-4" : "p-1 sm:p-1"),
+      cellProps: (line) => ({
+        "data-focused": line.kind === "item" && isFocusedCell(model, line.item, colIndex) ? "true" : undefined,
+      }),
+      cell: (line) => {
+        if (line.kind === "item") return <MatrixQuantityButton item={line.item} colIndex={colIndex} model={model} />;
+        const quantity = line.group.locationData[location.id]?.quantity || 0;
+        return quantity > 0 ? formatQuantity(quantity, 0) : "-";
+      },
+    })),
+  ];
+  return (
+    <DataTable
+      columns={columns}
+      rows={lines}
+      rowKey={(line) => (line.kind === "group" ? `group-${line.group.id}` : `item-${line.item.id}`)}
+      rowProps={(line) =>
+        line.kind === "group"
+          ? {
+              className: "cursor-pointer hover-elevate bg-muted/50",
+              ...activationProps<HTMLTableRowElement>(
+                voidAsync(() => toggleGroup(line.group.id)),
+                { role: null }
+              ),
+              "data-testid": `group-row-${line.group.id}`,
+            }
+          : { className: "hover:bg-muted/50 bg-background", "data-testid": `item-row-${line.item.id}` }
+      }
+      emptyMessage=""
+      virtualize={false}
+      mobileLayout="scroll"
+      wrapperClassName="max-h-(--workspace-table-max-height) overflow-auto scrollbar-gutter-stable"
+    />
   );
 }
 
 export function StockTransferOrderMatrix({ model }: { model: Model }) {
   const { t } = useModuleTranslation(stockTransferOrderCatalog);
-  const {
-    selectedLocations,
-    setLocationDialogOpen,
-    isLoading,
-    matrixRef,
-    handleMatrixKeyDown,
-    summaryData,
-    expandedGroups,
-    sortedGroupItems,
-  } = model;
+  const { selectedLocations, setLocationDialogOpen, isLoading, matrixRef, handleMatrixKeyDown } = model;
 
   return (
     <Card className="hidden min-w-0 max-w-full md:block phone-land:hidden">
@@ -135,36 +168,9 @@ export function StockTransferOrderMatrix({ model }: { model: Model }) {
             ref={matrixRef}
             tabIndex={0}
             onKeyDown={handleMatrixKeyDown}
-            className="max-h-(--workspace-table-max-height) min-w-0 max-w-full overflow-auto scrollbar-gutter-stable focus:outline-hidden focus:ring-2 focus:ring-primary focus:ring-offset-2 rounded-md border"
+            className="min-w-0 max-w-full rounded-md focus:outline-hidden focus:ring-2 focus:ring-primary focus:ring-offset-2"
           >
-            <table className="w-full caption-bottom text-sm border-collapse">
-              <thead className="[&_tr]:border-b sticky top-0 z-30">
-                <tr className="border-b">
-                  <th className="h-12 px-4 text-start align-middle font-medium text-muted-foreground min-w-[200px] sticky top-0 start-0 bg-muted z-50 border-e shadow-[2px_0_4px_-2px_rgba(0,0,0,0.1)]">
-                    {t("stock-transfer-order.item")}
-                  </th>
-                  {selectedLocations.map((location) => (
-                    <th
-                      key={location.id}
-                      className="h-12 px-4 text-center align-middle font-medium text-muted-foreground min-w-[100px] sticky top-0 bg-muted z-40"
-                    >
-                      {location.name}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="[&_tr:last-child]:border-0">
-                {summaryData?.stockGroups.map((group) => (
-                  <Fragment key={group.id}>
-                    <MatrixGroupRow group={group} model={model} />
-                    {expandedGroups.has(group.id) &&
-                      (sortedGroupItems.get(group.id) ?? []).map((item) => (
-                        <MatrixItemRow key={item.id} item={item} model={model} />
-                      ))}
-                  </Fragment>
-                ))}
-              </tbody>
-            </table>
+            <MatrixTable model={model} />
           </div>
         )}
       </CardContent>

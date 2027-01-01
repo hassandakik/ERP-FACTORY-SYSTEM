@@ -1,15 +1,15 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { API } from "@/lib/api/endpoints";
-import { queryClient } from "@/lib/queryClient";
 import type { SettingsUserRow } from "../settingsTypes";
+import { refreshLists } from "@/lib/refreshGroups";
 
 const ALL_USERS = API.user.logins.path;
 const COMPANY_USERS = API.user.companyUsers.path;
 
 /** Reload both user lists after a user is added, changed or removed. */
 export function refreshSettingsUsers() {
-  for (const path of [ALL_USERS, COMPANY_USERS]) void queryClient.invalidateQueries({ queryKey: [path] });
+  for (const path of [ALL_USERS, COMPANY_USERS]) refreshLists([[path]]);
 }
 
 /**

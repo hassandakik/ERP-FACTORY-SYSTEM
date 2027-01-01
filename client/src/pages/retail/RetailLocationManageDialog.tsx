@@ -129,9 +129,7 @@ export function RetailLocationManageDialog(props: ManageDialogProps) {
       pending={pending}
       confirmDiscard={false}
       otherErrors="caller"
-      submitVariant={mode.submitVariant}
-      submitLabel={mode.submitLabel}
-      submitDisabled={mode.submitDisabled}
+      submit={{ variant: mode.submitVariant, label: mode.submitLabel, disabled: mode.submitDisabled }}
       extraActions={mode.action}
     >
       {mode.field}

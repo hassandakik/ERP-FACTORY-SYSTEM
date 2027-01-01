@@ -1,22 +1,16 @@
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { useState, useMemo } from "react";
 import { formatNumber } from "@/lib/format";
-import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { SupplierMixBatchHistoryDialog } from "./SupplierMixBatchHistoryDialog";
 import { RawStockTableHeader, type RawStockRow } from "./RawStockTableHeader";
 import { RawStockMobileCategoryHeader } from "./RawStockMobileCategoryHeader";
 import { RawStockMobileRowSummary } from "./RawStockMobileRowSummary";
 import { RawStockMobileRowActions } from "./RawStockMobileRowActions";
-import { RawStockDesktopCategoryRow } from "./RawStockDesktopCategoryRow";
-import { RawStockDesktopRowActions } from "./RawStockDesktopRowActions";
+import { RawStockDesktopTable } from "./RawStockDesktopTable";
 import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { rawStockColumns } from "./rawStockColumns";
-import { renderTableHeader } from "./rawStockTableHeadings";
-import { RawStockSourceCell } from "./RawStockSourceCell";
-import { RawStockTotals } from "./RawStockTotals";
-import { BLUE_HEAD_CLASS } from "@/components/pageLook";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryRawCatalog } from "@/i18n/catalog/factory-raw";
 export type { RawStockRow } from "./RawStockTableHeader";
@@ -184,87 +178,10 @@ export function RawStockTable({ rawStock, onAdjust, onDeduct, onAddToBatch }: Ra
         </div>
 
         <div className="hidden overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm md:block phone-land:hidden">
-          <Table mobileLayout="cards" stickyFirstColumn className={BLUE_HEAD_CLASS}>
-            {renderTableHeader()}
-            <TableBody>
-              {categories.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={6} className="h-32 text-center text-muted-foreground">
-                    {emptyText}
-                  </TableCell>
-                </TableRow>
-              ) : (
-                categories.map((cat) => {
-                  const rows = groupedStock[cat];
-                  const isExpanded = expandedCategories[cat];
-                  const catReceived = rows.reduce((s, r) => s + parseFloat(r.receivedKg), 0);
-                  const catUsed = rows.reduce((s, r) => s + parseFloat(r.usedKg), 0);
-                  const catFree = rows.reduce((s, r) => s + parseFloat(r.freeKg || "0"), 0);
-                  const catValue = rows.reduce((s, r) => s + parseFloat(r.valueRemainingUsd), 0);
-
-                  return (
-                    <>
-                      <RawStockDesktopCategoryRow
-                        key={`cat-${cat}`}
-                        toggleCategory={toggleCategory}
-                        cat={cat}
-                        isExpanded={isExpanded}
-                        rows={rows}
-                        catReceived={catReceived}
-                        catUsed={catUsed}
-                        catFree={catFree}
-                        catValue={catValue}
-                      />
-
-                      {isExpanded &&
-                        rows.map((row, idx) => (
-                          <TableRow
-                            key={`${cat}-${idx}`}
-                            className="group even:bg-muted/15 transition-colors hover:bg-primary/5"
-                            data-testid={`row-raw-stock-${row.supplierId}`}
-                          >
-                            <TableCell className="ps-12 py-3">
-                              <RawStockSourceCell openHistory={openHistory} row={row} />
-                            </TableCell>
-                            <TableCell className="text-end font-mono text-xs text-muted-foreground py-3">
-                              {formatNumber(parseFloat(row.receivedKg))}
-                            </TableCell>
-                            <TableCell className="text-end font-mono text-xs text-muted-foreground py-3">
-                              {formatNumber(parseFloat(row.usedKg))}
-                            </TableCell>
-                            <TableCell className="text-end font-mono text-sm py-3 font-medium text-foreground">
-                              {formatNumber(parseFloat(row.freeKg || "0"))}
-                            </TableCell>
-                            <TableCell className="text-end font-mono text-xs text-muted-foreground py-3">
-                              <div className="flex flex-col items-end">
-                                <span>{displayAmount(row.valueRemainingUsd, 0, 2)}</span>
-                                <span className="text-[11px] opacity-60">
-                                  {/* Rate is the received-weighted purchase cost/kg — it must only
-                                  move when new stock is received (offload/ADD adjustment),
-                                  never when existing stock is drawn down by a mix batch. Do
-                                  NOT derive it from valueRemainingUsd/freeKg — that ratio
-                                  shifts with usage and drifted from the true rate. */}
-                                  {displayAmount(row.costPerKgUsd || "0", 6)}
-                                  /kg
-                                </span>
-                              </div>
-                            </TableCell>
-                            <RawStockDesktopRowActions
-                              recordChanges={recordChanges}
-                              onAdjust={onAdjust}
-                              row={row}
-                              onDeduct={onDeduct}
-                              onAddToBatch={onAddToBatch}
-                            />
-                          </TableRow>
-                        ))}
-                    </>
-                  );
-                })
-              )}
-            </TableBody>
-            <RawStockTotals rows={shownStock} />
-          </Table>
+          <RawStockDesktopTable
+            {...{ categories, groupedStock, expandedCategories, toggleCategory, shownStock, emptyText, openHistory }}
+            {...{ recordChanges, onAdjust, onDeduct, onAddToBatch }}
+          />
         </div>
       </div>
 

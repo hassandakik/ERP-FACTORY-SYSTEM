@@ -13,7 +13,6 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TableCell, TableRow } from "@/components/ui/table";
 import { StatusBadge } from "@/components/StatusBadge";
 import type { PeopleKpiCard } from "./PeopleRosterParts";
 import { StopRowActivation } from "@/components/StopRowActivation";
@@ -198,21 +197,18 @@ export function PeopleRowActions({
   );
 }
 
-export function PeopleEmptyRow({ colSpan, title, hint }: { colSpan: number; title: string; hint: string }) {
+/** What an empty roster says: what is missing, and what to do next. */
+export function PeopleEmptyMessage({ title, hint }: { title: string; hint: string }) {
   return (
-    <TableRow>
-      <TableCell colSpan={colSpan}>
-        <div className="flex flex-col items-center gap-2 py-10 text-center">
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-muted">
-            <Users className="h-5 w-5 text-muted-foreground" />
-          </div>
-          <p className="text-sm font-medium" data-testid="text-empty">
-            {title}
-          </p>
-          <p className="text-xs text-muted-foreground">{hint}</p>
-        </div>
-      </TableCell>
-    </TableRow>
+    <div className="flex flex-col items-center gap-2 py-10 text-center">
+      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-muted">
+        <Users className="h-5 w-5 text-muted-foreground" />
+      </div>
+      <p className="text-sm font-medium text-foreground" data-testid="text-empty">
+        {title}
+      </p>
+      <p className="text-xs text-muted-foreground">{hint}</p>
+    </div>
   );
 }
 

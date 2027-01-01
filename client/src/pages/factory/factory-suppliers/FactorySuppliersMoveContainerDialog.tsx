@@ -41,8 +41,7 @@ export function FactorySuppliersMoveContainerDialog({ model }: { model: Supplier
         });
       }}
       pending={model.moveContainerMutation.isPending}
-      pendingLabel={t("factory-suppliers.moving")}
-      submitLabel={t("factory-suppliers.moveContainer")}
+      submit={{ pendingLabel: t("factory-suppliers.moving"), label: t("factory-suppliers.moveContainer") }}
       otherErrors="caller"
       contentClassName="max-w-sm"
     >

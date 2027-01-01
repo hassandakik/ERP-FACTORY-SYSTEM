@@ -1,9 +1,20 @@
 // Extracted from ./useBarcodeLookupModel.tsx
+import { useFormDialogForm, useFormDialogValue } from "@/components/form-dialog/useFormDialogForm";
+import { z } from "zod";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import type { WeightEditBale } from "@/components/BaleWeightEditDialog";
 import type { ArticleLookupResult, ReferenceLookupResult, SearchMode, SwapPreview } from "./types";
+
+const changeProductSchema = z.object({
+  changeProductSearch: z.string(),
+  selectedNewProductId: z.number().nullable(),
+});
+
+const swapSchema = z.object({
+  swapRef: z.string(),
+});
 
 export function useBarcodeLookupUiState() {
   const [searchMode, setSearchMode] = useState<SearchMode>("reference");
@@ -14,11 +25,15 @@ export function useBarcodeLookupUiState() {
   const [showRestoreDeletedDialog, setShowRestoreDeletedDialog] = useState(false);
   const [restoreReason, setRestoreReason] = useState("");
   const [showChangeProductDialog, setShowChangeProductDialog] = useState(false);
-  const [changeProductSearch, setChangeProductSearch] = useState("");
-  const [selectedNewProductId, setSelectedNewProductId] = useState<number | null>(null);
+  const changeProductForm = useFormDialogForm(changeProductSchema, {
+    changeProductSearch: "",
+    selectedNewProductId: null,
+  });
+  const [changeProductSearch, setChangeProductSearch] = useFormDialogValue(changeProductForm, "changeProductSearch");
+  const [selectedNewProductId, setSelectedNewProductId] = useFormDialogValue(changeProductForm, "selectedNewProductId");
   const [showReturnToStockDialog, setShowReturnToStockDialog] = useState(false);
   const [showSwapDialog, setShowSwapDialog] = useState(false);
-  const [swapRef, setSwapRef] = useState("");
+  const swapForm = useFormDialogForm(swapSchema, { swapRef: "" });
   const [swapPreview, setSwapPreview] = useState<SwapPreview | null>(null);
   const [weightEditBale, setWeightEditBale] = useState<WeightEditBale | null>(null);
 
@@ -41,6 +56,7 @@ export function useBarcodeLookupUiState() {
     setRestoreReason,
     showChangeProductDialog,
     setShowChangeProductDialog,
+    changeProductForm,
     changeProductSearch,
     setChangeProductSearch,
     selectedNewProductId,
@@ -49,8 +65,7 @@ export function useBarcodeLookupUiState() {
     setShowReturnToStockDialog,
     showSwapDialog,
     setShowSwapDialog,
-    swapRef,
-    setSwapRef,
+    swapForm,
     swapPreview,
     setSwapPreview,
     weightEditBale,

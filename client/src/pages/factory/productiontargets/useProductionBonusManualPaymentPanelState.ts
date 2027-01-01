@@ -2,11 +2,9 @@
 import { defined } from "@shared/defined";
 import { useState } from "react";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useSaveAction } from "@/hooks/use-save-action";
-import { useToast } from "@/hooks/use-toast";
 import { factoryApiRequest } from "@/lib/factoryApi";
-import { queryClient } from "@/lib/queryClient";
 import { localDateStr } from "../factoryProductionTargetsModel";
 import { mondayOfProductionBonusWeek } from "@shared/productionTargetBonusWeeklyMethod";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -57,6 +55,12 @@ const isDate = (value: string) =>
   !Number.isNaN(Date.parse(value + "T12:00:00Z")) &&
   new Date(value + "T12:00:00Z").toISOString().slice(0, 10) === value;
 
+const BONUS_PAYMENT_LISTS = [
+  ["/api/factory/production-target-bonuses/weekly-payments"],
+  ["/api/factory/staff-tracking/production-bonuses/payments"],
+  ["/api/factory/production-target-bonuses/report"],
+];
+
 export function useProductionBonusManualPaymentPanelState({
   rosterDate,
   workers,
@@ -65,7 +69,6 @@ export function useProductionBonusManualPaymentPanelState({
   onReset,
 }: Pick<Props, "rosterDate" | "workers" | "selected" | "amounts" | "onReset">) {
   const { t } = useModuleTranslation(factoryProductionCatalog);
-  const { toast } = useToast();
   const recordChanges = useExistingRecordChangeAccess();
   const [accountId, setAccountId] = useState("");
   const [paymentDate, setPaymentDate] = useState(() => localDateStr(new Date()));
@@ -99,7 +102,7 @@ export function useProductionBonusManualPaymentPanelState({
     (history?.payments ?? []).filter((item) => item.status === "POSTED").map((item) => item.workerId)
   );
   const hasExisting = chosen.some((item) => paidIds.has(item.workerId));
-  const post = useMutation({
+  const post = useSaveAction({
     mutationFn: () => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       return api<{ posted: number; replayed: number }>("POST", endpoint.replace("/manual-payments", "/manual-pay"), {
@@ -113,23 +116,20 @@ export function useProductionBonusManualPaymentPanelState({
         selections: chosen.map((item) => ({ workerId: item.workerId, amount: item.amount })),
       });
     },
-    onSuccess: (result) => {
+    invalidate: [[endpoint], ...BONUS_PAYMENT_LISTS],
+    success: (result) => ({
+      title: t("factory-production.manualBonusPaymentPosted"),
+      description: t("factory-production.paymentsPostedSafeRetries", {
+        posted: String(result.posted),
+        replayed: String(result.replayed),
+      }),
+    }),
+    onSaved: () => {
       setConfirmOpen(false);
       onReset();
       setRequestKey(crypto.randomUUID());
-      toast({
-        title: t("factory-production.manualBonusPaymentPosted"),
-        description: t("factory-production.paymentsPostedSafeRetries", {
-          posted: String(result.posted),
-          replayed: String(result.replayed),
-        }),
-      });
-      void queryClient.invalidateQueries({ queryKey: [endpoint] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/production-target-bonuses/weekly-payments"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/staff-tracking/production-bonuses/payments"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/production-target-bonuses/report"] });
     },
-    onError: createPostOnError({ toast, t }),
+    errorTitle: t("factory-production.manualPaymentNotPosted"),
   });
   const reverse = useSaveAction({
     mutationFn: createReverseRequest({ recordChanges, reverseRow, paymentDate }),
@@ -166,21 +166,6 @@ export function useProductionBonusManualPaymentPanelState({
     post,
     reverse,
   };
-}
-
-function createPostOnError({
-  toast,
-  t,
-}: {
-  toast: ReturnType<typeof useToast>["toast"];
-  t: typeof factoryProductionText;
-}) {
-  return (error: Error) =>
-    toast({
-      title: t("factory-production.manualPaymentNotPosted"),
-      description: error.message,
-      variant: "destructive",
-    });
 }
 
 function createReverseRequest({

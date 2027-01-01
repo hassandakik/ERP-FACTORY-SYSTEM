@@ -3,10 +3,10 @@
  * (POST /api/exchange-rates returns it as `fxRevaluation`), in one sentence
  * for the save toast.
  */
-import { queryClient } from "./queryClient";
 import { formatNumber } from "@/lib/format/numbers";
 import { API } from "@/lib/api/endpoints";
 import { currencyText } from "@/i18n/catalog/currency";
+import { refreshLists } from "@/lib/refreshGroups";
 
 type FxRevaluationOutcome = {
   status?: "posted" | "nothing_to_post" | "skipped" | "failed";
@@ -78,10 +78,12 @@ const POSTED_JOURNAL_QUERY_FAMILIES = [
 /** A posted revaluation is a new Journal: refresh the voucher and ledger lists too. */
 export function refreshAfterFxRevaluation(outcome: FxRevaluationOutcome | null): void {
   if (outcome?.status !== "posted") return;
-  void queryClient.invalidateQueries({
-    predicate: (query) => {
-      const key = String(query.queryKey[0] ?? "");
-      return POSTED_JOURNAL_QUERY_FAMILIES.some((family) => key.startsWith(family));
+  refreshLists([
+    {
+      predicate: (query) => {
+        const key = String(query.queryKey[0] ?? "");
+        return POSTED_JOURNAL_QUERY_FAMILIES.some((family) => key.startsWith(family));
+      },
     },
-  });
+  ]);
 }

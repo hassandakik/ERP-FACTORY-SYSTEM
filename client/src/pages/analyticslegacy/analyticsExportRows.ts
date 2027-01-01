@@ -17,7 +17,7 @@ function keepsZeroBalanceChildren(parentName: string): boolean {
 /**
  * Rows of an account-balance panel (Assets, Liabilities, Cash, Loans / Banks)
  * in screen order: the same visibility, roll-up and expanded groups as
- * `renderHierarchicalAccounts`.
+ * `hierarchicalAccountLines`.
  */
 export function hierarchicalAccountRows(accountList: Account[], expanded: ReadonlySet<number>): AnalyticsExportRow[] {
   const { parentAccounts, accountMap } = groupAccountsByParent(accountList);
@@ -46,7 +46,7 @@ export function hierarchicalAccountRows(accountList: Account[], expanded: Readon
 
 /**
  * Rows of a period expense panel in screen order: the same visible accounts,
- * group roll-ups and expanded groups as `renderNetProfitAccountsList`.
+ * group roll-ups and expanded groups as `netProfitAccountLines`.
  */
 export function netProfitAccountRows(accts: NetProfitAccount[], expanded: ReadonlySet<number>): AnalyticsExportRow[] {
   const payrollParentIds = new Set(accts.filter((a) => keepsZeroBalanceChildren(a.name)).map((a) => a.id));

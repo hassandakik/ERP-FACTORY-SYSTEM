@@ -7,7 +7,7 @@ import { useState, useRef, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { useReactToPrint } from "react-to-print";
-import { getQueryFn, queryClient, apiRequest } from "@/lib/queryClient";
+import { getQueryFn, apiRequest } from "@/lib/queryClient";
 import { WaRule, WaChat } from "../accounts/accountTypes";
 import type { StatementSendInput } from "../accounts/AccountStatementViewTypes";
 import { useAccountsLegacyDialogsModel } from "./useAccountsLegacyDialogsModel";
@@ -16,6 +16,7 @@ import { API } from "@/lib/api/endpoints";
 import { useWhatsAppStatementReceipt } from "./useWhatsAppStatementReceipt";
 import { accountsText as t, accountsText, accountsCatalog } from "@/i18n/catalog/accounts";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
+import { refreshLists } from "@/lib/refreshGroups";
 
 export function useAccountsLegacyStatementSharing() {
   const { t: mt } = useModuleTranslation(accountsCatalog);
@@ -73,7 +74,7 @@ export function useAccountsLegacyStatementSharing() {
       return;
     }
     // Reopening must fetch again even if an empty directory was cached.
-    void queryClient.invalidateQueries({ queryKey: waChatKey, exact: true, refetchType: "none" });
+    refreshLists([{ queryKey: waChatKey, exact: true, refetchType: "none" }]);
     setWaDraftTarget(waTargetKey);
     setWaRuleDraft(waRule ?? DEFAULT_WA_RULE);
     setWaChatSearch("");

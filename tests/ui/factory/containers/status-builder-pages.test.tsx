@@ -101,20 +101,19 @@ describe("Factory Sheets linked cells", () => {
 
     await page.user.click(screen.getByTestId("sb-button-save"));
     expect(await screen.findByText("All pages saved.")).toBeInTheDocument();
-    expect(page.sent("PUT", `${SHEETS}/2`)).toEqual([
-      {
-        name: "Summary",
-        columns: SUMMARY.columns,
-        rows: [
-          {
-            id: "s_open",
-            label: "Opening bales",
-            cells: [{ value: null, link: { ...OPENING_LINK, sourceRowId: "__diff__", sourceColumnId: "c_close" } }],
-          },
-          { id: "s_broken", label: "Old", cells: [null] },
-        ],
-      },
-    ]);
+    // The page may also save itself while the link is being chosen; the last save is the one that counts.
+    expect(page.sent("PUT", `${SHEETS}/2`).at(-1)).toEqual({
+      name: "Summary",
+      columns: SUMMARY.columns,
+      rows: [
+        {
+          id: "s_open",
+          label: "Opening bales",
+          cells: [{ value: null, link: { ...OPENING_LINK, sourceRowId: "__diff__", sourceColumnId: "c_close" } }],
+        },
+        { id: "s_broken", label: "Old", cells: [null] },
+      ],
+    });
   });
 
   it("links a manual cell, flags the loop it makes, then unlinks it", async () => {

@@ -2,9 +2,9 @@
  * RecordAdvanceDialog — extracted from AdvancesView.tsx during the Phase 4 split.
  * The form is built on FormDialog; the page keeps the starting values in `form`.
  */
+import { FormAccountField } from "@/components/form-dialog/FormAccountField";
 import { z } from "zod";
 
-import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 import { FormDialog } from "@/components/form-dialog/FormDialog";
 import {
   FormNumberField,
@@ -14,7 +14,6 @@ import {
 } from "@/components/form-dialog/FormDialogFields";
 import { numberText, optionalText, requiredChoice, requiredText } from "@/components/form-dialog/formSchemas";
 import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
-import { FormField, FormItem, FormLabel } from "@/components/ui/form";
 import type { useAdvancesModel } from "../advances/useAdvancesModel";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryPayrollCatalog, factoryPayrollText } from "@/i18n/catalog/factory-payroll";
@@ -74,11 +73,13 @@ export function RecordAdvanceDialog({
       resetValues={() => ({ ...startValues })}
       onSubmit={(values) => createMutation.mutateAsync(values)}
       pending={createMutation.isPending}
-      submitLabel={t("factory-payroll.recordAdvance")}
-      pendingLabel={t("factory-payroll.saving")}
+      submit={{
+        label: t("factory-payroll.recordAdvance"),
+        pendingLabel: t("factory-payroll.saving"),
+        testId: "button-submit-advance",
+      }}
       otherErrors="caller"
-      submitTestId="button-submit-advance"
-      cancelTestId="button-cancel-advance"
+      cancel={{ testId: "button-cancel-advance" }}
     >
       <FormSelectField
         control={form.control}
@@ -107,21 +108,13 @@ export function RecordAdvanceDialog({
           inputProps={{ min: "0", step: "0.01", placeholder: "0.00" }}
         />
       </div>
-      <FormField
+      <FormAccountField
         control={form.control}
         name="cashAccountId"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel>{t("factory-payroll.cashAccount")}</FormLabel>
-            <UnifiedAccountPicker
-              options={(cashAccounts || []).map((account) => ({ value: String(account.id), name: account.name }))}
-              value={field.value}
-              onChange={field.onChange}
-              placeholder={t("factory-payroll.selectCashAccountOptional")}
-              testId="select-advance-cash-account"
-            />
-          </FormItem>
-        )}
+        label={t("factory-payroll.cashAccount")}
+        options={(cashAccounts || []).map((account) => ({ value: String(account.id), name: account.name }))}
+        placeholder={t("factory-payroll.selectCashAccountOptional")}
+        testId="select-advance-cash-account"
       />
       <FormSelectField
         control={form.control}

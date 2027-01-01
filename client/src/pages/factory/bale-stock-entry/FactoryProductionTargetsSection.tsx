@@ -3,20 +3,14 @@ import type { AuthMe } from "@shared/apiTypes";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { factoryLocalDate } from "@shared/factoryLocalDate";
 import { API } from "@/lib/api/endpoints";
-import { ProductionTargetCategoryRow } from "./ProductionTargetCategoryRow";
-import { ProductionTargetWorkerRow } from "./ProductionTargetWorkerRow";
 // Extracted from ./FactoryProductionTargets.tsx to keep that module under the source-size cap.
 import { useCompany } from "@/contexts/CompanyContext";
-import { Fragment, useMemo } from "react";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { FACTORY_TRACKING_STATUSES } from "@/i18n/factoryStaffTrackingTranslations";
+import { useMemo } from "react";
 import { useFactoryProductionTargetsState } from "./useFactoryProductionTargetsState";
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import { FilteredNote, MobileFilters } from "@/pages/stock-ledger/columnFilterParts";
 import {
   buildProductionTargetFilterRows,
-  productionComparisonTarget,
-  productionMembers,
   productionTargetFields,
   productionTargetKinds,
   productionTargetValues,
@@ -24,6 +18,8 @@ import {
   type ProductionTargetField,
 } from "./productionTargetTableFilters";
 import { factoryProductionText } from "@/i18n/catalog/factory-production";
+import { productionTargetColumns, targetRowClass, targetRowKey, type TargetTableRow } from "./productionTargetColumns";
+import { DataTable } from "@/components/ui/data-table";
 
 export function FactoryProductionTargetsSection({
   collapsedGroups,
@@ -79,12 +75,20 @@ export function FactoryProductionTargetsSection({
     "production-targets-column"
   );
   const displayGroups = regroupProductionTargetRows(menus.filteredRows, groupedVisibleRows, menus.sort?.field);
-  const heading = (field: ProductionTargetField) => (
-    <div className="flex items-center justify-between gap-1">
-      {columns.labels[field]}
-      {menus.render(field, "desktop", true)}
-    </div>
-  );
+  const rowsShown = displayGroups.flatMap((group, groupIndex): TargetTableRow[] => [
+    { kind: "group", group, groupIndex },
+    ...(collapsedGroups.has(group.label) ? [] : group.rows.map((row): TargetTableRow => ({ kind: "worker", row }))),
+  ]);
+  const heading = (field: ProductionTargetField) => ({
+    id: field,
+    header: columns.labels[field],
+    headerMenu: (
+      <div className="flex items-center justify-between gap-1">
+        {columns.labels[field]}
+        {menus.render(field, "desktop", true)}
+      </div>
+    ),
+  });
   return (
     <>
       {!isLoading && (
@@ -101,85 +105,27 @@ export function FactoryProductionTargetsSection({
         />
       )}
       <div className="pt-staff-table">
-        <Table mobileLayout="cards">
-          <TableHeader>
-            <TableRow className="border-b border-border/80 bg-muted/60 hover:bg-muted/60">
-              <TableHead className="min-w-[240px] border-e border-border/70 text-sm font-semibold">
-                {heading("person")}
-              </TableHead>
-              {daily && (
-                <TableHead className="min-w-[200px] w-1/4 border-e border-border/70 text-sm font-semibold">
-                  {heading("notes")}
-                </TableHead>
-              )}
-              <TableHead className="w-[170px] min-w-[170px] max-w-[170px] border-e border-border/70 text-sm font-semibold">
-                {heading("category")}
-              </TableHead>
-              <TableHead className="w-[125px] border-e border-border/70 text-end text-sm font-semibold">
-                {heading("target")}
-              </TableHead>
-              <TableHead className="w-[120px] border-e border-border/70 text-end text-sm font-semibold">
-                {heading("produced")}
-              </TableHead>
-              <TableHead className="w-[120px] border-e border-border/70 text-end text-sm font-semibold">
-                {heading("difference")}
-              </TableHead>
-              <TableHead className="w-[155px] text-sm font-semibold">{heading("status")}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              <TableRow>
-                <TableCell colSpan={daily ? 7 : 6} className="py-12 text-center text-base text-muted-foreground">
-                  {tr("loadingStaff")}
-                </TableCell>
-              </TableRow>
-            ) : displayGroups.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={daily ? 7 : 6} className="py-12 text-center text-base text-muted-foreground">
-                  {tr("noMatchingStaff")}
-                </TableCell>
-              </TableRow>
-            ) : (
-              displayGroups.map((group, groupIndex) => (
-                <Fragment key={group.label.toLocaleLowerCase() || "__blank-group__"}>
-                  <ProductionTargetCategoryRow
-                    groupIndex={groupIndex}
-                    daily={daily}
-                    collapsedGroups={collapsedGroups}
-                    group={group}
-                    setCollapsedGroups={setCollapsedGroups}
-                  />
-                  {!collapsedGroups.has(group.label) &&
-                    group.rows.map((row) => {
-                      const members = productionMembers(row);
-                      const isAbsent =
-                        periodType !== "daily"
-                          ? (row.absentDays ?? 0) > 0
-                          : members.some((member) => member.status === FACTORY_TRACKING_STATUSES.absent);
-                      const comparisonTarget = productionComparisonTarget(row, periodType);
-                      return (
-                        <ProductionTargetWorkerRow
-                          key={row.linkGroupId != null ? `link-${row.linkGroupId}` : `worker-${row.personId}`}
-                          row={row}
-                          isAbsent={isAbsent}
-                          members={members}
-                          daily={daily}
-                          selectedCompany={selectedCompany}
-                          referenceDate={referenceDate}
-                          notes={notes}
-                          notesLocked={notesLocked}
-                          comparisonTarget={comparisonTarget}
-                          periodType={periodType}
-                          tr={tr}
-                        />
-                      );
-                    })}
-                </Fragment>
-              ))
-            )}
-          </TableBody>
-        </Table>
+        <DataTable
+          columns={productionTargetColumns({
+            collapsedGroups,
+            companyId: selectedCompany?.id,
+            daily,
+            heading,
+            notes,
+            notesLocked,
+            periodType,
+            referenceDate,
+            setCollapsedGroups,
+            tr,
+          })}
+          rows={rowsShown}
+          rowKey={targetRowKey}
+          rowProps={(row) => ({ className: targetRowClass(row, periodType) })}
+          loading={isLoading}
+          loadingMessage={tr("loadingStaff")}
+          emptyMessage={tr("noMatchingStaff")}
+          wrapperClassName="rounded-none border-0"
+        />
       </div>
     </>
   );

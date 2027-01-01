@@ -19,10 +19,19 @@ const CHECK_IDS = [
   "raw-table",
   "ad-hoc-dialog-form",
   "button-style-override",
+  "raw-save",
+  "raw-refresh",
 ];
 
 // One violation per check, each in its own page file.
 const VIOLATIONS: Record<string, string> = {
+  "SavePage.ts": `export function useSave() {
+  // useMutation( in a comment is not a save
+  return useMutation<void>({ mutationFn: save });
+}
+`,
+  "RefreshPage.ts": `export const refresh = () => void queryClient.invalidateQueries({ queryKey: ["/x"] });
+`,
   "ConfirmPage.tsx": `export function ConfirmPage() {
   const remove = () => {
     if (!window.confirm("Delete?")) return;
@@ -174,6 +183,8 @@ describe("UI unification ratchet", () => {
         ["raw-table", "fixture-src/pages/TablePage.tsx"],
         ["ad-hoc-dialog-form", "fixture-src/pages/DialogPage.tsx"],
         ["button-style-override", "fixture-src/pages/ButtonPage.tsx"],
+        ["raw-save", "fixture-src/pages/SavePage.ts"],
+        ["raw-refresh", "fixture-src/pages/RefreshPage.ts"],
       ].sort()
     );
   });
@@ -189,6 +200,8 @@ describe("UI unification ratchet", () => {
       "raw-table": { "fixture-src/pages/TablePage.tsx": 1 },
       "ad-hoc-dialog-form": { "fixture-src/pages/DialogPage.tsx": 1 },
       "button-style-override": { "fixture-src/pages/ButtonPage.tsx": 1 },
+      "raw-save": { "fixture-src/pages/SavePage.ts": 1 },
+      "raw-refresh": { "fixture-src/pages/RefreshPage.ts": 1 },
     };
     const { root, configPath } = makeFixture(baseline);
     const result = run(root, configPath);
@@ -210,6 +223,8 @@ describe("UI unification ratchet", () => {
       "raw-table": { "fixture-src/pages/TablePage.tsx": 1 },
       "ad-hoc-dialog-form": { "fixture-src/pages/DialogPage.tsx": 1 },
       "button-style-override": { "fixture-src/pages/ButtonPage.tsx": 1 },
+      "raw-save": { "fixture-src/pages/SavePage.ts": 1 },
+      "raw-refresh": { "fixture-src/pages/RefreshPage.ts": 1 },
     });
     fs.rmSync(path.join(root, confirm));
     expect(run(root, configPath, true).status).toBe(0);

@@ -4,6 +4,7 @@ import { REPORT_OUTPUT_LIMITS as L, type ReportPreviewPage } from "@shared/repor
 import { columnLabel } from "./EditorGrid";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { reportBuilderCatalog } from "@/i18n/catalog/report-builder";
+import { DataTable } from "@/components/ui/data-table";
 
 type Navigate = (sheetIndex: number, row: number, column: number) => void;
 
@@ -62,37 +63,39 @@ function PageGrid({ page }: { page: ReportPreviewPage }) {
   const cells = new Map(page.cells.map((c) => [c.row + ":" + c.column, c]));
   return (
     <div className="overflow-auto rounded border">
-      <table className="border-collapse text-xs">
-        <caption className="sr-only">{t("report-builder.generatedWorkbook")}</caption>
-        <thead>
-          <tr>
-            <th className="border bg-muted p-2">{t("report-builder.row")}</th>
-            {columns.map((c) => (
-              <th className="border bg-muted p-2" key={c}>
-                {columnLabel(c)}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r}>
-              <th scope="row" className="border bg-muted p-2">
-                {r}
-              </th>
-              {columns.map((c) => {
-                const cell = cells.get(r + ":" + c);
-                return (
-                  <td className="min-w-24 max-w-72 break-words border p-2" key={c}>
-                    {cell?.value == null ? "" : String(cell.value)}
-                    {cell?.truncated ? "…" : ""}
-                  </td>
-                );
-              })}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <DataTable
+        rows={rows}
+        rowKey={(row) => row}
+        mobileLayout="scroll"
+        density="compact"
+        caption={t("report-builder.generatedWorkbook")}
+        className="w-auto border-collapse text-xs"
+        columns={[
+          {
+            id: "row",
+            header: t("report-builder.row"),
+            rowHeader: true,
+            cell: (row) => row,
+            className: "border bg-muted p-2",
+            headerClassName: "border bg-muted p-2",
+          },
+          ...columns.map((column) => ({
+            id: `column-${column}`,
+            header: columnLabel(column),
+            className: "min-w-24 max-w-72 break-words border p-2",
+            headerClassName: "border bg-muted p-2",
+            cell: (row: number) => {
+              const cell = cells.get(row + ":" + column);
+              return (
+                <>
+                  {cell?.value == null ? "" : String(cell.value)}
+                  {cell?.truncated ? "…" : ""}
+                </>
+              );
+            },
+          })),
+        ]}
+      />
     </div>
   );
 }

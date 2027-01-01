@@ -1,7 +1,9 @@
 // Extracted from ./RetailReturnDialog.tsx
 import { formatDateTime } from "@/lib/format";
 import { ArrowLeftRight, RotateCcw, Search, Printer } from "lucide-react";
-import { DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { useForm } from "react-hook-form";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { ignoreEnterInFields, runOnEnter } from "@/components/form-dialog/enterKeys";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -18,6 +20,7 @@ export type Destination = "original" | "customer_credit" | "account";
 export type ReturnLine = { quantity: number; restock: boolean };
 
 export function RetailReturnDialogContent({
+  open,
   lookup,
   term,
   setTerm,
@@ -27,8 +30,7 @@ export function RetailReturnDialogContent({
   results,
   onPrint,
   choose,
-  setSale,
-  setLines,
+  backToResults,
   onExchange,
   onOpenChange,
   lines,
@@ -46,6 +48,7 @@ export function RetailReturnDialogContent({
   returned,
   submit,
 }: {
+  open: boolean;
   lookup: () => Promise<void>;
   term: string;
   setTerm: Dispatch<SetStateAction<string>>;
@@ -55,8 +58,7 @@ export function RetailReturnDialogContent({
   results: RetailSale[];
   onPrint: (sale: RetailSale) => void;
   choose: (selected: RetailSale) => void;
-  setSale: Dispatch<SetStateAction<RetailSale | null>>;
-  setLines: Dispatch<SetStateAction<Record<number, ReturnLine>>>;
+  backToResults: () => void;
   onExchange: (sale: RetailSale) => void;
   onOpenChange: (open: boolean) => void;
   lines: Record<number, ReturnLine>;
@@ -76,81 +78,65 @@ export function RetailReturnDialogContent({
 }) {
   const { t, tNode } = useModuleTranslation(posCatalog);
 
+  const form = useForm();
+  const searchBlocked = searching || !locationId;
+
   return (
-    <DialogContent className="max-h-[94vh] max-w-3xl overflow-y-auto">
-      <DialogHeader>
-        <DialogTitle>{t("pos.retailReturnDialogContent.returnOrExchangeRetailItems")}</DialogTitle>
-        <DialogDescription>{t("pos.retailReturnDialogContent.lookUpTheOriginalSaleOnly")}</DialogDescription>
-      </DialogHeader>
-      <form
-        className="flex gap-2"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void lookup();
-        }}
-      >
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      form={form}
+      confirmDiscard={false}
+      onSubmit={submit}
+      pending={submitting}
+      title={t("pos.retailReturnDialogContent.returnOrExchangeRetailItems")}
+      description={t("pos.retailReturnDialogContent.lookUpTheOriginalSaleOnly")}
+      contentClassName="max-h-[94vh] max-w-3xl overflow-y-auto"
+      cancel={{ hidden: true }}
+      submit={{
+        hidden: !sale,
+        disabled: !returned.length || (destination === "account" && !refundAccount),
+        label: (
+          <>
+            <RotateCcw className="me-2 h-4 w-4" />
+            {t("pos.confirmReturn")}
+          </>
+        ),
+        pendingLabel: t("pos.refunding"),
+      }}
+    >
+      <div className="flex gap-2">
         <Input
           value={term}
           onChange={(event) => setTerm(event.target.value)}
           placeholder={t("pos.retailReturnDialogContent.receiptProductNameSkuOrBarcode")}
           aria-label={t("pos.retailReturnDialogContent.findOriginalRetailSale")}
+          onKeyDown={runOnEnter(() => {
+            if (!searchBlocked) void lookup();
+          })}
           autoFocus
           keepAutoFocusOnPhone
         />
-        <Button type="submit" disabled={searching || !locationId}>
+        <Button type="button" disabled={searchBlocked} onClick={() => void lookup()}>
           <Search className="me-1 h-4 w-4" />
           {searching ? t("pos.finding") : t("pos.findSale")}
         </Button>
-      </form>
+      </div>
       {!sale ? (
-        <div className="max-h-[42vh] space-y-2 overflow-auto max-sm:max-h-none max-sm:overflow-visible">
-          {results.map((result) => (
-            <div key={result.id} className="flex flex-wrap items-center gap-3 rounded-md border p-3 text-sm">
-              <ReturnSaleSummary result={result} />
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => onPrint(result)}
-                aria-label={t("pos.retailReturnDialogContent.printSale", { id: result.id })}
-              >
-                <Printer className="h-4 w-4" />
-              </Button>
-              <Button
-                size="sm"
-                disabled={
-                  result.status !== "completed" || !result.items.some((line) => line.quantity > line.returnedQuantity)
-                }
-                onClick={() => choose(result)}
-              >
-                {t("pos.retailReturnDialogContent.select")}
-              </Button>
-            </div>
-          ))}
-          {!results.length && (
-            <p className="py-4 text-center text-sm text-muted-foreground">
-              {t("pos.retailReturnDialogContent.searchAReceiptOrItemTo")}
-            </p>
-          )}
-        </div>
+        <ReturnSaleResults results={results} onPrint={onPrint} choose={choose} />
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-4" onKeyDown={ignoreEnterInFields}>
           <div className="flex items-center justify-between gap-3">
             <div>
               <strong>{tNode("pos.retailReturnDialogContent.sale2", { id: sale.id })}</strong>
               <div className="text-xs text-muted-foreground">{sale.customerName || t("pos.walkIn")}</div>
             </div>
             <div className="flex gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  setSale(null);
-                  setLines({});
-                }}
-              >
+              <Button type="button" variant="outline" size="sm" onClick={backToResults}>
                 {t("pos.retailReturnDialogContent.backToResults")}
               </Button>
               <Button
+                type="button"
                 variant="outline"
                 size="sm"
                 onClick={() => {
@@ -216,25 +202,15 @@ export function RetailReturnDialogContent({
             maxLength={2000}
             aria-label={t("pos.retailReturnDialogContent.returnReason")}
           />
-          <div className="flex items-center justify-between border-t pt-3">
-            <div className="text-sm">
-              {t("pos.retailReturnDialogContent.estimatedRefund")} <strong>{money(estimatedRefund)}</strong>
-              <div className="text-xs text-muted-foreground">
-                {t("pos.retailReturnDialogContent.finalAmountRecalculatedFromOriginalSale")}
-              </div>
+          <div className="border-t pt-3 text-sm">
+            {t("pos.retailReturnDialogContent.estimatedRefund")} <strong>{money(estimatedRefund)}</strong>
+            <div className="text-xs text-muted-foreground">
+              {t("pos.retailReturnDialogContent.finalAmountRecalculatedFromOriginalSale")}
             </div>
-            <Button
-              type="button"
-              disabled={submitting || !returned.length || (destination === "account" && !refundAccount)}
-              onClick={() => void submit()}
-            >
-              <RotateCcw className="me-2 h-4 w-4" />
-              {submitting ? t("pos.refunding") : t("pos.confirmReturn")}
-            </Button>
           </div>
         </div>
       )}
-    </DialogContent>
+    </FormDialog>
   );
 }
 
@@ -251,6 +227,52 @@ function ReturnSaleSummary({ result }: { result: RetailSale }) {
       <div className="truncate text-xs text-muted-foreground">
         {result.items.map((line) => `${line.name} ${line.color}/${line.size}`).join(", ")}
       </div>
+    </div>
+  );
+}
+
+/** The sales found, to pick the one the items come back from. */
+function ReturnSaleResults({
+  results,
+  onPrint,
+  choose,
+}: {
+  results: RetailSale[];
+  onPrint: (sale: RetailSale) => void;
+  choose: (selected: RetailSale) => void;
+}) {
+  const { t } = useModuleTranslation(posCatalog);
+  return (
+    <div className="max-h-[42vh] space-y-2 overflow-auto max-sm:max-h-none max-sm:overflow-visible">
+      {results.map((result) => (
+        <div key={result.id} className="flex flex-wrap items-center gap-3 rounded-md border p-3 text-sm">
+          <ReturnSaleSummary result={result} />
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => onPrint(result)}
+            aria-label={t("pos.retailReturnDialogContent.printSale", { id: result.id })}
+          >
+            <Printer className="h-4 w-4" />
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            disabled={
+              result.status !== "completed" || !result.items.some((line) => line.quantity > line.returnedQuantity)
+            }
+            onClick={() => choose(result)}
+          >
+            {t("pos.retailReturnDialogContent.select")}
+          </Button>
+        </div>
+      ))}
+      {!results.length && (
+        <p className="py-4 text-center text-sm text-muted-foreground">
+          {t("pos.retailReturnDialogContent.searchAReceiptOrItemTo")}
+        </p>
+      )}
     </div>
   );
 }

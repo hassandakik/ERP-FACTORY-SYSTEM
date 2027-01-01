@@ -3,14 +3,10 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
-import { useToast } from "@/hooks/use-toast";
-import { queryClient } from "@/lib/queryClient";
 import { useAdminOverride } from "@/hooks/use-admin-override";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryRawCatalog } from "@/i18n/catalog/factory-raw";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 interface SupplierCategory {
   id: number;
@@ -20,7 +16,6 @@ interface SupplierCategory {
 
 export function useSupplierCategoriesData(open: { open: boolean; onClose: () => void }["open"]) {
   const { t } = useModuleTranslation(factoryRawCatalog);
-  const { toast } = useToast();
   const [newCatName, setNewCatName] = useState("");
   const { wrapAdminAction, AdminDialog } = useAdminOverride();
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -57,8 +52,9 @@ export function useSupplierCategoriesData(open: { open: boolean; onClose: () => 
     errorTitle: t("factory-raw.saveFailed"),
   });
 
-  const renameMutation = useRecordChangeMutation({
+  const renameMutation = useSaveAction({
     mutationFn: async ({ id, name }: { id: number; name: string }) => {
+      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const res = await fetch(`/api/factory/supplier-categories/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -68,27 +64,24 @@ export function useSupplierCategoriesData(open: { open: boolean; onClose: () => 
       if (!res.ok) throw new Error((await res.json()).message);
       return res.json();
     },
-    onSuccess: () => {
-      setEditingId(null);
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/supplier-categories"] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
-    },
-    onError: saveErrorToast(toast, { title: t("factory-raw.updateFailed") }),
+    invalidate: [["/api/factory/supplier-categories"], [API.factory.rawStock.path]],
+    onSaved: () => setEditingId(null),
+    errorTitle: t("factory-raw.updateFailed"),
   });
 
-  const deleteMutation = useRecordChangeMutation({
-    mutationFn: deleteRequest,
-    onSuccess: () => {
-      setDeletingId(null);
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/supplier-categories"] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
+  const deleteMutation = useSaveAction({
+    mutationFn: async (id: number) => {
+      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
+      return deleteRequest(id);
     },
-    onError: saveErrorToast(toast, { title: t("factory-raw.deleteFailed") }),
+    invalidate: [["/api/factory/supplier-categories"], [API.factory.suppliers.path], [API.factory.rawStock.path]],
+    onSaved: () => setDeletingId(null),
+    errorTitle: t("factory-raw.deleteFailed"),
   });
 
-  const assignMutation = useRecordChangeMutation({
+  const assignMutation = useSaveAction({
     mutationFn: async ({ supplierId, categoryId }: { supplierId: number; categoryId: number | null }) => {
+      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const res = await fetch(`/api/factory/suppliers/${supplierId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -98,11 +91,8 @@ export function useSupplierCategoriesData(open: { open: boolean; onClose: () => 
       if (!res.ok) throw new Error((await res.json()).message);
       return res.json();
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
-    },
-    onError: saveErrorToast(toast, { title: t("factory-raw.updateFailed") }),
+    invalidate: [[API.factory.suppliers.path], [API.factory.rawStock.path]],
+    errorTitle: t("factory-raw.updateFailed"),
   });
   return {
     newCatName,

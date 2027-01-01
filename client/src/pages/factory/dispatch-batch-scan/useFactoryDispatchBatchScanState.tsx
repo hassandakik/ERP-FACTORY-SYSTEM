@@ -1,7 +1,8 @@
+import type { ClientErrorLike } from "@/lib/clientError";
 // Extracted from ./FactoryDispatchBatchScan.tsx to keep that module under the source-size cap.
 import { formatNumber } from "@/lib/format";
 import { visibleTabInterval } from "@/lib/queryPolicies";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import {
   useCallback,
   useEffect,
@@ -15,7 +16,7 @@ import {
 import { useLocation, useRoute } from "wouter";
 import { MobileBarcodeScanner } from "@/components/MobileBarcodeScanner";
 import { Input } from "@/components/ui/input";
-import { apiRequest, queryClient, getAppDate } from "@/lib/queryClient";
+import { apiRequest, getAppDate } from "@/lib/queryClient";
 import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
 import { isKnownOffline } from "@/lib/offline/connectivityState";
 import { queueFactoryBrowserScan, assertFactoryScansConfirmed } from "@/lib/offline/factoryBrowserScanCapture";
@@ -23,7 +24,7 @@ import { ScanLine } from "lucide-react";
 import type { BatchDetail, AuditScan } from "./useFactoryDispatchBatchScanStateTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryLoadingCatalog, factoryLoadingText } from "@/i18n/catalog/factory-loading";
-import { useSaveAction } from "@/hooks/use-save-action";
+import { useSaveAction, shownOnScreen } from "@/hooks/use-save-action";
 
 const NO_SCANS: AuditScan[] = [];
 
@@ -99,7 +100,7 @@ export function useFactoryDispatchBatchScanState() {
     if (canScan && scanRef.current) scanRef.current.focus();
   }, [canScan, rideScans.length]);
 
-  const scanMutation = useMutation({
+  const scanMutation = useSaveAction({
     networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
     mutationFn: async (barcode: string) => {
       if (OFFLINE_MODE_ENABLED && isKnownOffline()) {
@@ -122,10 +123,9 @@ export function useFactoryDispatchBatchScanState() {
       if (!res.ok) throw new Error(data.message);
       return data;
     },
-    onSuccess: (data) => {
+    invalidate: [[`/api/factory/dispatch-batches/${batchId}/audit`], [`/api/factory/dispatch-batches/${batchId}`]],
+    onSaved: (data) => {
       setScanInput("");
-      void queryClient.invalidateQueries({ queryKey: [`/api/factory/dispatch-batches/${batchId}/audit`] });
-      void queryClient.invalidateQueries({ queryKey: [`/api/factory/dispatch-batches/${batchId}`] });
       if (data.overageWarning) {
         flashFeedback("warn", `⚠ ${data.message}`);
       } else {
@@ -140,7 +140,8 @@ export function useFactoryDispatchBatchScanState() {
       }
       setTimeout(() => scanRef.current?.focus(), 40);
     },
-    onError: createScanOnError({ setScanInput, flashFeedback, t, scanRef }),
+    errorTitle: shownOnScreen, // The scan line shows why a bale was refused.
+    onFailed: createScanOnError({ setScanInput, flashFeedback, t, scanRef }),
   });
 
   const removeMutation = useSaveAction({
@@ -288,10 +289,10 @@ function createScanOnError({
   t: typeof factoryLoadingText;
   scanRef: RefObject<HTMLInputElement | null>;
 }) {
-  return (err: Error) => {
+  return (err: ClientErrorLike) => {
     setScanInput("");
     if (err.name === "OfflineQueued") flashFeedback("warn", t("factory-loading.savedOfflinePendingTruck"));
-    else flashFeedback("error", err.message);
+    else flashFeedback("error", err.message ?? "");
     setTimeout(() => scanRef.current?.focus(), 40);
   };
 }

@@ -1,7 +1,8 @@
 // Extracted from ./NotificationsCenter.tsx to keep that module under the source-size cap.
 import { useEffect, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useSaveAction } from "@/hooks/use-save-action";
+import { useFormDialogForm, useFormDialogValue } from "@/components/form-dialog/useFormDialogForm";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSaveAction, shownOnScreen } from "@/hooks/use-save-action";
 import { useLocation } from "wouter";
 import { useCompany } from "@/contexts/CompanyContext";
 import { apiRequest } from "@/lib/queryClient";
@@ -12,13 +13,28 @@ import { liveCountQueryPolicy, stableReferenceQueryPolicy } from "@/lib/queryPol
 import { useToast } from "@/hooks/use-toast";
 import type { NotificationItem, ICRequest, LedgerAccount, TabId } from "./useNotificationsCenterStateTypes";
 
+import { approveSchema, dismissSchema } from "./notificationsCenterForms";
 import { getNavPath } from "./notificationsCenterPresentation";
 import { API } from "@/lib/api/endpoints";
 import { invalidateIntercompanyRequestQueries, invalidateNotificationQueries } from "./notificationsCenterQueries";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { panelsCatalog, panelsText } from "@/i18n/catalog/panels";
+import { refreshLists } from "@/lib/refreshGroups";
 
 export { TABS, EVENT_META, getNavPath, formatAmount } from "./notificationsCenterPresentation";
+
+/** A badge count of the current company; a refused read counts as nothing waiting. */
+function useCompanyCount(path: string, companyId: number | undefined) {
+  return useQuery<{ count: number }>({
+    queryKey: companyQueryKey(path, companyId),
+    queryFn: async () => {
+      const r = await fetch(path, { credentials: "include" });
+      return r.ok ? r.json() : { count: 0 };
+    },
+    ...liveCountQueryPolicy(60_000),
+    enabled: !!companyId,
+  });
+}
 
 export function useNotificationsCenterState() {
   const { t } = useModuleTranslation(panelsCatalog);
@@ -56,7 +72,7 @@ export function useNotificationsCenterState() {
       setHistoryState(true);
       setPageState({ companyId, cursors: [null] });
       setOpen(true);
-      void queryClient.invalidateQueries({ queryKey: companyQueryKey("/api/notifications", companyId) });
+      refreshLists([companyQueryKey("/api/notifications", companyId)]);
     };
     const onMessage = (event: MessageEvent) => {
       if (event.origin !== window.location.origin || event.data?.type !== "DAKZO_PUSH_OPEN") return;
@@ -77,30 +93,15 @@ export function useNotificationsCenterState() {
   // Intercompany approve/dismiss state
   const [approveReq, setApproveReq] = useState<ICRequest | null>(null);
   const [dismissReq, setDismissReq] = useState<ICRequest | null>(null);
-  const [selectedAccountId, setSelectedAccountId] = useState("");
-  const [dismissNote, setDismissNote] = useState("");
+  const approveForm = useFormDialogForm(approveSchema, { selectedAccountId: "" });
+  const [, setSelectedAccountId] = useFormDialogValue(approveForm, "selectedAccountId");
+  const dismissForm = useFormDialogForm(dismissSchema, { dismissNote: "" });
+  const [, setDismissNote] = useFormDialogValue(dismissForm, "dismissNote");
   const [confirmBulkDismiss, setConfirmBulkDismiss] = useState(false);
 
   // ── Unread count (scoped to current company) ──────────────────────────────────
-  const { data: unreadData } = useQuery<{ count: number }>({
-    queryKey: companyQueryKey("/api/notifications/unread-count", companyId),
-    queryFn: async () => {
-      const r = await fetch("/api/notifications/unread-count", { credentials: "include" });
-      return r.ok ? r.json() : { count: 0 };
-    },
-    ...liveCountQueryPolicy(60_000),
-    enabled: !!companyId,
-  });
-
-  const { data: icCountData } = useQuery<{ count: number }>({
-    queryKey: companyQueryKey("/api/intercompany-requests/pending-count", companyId),
-    queryFn: async () => {
-      const r = await fetch("/api/intercompany-requests/pending-count", { credentials: "include" });
-      return r.ok ? r.json() : { count: 0 };
-    },
-    ...liveCountQueryPolicy(60_000),
-    enabled: !!companyId,
-  });
+  const { data: unreadData } = useCompanyCount("/api/notifications/unread-count", companyId);
+  const { data: icCountData } = useCompanyCount("/api/intercompany-requests/pending-count", companyId);
 
   const totalBadge = (unreadData?.count ?? 0) + (icCountData?.count ?? 0);
 
@@ -163,11 +164,14 @@ export function useNotificationsCenterState() {
   });
 
   // ── Mutations ─────────────────────────────────────────────────────────────────
-  const invalidateNotifs = () => invalidateNotificationQueries(queryClient);
+  const invalidateNotifs = () => invalidateNotificationQueries();
 
-  const markReadMutation = useMutation({
+  const markReadMutation = useSaveAction({
     mutationFn: (id: number) => apiRequest("POST", `/api/notifications/${id}/read`, {}),
-    onSuccess: () => invalidateNotifs(),
+    onSaved: () => {
+      invalidateNotifs();
+    },
+    errorTitle: shownOnScreen,
   });
 
   const markAllReadMutation = useSaveAction({
@@ -177,7 +181,7 @@ export function useNotificationsCenterState() {
     errorTitle: t("panels.saveFailed"),
   });
 
-  const invalidateIC = () => invalidateIntercompanyRequestQueries(queryClient);
+  const invalidateIC = () => invalidateIntercompanyRequestQueries();
 
   const approveMutation = useSaveAction({
     mutationFn: async ({ id, destLedgerAccountId }: { id: number; destLedgerAccountId: number }) => {
@@ -255,13 +259,14 @@ export function useNotificationsCenterState() {
     hasPreviousPage,
     nextPage,
     previousPage,
+    approveForm,
     approveMutation,
     approveReq,
     confirmBulkDismiss,
     destAccounts,
     dismissAllICMutation,
+    dismissForm,
     dismissMutation,
-    dismissNote,
     dismissReq,
     handleNotifClick,
     icCountData,
@@ -273,7 +278,6 @@ export function useNotificationsCenterState() {
     notifList,
     notifLoading,
     open,
-    selectedAccountId,
     selectedCompany,
     setActiveTab,
     setApproveReq,

@@ -1,11 +1,10 @@
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { apiRequest, queryClient } from "@/lib/queryClient";
-import { useToast } from "@/hooks/use-toast";
+import { useQuery } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { fiscalPeriodCatalog } from "@/i18n/catalog/fiscal-period";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 export type ManagementLockState = {
   revision: number;
@@ -25,7 +24,6 @@ export type ManagementLockStatus = { supported: boolean; current: ManagementLock
 /** State, status query and preview/lock/reopen mutation behind the management period lock card. */
 export function useManagementPeriodLock(companyId: number) {
   const { t } = useModuleTranslation(fiscalPeriodCatalog);
-  const { toast } = useToast();
   const [date, setDate] = useState("");
   const [reason, setReason] = useState("");
   const [preview, setPreview] = useState<ManagementLockPreview | null>(null);
@@ -37,7 +35,7 @@ export function useManagementPeriodLock(companyId: number) {
       return r.json();
     },
   });
-  const mutation = useMutation({
+  const mutation = useSaveAction({
     mutationFn: async (action: ManagementLockAction) => {
       const r = await apiRequest("POST", API.fiscalPeriod.close.path, {
         managementAction: action,
@@ -53,7 +51,15 @@ export function useManagementPeriodLock(companyId: number) {
       });
       return { action, result: await r.json() };
     },
-    onSuccess: ({ action, result }) => {
+    invalidate: ({ action }) => (action === "preview" ? [] : [key, [API.stats.netProfit.path]]),
+    success: ({ action }) =>
+      action === "preview"
+        ? undefined
+        : {
+            title: action === "lock" ? t("fiscal-period.managementPosting") : t("fiscal-period.managementLockReopened"),
+            description: t("fiscal-period.noFiscalClosing"),
+          },
+    onSaved: ({ action, result }) => {
       if (action === "preview") {
         setPreview(result as ManagementLockPreview);
         return;
@@ -61,14 +67,8 @@ export function useManagementPeriodLock(companyId: number) {
       setPreview(null);
       setDate("");
       setReason("");
-      void queryClient.invalidateQueries({ queryKey: key });
-      void queryClient.invalidateQueries({ queryKey: [API.stats.netProfit.path] });
-      toast({
-        title: action === "lock" ? t("fiscal-period.managementPosting") : t("fiscal-period.managementLockReopened"),
-        description: t("fiscal-period.noFiscalClosing"),
-      });
     },
-    onError: saveErrorToast(toast, { title: t("fiscal-period.managementLockFailed") }),
+    errorTitle: t("fiscal-period.managementLockFailed"),
   });
   const changeDate = (value: string) => {
     setDate(value);

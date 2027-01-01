@@ -1,115 +1,101 @@
-import type { ClientErrorLike } from "@/lib/clientError";
-import type { UseMutationResult } from "@tanstack/react-query";
-import type { ExtraChargeForm } from "@/pages/factory/factoryinsurance/useInsuranceExtraCharges";
+import { emptyExtraChargeForm } from "@/pages/factory/factoryinsurance/useInsuranceExtraCharges";
 // Extracted from ./FactoryInsurance.tsx to keep that module under the source-size cap.
-import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 import { activationProps } from "@/lib/keyboardActivation";
 import { BookOpen, DollarSign, UserCheck, Users } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { NumericInput } from "@/components/ui/numeric-input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { useFactoryInsuranceState } from "./useFactoryInsuranceState";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { factoryPayrollCatalog, factoryPayrollText } from "@/i18n/catalog/factory-payroll";
+import { factoryPayrollCatalog } from "@/i18n/catalog/factory-payroll";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { FormNumberField, FormTextField, FormTextareaField } from "@/components/form-dialog/FormDialogFields";
+import { FormAccountField } from "@/components/form-dialog/FormAccountField";
+import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
+import { numberText, requiredChoice } from "@/components/form-dialog/formSchemas";
+import { z } from "zod";
 
 type ExtraCharges = ReturnType<typeof useFactoryInsuranceState>["extraCharges"];
 
-const ACCOUNT_FIELDS = [
-  {
-    field: "debitAccountId",
-    get label() {
-      return factoryPayrollText("factory-payroll.debitAccountDr");
-    },
-  },
-  {
-    field: "creditAccountId",
-    get label() {
-      return factoryPayrollText("factory-payroll.creditAccountCr");
-    },
-  },
-] as const;
+const extraChargeSchema = z.object({
+  date: z.string(),
+  amount: numberText(),
+  debitAccountId: requiredChoice(),
+  creditAccountId: requiredChoice(),
+  notes: z.string(),
+});
 
 export function FactoryInsuranceDialogSection({ extraCharges }: { extraCharges: ExtraCharges }) {
   const { t } = useModuleTranslation(factoryPayrollCatalog);
-  const { form, setField, extraChargesMutation, ledgerAccounts, showExtraCharges, setShowExtraCharges } = extraCharges;
+  const { extraChargesMutation, ledgerAccounts, showExtraCharges, setShowExtraCharges } = extraCharges;
+  const form = useFormDialogForm(extraChargeSchema, emptyExtraChargeForm());
+  const [debitAccountId, creditAccountId] = form.watch(["debitAccountId", "creditAccountId"]);
   const options = ledgerAccounts.map((account) => ({ value: String(account.id), name: account.name }));
   return (
-    <Dialog
+    <FormDialog
       open={showExtraCharges}
-      onOpenChange={(v) => {
-        if (!v) setShowExtraCharges(false);
+      onOpenChange={setShowExtraCharges}
+      form={form}
+      title={t("factory-payroll.addExtraCharges")}
+      resetValues={emptyExtraChargeForm}
+      onSubmit={(values) => extraChargesMutation.mutateAsync(values)}
+      pending={extraChargesMutation.isPending}
+      submit={{
+        disabled: debitAccountId !== "" && debitAccountId === creditAccountId,
+        label: t("factory-payroll.postVoucher"),
+        testId: "button-extra-charges-submit",
       }}
+      otherErrors="caller"
+      contentClassName="max-w-md"
     >
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle>{t("factory-payroll.addExtraCharges")}</DialogTitle>
-        </DialogHeader>
-        <div className="space-y-4 py-1">
-          <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
-            <div className="space-y-1">
-              <Label>{t("factory-payroll.date")}</Label>
-              <Input
-                type="date"
-                aria-label={t("factory-payroll.date")}
-                value={form.date}
-                onChange={(e) => setField("date", e.target.value)}
-              />
-            </div>
-            <div className="space-y-1">
-              <Label>{t("factory-payroll.amount")}</Label>
-              <NumericInput
-                min="0"
-                step="0.01"
-                placeholder="0.00"
-                aria-label={t("factory-payroll.amount")}
-                value={form.amount}
-                onChange={(e) => setField("amount", e.target.value)}
-              />
-            </div>
-          </div>
-          {ACCOUNT_FIELDS.map(({ field, label }) => (
-            <div key={field} className="space-y-1">
-              <Label className="text-xs">{label}</Label>
-              <UnifiedAccountPicker
-                options={options}
-                value={form[field]}
-                onChange={(value) => setField(field, value)}
-                placeholder={t("factory-payroll.searchAccountName")}
-                ariaLabel={label}
-              />
-            </div>
-          ))}
-          {/* Notes */}
-          <div className="space-y-1">
-            <Label>
-              {t("factory-payroll.notes")}{" "}
-              <span className="text-xs text-muted-foreground">{t("factory-payroll.savedAsVoucherDescription")}</span>
-            </Label>
-            <Textarea
-              placeholder={t("factory-payroll.eGExtraInsurance")}
-              aria-label={t("factory-payroll.notes")}
-              value={form.notes}
-              onChange={(e) => setField("notes", e.target.value)}
-              rows={2}
-            />
-          </div>
-        </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => setShowExtraCharges(false)}>
-            {t("factory-payroll.cancel")}
-          </Button>
-          <PostVoucherButton extraChargesMutation={extraChargesMutation} form={form} />
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
+        <FormTextField
+          control={form.control}
+          name="date"
+          label={t("factory-payroll.date")}
+          inputProps={{ type: "date" }}
+        />
+        <FormNumberField
+          control={form.control}
+          name="amount"
+          label={t("factory-payroll.amount")}
+          required
+          inputProps={{ min: "0", step: "0.01", placeholder: "0.00" }}
+        />
+      </div>
+      <FormAccountField
+        control={form.control}
+        name="debitAccountId"
+        label={t("factory-payroll.debitAccountDr")}
+        required
+        options={options}
+        placeholder={t("factory-payroll.searchAccountName")}
+      />
+      <FormAccountField
+        control={form.control}
+        name="creditAccountId"
+        label={t("factory-payroll.creditAccountCr")}
+        required
+        options={options}
+        placeholder={t("factory-payroll.searchAccountName")}
+      />
+      <FormTextareaField
+        control={form.control}
+        name="notes"
+        label={
+          <>
+            {t("factory-payroll.notes")}{" "}
+            <span className="text-xs text-muted-foreground">{t("factory-payroll.savedAsVoucherDescription")}</span>
+          </>
+        }
+        textareaProps={{
+          placeholder: t("factory-payroll.eGExtraInsurance"),
+          "aria-label": t("factory-payroll.notes"),
+          rows: 2,
+        }}
+      />
+    </FormDialog>
   );
 }
-
 export function FactoryInsuranceSection({
   insExpenseBalance,
   insuranceExpenseAccount,
@@ -187,27 +173,5 @@ export function FactoryInsuranceSection({
         </CardContent>
       </Card>
     </div>
-  );
-}
-
-function PostVoucherButton({
-  extraChargesMutation,
-  form,
-}: {
-  extraChargesMutation: UseMutationResult<Response, ClientErrorLike, void, unknown>;
-  form: ExtraChargeForm;
-}) {
-  const { t } = useModuleTranslation(factoryPayrollCatalog);
-  return (
-    <Button
-      onClick={() => extraChargesMutation.mutate()}
-      disabled={
-        !form.debitAccountId || !form.creditAccountId || !form.amount || form.debitAccountId === form.creditAccountId
-      }
-      isLoading={extraChargesMutation.isPending && t("factory-payroll.postVoucher")}
-      data-testid="button-extra-charges-submit"
-    >
-      {t("factory-payroll.postVoucher")}
-    </Button>
   );
 }

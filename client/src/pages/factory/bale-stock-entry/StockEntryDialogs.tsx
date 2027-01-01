@@ -13,18 +13,19 @@ import {
 import { DataTable } from "@/components/ui/data-table";
 
 import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
-import { NumericInput } from "@/components/ui/numeric-input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatNumber } from "@/lib/format";
 import { getPaperFormat } from "@/components/LabelPrintSettings";
 import { AdminAuthDialog } from "@/components/AdminAuthDialog";
-import { QUICK_CREATE_CATEGORY_TRIGGER, QUICK_CREATE_GRADE_TRIGGER } from "./stockEntryA11y";
+import { QUICK_CREATE_GRADE_TRIGGER } from "./stockEntryA11y";
 import type { FactoryBaleProduct, FactoryCategory } from "@shared/schema";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryProductionCatalog, FactoryProductionMessage } from "@/i18n/catalog/factory-production";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { FormTextField, FormSelectField, FormNumberField } from "@/components/form-dialog/FormDialogFields";
+import { useLinkedDialogForm } from "@/components/form-dialog/useFormDialogForm";
 interface CartItem {
   productId: number;
   product: FactoryBaleProduct;
@@ -181,84 +182,62 @@ export function QuickCreateProductDialog({
   onSubmit: () => void;
 }) {
   const { t } = useModuleTranslation(factoryProductionCatalog);
+  const form = useLinkedDialogForm({ name, categoryId, weight });
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t("factory-production.quickCreateProduct")}</DialogTitle>
-          <DialogDescription>{t("factory-production.selectTheGradeTo")}</DialogDescription>
-        </DialogHeader>
-        <div className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="quick-create-grade">{t("factory-production.grade")}</Label>
-            <Select value={grade} onValueChange={onGradeChange}>
-              <SelectTrigger {...QUICK_CREATE_GRADE_TRIGGER}>
-                <SelectValue placeholder={t("factory-production.selectGrade")} />
-              </SelectTrigger>
-              <SelectContent>
-                <BaleGradeOptions />
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="quick-create-name">{t("factory-production.name")}</Label>
-            <ProductName3Section name={name} onNameChange={onNameChange} />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="quick-create-category">{t("factory-production.category")}</Label>
-            <Select value={categoryId} onValueChange={onCategoryChange}>
-              <SelectTrigger {...QUICK_CREATE_CATEGORY_TRIGGER}>
-                <SelectValue placeholder={t("factory-production.selectCategory")} />
-              </SelectTrigger>
-              <SelectContent>
-                {activeCategories?.map((cat) => (
-                  <SelectItem key={cat.id} value={cat.id.toString()}>
-                    {cat.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="quick-create-weight">{t("factory-production.weightPerBaleKg")}</Label>
-            <NumericInput
-              id="quick-create-weight"
-              value={weight}
-              onChange={(e) => onWeightChange(e.target.value)}
-              placeholder={t("factory-production.optionalLeaveEmptyFor")}
-              step="0.1"
-              min={0}
-              data-testid="input-quick-create-weight"
-            />
-          </div>
-        </div>
-        <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            {t("factory-production.cancel")}
-          </Button>
-          <Button
-            onClick={onSubmit}
-            disabled={!name.trim() || !grade || isPending}
-            data-testid="button-quick-create-submit"
-          >
-            {isPending ? t("factory-production.creating") : t("factory-production.createAddToCart")}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function ProductName3Section({ name, onNameChange }: { name: string; onNameChange: (val: string) => void }) {
-  const { t } = useModuleTranslation(factoryProductionCatalog);
-  return (
-    <Input
-      id="quick-create-name"
-      value={name}
-      onChange={(e) => onNameChange(e.target.value)}
-      placeholder={t("factory-production.productName3")}
-      data-testid="input-quick-create-name"
-    />
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      form={form}
+      title={t("factory-production.quickCreateProduct")}
+      description={t("factory-production.selectTheGradeTo")}
+      onSubmit={onSubmit}
+      submit={{
+        disabled: !name.trim() || !grade,
+        label: t("factory-production.createAddToCart"),
+        pendingLabel: t("factory-production.creating"),
+        testId: "button-quick-create-submit",
+      }}
+      pending={isPending}
+      cancel={{ label: t("factory-production.cancel") }}
+      otherErrors="caller"
+    >
+      <div className="space-y-2">
+        <Label htmlFor="quick-create-grade">{t("factory-production.grade")}</Label>
+        <Select value={grade} onValueChange={onGradeChange}>
+          <SelectTrigger {...QUICK_CREATE_GRADE_TRIGGER}>
+            <SelectValue placeholder={t("factory-production.selectGrade")} />
+          </SelectTrigger>
+          <SelectContent>
+            <BaleGradeOptions />
+          </SelectContent>
+        </Select>
+      </div>
+      <FormTextField
+        control={form.control}
+        name="name"
+        label={t("factory-production.name")}
+        onValueChange={onNameChange}
+        inputProps={{ placeholder: t("factory-production.productName3") }}
+        testId="input-quick-create-name"
+      />
+      <FormSelectField
+        control={form.control}
+        name="categoryId"
+        label={t("factory-production.category")}
+        onValueChange={onCategoryChange}
+        placeholder={t("factory-production.selectCategory")}
+        options={(activeCategories ?? []).map((cat) => ({ value: cat.id.toString(), label: cat.name }))}
+        testId="select-quick-create-category"
+      />
+      <FormNumberField
+        control={form.control}
+        name="weight"
+        label={t("factory-production.weightPerBaleKg")}
+        onValueChange={onWeightChange}
+        inputProps={{ placeholder: t("factory-production.optionalLeaveEmptyFor"), step: "0.1", min: 0 }}
+        testId="input-quick-create-weight"
+      />
+    </FormDialog>
   );
 }
 

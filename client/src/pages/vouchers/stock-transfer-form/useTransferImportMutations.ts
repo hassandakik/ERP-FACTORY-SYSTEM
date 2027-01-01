@@ -1,7 +1,6 @@
 import { STOCK_TRANSFER_PATHS } from "@/lib/api/stockTransferPaths";
 import { parseTransferExcel } from "@/api/stockTransfersApi";
 import { API } from "@/lib/api/endpoints";
-import { queryClient } from "@/lib/queryClient";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 import type {
@@ -11,6 +10,7 @@ import type {
   TransferImportValidationResult,
 } from "./transferFormTypes";
 import { useSaveAction } from "@/hooks/use-save-action";
+import { refreshLists } from "@/lib/refreshGroups";
 
 export interface TransferImportMutationsInput extends Pick<TransferFormServices, "modeApiRequest"> {
   setImportDestLocation: StateSetter<string>;
@@ -89,10 +89,12 @@ export function useTransferImportMutations({
 }
 
 function refreshAfterTransferImport() {
-  void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
-  void queryClient.invalidateQueries({ queryKey: [API.inventory.byLocation.path] });
-  void queryClient.invalidateQueries({ queryKey: [API.daybook.root.path] });
-  void queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
-  void queryClient.invalidateQueries({ queryKey: [API.locations.summary.path] });
-  void queryClient.invalidateQueries({ queryKey: [API.stockTransfers.list.path] });
+  refreshLists([
+    [API.vouchers.root.path],
+    [API.inventory.byLocation.path],
+    [API.daybook.root.path],
+    [API.factory.daybook.path],
+    [API.locations.summary.path],
+    [API.stockTransfers.list.path],
+  ]);
 }

@@ -149,11 +149,7 @@ describe("Retail product editor: create", () => {
   });
 
   it.each([
-    [
-      "a variant without a size",
-      async () => undefined,
-      "Every variant needs a color and size",
-    ],
+    ["a variant without a size", async () => undefined, "Every variant needs a color and size"],
     [
       "a variant without a colour",
       async (page: ReturnType<typeof openEditor>) => {
@@ -165,6 +161,7 @@ describe("Retail product editor: create", () => {
   ])("refuses to save with %s and sends nothing", async (_case, fill, message) => {
     const page = openEditor();
     await fill(page);
+    await waitFor(() => expect(screen.getByRole("button", { name: SAVE.name })).toBeEnabled());
     await page.user.click(screen.getByRole("button", { name: SAVE.name }));
     expect(await screen.findByText("Could not save product")).toBeTruthy();
     expect(screen.getByText(message)).toBeTruthy();
@@ -203,7 +200,10 @@ describe("Retail product editor: create", () => {
     const page = openEditor();
     await setField(page, "Category", "Draft category");
     await page.user.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(page.onOpenChange).toHaveBeenCalledWith(false);
+    // Typed values are only thrown away once the question is answered.
+    expect(page.onOpenChange).not.toHaveBeenCalled();
+    await page.user.click(await screen.findByRole("button", { name: "Discard" }));
+    await waitFor(() => expect(page.onOpenChange).toHaveBeenCalledWith(false));
     page.reopen();
     expect(field("Category").value).toBe("");
     expect(field("Color *").value).toBe("Default");

@@ -151,6 +151,7 @@ function articleColumns({
       phone: "actions",
       cell: (item) => (
         <Button
+          type="button"
           {...ghostIcon(factoryStockText("factory-stock.remove"))}
           onClick={() => removeFromFinalize(item.productId)}
           data-testid={`button-remove-finalize-${item.productId}`}

@@ -1,18 +1,13 @@
-import { useForm, type UseFormReturn } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { zodResolver } from "@/lib/form-resolver";
 import { z } from "zod";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { apiRequest } from "@/lib/queryClient";
-import { Loader2 } from "lucide-react";
 import { API } from "@/lib/api/endpoints";
-import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { vouchersText, vouchersCatalog } from "@/i18n/catalog/vouchers";
 import { useSaveAction } from "@/hooks/use-save-action";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { FormTextField, FormSelectField } from "@/components/form-dialog/FormDialogFields";
 
 const accountTypes = [
   "Indirect Expense",
@@ -72,13 +67,10 @@ export function CreateAccountModal({
   const { t } = useModuleTranslation(vouchersCatalog);
   const req = apiRequestFn ?? apiRequest;
 
+  const emptyAccount = { name: "", accountType: defaultAccountType || "", subType: "" };
   const form = useForm<CreateAccountFormData>({
     resolver: zodResolver(createAccountSchema),
-    defaultValues: {
-      name: "",
-      accountType: defaultAccountType || "",
-      subType: "",
-    },
+    defaultValues: emptyAccount,
   });
 
   const selectedAccountType = form.watch("accountType");
@@ -111,137 +103,63 @@ export function CreateAccountModal({
         name: newAccount.name,
         type: "ledger",
       });
-      form.reset();
+      form.reset(emptyAccount);
       onClose();
     },
     errorTitle: t("vouchers.saveFailed"),
     errorFallback: t("vouchers.failedToCreateAccount"),
   });
 
-  const onSubmit = (data: CreateAccountFormData) => {
-    createMutation.mutate(data);
-  };
-
   const handleClose = () => {
-    form.reset();
+    form.reset(emptyAccount);
     onClose();
   };
 
   return (
-    <Dialog open={open} onOpenChange={(isOpen) => !isOpen && handleClose()}>
-      <DialogContent className="sm:max-w-md" data-testid="modal-create-account">
-        <DialogHeader>
-          <DialogTitle>{t("vouchers.createNewAccount")}</DialogTitle>
-        </DialogHeader>
-
-        <Form {...form}>
-          <form onSubmit={voidAsync(form.handleSubmit(onSubmit))} className="space-y-4" noValidate>
-            <FormField
-              control={form.control}
-              name="name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t("vouchers.accountName")}</FormLabel>
-                  <FormControl>
-                    <Input
-                      {...field}
-                      placeholder={t("vouchers.eGOfficeSupplies")}
-                      autoFocus
-                      data-testid="input-account-name"
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="accountType"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t("vouchers.accountType")}</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
-                    <FormControl>
-                      <SelectTrigger data-testid="select-account-type">
-                        <SelectValue placeholder={t("vouchers.selectType")} />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {accountTypes.map((type) => (
-                        <SelectItem key={type} value={type} data-testid={`option-type-${type}`}>
-                          {type}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            {availableSubTypes.length > 0 && <AccountSubTypeField availableSubTypes={availableSubTypes} form={form} />}
-
-            <DialogFooter className="gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={handleClose}
-                disabled={createMutation.isPending}
-                data-testid="button-cancel"
-              >
-                {t("vouchers.cancel")}
-              </Button>
-              <Button type="submit" disabled={createMutation.isPending} data-testid="button-create-account">
-                {createMutation.isPending ? (
-                  <>
-                    <Loader2 className="me-2 h-4 w-4 animate-spin" />
-                    {t("vouchers.creating")}
-                  </>
-                ) : (
-                  t("vouchers.createAccount")
-                )}
-              </Button>
-            </DialogFooter>
-          </form>
-        </Form>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function AccountSubTypeField({
-  availableSubTypes,
-  form,
-}: {
-  availableSubTypes: string[];
-  form: UseFormReturn<CreateAccountFormData>;
-}) {
-  const { t } = useModuleTranslation(vouchersCatalog);
-  return (
-    <FormField
-      control={form.control}
-      name="subType"
-      render={({ field }) => (
-        <FormItem>
-          <FormLabel>{t("vouchers.subTypeOptional")}</FormLabel>
-          <Select onValueChange={field.onChange} value={field.value}>
-            <FormControl>
-              <SelectTrigger data-testid="select-sub-type">
-                <SelectValue placeholder={t("vouchers.selectSubType")} />
-              </SelectTrigger>
-            </FormControl>
-            <SelectContent>
-              {availableSubTypes.map((subType) => (
-                <SelectItem key={subType} value={subType}>
-                  {subType}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <FormMessage />
-        </FormItem>
+    <FormDialog
+      open={open}
+      onOpenChange={(isOpen) => !isOpen && handleClose()}
+      form={form}
+      resetValues={() => form.getValues()}
+      title={t("vouchers.createNewAccount")}
+      submit={{
+        whenInvalid: true,
+        label: t("vouchers.createAccount"),
+        pendingLabel: t("vouchers.creating"),
+        testId: "button-create-account",
+      }}
+      onSubmit={(data) => createMutation.mutateAsync(data)}
+      otherErrors="caller"
+      pending={createMutation.isPending}
+      cancel={{ label: t("vouchers.cancel"), testId: "button-cancel" }}
+      contentClassName="sm:max-w-md"
+      contentTestId="modal-create-account"
+    >
+      <FormTextField
+        control={form.control}
+        name="name"
+        label={t("vouchers.accountName")}
+        inputProps={{ placeholder: t("vouchers.eGOfficeSupplies"), autoFocus: true }}
+        testId="input-account-name"
+      />
+      <FormSelectField
+        control={form.control}
+        name="accountType"
+        label={t("vouchers.accountType")}
+        placeholder={t("vouchers.selectType")}
+        options={accountTypes.map((type) => ({ value: type, label: type, testId: `option-type-${type}` }))}
+        testId="select-account-type"
+      />
+      {availableSubTypes.length > 0 && (
+        <FormSelectField
+          control={form.control}
+          name="subType"
+          label={t("vouchers.subTypeOptional")}
+          placeholder={t("vouchers.selectSubType")}
+          options={availableSubTypes.map((subType) => ({ value: subType, label: subType }))}
+          testId="select-sub-type"
+        />
       )}
-    />
+    </FormDialog>
   );
 }

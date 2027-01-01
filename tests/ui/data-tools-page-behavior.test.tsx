@@ -184,6 +184,7 @@ describe("ERP data tools behavior", () => {
     fireEvent.change(screen.getByTestId("input-silent-prod-qty-1"), { target: { value: "3" } });
     expect(screen.getByTestId("text-new-qty-1")).toHaveTextContent("11");
     fireEvent.change(screen.getByTestId("input-silent-prod-rate-1"), { target: { value: "2.5" } });
+    await waitFor(() => expect(screen.getByTestId("button-silent-prod-apply")).toBeEnabled());
     fireEvent.click(screen.getByTestId("button-silent-prod-apply"));
 
     await waitFor(() =>

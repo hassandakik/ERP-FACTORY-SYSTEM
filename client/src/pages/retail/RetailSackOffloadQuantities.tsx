@@ -89,6 +89,7 @@ function PartialQuantities({ sack, choice, setChoice, disabled, search, setSearc
           onChange={(e) => setSearch(e.target.value)}
         />
         <Button
+          type="button"
           size="sm"
           variant="outline"
           disabled={disabled}
@@ -102,6 +103,7 @@ function PartialQuantities({ sack, choice, setChoice, disabled, search, setSearc
           {t("retail.retailSackOffloadQuantities.fillAllQuantities")}
         </Button>
         <Button
+          type="button"
           size="sm"
           variant="outline"
           disabled={disabled}
@@ -210,6 +212,7 @@ function SelectionHeader({
       {!!sack.remainingQuantity && (
         <div className="flex gap-2">
           <Button
+            type="button"
             size="sm"
             variant={choice.mode === "all" ? "default" : "outline"}
             disabled={disabled}
@@ -218,6 +221,7 @@ function SelectionHeader({
             {t("retail.retailSackOffloadQuantities.offloadAll")}
           </Button>
           <Button
+            type="button"
             size="sm"
             variant={choice.mode === "partial" ? "default" : "outline"}
             disabled={disabled}

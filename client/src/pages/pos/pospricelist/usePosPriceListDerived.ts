@@ -2,12 +2,13 @@
 import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { useCallback, useMemo } from "react";
-import { queryClient, apiRequest } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import type { POSPriceListProps, PriceListRow } from "./types";
 import type { usePosPriceListQueries } from "./usePosPriceListQueries";
 import type { usePosPriceListFilters } from "./usePosPriceListFilters";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog, posText } from "@/i18n/catalog/pos";
+import { refreshLists } from "@/lib/refreshGroups";
 
 export function usePosPriceListDerived(
   {
@@ -210,9 +211,9 @@ export function usePosPriceListDerived(
     },
     onSuccess: () => {
       if (isAllMode) {
-        void queryClient.invalidateQueries({ queryKey: ["/api/pos/price-list-by-masters"] });
+        refreshLists([["/api/pos/price-list-by-masters"]]);
       } else {
-        void queryClient.invalidateQueries({ queryKey: ["/api/pos/price-list", selectedLocationId] });
+        refreshLists([["/api/pos/price-list", selectedLocationId]]);
       }
       toast({ title: t("pos.usePosPriceListDerived.priceUpdated") });
       const current = editingItemRef.current;

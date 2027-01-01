@@ -1,16 +1,15 @@
 // Extracted from ./AccountGroups.tsx
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { ErpFormActions, ErpPendingButton } from "@/erp-core";
 import { Search } from "lucide-react";
 import { useLegacyAccountGroupsState } from "./useLegacyAccountGroupsState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { accountsCatalog } from "@/i18n/catalog/accounts";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
 
 export function LegacyAccountGroupsDialog({
+  addForm,
   accountSearch,
   addAccountsOpen,
   assignMutation,
@@ -24,6 +23,7 @@ export function LegacyAccountGroupsDialog({
   toggleSelectToAdd,
 }: Pick<
   ReturnType<typeof useLegacyAccountGroupsState>,
+  | "addForm"
   | "accountSearch"
   | "addAccountsOpen"
   | "assignMutation"
@@ -38,75 +38,71 @@ export function LegacyAccountGroupsDialog({
 >) {
   const { t, tNode } = useModuleTranslation(accountsCatalog);
   return (
-    <Dialog open={addAccountsOpen} onOpenChange={setAddAccountsOpen}>
-      <DialogContent className="max-w-lg">
-        <DialogHeader>
-          <DialogTitle>{tNode("accounts.addAccountsTo", { name: selectedGroup?.name })}</DialogTitle>
-        </DialogHeader>
-        <div className="space-y-3 py-2">
-          <div className="relative">
-            <Search className="absolute start-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder={t("accounts.searchAccountsLabel")}
-              value={accountSearch}
-              onChange={(e) => setAccountSearch(e.target.value)}
-              className="ps-8"
-              data-testid="input-add-account-search"
-            />
-          </div>
-          <div className="max-h-72 overflow-y-auto border rounded-md divide-y">
-            {eligibleToAdd.length === 0 ? (
-              <p className="text-sm text-muted-foreground text-center py-6">
-                {accountSearch ? t("accounts.noAccountsMatch") : t("accounts.noAccountsAvailable")}
-              </p>
-            ) : (
-              eligibleToAdd.map((acc) => (
-                <label
-                  key={acc.id}
-                  className="flex items-center gap-3 px-3 py-2.5 cursor-pointer hover:bg-muted/50"
-                  data-testid={`label-add-account-${acc.id}`}
-                >
-                  <Checkbox
-                    checked={selectedToAdd.has(acc.id)}
-                    onCheckedChange={() => toggleSelectToAdd(acc.id)}
-                    data-testid={`checkbox-add-account-${acc.id}`}
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="font-medium text-sm">{acc.name}</div>
-                    <div className="text-xs text-muted-foreground">
-                      {acc.code} · {acc.accountType}
-                    </div>
-                  </div>
-                  {acc.parentId && acc.parentId !== selectedGroupId && <AnotherGroupSection />}
-                </label>
-              ))
-            )}
-          </div>
-          {selectedToAdd.size > 0 && (
-            <p className="text-sm text-muted-foreground">
-              {tNode("accounts.accountsSelected", { count: selectedToAdd.size })}
-            </p>
-          )}
-        </div>
-        <ErpFormActions layout="dialog">
-          <Button variant="outline" onClick={() => setAddAccountsOpen(false)}>
-            {t("accounts.cancel")}
-          </Button>
-          <ErpPendingButton
-            onClick={handleAssignAccounts}
-            disabled={selectedToAdd.size === 0}
-            pending={assignMutation.isPending}
-            pendingLabel={t("accounts.adding")}
-            data-testid="button-confirm-add-accounts"
-          >
-            {t("accounts.addAccounts", {
-              count: selectedToAdd.size,
-              value: selectedToAdd.size > 0 ? selectedToAdd.size : "",
-            })}
-          </ErpPendingButton>
-        </ErpFormActions>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      open={addAccountsOpen}
+      onOpenChange={setAddAccountsOpen}
+      title={tNode("accounts.addAccountsTo", { name: selectedGroup?.name })}
+      contentClassName="max-w-lg"
+      bodyClassName="gap-3"
+      form={addForm}
+      resetValues={() => addForm.getValues()}
+      onSubmit={handleAssignAccounts}
+      submit={{
+        label: t("accounts.addAccounts", { count: selectedToAdd.size, value: selectedToAdd.size || "" }),
+        pendingLabel: t("accounts.adding"),
+        disabled: selectedToAdd.size === 0,
+        testId: "button-confirm-add-accounts",
+      }}
+      cancel={{ label: t("accounts.cancel") }}
+      pending={assignMutation.isPending}
+      otherErrors="caller"
+      submitKey="none"
+      confirmDiscard={false}
+    >
+      <div className="relative">
+        <Search className="absolute start-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+        <Input
+          placeholder={t("accounts.searchAccountsLabel")}
+          value={accountSearch}
+          onChange={(e) => setAccountSearch(e.target.value)}
+          className="ps-8"
+          data-testid="input-add-account-search"
+        />
+      </div>
+      <div className="max-h-72 overflow-y-auto border rounded-md divide-y">
+        {eligibleToAdd.length === 0 ? (
+          <p className="text-sm text-muted-foreground text-center py-6">
+            {accountSearch ? t("accounts.noAccountsMatch") : t("accounts.noAccountsAvailable")}
+          </p>
+        ) : (
+          eligibleToAdd.map((acc) => (
+            <label
+              key={acc.id}
+              className="flex items-center gap-3 px-3 py-2.5 cursor-pointer hover:bg-muted/50"
+              data-testid={`label-add-account-${acc.id}`}
+            >
+              <Checkbox
+                checked={selectedToAdd.has(acc.id)}
+                onCheckedChange={() => toggleSelectToAdd(acc.id)}
+                data-testid={`checkbox-add-account-${acc.id}`}
+              />
+              <div className="min-w-0 flex-1">
+                <div className="font-medium text-sm">{acc.name}</div>
+                <div className="text-xs text-muted-foreground">
+                  {acc.code} · {acc.accountType}
+                </div>
+              </div>
+              {acc.parentId && acc.parentId !== selectedGroupId && <AnotherGroupSection />}
+            </label>
+          ))
+        )}
+      </div>
+      {selectedToAdd.size > 0 && (
+        <p className="text-sm text-muted-foreground">
+          {tNode("accounts.accountsSelected", { count: selectedToAdd.size })}
+        </p>
+      )}
+    </FormDialog>
   );
 }
 

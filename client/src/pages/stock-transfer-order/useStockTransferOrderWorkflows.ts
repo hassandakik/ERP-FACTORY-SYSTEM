@@ -1,7 +1,7 @@
 import { formatDate, toIsoLocalDate } from "@/lib/format";
 import { STOCK_TRANSFER_PATHS } from "@/lib/api/stockTransferPaths";
 import { createPdfExportDocument, exportFileName, loadPdfTable } from "@/lib/exportFile";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import {
   useStockTransferOrderRevisionAndImport,
   type UseStockTransferOrderWorkflowsInput,
@@ -12,6 +12,7 @@ import { transferOrderLine } from "./stockTransferOrderSubmit";
 import { useSaveErrorText } from "@/hooks/use-save-error-text";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { stockTransferOrderCatalog, stockTransferOrderText } from "@/i18n/catalog/stock-transfer-order";
+import { refreshLists } from "@/lib/refreshGroups";
 
 export function useStockTransferOrderWorkflows({
   editVoucherId,
@@ -35,8 +36,6 @@ export function useStockTransferOrderWorkflows({
     navigate,
     setRevisionDialogOpen,
     revisionDialogOpen,
-    revisionNote,
-    setRevisionNote,
     setIsSavingRevision,
     isSavingRevision,
     setImportDialogOpen,
@@ -142,7 +141,7 @@ export function useStockTransferOrderWorkflows({
   };
 
   const saveErrorText = useSaveErrorText();
-  const confirmSaveAsRevision = async () => {
+  const confirmSaveAsRevision = async (revisionNote: string) => {
     const revisionItems = computeRevisionItems();
     if (revisionItems.length === 0) {
       refuse(t("stock-transfer-order.noChanges"), t("stock-transfer-order.noDifferencesFoundCompared"));
@@ -196,14 +195,13 @@ export function useStockTransferOrderWorkflows({
         });
       }
 
-      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.stockTransfers.root.path, editVoucherId] });
-      void queryClient.invalidateQueries({
-        queryKey: [API.stockTransfers.root.path, existingTransfer.id, "revisions"],
-      });
-      void queryClient.invalidateQueries({ queryKey: ["/api/inventory-by-location"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/location-summary"] });
-      setRevisionNote("");
+      refreshLists([
+        [API.vouchers.root.path],
+        [API.stockTransfers.root.path, editVoucherId],
+        [API.stockTransfers.root.path, existingTransfer.id, "revisions"],
+        ["/api/inventory-by-location"],
+        ["/api/location-summary"],
+      ]);
       setRevisionDialogOpen(false);
       toast({
         title: t("stock-transfer-order.revisionSaved"),
@@ -224,8 +222,6 @@ export function useStockTransferOrderWorkflows({
   return {
     revisionDialogOpen,
     setRevisionDialogOpen,
-    revisionNote,
-    setRevisionNote,
     isSavingRevision,
     importDialogOpen,
     setImportDialogOpen,

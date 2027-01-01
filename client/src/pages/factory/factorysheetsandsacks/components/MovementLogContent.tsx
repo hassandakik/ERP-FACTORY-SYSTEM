@@ -1,7 +1,6 @@
 import { formatDate } from "@/lib/format";
 // Extracted from ./MovementLog.tsx
 import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ArrowDownCircle, ArrowUpCircle } from "lucide-react";
 import { fmtDateTime } from "../utils";
 import { formatUsd } from "@/lib/moneyDisplay";
@@ -9,6 +8,7 @@ import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { useMovementLogState } from "./useMovementLogState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStockCatalog, factoryStockText } from "@/i18n/catalog/factory-stock";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 
 export const usd = (value: string | number) => formatUsd(parseFloat(String(value) || "0"), 2);
 
@@ -66,51 +66,102 @@ function MovementDayHeader({ day, dt }: { day: string; dt: DayTotals }) {
   );
 }
 
-function MovementEntryRow({ e }: { e: MovementEntry }) {
-  const formatDisplayUsd = useDisplayUsdFormatter();
-  return (
-    <TableRow className={rowTone(e.action)}>
-      <TableCell className="text-xs text-muted-foreground font-mono">
-        {fmtDateTime(e.createdAt).split(",")[1]?.trim() ?? ""}
-      </TableCell>
-      <TableCell className="text-sm font-medium">{e.itemName}</TableCell>
-      <TableCell>
+function entryColumns(t: typeof factoryStockText): DataTableColumn<MovementEntry>[] {
+  return [
+    {
+      id: "time",
+      header: t("factory-stock.time"),
+      width: "9rem",
+      className: "text-xs text-muted-foreground font-mono",
+      cell: (e) => fmtDateTime(e.createdAt).split(",")[1]?.trim() ?? "",
+      footer: t("factory-stock.dayTotal"),
+      footerClassName: "text-xs text-muted-foreground",
+    },
+    {
+      id: "item",
+      header: t("factory-stock.item"),
+      phone: "title",
+      className: "text-sm font-medium",
+      cell: (e) => e.itemName,
+    },
+    {
+      id: "type",
+      header: t("factory-stock.type"),
+      cell: (e) => (
         <Badge variant="secondary" className={`text-[11px] ${itemTypeTone(e.itemType)}`}>
           {e.itemType}
         </Badge>
-      </TableCell>
-      <TableCell>
+      ),
+    },
+    {
+      id: "action",
+      header: t("factory-stock.action"),
+      width: "5rem",
+      cell: (e) => (
         <Badge className={`text-[11px] font-bold ${actionTone(e.action)}`} variant="outline">
           {actionLabel(e.action)}
         </Badge>
-      </TableCell>
-      <TableCell className="text-end font-mono text-sm">{e.packs != null ? e.packs.toLocaleString() : "—"}</TableCell>
-      <TableCell className="text-end font-mono text-sm font-semibold">{e.pieces.toLocaleString()}</TableCell>
-      <TableCell className="text-end font-mono text-sm text-muted-foreground">
-        {formatDisplayUsd(e.unitPrice, 2)}
-      </TableCell>
-      <TableCell className="text-end font-mono text-sm font-medium">{formatDisplayUsd(e.totalValue, 2)}</TableCell>
-      <TableCell className="text-xs text-muted-foreground max-w-[160px] truncate">{e.notes || "—"}</TableCell>
-    </TableRow>
-  );
+      ),
+    },
+  ];
 }
 
-/* Day totals footer */
-function MovementDayFooter({ dt }: { dt: DayTotals }) {
-  const { t, tNode } = useModuleTranslation(factoryStockCatalog);
+function amountColumns(
+  t: typeof factoryStockText,
+  dt: DayTotals,
+  money: ReturnType<typeof useDisplayUsdFormatter>
+): DataTableColumn<MovementEntry>[] {
+  return [
+    {
+      id: "packs",
+      header: t("factory-stock.packs"),
+      numeric: true,
+      className: "font-mono text-sm",
+      cell: (e) => (e.packs != null ? e.packs.toLocaleString() : "—"),
+    },
+    {
+      id: "pcs",
+      header: t("factory-stock.pcs"),
+      numeric: true,
+      className: "font-mono text-sm font-semibold",
+      cell: (e) => e.pieces.toLocaleString(),
+      footer: <DayPieces dt={dt} />,
+      footerClassName: "font-mono text-xs",
+    },
+    {
+      id: "unitPrice",
+      header: t("factory-stock.unitPrice"),
+      numeric: true,
+      className: "font-mono text-sm text-muted-foreground",
+      cell: (e) => money(e.unitPrice, 2),
+    },
+    {
+      id: "value",
+      header: t("factory-stock.value"),
+      numeric: true,
+      className: "font-mono text-sm font-medium",
+      cell: (e) => money(e.totalValue, 2),
+    },
+    {
+      id: "notes",
+      header: t("factory-stock.notes"),
+      className: "text-xs text-muted-foreground max-w-[160px] truncate",
+      cell: (e) => e.notes || "—",
+    },
+  ];
+}
+
+/** Pieces in, out and net of the day. */
+function DayPieces({ dt }: { dt: DayTotals }) {
+  const { tNode } = useModuleTranslation(factoryStockCatalog);
   return (
-    <tr className="border-t bg-muted/20 text-xs font-semibold">
-      <td colSpan={5} className="px-4 py-1.5 text-muted-foreground">
-        {t("factory-stock.dayTotal")}
-      </td>
-      <td colSpan={4} className="px-4 py-1.5 text-end font-mono">
-        {dt.inPcs > 0 && <span className="text-success-soft-foreground me-3">+{dt.inPcs.toLocaleString()}</span>}
-        {dt.outPcs > 0 && <span className="text-destructive-soft-foreground me-3">−{dt.outPcs.toLocaleString()}</span>}
-        <span className={dt.net >= 0 ? "text-brand-soft-foreground" : "text-warning-soft-foreground"}>
-          {tNode("factory-stock.netPcs2", { value: dt.net >= 0 ? "+" : "", net: dt.net.toLocaleString() })}
-        </span>
-      </td>
-    </tr>
+    <>
+      {dt.inPcs > 0 && <span className="text-success-soft-foreground me-3">+{dt.inPcs.toLocaleString()}</span>}
+      {dt.outPcs > 0 && <span className="text-destructive-soft-foreground me-3">−{dt.outPcs.toLocaleString()}</span>}
+      <span className={dt.net >= 0 ? "text-brand-soft-foreground" : "text-warning-soft-foreground"}>
+        {tNode("factory-stock.netPcs2", { value: dt.net >= 0 ? "+" : "", net: dt.net.toLocaleString() })}
+      </span>
+    </>
   );
 }
 
@@ -124,38 +175,20 @@ function MovementLogDay({
   dayTotal: LogState["dayTotal"];
 }) {
   const { t } = useModuleTranslation(factoryStockCatalog);
+  const formatDisplayUsd = useDisplayUsdFormatter();
   const dt = dayTotal(entries);
   return (
     <div className="rounded-xl border overflow-hidden">
       {/* Day header */}
       <MovementDayHeader day={day} dt={dt} />
       {/* Entries table */}
-      <div className="overflow-x-auto">
-        <Table mobileLayout="cards">
-          <TableHeader>
-            <TableRow className="bg-muted/20">
-              <TableHead className="w-36 text-xs">{t("factory-stock.time")}</TableHead>
-              <TableHead className="text-xs">{t("factory-stock.item")}</TableHead>
-              <TableHead className="text-xs">{t("factory-stock.type")}</TableHead>
-              <TableHead className="text-xs w-20">{t("factory-stock.action")}</TableHead>
-              <TableHead className="text-end text-xs">{t("factory-stock.packs")}</TableHead>
-              <TableHead className="text-end text-xs">{t("factory-stock.pcs")}</TableHead>
-              <TableHead className="text-end text-xs">{t("factory-stock.unitPrice")}</TableHead>
-              <TableHead className="text-end text-xs">{t("factory-stock.value")}</TableHead>
-              <TableHead className="text-xs">{t("factory-stock.notes")}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {entries.map((e) => (
-              <MovementEntryRow key={e.id} e={e} />
-            ))}
-          </TableBody>
-          {/* Day totals footer */}
-          <tfoot>
-            <MovementDayFooter dt={dayTotal(entries)} />
-          </tfoot>
-        </Table>
-      </div>
+      <DataTable
+        columns={[...entryColumns(t), ...amountColumns(t, dt, formatDisplayUsd)]}
+        rows={entries}
+        rowKey={(e) => e.id}
+        rowProps={(e) => ({ className: rowTone(e.action) })}
+        wrapperClassName="rounded-none border-0"
+      />
     </div>
   );
 }

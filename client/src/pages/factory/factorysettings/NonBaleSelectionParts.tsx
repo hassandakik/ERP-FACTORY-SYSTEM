@@ -67,10 +67,17 @@ export function SelectionBulkActions({
   const { t, tNode } = useModuleTranslation(factorySetupCatalog);
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Button size="sm" variant="outline" disabled={!canEdit} onClick={() => onChange(products.map((i) => i.id))}>
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        disabled={!canEdit}
+        onClick={() => onChange(products.map((i) => i.id))}
+      >
         {t("factory-setup.selectAll")}
       </Button>
       <Button
+        type="button"
         size="sm"
         variant="outline"
         disabled={!canEdit}
@@ -79,6 +86,7 @@ export function SelectionBulkActions({
         {tNode("factory-setup.selectAllFiltered", { count: filtered.length })}
       </Button>
       <Button
+        type="button"
         size="sm"
         variant="outline"
         disabled={!canEdit}
@@ -87,7 +95,7 @@ export function SelectionBulkActions({
         {t("factory-setup.deselectFiltered")}
       </Button>
       {isDouble && (
-        <Button size="sm" variant="outline" disabled={!canEdit} onClick={() => onChange([])}>
+        <Button type="button" size="sm" variant="outline" disabled={!canEdit} onClick={() => onChange([])}>
           {t("factory-setup.deselectAllDoubleSticker")}
         </Button>
       )}

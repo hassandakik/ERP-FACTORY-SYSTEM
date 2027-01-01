@@ -3,12 +3,13 @@ import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { useState } from "react";
 import { z } from "zod";
 import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import type { PayrollRun, LedgerAccount } from "./types";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { payrollCatalog, payrollText } from "@/i18n/catalog/payroll";
+import { refreshLists } from "@/lib/refreshGroups";
 
 const schema = z.object({
   reason: z
@@ -71,7 +72,7 @@ export function useClosedPayrollCorrection(run: PayrollRun, cashAccounts: Ledger
     },
     onSuccess: (r) => {
       setOpen(false);
-      void queryClient.invalidateQueries();
+      refreshLists([{}]);
       toast({
         title: r.changed ? t("payroll.payrollCorrection") : t("payroll.noChanges"),
         description: r.changed ? t("payroll.currentPeriod", { delta: r.delta }) : t("payroll.noVoucherCreated"),

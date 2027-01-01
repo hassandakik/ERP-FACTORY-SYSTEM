@@ -2,9 +2,9 @@ import type { RequestDelegate } from "@/lib/factoryApiHelpers";
 import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 // Extracted from ./useFactoryContainerLoadingScanModel.ts to keep that module under the source-size cap.
 import { useCallback, useEffect, useRef } from "react";
-import { useMutation } from "@tanstack/react-query";
 import { translateCameraScanMessage } from "@/i18n/mobileCameraScanTranslations";
 import { queryClient } from "@/lib/queryClient";
+import { refreshLists } from "@/lib/refreshGroups";
 import { applyCurrentOrderBalesToCapacity, type ProformaCapacitySnapshot } from "@/lib/proformaCapacity";
 import type { AddLoadingBaleInput, AddLoadingBaleResponse, OrderDetail } from "./types";
 import {
@@ -20,6 +20,7 @@ import { useFactoryContainerLoadingScanCreateOrder } from "./useFactoryContainer
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryLoadingCatalog } from "@/i18n/catalog/factory-loading";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 export function useFactoryContainerLoadingScanMutations({
   capacityProformaId,
@@ -106,9 +107,10 @@ export function useFactoryContainerLoadingScanMutations({
   );
   const { createOrderMutation } = factoryContainerLoadingScanCreateOrder;
 
-  const addBaleMutation = useMutation({
+  const addBaleMutation = useSaveAction({
     mutationFn: createAddBaleRequest({ recordChanges, modeApiRequest, orderId }),
-    onSuccess: (data: AddLoadingBaleResponse, variables: AddLoadingBaleInput) => {
+    onSaved: (data: AddLoadingBaleResponse, variables: AddLoadingBaleInput) => {
+      scanSubmissionInFlightRef.current = false;
       setPendingBypassBaleRef(null);
       setPendingBypassOverloadRef(null);
       setScanFlash("success");
@@ -137,10 +139,7 @@ export function useFactoryContainerLoadingScanMutations({
       }
       queryClient.setQueryData<OrderDetail>([API.factory.customerOrders.path, orderId], data);
       refreshSharedLoadingQueues();
-      void queryClient.invalidateQueries({
-        queryKey: ["/api/factory/bale-stock-count"],
-        refetchType: "active",
-      });
+      refreshLists([{ queryKey: ["/api/factory/bale-stock-count"], refetchType: "active" }]);
       if (capacityProformaId) {
         queryClient.setQueryData<ProformaCapacitySnapshot>(
           ["/api/factory/customer-proformas/capacity", capacityProformaId, orderId],
@@ -149,8 +148,10 @@ export function useFactoryContainerLoadingScanMutations({
       }
       setScanCode("");
     },
-    onError: (error: Error, variables: AddLoadingBaleInput) => {
-      const handledGlobally = (error as { _handledGlobally?: boolean })?._handledGlobally === true;
+    // A bale that may still be added by scanning it again is explained beside the scanner.
+    errorTitle: (error) => (canScanAgain(error) ? undefined : t("factory-loading.scanError")),
+    onFailed: (error, variables) => {
+      scanSubmissionInFlightRef.current = false;
       // Arm only the rejected code; a fresh second scan is required.
       if ("overloaded" in error && error.overloaded) {
         setPendingBypassOverloadRef(variables.scanCode);
@@ -185,7 +186,7 @@ export function useFactoryContainerLoadingScanMutations({
       setScanFlash("error");
       setShowScanErrorPopup(true);
       setCameraScanFeedback({
-        type: /already (?:been )?(?:scanned|loaded|added|in)|reserved for another loading/i.test(error.message)
+        type: /already (?:been )?(?:scanned|loaded|added|in)|reserved for another loading/i.test(error.message ?? "")
           ? "duplicate"
           : "error",
         referenceNumber: variables.scanCode,
@@ -196,17 +197,7 @@ export function useFactoryContainerLoadingScanMutations({
         setScanFlash(null);
         setShowScanErrorPopup(false);
       }, 1500);
-      if (!handledGlobally) {
-        toast({
-          title: t("factory-loading.scanError"),
-          description: error.message,
-          variant: "destructive",
-        });
-      }
       setScanCode("");
-    },
-    onSettled: () => {
-      scanSubmissionInFlightRef.current = false;
     },
   });
 
@@ -235,7 +226,6 @@ export function useFactoryContainerLoadingScanMutations({
     selectedLocationId,
     capacityProformaId,
     modeApiRequest,
-    toast,
     tr,
     navigate,
     refreshSharedLoadingQueues,
@@ -308,4 +298,9 @@ function createAddBaleRequest({
     const res = await modeApiRequest("POST", `/api/factory/customer-orders/${orderId}/bales`, data);
     return await res.json();
   };
+}
+
+/** Refused only because the loading is full or the proforma does not ask for it. */
+function canScanAgain(error: object) {
+  return Boolean(("overloaded" in error && error.overloaded) || ("notInProforma" in error && error.notInProforma));
 }

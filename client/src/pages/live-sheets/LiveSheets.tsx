@@ -3,12 +3,9 @@ import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { PageHeader } from "@/components/PageHeader";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -21,7 +18,9 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@/lib/form-resolver";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { FormControl, FormField, FormItem } from "@/components/ui/form";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { FormTextareaField, FormTextField } from "@/components/form-dialog/FormDialogFields";
 import { z } from "zod";
 import { Plus, Sheet } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
@@ -30,7 +29,6 @@ import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import type { AuthMe } from "@shared/apiTypes";
 import { LiveSheetsSheetList, type LiveSpreadsheet } from "./LiveSheetsSheetList";
 import { API } from "@/lib/api/endpoints";
-import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { liveSheetsText, liveSheetsCatalog } from "@/i18n/catalog/live-sheets";
 
@@ -42,6 +40,13 @@ const formSchema = z.object({
 });
 
 type FormValues = z.infer<typeof formSchema>;
+
+const sheetValues = (sheet?: LiveSpreadsheet | null): FormValues => ({
+  name: sheet?.name ?? "",
+  url: sheet?.url ?? "",
+  description: sheet?.description ?? "",
+  isActive: sheet?.isActive ?? true,
+});
 
 function SheetFormDialog({
   open,
@@ -58,12 +63,7 @@ function SheetFormDialog({
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
-    defaultValues: {
-      name: existing?.name ?? "",
-      url: existing?.url ?? "",
-      description: existing?.description ?? "",
-      isActive: existing?.isActive ?? true,
-    },
+    defaultValues: sheetValues(existing),
   });
 
   const mutation = useSaveAction({
@@ -82,104 +82,66 @@ function SheetFormDialog({
     errorTitle: t("live-sheets.saveFailed"),
   });
 
-  const onSubmit = (values: FormValues) => mutation.mutate(values);
-
   return (
-    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle>{isEdit ? t("live-sheets.editSheetLink") : t("live-sheets.addSheetLink")}</DialogTitle>
-        </DialogHeader>
-        <Form {...form}>
-          <form onSubmit={voidAsync(form.handleSubmit(onSubmit))} className="space-y-4" noValidate>
-            <FormField
-              control={form.control}
-              name="name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t("live-sheets.name")}</FormLabel>
-                  <FormControl>
-                    <Input placeholder={t("live-sheets.eGWeeklySales")} {...field} data-testid="input-sheet-name" />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="url"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t("live-sheets.googleSheetUrl")}</FormLabel>
-                  <FormControl>
-                    <Input
-                      placeholder="https://docs.google.com/spreadsheets/..."
-                      {...field}
-                      data-testid="input-sheet-url"
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="description"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>
-                    {t("live-sheets.description")}{" "}
-                    <span className="text-muted-foreground text-xs">{t("live-sheets.optional")}</span>
-                  </FormLabel>
-                  <FormControl>
-                    <Textarea
-                      placeholder={t("live-sheets.whatIsThisSheet")}
-                      rows={2}
-                      {...field}
-                      data-testid="input-sheet-description"
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            {isEdit && (
-              <FormField
-                control={form.control}
-                name="isActive"
-                render={({ field }) => (
-                  <FormItem className="flex items-center gap-3">
-                    <FormControl>
-                      <Switch
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
-                        data-testid="switch-sheet-active"
-                      />
-                    </FormControl>
-                    <Label>{t("live-sheets.activeVisibleToAll")}</Label>
-                  </FormItem>
-                )}
-              />
-            )}
-            <SheetFormActions onClose={onClose} isSaving={mutation.isPending} />
-          </form>
-        </Form>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function SheetFormActions({ onClose, isSaving }: { onClose: () => void; isSaving: boolean }) {
-  const { t } = useModuleTranslation(liveSheetsCatalog);
-  return (
-    <DialogFooter>
-      <Button type="button" variant="outline" onClick={onClose}>
-        {t("live-sheets.cancel")}
-      </Button>
-      <Button type="submit" isLoading={isSaving && t("live-sheets.saving")} data-testid="button-save-sheet">
-        {t("live-sheets.save")}
-      </Button>
-    </DialogFooter>
+    <FormDialog
+      open={open}
+      onOpenChange={(o) => !o && onClose()}
+      form={form}
+      resetValues={() => sheetValues(existing)}
+      submit={{
+        whenInvalid: true,
+        label: t("live-sheets.save"),
+        pendingLabel: t("live-sheets.saving"),
+        testId: "button-save-sheet",
+      }}
+      onSubmit={(values) => mutation.mutateAsync(values)}
+      title={isEdit ? t("live-sheets.editSheetLink") : t("live-sheets.addSheetLink")}
+      contentClassName="max-w-md"
+      cancel={{ label: t("live-sheets.cancel") }}
+      pending={mutation.isPending}
+      otherErrors="caller"
+    >
+      <FormTextField
+        control={form.control}
+        name="name"
+        label={t("live-sheets.name")}
+        testId="input-sheet-name"
+        inputProps={{ placeholder: t("live-sheets.eGWeeklySales") }}
+      />
+      <FormTextField
+        control={form.control}
+        name="url"
+        label={t("live-sheets.googleSheetUrl")}
+        testId="input-sheet-url"
+        inputProps={{ placeholder: "https://docs.google.com/spreadsheets/..." }}
+      />
+      <FormTextareaField
+        control={form.control}
+        name="description"
+        label={
+          <>
+            {t("live-sheets.description")}{" "}
+            <span className="text-muted-foreground text-xs">{t("live-sheets.optional")}</span>
+          </>
+        }
+        testId="input-sheet-description"
+        textareaProps={{ placeholder: t("live-sheets.whatIsThisSheet"), rows: 2 }}
+      />
+      {isEdit && (
+        <FormField
+          control={form.control}
+          name="isActive"
+          render={({ field }) => (
+            <FormItem className="flex items-center gap-3">
+              <FormControl>
+                <Switch checked={field.value} onCheckedChange={field.onChange} data-testid="switch-sheet-active" />
+              </FormControl>
+              <Label>{t("live-sheets.activeVisibleToAll")}</Label>
+            </FormItem>
+          )}
+        />
+      )}
+    </FormDialog>
   );
 }
 

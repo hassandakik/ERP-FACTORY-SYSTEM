@@ -7,7 +7,7 @@ import { useLocation } from "wouter";
 import { useReactToPrint } from "react-to-print";
 import { formatNumber } from "@/lib/format";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useCompany } from "@/contexts/CompanyContext";
 import type {
@@ -195,6 +195,7 @@ export function usePosImportState() {
       const res = await apiRequest("POST", "/api/pos-import/import", data);
       return await res.json();
     },
+    invalidate: [[API.vouchers.root.path]],
     onSaved: (data) => {
       toast({
         title: t("pos.usePosImportState.importSuccessful"),
@@ -203,7 +204,6 @@ export function usePosImportState() {
           totalSales: String(data.totalSales),
         }),
       });
-      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
 
       const location = locations.find((l) => l.id === parseInt(selectedLocation));
       const itemsForPrint =

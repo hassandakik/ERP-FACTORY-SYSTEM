@@ -6,7 +6,7 @@
  * Benefits in the Workers hub.
  */
 import React from "react";
-import { cleanup, screen } from "@testing-library/react";
+import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -24,7 +24,9 @@ vi.mock("@/contexts/CursorNavContext", async () => (await import("./pageMocks"))
 vi.mock("@/pages/factory/bale-stock-entry/FactoryProductionTargets", () => ({
   default: () => <div data-testid="production-targets-page" />,
 }));
-vi.mock("@/pages/factory/workers-hub/FactoryAttendance", () => ({ default: () => <div data-testid="attendance-page" /> }));
+vi.mock("@/pages/factory/workers-hub/FactoryAttendance", () => ({
+  default: () => <div data-testid="attendance-page" />,
+}));
 
 beforeEach(() => {
   resetPageState();
@@ -49,6 +51,17 @@ describe("Production Targets and Attendance placement", () => {
     expect(tab).toHaveAttribute("aria-selected", "true");
     expect(screen.getByTestId("production-targets-page")).toBeInTheDocument();
     expect(screen.queryByRole("tab", { name: /attendance register/i })).not.toBeInTheDocument();
+  });
+
+  it("opens the stock entry history from the entry tab", async () => {
+    window.history.replaceState(null, "", "/factory/stock-entry?tab=entry");
+    const user = userEvent.setup();
+    const { default: BaleStockEntry } = await import("@/pages/factory/bale-stock-entry/BaleStockEntry");
+    renderWithProviders(<BaleStockEntry />, { seedQueries: fullAccess() });
+
+    await user.click(await screen.findByTestId("button-stock-entry-history"));
+    await waitFor(() => expect(screen.queryByTestId("button-stock-entry-history")).not.toBeInTheDocument());
+    expect(window.location.search).toContain("tab=history");
   });
 
   it("keeps Attendance in the Workers hub of Payroll & Benefits", async () => {

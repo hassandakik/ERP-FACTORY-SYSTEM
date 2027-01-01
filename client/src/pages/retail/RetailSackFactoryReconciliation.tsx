@@ -106,7 +106,7 @@ export function RetailSackFactoryReconciliation({
                   disabled={disabled}
                   refreshing={checking}
                   canApproveInFactory={canApproveInFactory}
-                  onChanged={() => query.refetch()}
+                  onChanged={() => void query.refetch()}
                 />
               </>
             )

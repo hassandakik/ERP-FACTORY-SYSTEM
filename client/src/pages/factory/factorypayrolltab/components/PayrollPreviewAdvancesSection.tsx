@@ -22,6 +22,7 @@ export function PayrollPreviewAdvancesSection({
     <div className="border-t bg-muted/30 px-3 py-2 space-y-2">
       <div className="flex flex-wrap items-center gap-2">
         <Button
+          type="button"
           variant="ghost"
           size="sm"
           className="h-auto py-0.5 px-1 gap-1"
@@ -54,6 +55,7 @@ export function PayrollPreviewAdvancesSection({
             data-testid={`input-advance-deduct-${r.id}`}
           />
           <Button
+            type="button"
             variant="outline"
             size="sm"
             className="h-7 text-xs"
@@ -81,6 +83,7 @@ function NoneButton({ payroll, r }: { payroll: { payroll: FactoryPayrollState }[
   const { t } = useModuleTranslation(factoryPayrollCatalog);
   return (
     <Button
+      type="button"
       variant="outline"
       size="sm"
       className="h-7 text-xs"

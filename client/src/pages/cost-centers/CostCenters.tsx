@@ -1,14 +1,9 @@
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { SearchField } from "@/components/ui/search-field";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 import { Plus, Pencil, Archive, RefreshCw, ChevronRight } from "lucide-react";
 import type { CostCenter } from "@/api/costCentersApi";
 import { CostCenterAutomationRules } from "@/components/financial/CostCenterAutomationRules";
@@ -18,6 +13,7 @@ import { CostCenterHistorical } from "@/components/financial/CostCenterHistorica
 import { confirmAction } from "@/components/ConfirmHost";
 import { errorMessage } from "./CostCentersHelpers";
 import { useCostCentersState } from "./useCostCentersState";
+import { CostCenterDialog } from "./CostCenterDialog";
 import { CostCentersCard } from "./CostCentersCard";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -46,7 +42,6 @@ export default function CostCenters() {
     dialogOpen,
     setDialogOpen,
     form,
-    setForm,
     refetch,
     isError,
     error,
@@ -175,78 +170,14 @@ export default function CostCenters() {
       <CostCenterReports baseUrl={baseUrl} centers={centers} />
       <CostCenterHistorical baseUrl={baseUrl} centers={centers} />
       <CostCenterAutomationRules baseUrl={baseUrl} centers={centers} />
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>{editingId ? t("cost-centers.editCostCenter") : t("cost-centers.newCostCenter")}</DialogTitle>
-          </DialogHeader>
-          <form
-            className="space-y-4"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (!save.isPending) save.mutate();
-            }}
-          >
-            <div className="space-y-1.5">
-              <Label htmlFor="cc-code">{t("cost-centers.code")}</Label>
-              <Input
-                id="cc-code"
-                required
-                maxLength={50}
-                value={form.code}
-                onChange={(e) => setForm((p) => ({ ...p, code: e.target.value }))}
-                placeholder={t("cost-centers.eGWh01")}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="cc-name">{t("cost-centers.name")}</Label>
-              <Input
-                id="cc-name"
-                required
-                maxLength={180}
-                value={form.name}
-                onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
-                placeholder={t("cost-centers.warehouseOperations")}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="cc-parent">{t("cost-centers.parentCostCenter")}</Label>
-              <Select value={form.parentId} onValueChange={(v) => setForm((p) => ({ ...p, parentId: v }))}>
-                <SelectTrigger id="cc-parent">
-                  <SelectValue placeholder={t("cost-centers.noParent")} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="root">{t("cost-centers.noneTopLevel")}</SelectItem>
-                  {centers
-                    .filter((c) => c.active && c.id !== editingId)
-                    .map((c) => (
-                      <SelectItem key={c.id} value={String(c.id)}>
-                        {c.code} — {c.name}
-                      </SelectItem>
-                    ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="cc-description">{t("cost-centers.descriptionOptional")}</Label>
-              <Textarea
-                id="cc-description"
-                maxLength={2000}
-                value={form.description}
-                onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
-              />
-            </div>
-            <DialogFooter className="gap-2">
-              <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>
-                {t("cost-centers.cancel")}
-              </Button>
-              <Button type="submit" disabled={!form.code.trim() || !form.name.trim() || save.isPending}>
-                {save.isPending ? t("cost-centers.saving") : t("cost-centers.saveCostCenter")}
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+      <CostCenterDialog
+        form={form}
+        open={dialogOpen}
+        onOpenChange={setDialogOpen}
+        editingId={editingId}
+        centers={centers}
+        save={save}
+      />
     </div>
   );
 }

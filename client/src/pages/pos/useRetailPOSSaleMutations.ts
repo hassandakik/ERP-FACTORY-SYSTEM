@@ -1,7 +1,8 @@
+import type { ClientErrorLike } from "@/lib/clientError";
 import type { CartLine } from "./retailPosTypes";
 import type { Location } from "../../contexts/LocationContext";
 // Extracted from ./useRetailPOSState.ts
-import { useMutation } from "@tanstack/react-query";
+import { useSaveAction, shownOnScreen } from "@/hooks/use-save-action";
 import { retailCartWithinStock } from "./useRetailCartState";
 import { assertRetailSalePayments } from "./retailSaleReadiness";
 import { apiRequest } from "@/lib/queryClient";
@@ -12,6 +13,9 @@ import type { useRetailPOSSetup } from "./useRetailPOSSetup";
 import type { useRetailPOSCatalog } from "./useRetailPOSCatalog";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog, posText } from "@/i18n/catalog/pos";
+
+const needsApproval = (error: ClientErrorLike & { status?: number }) =>
+  error.status === 428 && error.code === "DISCOUNT_APPROVAL_REQUIRED";
 
 export function useRetailPOSSaleMutations({
   selectedLocation,
@@ -65,7 +69,22 @@ export function useRetailPOSSaleMutations({
     "preview" | "previewQuery" | "previewSignature" | "checkoutItems" | "refreshRetailPos"
   >) {
   const { t } = useModuleTranslation(posCatalog);
-  const saleMutation = useMutation({
+  const clearCheckout = (sale: RetailSale) => {
+    saleAttemptRef.current = null;
+    setCart([]);
+    setNotes("");
+    setLastScan(null);
+    setLastSale(sale);
+    setCustomer(null);
+    orderDiscount.reset();
+    // Retain the selected money account for the next checkout, but never
+    // carry the previous customer’s credit choice forward.
+    if (settlementAccount === "credit") setSettlementAccount("");
+    setApprovalToken(null);
+    setApprovalRequest({ open: false, reasons: [], pending: false, error: null });
+    focusScan();
+  };
+  const saleMutation = useSaveAction({
     // The approval token can be passed explicitly so the retry right after a manager
     // approves uses the fresh token instead of the state value from this render.
     mutationFn: async (options?: { approvalToken?: string | null }) => {
@@ -99,52 +118,29 @@ export function useRetailPOSSaleMutations({
         approvalToken: options?.approvalToken ?? approvalToken ?? undefined,
       });
       const response = await apiRequest("POST", "/api/pos/retail/sales", buildApiRequestInput(saleAttemptRef.current));
-      return (await response.json()) as { replayed: boolean; sale: RetailSale };
-    },
-    onSuccess: async (data) => {
-      saleAttemptRef.current = null;
-      setCart([]);
-      setNotes("");
-      setLastScan(null);
-      setLastSale(data.sale);
-      setCustomer(null);
-      orderDiscount.reset();
-      // Retain the selected money account for the next checkout, but never
-      // carry the previous customer’s credit choice forward.
-      if (settlementAccount === "credit") setSettlementAccount("");
-      setApprovalToken(null);
-      setApprovalRequest({ open: false, reasons: [], pending: false, error: null });
-      focusScan();
+      const data = (await response.json()) as { replayed: boolean; sale: RetailSale };
+      // The counter is ready for the next customer before the lists are loaded again.
+      clearCheckout(data.sale);
       await refreshRetailPos();
-      toast(
-        data.replayed
-          ? {
-              title: posText("pos.saleAlreadyRecorded"),
-              description: posText("pos.thisCheckoutWasAlready"),
-            }
-          : { title: posText("pos.saleCompleted"), description: posText("pos.exactVariantStockWas") }
-      );
-      focusScan();
+      return data;
     },
-    onError: (error) => {
-      const status = (error as Error & { status?: number }).status;
-      const code = (error as Error & { code?: string }).code;
-      if (status === 428 && code === "DISCOUNT_APPROVAL_REQUIRED") {
+    success: saleMessage,
+    onSaved: focusScan,
+    onFailed: (error: ClientErrorLike & { status?: number }) => {
+      if (needsApproval(error)) {
         setApprovalRequest({ open: true, reasons: preview?.policy.reasons ?? [], pending: false, error: null });
-        toast({ title: t("pos.useRetailPOSSaleMutations.managerApprovalRequired"), description: error.message });
         return;
       }
-      if (status === 409 && error.message.includes("Insufficient stock")) void refreshRetailPos();
-      toast({
-        title: t("pos.useRetailPOSSaleMutations.saleFailed"),
-        description: error.message,
-        variant: "destructive",
-      });
+      if (error.status === 409 && error.message?.includes("Insufficient stock")) void refreshRetailPos();
       focusScan();
     },
+    errorTitle: (error) =>
+      needsApproval(error)
+        ? { title: t("pos.useRetailPOSSaleMutations.managerApprovalRequired"), description: error.message }
+        : t("pos.useRetailPOSSaleMutations.saleFailed"),
   });
 
-  const approvalMutation = useMutation({
+  const approvalMutation = useSaveAction({
     mutationFn: (credentials: { username: string; password: string }) =>
       requestRetailDiscountApproval({
         managerUsername: credentials.username,
@@ -153,7 +149,7 @@ export function useRetailPOSSaleMutations({
         items: checkoutItems,
         orderDiscount: orderDiscount.payload,
       }),
-    onSuccess: (data) => {
+    onSaved: (data) => {
       if (!data.approvalToken) {
         setApprovalRequest({ open: false, reasons: [], pending: false, error: null });
         return;
@@ -168,9 +164,18 @@ export function useRetailPOSSaleMutations({
       });
       saleMutation.mutate({ approvalToken: data.approvalToken });
     },
-    onError: (error) => setApprovalRequest((current) => ({ ...current, pending: false, error: error.message })),
+    onFailed: (error) =>
+      setApprovalRequest((current) => ({ ...current, pending: false, error: error.message ?? null })),
+    // The approval dialog shows the reason itself.
+    errorTitle: shownOnScreen,
   });
   return { saleMutation, approvalMutation };
+}
+
+function saleMessage({ replayed }: { replayed: boolean }) {
+  return replayed
+    ? { title: posText("pos.saleAlreadyRecorded"), description: posText("pos.thisCheckoutWasAlready") }
+    : { title: posText("pos.saleCompleted"), description: posText("pos.exactVariantStockWas") };
 }
 
 function assertRetailCheckoutReady(

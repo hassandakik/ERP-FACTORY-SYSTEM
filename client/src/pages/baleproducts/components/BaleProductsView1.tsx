@@ -1,15 +1,16 @@
 import { EyeOff, Eye } from "lucide-react";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PhoneFilterRow } from "@/components/ui/phone-filter-row";
 import { EmptyState } from "../components/EmptyState";
+import { hiddenBaleProductColumns } from "../baleProductColumnHeaders";
+import { productHeading, productSelectColumn } from "./baleProductTableColumns";
 import { useBaleProductsView1State, type Model } from "./useBaleProductsView1State";
 import { BaleProductsView1Section } from "./BaleProductsView1Section";
 import { BaleProductsFlatTable } from "./BaleProductsFlatTable";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { baleproductsCatalog, baleproductsText, BaleproductsMessage } from "@/i18n/catalog/baleproducts";
+import { baleproductsCatalog } from "@/i18n/catalog/baleproducts";
+import { DataTable } from "@/components/ui/data-table";
 
 export function BaleProductsView1(props: { model: Model; showColors: boolean }) {
   const { t } = useModuleTranslation(baleproductsCatalog);
@@ -151,51 +152,18 @@ export function BaleProductsView1(props: { model: Model; showColors: boolean }) 
               {hiddenHeaders.render("category", "mobile")}
               {hiddenHeaders.render("source", "mobile")}
             </PhoneFilterRow>
-            <Table
-              mobileLayout="cards"
-              wrapperClassName="max-h-(--workspace-table-max-height) overflow-auto rounded-none border-x-0 border-b-0 dark:border-brand/10"
-              className="[&_td]:border-border/70"
-            >
-              {renderSelectAll(hiddenProducts, selectedIds, toggleSelectAll, hiddenHeaders)}
-              <TableBody>
-                {hiddenProducts.map((product) => (
-                  <TableRow
-                    key={product.id}
-                    className={selectedIds.has(product.id) ? "bg-brand-soft/80" : ""}
-                    data-testid={`row-hidden-product-${product.id}`}
-                  >
-                    <TableCell onClick={(e) => e.stopPropagation()}>
-                      <Checkbox
-                        checked={selectedIds.has(product.id)}
-                        onCheckedChange={() => toggleSelectId(product.id)}
-                        aria-label={product.name}
-                        data-testid={`checkbox-hidden-product-${product.id}`}
-                      />
-                    </TableCell>
-                    <TableCell className="font-mono text-muted-foreground">{product.articleCode || "-"}</TableCell>
-                    <TableCell className="text-muted-foreground">{product.name}</TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {product.categoryId ? categoryMap.get(product.categoryId) || "-" : "-"}
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">{product.source || "—"}</TableCell>
-                    <TableCell>
-                      {canChangeExistingRecords && (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => bulkToggleActiveMutation.mutate({ ids: [product.id], active: true })}
-                          disabled={bulkToggleActiveMutation.isPending}
-                          data-testid={`button-unhide-product-${product.id}`}
-                        >
-                          <Eye className="h-4 w-4 me-1" />
-                          {t("baleproducts.unhide")}
-                        </Button>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <HiddenProductsTable
+              products={hiddenProducts}
+              headers={hiddenHeaders}
+              {...{
+                bulkToggleActiveMutation,
+                canChangeExistingRecords,
+                categoryMap,
+                selectedIds,
+                toggleSelectAll,
+                toggleSelectId,
+              }}
+            />
           </div>
         )}
       </div>
@@ -219,41 +187,97 @@ function HiddenProductsSection({
   );
 }
 
-function renderSelectAll(
-  hiddenProducts: ReturnType<typeof useBaleProductsView1State>["hiddenProducts"],
-  selectedIds: Set<number>,
-  toggleSelectAll: (list: import("../../../../../shared/schema").FactoryBaleProduct[]) => void,
-  hiddenHeaders: ReturnType<typeof useBaleProductsView1State>["hiddenHeaders"]
-) {
+type ViewState = ReturnType<typeof useBaleProductsView1State>;
+
+function HiddenProductsTable({
+  products,
+  headers,
+  bulkToggleActiveMutation,
+  canChangeExistingRecords,
+  categoryMap,
+  selectedIds,
+  toggleSelectAll,
+  toggleSelectId,
+}: Pick<
+  ViewState,
+  | "bulkToggleActiveMutation"
+  | "canChangeExistingRecords"
+  | "categoryMap"
+  | "selectedIds"
+  | "toggleSelectAll"
+  | "toggleSelectId"
+> & { products: ViewState["hiddenProducts"]; headers: ViewState["hiddenHeaders"] }) {
+  const { t } = useModuleTranslation(baleproductsCatalog);
+  const heading = (field: keyof typeof hiddenBaleProductColumns.labels) => ({
+    ...productHeading(field, hiddenBaleProductColumns.labels[field], headers.render(field, "desktop")),
+    className: "text-muted-foreground",
+  });
   return (
-    <TableHeader className="sticky top-0 z-30 bg-muted dark:bg-card">
-      <TableRow className="border-b border-border bg-muted text-foreground hover:bg-muted dark:bg-card dark:hover:bg-card">
-        <TableHead className="w-8">
-          <Checkbox
-            checked={hiddenProducts.length > 0 && hiddenProducts.every((p) => selectedIds.has(p.id))}
-            onCheckedChange={() => toggleSelectAll(hiddenProducts)}
-            aria-label={baleproductsText("baleproducts.selectAll")}
-            data-testid="checkbox-select-all-hidden"
-          />
-        </TableHead>
-        <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-          <span className="flex items-center gap-1">{hiddenHeaders.render("articleCode", "desktop")}</span>
-        </TableHead>
-        <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-          <span className="flex items-center gap-1">{hiddenHeaders.render("name", "desktop")}</span>
-        </TableHead>
-        <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-          <span className="flex items-center gap-1">{hiddenHeaders.render("category", "desktop")}</span>
-        </TableHead>
-        <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-          <span className="flex items-center gap-1">{hiddenHeaders.render("source", "desktop")}</span>
-        </TableHead>
-        <TableHead className="w-[100px]">
-          <span className="sr-only">
-            <BaleproductsMessage k="baleproducts.actions" />
-          </span>
-        </TableHead>
-      </TableRow>
-    </TableHeader>
+    <DataTable
+      rows={products}
+      rowKey={(product) => product.id}
+      maxHeight="var(--workspace-table-max-height)"
+      wrapperClassName="rounded-none border-x-0 border-b-0 dark:border-brand/10"
+      cardsClassName="p-3"
+      className="[&_td]:border-border/70"
+      rowProps={(product) => ({
+        className: selectedIds.has(product.id) ? "bg-brand-soft/80" : "",
+        "data-testid": `row-hidden-product-${product.id}`,
+      })}
+      columns={[
+        productSelectColumn({
+          products,
+          selectedIds,
+          toggleSelectAll,
+          toggleSelectId,
+          allTestId: "checkbox-select-all-hidden",
+          rowTestId: "checkbox-hidden-product",
+        }),
+        {
+          ...heading("articleCode"),
+          className: "font-mono text-muted-foreground",
+          cell: (product) => product.articleCode || "-",
+        },
+        { ...heading("name"), phone: "title", cell: (product) => product.name },
+        {
+          ...heading("category"),
+          cell: (product) => (product.categoryId && categoryMap.get(product.categoryId)) || "-",
+        },
+        { ...heading("source"), cell: (product) => product.source || "—" },
+        {
+          id: "actions",
+          header: "",
+          label: t("baleproducts.actions"),
+          width: "100px",
+          phone: "actions",
+          cell: (product) =>
+            canChangeExistingRecords && (
+              <UnhideProductButton bulkToggleActiveMutation={bulkToggleActiveMutation} product={product} />
+            ),
+        },
+      ]}
+    />
+  );
+}
+
+function UnhideProductButton({
+  bulkToggleActiveMutation,
+  product,
+}: {
+  bulkToggleActiveMutation: ViewState["bulkToggleActiveMutation"];
+  product: ViewState["hiddenProducts"][number];
+}) {
+  const { t } = useModuleTranslation(baleproductsCatalog);
+  return (
+    <Button
+      size="sm"
+      variant="outline"
+      onClick={() => bulkToggleActiveMutation.mutate({ ids: [product.id], active: true })}
+      disabled={bulkToggleActiveMutation.isPending}
+      data-testid={`button-unhide-product-${product.id}`}
+    >
+      <Eye className="h-4 w-4 me-1" />
+      {t("baleproducts.unhide")}
+    </Button>
   );
 }

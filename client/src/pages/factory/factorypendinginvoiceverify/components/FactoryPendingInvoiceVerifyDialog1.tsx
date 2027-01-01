@@ -29,11 +29,10 @@ export function FactoryPendingInvoiceVerifyDialog1({ model }: { model: Model }) 
         setShowApproveDialog(false);
       }}
       pending={verifyMutation.isPending}
-      submitLabel={t("factory-sales.confirm")}
+      submit={{ label: t("factory-sales.confirm"), testId: "button-confirm-approve" }}
       contentClassName="max-w-md"
       otherErrors="caller"
-      submitTestId="button-confirm-approve"
-      cancelTestId="button-cancel-approve"
+      cancel={{ testId: "button-cancel-approve" }}
     >
       <FormTextareaField
         control={form.control}

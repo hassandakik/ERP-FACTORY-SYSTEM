@@ -1,5 +1,5 @@
 import { createRef } from "react";
-import { act, fireEvent, render, renderHook, screen } from "@testing-library/react";
+import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { RetailErpPosItemPicker, RetailErpPosSaleGrid } from "@/pages/pos/RetailErpPosWorkspace";
 import { RetailLineAdjustDialog } from "@/pages/pos/RetailLineAdjustDialog";
@@ -137,22 +137,24 @@ describe("Simplified Retail POS", () => {
     expect(onRateAdjust).toHaveBeenCalledWith(line, 12.5, false);
   });
 
-  it("prefills the current unit price and applies an override without changing the catalog price", () => {
+  it("prefills the current unit price and applies an override without changing the catalog price", async () => {
     const onApply = vi.fn();
     render(<RetailLineAdjustDialog line={line} initialMode="override" onApply={onApply} onClose={vi.fn()} />);
     const value = screen.getByTestId("retail-line-adjust-value") as HTMLInputElement;
     const apply = screen.getByTestId("retail-line-adjust-apply") as HTMLButtonElement;
     expect(value.value).toBe("15");
     fireEvent.change(value, { target: { value: "12" } });
-    expect(apply.disabled).toBe(false);
+    await waitFor(() => expect(apply.disabled).toBe(false));
     expect(screen.queryByTestId("retail-line-adjust-reason")).toBeNull();
     fireEvent.click(apply);
-    expect(onApply).toHaveBeenCalledWith(line, {
-      priceOverride: 12,
-      discountType: "none",
-      discountValue: 0,
-      discountReason: null,
-    });
+    await waitFor(() =>
+      expect(onApply).toHaveBeenCalledWith(line, {
+        priceOverride: 12,
+        discountType: "none",
+        discountValue: 0,
+        discountReason: null,
+      })
+    );
     expect(line.price).toBe(15);
   });
 

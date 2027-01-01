@@ -1,12 +1,9 @@
 import type { MutableRefObject } from "react";
 import type { UseFormReturn } from "react-hook-form";
-import { useMutation } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
 import { isKnownOffline } from "@/lib/offline/connectivityState";
-import type { ClientErrorLike } from "@/lib/clientError";
-import { queryClient } from "@/lib/queryClient";
 import { API } from "@/lib/api/endpoints";
-import { useSaveErrorText } from "@/hooks/use-save-error-text";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { vouchersCatalog, vouchersText } from "@/i18n/catalog/vouchers";
 import type { Location, StockTransferFormData } from "../stocktransferform/types";
@@ -14,7 +11,7 @@ import type { TransferFormServices } from "./transferFormTypes";
 import { newTransferValues } from "./transferFormValues";
 import { createTransfer, createTransferOffline, updateTransfer } from "./transferSaveRequests";
 
-export interface TransferSaveInput extends TransferFormServices {
+export interface TransferSaveInput extends Pick<TransferFormServices, "modeApiRequest"> {
   locations: readonly Location[];
   modePrefix: string;
   savingTransferRevisionRef: MutableRefObject<boolean>;
@@ -36,15 +33,13 @@ export function useTransferSaveMutation({
   setLocation,
   stockTransferForm,
   stockTransferToEdit,
-  toast,
   voucherIdToEdit,
   voucherToEdit,
 }: TransferSaveInput) {
   const { t } = useModuleTranslation(vouchersCatalog);
   const resetNewTransfer = () => stockTransferForm.reset(newTransferValues());
 
-  const saveErrorText = useSaveErrorText();
-  return useMutation({
+  return useSaveAction({
     networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
     mutationFn: (data: StockTransferFormData) =>
       saveTransfer(data, {
@@ -56,46 +51,38 @@ export function useTransferSaveMutation({
         voucherIdToEdit,
         voucherToEdit,
       }),
-    onSuccess: () => {
-      const isEditMode = !!voucherIdToEdit;
-      if (!savingTransferRevisionRef.current) {
-        toast({
-          title: t("vouchers.saved"),
-          description: t(isEditMode ? "vouchers.stockTransferUpdated" : "vouchers.stockTransferCreated"),
-        });
-      }
-      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.daybook.root.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.inventory.byLocation.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.locations.summary.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.stockTransfers.list.path] });
-      if (isEditMode) {
-        void queryClient.invalidateQueries({ queryKey: [API.stockTransfers.root.path, voucherIdToEdit] });
-        if (!savingTransferRevisionRef.current) setLocation(`${modePrefix}/daybook`);
-      } else {
-        resetNewTransfer();
-      }
+    invalidate: [
+      [API.vouchers.root.path],
+      [API.daybook.root.path],
+      [API.factory.daybook.path],
+      [API.inventory.byLocation.path],
+      [API.locations.summary.path],
+      [API.stockTransfers.list.path],
+      ...(voucherIdToEdit ? [[API.stockTransfers.root.path, voucherIdToEdit]] : []),
+    ],
+    // Saving a revision shows its own message and stays on the page.
+    success: () =>
+      savingTransferRevisionRef.current
+        ? undefined
+        : {
+            title: t("vouchers.saved"),
+            description: t(voucherIdToEdit ? "vouchers.stockTransferUpdated" : "vouchers.stockTransferCreated"),
+          },
+    onSaved: () => {
+      if (!voucherIdToEdit) resetNewTransfer();
+      else if (!savingTransferRevisionRef.current) setLocation(`${modePrefix}/daybook`);
     },
-    onError: (error: ClientErrorLike) => {
-      if (error.name === "OfflineQueued") {
-        resetNewTransfer();
-        return;
-      }
-      if (error?._handledGlobally) return;
-      const isEditMode = !!voucherIdToEdit;
-      toast({
-        title: t("vouchers.saveFailed"),
-        description: saveErrorText(error, `Failed to ${isEditMode ? "update" : "create"} stock transfer`),
-        variant: "destructive",
-      });
+    onFailed: (error) => {
+      if (error.name === "OfflineQueued") resetNewTransfer();
     },
+    errorTitle: (error) => (error.name === "OfflineQueued" ? undefined : t("vouchers.saveFailed")),
+    errorFallback: `Failed to ${voucherIdToEdit ? "update" : "create"} stock transfer`,
   });
 }
 
 async function saveTransfer(
   data: StockTransferFormData,
-  form: Omit<TransferSaveInput, "modePrefix" | "setLocation" | "stockTransferForm" | "toast">
+  form: Omit<TransferSaveInput, "modePrefix" | "setLocation" | "stockTransferForm">
 ) {
   const { locations, modeApiRequest, selectedCompany, stockTransferToEdit, voucherIdToEdit, voucherToEdit } = form;
   const isEditMode = voucherIdToEdit != null && voucherIdToEdit !== 0;

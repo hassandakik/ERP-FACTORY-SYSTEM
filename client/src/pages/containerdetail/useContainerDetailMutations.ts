@@ -22,6 +22,13 @@ export const saleFormSchema = z.object({
   saleDate: z.string().min(1, { error: () => containersText("containers.saleDateIsRequired") }),
 });
 
+export const emptySale = (): z.infer<typeof saleFormSchema> => ({
+  customerId: "",
+  commission: "0.00",
+  commissionAccountId: "",
+  saleDate: toIsoLocalDate(new Date()),
+});
+
 export function useContainerDetailMutations(
   idProp: { id?: string; forceErp?: boolean }["id"],
   forceErp: { id?: string; forceErp?: boolean }["forceErp"]
@@ -75,12 +82,7 @@ export function useContainerDetailMutations(
 
   const form = useForm<z.infer<typeof saleFormSchema>>({
     resolver: zodResolver(saleFormSchema),
-    defaultValues: {
-      customerId: "",
-      commission: "0.00",
-      commissionAccountId: "",
-      saleDate: toIsoLocalDate(new Date()),
-    },
+    defaultValues: emptySale(),
   });
 
   // Delete PO mutation

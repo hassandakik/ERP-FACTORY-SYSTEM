@@ -10,7 +10,7 @@ import { useState } from "react";
 import { ArrowLeftRight, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -20,11 +20,11 @@ import { FactoryFxAgentWalletCard } from "../factory/factorynetposition/componen
 import { todayStr } from "../factory/factorynetposition/utils";
 import { EditAccountOpeningBalanceFields } from "./EditAccountOpeningBalanceFields";
 import { EditAccountParentGroupField } from "./EditAccountParentGroupField";
-import { EditAccountDialogActions } from "./EditAccountDialogActions";
-import { voidAsync } from "@/lib/voidAsync";
+import { DeleteAccountButton } from "./DeleteAccountButton";
 import type { UpdateLedgerAccount } from "@shared/schema";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { accountsCatalog } from "@/i18n/catalog/accounts";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
 
 const ACCOUNT_TYPES = [
   "Asset",
@@ -85,86 +85,123 @@ export function EditAccountDialog({ model }: { model: AccountsLegacyModel }) {
   const { t: mt, tNode: mtNode } = useModuleTranslation(accountsCatalog);
   const { editForm, alterSelectedAccount, alterAccountType, updateLedgerMutation, deleteLedgerMutation } = model;
   const { dirtyFields } = editForm.formState;
+  const save = async (data: EditAccountValues) => {
+    if (!alterSelectedAccount) return;
+    const changed = changedAccountFields(data, dirtyFields);
+    if (Object.keys(changed).length > 0) {
+      await updateLedgerMutation.mutateAsync({ id: alterSelectedAccount.accountId, ...changed });
+    }
+    model.closeEditAccountDialog();
+  };
   const [fxAccount, setFxAccount] = useState<{ id: number; name: string } | null>(null);
 
   return (
     <>
-      <Dialog
+      <FormDialog
         open={model.editDialogOpen}
         onOpenChange={(open) => {
           if (!open) model.closeEditAccountDialog();
         }}
+        title={
+          <span className="flex items-center gap-2">
+            <Pencil className="h-4 w-4 text-muted-foreground" />
+            {mt("accounts.editAccountLabel")}
+            {alterSelectedAccount && (
+              <span className="text-muted-foreground font-normal text-sm truncate">— {alterSelectedAccount.name}</span>
+            )}
+          </span>
+        }
+        contentClassName="max-w-lg max-h-[85vh] overflow-y-auto"
+        form={editForm}
+        resetValues={() => editForm.getValues()}
+        submit={{
+          whenInvalid: true,
+          label: mt("accounts.save"),
+          pendingLabel: mt("accounts.saving"),
+          disabled: !alterSelectedAccount,
+          testId: "button-alter-save",
+        }}
+        onSubmit={save}
+        cancel={{ label: mt("accounts.cancel"), testId: "button-alter-cancel" }}
+        pending={updateLedgerMutation.isPending}
+        otherErrors="caller"
+        extraActions={
+          <DeleteAccountButton
+            onClick={() => model.setShowDeleteAccountConfirm(true)}
+            disabled={!alterSelectedAccount || deleteLedgerMutation.isPending}
+          />
+        }
       >
-        <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Pencil className="h-4 w-4 text-muted-foreground" />
-              {mt("accounts.editAccountLabel")}
-              {alterSelectedAccount && (
-                <span className="text-muted-foreground font-normal text-sm truncate">
-                  — {alterSelectedAccount.name}
-                </span>
+        {alterSelectedAccount && (
+          <>
+            {/* Code — read only */}
+            <ReadOnlyAccountCode code={alterSelectedAccount.code} />
+
+            {/* Name */}
+            <FormField
+              control={editForm.control}
+              name="name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{mt("accounts.accountName")}</FormLabel>
+                  <FormControl>
+                    <Input {...field} data-testid="input-alter-name" />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
               )}
-            </DialogTitle>
-          </DialogHeader>
-          {alterSelectedAccount && (
-            <Form {...editForm}>
-              <form
-                onSubmit={voidAsync(
-                  editForm.handleSubmit((data) => {
-                    const changed = changedAccountFields(data, dirtyFields);
-                    if (Object.keys(changed).length === 0) {
-                      model.closeEditAccountDialog();
-                      return;
-                    }
-                    updateLedgerMutation.mutate(
-                      { id: alterSelectedAccount.accountId, ...changed },
-                      { onSuccess: () => model.closeEditAccountDialog() }
-                    );
-                  })
-                )}
-                className="space-y-4 mt-1"
-                noValidate
-              >
-                {/* Code — read only */}
-                <ReadOnlyAccountCode code={alterSelectedAccount.code} />
+            />
 
-                {/* Name */}
-                <FormField
-                  control={editForm.control}
-                  name="name"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>{mt("accounts.accountName")}</FormLabel>
-                      <FormControl>
-                        <Input {...field} data-testid="input-alter-name" />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+            {/* Account Type */}
+            <FormField
+              control={editForm.control}
+              name="accountType"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{mt("accounts.accountType")}</FormLabel>
+                  <Select
+                    onValueChange={(v) => {
+                      field.onChange(v);
+                      editForm.setValue("subType", "", { shouldDirty: true });
+                    }}
+                    value={field.value || ""}
+                  >
+                    <FormControl>
+                      <SelectTrigger data-testid="select-alter-account-type">
+                        <SelectValue placeholder={mt("accounts.selectType")} />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {ACCOUNT_TYPES.map((t) => (
+                        <SelectItem key={t} value={t}>
+                          {t}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-                {/* Account Type */}
-                <FormField
-                  control={editForm.control}
-                  name="accountType"
-                  render={({ field }) => (
+            {/* Sub Type */}
+            {SUB_TYPE_PARENTS.includes(alterAccountType || "") && (
+              <FormField
+                control={editForm.control}
+                name="subType"
+                render={({ field }) => {
+                  const opts = SUB_TYPE_OPTIONS[alterAccountType || ""] || [];
+                  return (
                     <FormItem>
-                      <FormLabel>{mt("accounts.accountType")}</FormLabel>
-                      <Select
-                        onValueChange={(v) => {
-                          field.onChange(v);
-                          editForm.setValue("subType", "", { shouldDirty: true });
-                        }}
-                        value={field.value || ""}
-                      >
+                      <FormLabel>{mt("accounts.subType")}</FormLabel>
+                      <Select onValueChange={field.onChange} value={field.value || ""}>
                         <FormControl>
-                          <SelectTrigger data-testid="select-alter-account-type">
-                            <SelectValue placeholder={mt("accounts.selectType")} />
+                          <SelectTrigger data-testid="select-alter-sub-type">
+                            <SelectValue placeholder={mt("accounts.selectSubType")} />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          {ACCOUNT_TYPES.map((t) => (
+                          {opts.map((t) => (
                             <SelectItem key={t} value={t}>
                               {t}
                             </SelectItem>
@@ -173,99 +210,62 @@ export function EditAccountDialog({ model }: { model: AccountsLegacyModel }) {
                       </Select>
                       <FormMessage />
                     </FormItem>
-                  )}
-                />
+                  );
+                }}
+              />
+            )}
 
-                {/* Sub Type */}
-                {SUB_TYPE_PARENTS.includes(alterAccountType || "") && (
-                  <FormField
-                    control={editForm.control}
-                    name="subType"
-                    render={({ field }) => {
-                      const opts = SUB_TYPE_OPTIONS[alterAccountType || ""] || [];
-                      return (
-                        <FormItem>
-                          <FormLabel>{mt("accounts.subType")}</FormLabel>
-                          <Select onValueChange={field.onChange} value={field.value || ""}>
-                            <FormControl>
-                              <SelectTrigger data-testid="select-alter-sub-type">
-                                <SelectValue placeholder={mt("accounts.selectSubType")} />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                              {opts.map((t) => (
-                                <SelectItem key={t} value={t}>
-                                  {t}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                          <FormMessage />
-                        </FormItem>
-                      );
-                    }}
-                  />
-                )}
+            {/* Opening Balance */}
+            <EditAccountOpeningBalanceFields editForm={editForm} />
 
-                {/* Opening Balance */}
-                <EditAccountOpeningBalanceFields editForm={editForm} />
+            {/* Parent Group */}
+            {alterSelectedAccount?.subType !== "Group" && (
+              <EditAccountParentGroupField
+                editForm={editForm}
+                model={model}
+                alterSelectedAccount={alterSelectedAccount}
+              />
+            )}
 
-                {/* Parent Group */}
-                {alterSelectedAccount?.subType !== "Group" && (
-                  <EditAccountParentGroupField
-                    editForm={editForm}
-                    model={model}
-                    alterSelectedAccount={alterSelectedAccount}
-                  />
-                )}
+            {/* Active toggle */}
+            <FormField
+              control={editForm.control}
+              name="active"
+              render={({ field }) => (
+                <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3">
+                  <div>
+                    <FormLabel>{mt("accounts.activeStatus")}</FormLabel>
+                    <p className="text-xs text-muted-foreground mt-0.5">{mt("accounts.accountAvailableNew")}</p>
+                  </div>
+                  <FormControl>
+                    <Switch
+                      checked={!!field.value}
+                      onCheckedChange={field.onChange}
+                      data-testid="switch-alter-active"
+                    />
+                  </FormControl>
+                </FormItem>
+              )}
+            />
 
-                {/* Active toggle */}
-                <FormField
-                  control={editForm.control}
-                  name="active"
-                  render={({ field }) => (
-                    <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3">
-                      <div>
-                        <FormLabel>{mt("accounts.activeStatus")}</FormLabel>
-                        <p className="text-xs text-muted-foreground mt-0.5">{mt("accounts.accountAvailableNew")}</p>
-                      </div>
-                      <FormControl>
-                        <Switch
-                          checked={!!field.value}
-                          onCheckedChange={field.onChange}
-                          data-testid="switch-alter-active"
-                        />
-                      </FormControl>
-                    </FormItem>
-                  )}
-                />
-
-                {model.appMode === "factory" && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="w-full"
-                    data-testid="button-manage-account-fx"
-                    onClick={() => {
-                      setFxAccount({ id: alterSelectedAccount.accountId, name: alterSelectedAccount.name });
-                      model.closeEditAccountDialog();
-                    }}
-                  >
-                    <ArrowLeftRight className="me-2 h-4 w-4" />
-                    {mt("accounts.fxAgentUsdEur")}
-                  </Button>
-                )}
-
-                <EditAccountDialogActions
-                  model={model}
-                  deleteLedgerMutation={deleteLedgerMutation}
-                  updateLedgerMutation={updateLedgerMutation}
-                />
-              </form>
-            </Form>
-          )}
-        </DialogContent>
-      </Dialog>
+            {model.appMode === "factory" && (
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full"
+                data-testid="button-manage-account-fx"
+                onClick={() => {
+                  setFxAccount({ id: alterSelectedAccount.accountId, name: alterSelectedAccount.name });
+                  model.closeEditAccountDialog();
+                }}
+              >
+                <ArrowLeftRight className="me-2 h-4 w-4" />
+                {mt("accounts.fxAgentUsdEur")}
+              </Button>
+            )}
+          </>
+        )}
+      </FormDialog>
       <Dialog open={fxAccount !== null} onOpenChange={(open) => !open && setFxAccount(null)}>
         <DialogContent
           className="w-[95vw] max-w-5xl max-h-[90dvh] overflow-y-auto"

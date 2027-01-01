@@ -87,33 +87,20 @@ export default function FactoryEmployeePayrollTab() {
     isError,
     employeesData,
     listComplete,
-    amounts,
-    deductions,
     employees,
-    endDate,
     expandedGroup,
     grouped,
     isLoading,
     loadPreview,
     openPayroll,
-    payDate,
-    payEffectiveDate,
-    payNotes,
+    payrollForm,
     payrollMutation,
     payrollOpen,
     previewLoading,
     previewRows,
     recordChanges,
-    setAmounts,
-    setDeductions,
-    setEndDate,
     setExpandedGroup,
-    setPayDate,
-    setPayEffectiveDate,
-    setPayNotes,
     setPayrollOpen,
-    setStartDate,
-    startDate,
     totalMonthlyBase,
     totalNet,
   } = useFactoryEmployeePayrollTabState();
@@ -219,27 +206,14 @@ export default function FactoryEmployeePayrollTab() {
       )}
 
       <FactoryEmployeePayrollTabDialog
-        amounts={amounts}
-        deductions={deductions}
         employees={employees}
-        endDate={endDate}
         loadPreview={loadPreview}
-        payDate={payDate}
-        payEffectiveDate={payEffectiveDate}
-        payNotes={payNotes}
+        payrollForm={payrollForm}
         payrollMutation={payrollMutation}
         payrollOpen={payrollOpen}
         previewLoading={previewLoading}
         previewRows={previewRows}
-        setAmounts={setAmounts}
-        setDeductions={setDeductions}
-        setEndDate={setEndDate}
-        setPayDate={setPayDate}
-        setPayEffectiveDate={setPayEffectiveDate}
-        setPayNotes={setPayNotes}
         setPayrollOpen={setPayrollOpen}
-        setStartDate={setStartDate}
-        startDate={startDate}
         totalNet={totalNet}
       />
     </div>

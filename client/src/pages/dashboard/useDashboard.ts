@@ -7,6 +7,7 @@ import type { DashboardCashAccount, PayableAccount } from "./types";
 import { useDashboardData, isGloballyHandled, getErrorMessage } from "./useDashboardData";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { dashboardCatalog, dashboardText } from "@/i18n/catalog/dashboard";
+import { refreshLists } from "@/lib/refreshGroups";
 
 /** A payable account is owed while its balance is a credit (negative); money paid in advance is not owed. */
 const amountOwed = (balance: number) => Math.max(0, -balance);
@@ -88,9 +89,7 @@ export function useDashboard() {
       });
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: ["/api/dashboard-cash-accounts", selectedCompany?.id],
-      });
+      refreshLists([["/api/dashboard-cash-accounts", selectedCompany?.id]]);
     },
   });
 
@@ -101,9 +100,7 @@ export function useDashboard() {
       });
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: ["/api/dashboard-payable-accounts", selectedCompany?.id],
-      });
+      refreshLists([["/api/dashboard-payable-accounts", selectedCompany?.id]]);
     },
   });
 

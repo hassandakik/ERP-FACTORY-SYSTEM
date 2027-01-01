@@ -1,3 +1,4 @@
+import { refreshListsAndWait } from "@/lib/refreshGroups";
 import { ticketsText } from "@/i18n/catalog/tickets";
 // Extracted from ./TicketConversation.tsx to keep that module under the source-size cap.
 type Ticket = {
@@ -51,4 +52,13 @@ export async function uploadFile(ticketId: number, file: File) {
     const info = await response.json().catch(() => ({ message: ticketsText("tickets.uploadFailed") }));
     throw new Error(info.message || ticketsText("tickets.uploadFailed"));
   }
+}
+
+/** Reloads a ticket, its conversation and the ticket list. */
+export function refreshTicket(companyId: number | undefined, ticketId: number) {
+  return refreshListsAndWait([
+    ["ticket-detail", companyId, ticketId],
+    ["ticket-conversation", companyId, ticketId],
+    ["tickets", companyId],
+  ]);
 }

@@ -1,7 +1,6 @@
 import type { InsuranceMember } from "../factoryinsurance/types";
 // Extracted from ./FactoryInsurance.tsx to keep that module under the source-size cap.
 import { Edit, Shield, ToggleLeft, ToggleRight, Trash2 } from "lucide-react";
-import { queryClient } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -10,9 +9,9 @@ import { useFactoryInsuranceState } from "./useFactoryInsuranceState";
 import { EmptyState, LoadingState } from "@/components/ui/page-state";
 import { ViewUsd } from "@/components/ViewUsd";
 import { StopRowActivation } from "@/components/StopRowActivation";
-import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryPayrollCatalog } from "@/i18n/catalog/factory-payroll";
+import { refreshLists } from "@/lib/refreshGroups";
 
 function InsuranceMemberActions({
   member: m,
@@ -222,12 +221,7 @@ export function FactoryInsuranceCardSection({
 function RetryButton() {
   const { t } = useModuleTranslation(factoryPayrollCatalog);
   return (
-    <Button
-      size="sm"
-      variant="outline"
-      className="mt-1"
-      onClick={voidAsync(() => queryClient.invalidateQueries({ queryKey: ["/api/insurance/members"] }))}
-    >
+    <Button size="sm" variant="outline" className="mt-1" onClick={() => refreshLists([["/api/insurance/members"]])}>
       {t("factory-payroll.retry")}
     </Button>
   );

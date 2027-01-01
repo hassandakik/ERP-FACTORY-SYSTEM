@@ -1,7 +1,7 @@
 // Extracted from ./useFactoryContainerLoadingScanModel.ts to keep that module under the source-size cap.
 import { useCallback, useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { queryClient } from "@/lib/queryClient";
+import { refreshLists } from "@/lib/refreshGroups";
 import type { ProformaCapacitySnapshot } from "@/lib/proformaCapacity";
 import type { BaleRemoval } from "./types";
 import { useFactoryContainerLoadingScanUiState } from "./useFactoryContainerLoadingScanUiState";
@@ -133,14 +133,10 @@ export function useFactoryContainerLoadingScanData() {
     proformaCapacity.remainingTotalQty <= 0;
 
   const refreshSharedLoadingQueues = useCallback(() => {
-    void queryClient.invalidateQueries({
-      queryKey: [PENDING_LOADINGS_SUMMARY_QUERY],
-      refetchType: "active",
-    });
-    void queryClient.invalidateQueries({
-      queryKey: [PRIORITY_SCAN_CONFIGS_QUERY],
-      refetchType: "active",
-    });
+    refreshLists([
+      { queryKey: [PENDING_LOADINGS_SUMMARY_QUERY], refetchType: "active" },
+      { queryKey: [PRIORITY_SCAN_CONFIGS_QUERY], refetchType: "active" },
+    ]);
   }, []);
 
   const { data: baleRemovals = [] } = useQuery<BaleRemoval[]>({

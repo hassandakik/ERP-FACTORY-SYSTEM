@@ -1,12 +1,13 @@
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { apiRequest, getAppDate } from "@/lib/queryClient";
 import { API } from "./PropertiesIntercompanyPOImportTypes";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { poimportCatalog } from "@/i18n/catalog/poimport";
+import { useSaveAction, shownOnScreen } from "@/hooks/use-save-action";
 type Row = {
   companyId: number;
   name: string;
@@ -45,8 +46,7 @@ function useCreditHandoverCommit({
   setNeedsStatus: (value: boolean) => void;
   status: { refetch: () => Promise<unknown> };
 }) {
-  return useMutation({
-    retry: false,
+  return useSaveAction({
     mutationFn: async (preview: Preview) =>
       (await (
         await apiRequest(
@@ -64,10 +64,10 @@ function useCreditHandoverCommit({
           900000
         )
       ).json()) as Status,
-    onMutate: () => setNeedsStatus(true),
-    onSuccess: () => {
-      void status.refetch();
-    },
+    onStart: () => setNeedsStatus(true),
+    onSaved: () => void status.refetch(),
+    // The panel shows the reason with what to check next.
+    errorTitle: shownOnScreen,
   });
 }
 

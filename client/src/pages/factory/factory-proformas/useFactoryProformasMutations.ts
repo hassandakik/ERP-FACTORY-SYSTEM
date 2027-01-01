@@ -2,7 +2,8 @@ import { formatDate } from "@/lib/format";
 import type { RequestDelegate } from "@/lib/factoryApiHelpers";
 // Extracted from ./useFactoryProformasModel.ts to keep that module under the source-size cap.
 import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
-import { keyStartsWith, queryClient } from "@/lib/queryClient";
+import { keyStartsWith } from "@/lib/queryClient";
+import { refreshLists } from "@/lib/refreshGroups";
 import { useFactoryProformasDataModel } from "./useFactoryProformasDataModel";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -127,7 +128,7 @@ export function useFactoryProformasMutations({
       void invalidateCustomerProformas();
       // Both the source and destination customer may have new balances.
       // Refresh the list and any open statement immediately in this tab.
-      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customers.path) });
+      refreshLists([{ predicate: keyStartsWith(API.factory.customers.path) }]);
       setTransferProforma(null);
       setTransferTargetCustomerId("");
     },
@@ -139,7 +140,7 @@ export function useFactoryProformasMutations({
     onSuccess: () => {
       toast({ title: t("factory-sales.added"), description: t("factory-sales.lineAdded") });
       void invalidateCustomerProformas();
-      void queryClient.invalidateQueries({ queryKey: [`/api/factory/customer-price-lists/${customerId}`, customerId] });
+      refreshLists([[`/api/factory/customer-price-lists/${customerId}`, customerId]]);
       setIsAddLineOpen(false);
       setAddLineProformaId(null);
       setNewLine({ articleCode: "", productName: "", quantity: "", pricePerBale: "" });
@@ -167,7 +168,7 @@ export function useFactoryProformasMutations({
     onSuccess: () => {
       toast({ title: t("factory-sales.updated"), description: t("factory-sales.lineUpdated") });
       void invalidateCustomerProformas();
-      void queryClient.invalidateQueries({ queryKey: [`/api/factory/customer-price-lists/${customerId}`, customerId] });
+      refreshLists([[`/api/factory/customer-price-lists/${customerId}`, customerId]]);
       setEditingLine(null);
     },
     onError: saveErrorToast(toast, { title: t("factory-sales.updateFailed") }),

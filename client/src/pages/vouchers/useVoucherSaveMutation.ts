@@ -7,26 +7,23 @@
 import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
 import { isKnownOffline } from "@/lib/offline/connectivityState";
 import type { Dispatch, SetStateAction } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { format } from "date-fns";
 import Decimal from "decimal.js";
 import type { UseFormReturn } from "react-hook-form";
-import type { ClientErrorLike } from "@/lib/clientError";
 import { apiRequestPrivileged, queryClient, invalidateContainerLandedCostQueries } from "@/lib/queryClient";
 import { attachAccountingRequestIdentity, releaseAccountingRequestIdentity } from "@/lib/accountingRequestIdentity";
 import { invalidateApiFamily } from "@/lib/frontendDataArchitecture";
 import type { IntercompanyVoucherMirror } from "./useNormalIntercompanyVoucher";
 import { resolveWhatsAppPrompt, type WhatsAppPromptState } from "@/lib/whatsapp-prompt";
 import type { getApiRequest } from "@/lib/factoryApi";
-import type { useToast } from "@/hooks/use-toast";
 import type { useVoucherFxWalletPayment } from "@/pages/vouchers/useVoucherFxWalletPayment";
 import type { VoucherFormData } from "@/pages/vouchers/voucherTypes";
-import { expectedVersionField, isStaleDocumentError } from "@/lib/voucherEditVersion";
-import { useOptionalApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
-import { applicationEnglishTranslations } from "@/i18n/applicationTranslations";
+import { expectedVersionField } from "@/lib/voucherEditVersion";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { vouchersCatalog, vouchersText } from "@/i18n/catalog/vouchers";
+import { refreshLists } from "@/lib/refreshGroups";
 
 type FxWalletPayment = ReturnType<typeof useVoucherFxWalletPayment>;
 type WalletPaymentContext = Parameters<FxWalletPayment["postWalletPayment"]>[1];
@@ -41,25 +38,25 @@ function invalidateVoucherSaveQueries(
   paymentAccountId: number,
   companyId: number | undefined
 ) {
-  void queryClient.invalidateQueries({ queryKey: ["/api/factory/fx-agent-wallets"] });
-  void queryClient.invalidateQueries({ queryKey: [API.factory.suppliers.path] });
-  void queryClient.invalidateQueries({ queryKey: ["/api/factory/net-position"] });
-  void queryClient.invalidateQueries({ queryKey: [API.accounts.all.path] });
-  void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
-  void queryClient.invalidateQueries({ queryKey: [API.daybook.root.path] });
-  void queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
-  void queryClient.invalidateQueries({ queryKey: ["/api/accounts/voucher-sidebar"] });
-  void queryClient.invalidateQueries({ queryKey: ["/api/accounts/payables"] });
-  void queryClient.invalidateQueries({ queryKey: [API.suppliers.list.path] });
-  void queryClient.invalidateQueries({ queryKey: ["/api/stats/net-position"] });
-  void queryClient.invalidateQueries({
-    queryKey: ["/api/accounts", paymentAccountType, paymentAccountId, "balance"],
-  });
-  void queryClient.invalidateQueries({ queryKey: [API.bankAccounts.list.path] });
-  void queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
-  void queryClient.invalidateQueries({ queryKey: ["/api/customers/stats", companyId] });
-  void queryClient.invalidateQueries({ queryKey: [API.customers.list.path, companyId] });
-  void queryClient.invalidateQueries({ queryKey: ["/api/stats/net-profit"] });
+  refreshLists([
+    ["/api/factory/fx-agent-wallets"],
+    [API.factory.suppliers.path],
+    ["/api/factory/net-position"],
+    [API.accounts.all.path],
+    [API.vouchers.root.path],
+    [API.daybook.root.path],
+    [API.factory.daybook.path],
+    ["/api/accounts/voucher-sidebar"],
+    ["/api/accounts/payables"],
+    [API.suppliers.list.path],
+    ["/api/stats/net-position"],
+    ["/api/accounts", paymentAccountType, paymentAccountId, "balance"],
+    [API.bankAccounts.list.path],
+    [API.ledgerAccounts.list.path],
+    ["/api/customers/stats", companyId],
+    [API.customers.list.path, companyId],
+    ["/api/stats/net-profit"],
+  ]);
 }
 
 export function useVoucherSaveMutation({
@@ -80,7 +77,6 @@ export function useVoucherSaveMutation({
   modePrefix,
   setLocation,
   form,
-  toast,
   setWaPendingPrompt,
   discardPaymentDraft,
 }: {
@@ -101,14 +97,11 @@ export function useVoucherSaveMutation({
   modePrefix: string;
   setLocation: (path: string) => void;
   form: UseFormReturn<VoucherFormData>;
-  toast: ReturnType<typeof useToast>["toast"];
   setWaPendingPrompt: Dispatch<SetStateAction<WhatsAppPromptState>>;
   discardPaymentDraft: () => void;
 }) {
   const { t: mt } = useModuleTranslation(vouchersCatalog);
-  const language = useOptionalApplicationLanguage();
-  const staleEditText = language?.t("document.staleEdit") ?? applicationEnglishTranslations["document.staleEdit"];
-  return useMutation({
+  return useSaveAction({
     networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
     mutationFn: async (formData: VoucherSubmission) => {
       assertVoucherConnection(formData, voucherIdToEdit, isWalletPayment);
@@ -171,14 +164,16 @@ export function useVoucherSaveMutation({
         };
       }
     },
-    onSuccess: async (data) => {
+    success: (data) =>
+      isMirrored(data)
+        ? {
+            title: mt("vouchers.intercompanyVouchersPostedToge"),
+            description: mt("vouchers.bothTheLinkedCompany"),
+          }
+        : { title: mt("vouchers.saved"), description: savedMessage(activeTab === "payment", !!voucherIdToEdit) },
+    onSaved: (data) => {
       const isEditMode = !!voucherIdToEdit;
-      const mirrored = (data as { intercompanyMirrored?: boolean; paymentId?: number }).intercompanyMirrored === true;
-      toast({
-        title: mirrored ? mt("vouchers.intercompanyVouchersPostedToge") : mt("vouchers.saved"),
-        description: mirrored ? mt("vouchers.bothTheLinkedCompany") : savedMessage(activeTab === "payment", isEditMode),
-      });
-      if (mirrored) {
+      if (isMirrored(data)) {
         for (const family of [
           API.vouchers.root.path,
           "/api/accounts",
@@ -209,46 +204,34 @@ export function useVoucherSaveMutation({
           }
           setLocation(`${modePrefix}/daybook`);
         } else {
-          form.reset({
-            paymentAccountType: "ledger",
-            paymentAccountId: 0,
-            paymentAccountName: "",
-            voucherDate: new Date(),
-            entries: [{ accountType: "ledger", accountId: 0, accountName: "", amount: "" }],
-            paymentAccountNarration: "",
-            notes: "",
-            optional: false,
-          });
+          form.reset(emptyVoucher());
         }
       }
     },
-    onError: (error: ClientErrorLike) => {
-      if (error.name === "OfflineQueued") {
-        // A local reference must never enter a posted voucher query or its totals.
-        discardPaymentDraft();
-        form.reset({
-          paymentAccountType: "ledger",
-          paymentAccountId: 0,
-          paymentAccountName: "",
-          voucherDate: new Date(),
-          entries: [{ accountType: "ledger", accountId: 0, accountName: "", amount: "" }],
-          paymentAccountNarration: "",
-          notes: "",
-          optional: false,
-        });
-        return;
-      }
-      if ((error as { _handledGlobally?: boolean })._handledGlobally) return;
-      toast({
-        title: mt("vouchers.saveFailed"),
-        description: isStaleDocumentError(error)
-          ? staleEditText
-          : error.message || mt(voucherIdToEdit ? "vouchers.updateVoucherFailed" : "vouchers.createVoucherFailed"),
-        variant: "destructive",
-      });
+    onFailed: (error) => {
+      if (error.name !== "OfflineQueued") return;
+      // A local reference must never enter a posted voucher query or its totals.
+      discardPaymentDraft();
+      form.reset(emptyVoucher());
     },
+    errorTitle: (error) => (error.name === "OfflineQueued" ? undefined : mt("vouchers.saveFailed")),
+    errorFallback: mt(voucherIdToEdit ? "vouchers.updateVoucherFailed" : "vouchers.createVoucherFailed"),
   });
 }
+
+/** Both linked companies got their voucher from this save. */
+const isMirrored = (data: unknown) => (data as { intercompanyMirrored?: boolean }).intercompanyMirrored === true;
+
+const emptyVoucher = (): VoucherFormData => ({
+  paymentAccountType: "ledger",
+  paymentAccountId: 0,
+  paymentAccountName: "",
+  voucherDate: new Date(),
+  entries: [{ accountType: "ledger", accountId: 0, accountName: "", amount: "" }],
+  paymentAccountNarration: "",
+  notes: "",
+  optional: false,
+});
 
 function optionalWalletDraftRate(
   fxWalletDraft: { eurBalance: string; bookUsd: string; payoutCurrency: "EUR" | "USD" } | null,

@@ -25,7 +25,7 @@ export function ClosedOffloadCostCorrection({ offload }: { offload: OffloadDetai
         form={form}
         title={t("offload-detail.correctLandedCost", { containerNumber: offload.containerNumber })}
         description={t("offload-detail.originalOffload")}
-        submitLabel={t("offload-detail.postCorrection")}
+        submit={{ label: t("offload-detail.postCorrection") }}
         pending={m.isPending}
         onSubmit={async (values) => {
           if (

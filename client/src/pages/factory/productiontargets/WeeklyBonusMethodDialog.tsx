@@ -56,13 +56,15 @@ export function WeeklyBonusMethodDialog({
       resetValues={startValues}
       confirmDiscard={false}
       onSubmit={onSave}
-      submitDisabled={!canSave}
+      submit={{
+        disabled: !canSave,
+        label: t("factory-production.saveWeekSetting"),
+        pendingLabel: t("factory-production.saveWeekSetting"),
+      }}
       otherErrors="caller"
       title={t("factory-production.weeklyProductionTargetsBonus")}
       description={t("factory-production.savedByMondaySunday")}
-      submitLabel={t("factory-production.saveWeekSetting")}
-      pendingLabel={t("factory-production.saveWeekSetting")}
-      cancelLabel={t("factory-production.cancel")}
+      cancel={{ label: t("factory-production.cancel") }}
     >
       <BonusWeekField form={form} />
       <FormSelectField

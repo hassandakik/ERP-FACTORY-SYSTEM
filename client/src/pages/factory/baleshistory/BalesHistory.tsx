@@ -12,7 +12,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { queryClient } from "@/lib/queryClient";
+import { refreshLists } from "@/lib/refreshGroups";
 import { BaleWeightEditDialog } from "@/components/BaleWeightEditDialog";
 import { BalesHistoryOverview } from "./components/BalesHistoryOverview";
 import { BalesHistoryDialog1 } from "./components/BalesHistoryDialog1";
@@ -263,7 +263,7 @@ export default function BalesHistory(props: EmbeddablePageProps) {
         bale={weightEditBale}
         onClose={() => setWeightEditBale(null)}
         onSuccess={() => {
-          void queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
+          refreshLists([[API.factory.bales.path]]);
           setWeightEditBale(null);
         }}
       />

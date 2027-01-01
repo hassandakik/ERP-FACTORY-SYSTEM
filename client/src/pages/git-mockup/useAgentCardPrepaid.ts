@@ -9,6 +9,7 @@ import type { PrepaidDesignation } from "./AgentCardTypes";
 import type { useAgentCardUiState } from "./useAgentCardUiState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { gitMockupCatalog, gitMockupText } from "@/i18n/catalog/git-mockup";
+import { refreshLists } from "@/lib/refreshGroups";
 
 export function useAgentCardPrepaid(
   {
@@ -57,7 +58,7 @@ export function useAgentCardPrepaid(
       return { previous };
     },
     onSuccess: (_data, containerIds, context) => {
-      void queryClient.invalidateQueries({ queryKey: prepaidQKey });
+      refreshLists([prepaidQKey]);
       const prev =
         (context?.previous as { designations: { containerId: number }[] } | undefined)?.designations?.length ?? 0;
       if (containerIds.length > prev)

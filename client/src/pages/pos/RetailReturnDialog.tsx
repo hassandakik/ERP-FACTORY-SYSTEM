@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Dialog } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { useCompany } from "@/contexts/CompanyContext";
 import { apiRequest } from "@/lib/queryClient";
@@ -182,42 +181,38 @@ export function RetailReturnDialog({
     }
   };
   return (
-    <Dialog
+    <RetailReturnDialogContent
       open={open}
-      onOpenChange={(next) => {
-        if (!submitting && !busy) onOpenChange(next);
+      lookup={lookup}
+      term={term}
+      setTerm={setTerm}
+      searching={searching}
+      locationId={locationId}
+      sale={sale}
+      results={results}
+      onPrint={onPrint}
+      choose={choose}
+      backToResults={() => {
+        setSale(null);
+        setLines({});
       }}
-    >
-      <RetailReturnDialogContent
-        lookup={lookup}
-        term={term}
-        setTerm={setTerm}
-        searching={searching}
-        locationId={locationId}
-        sale={sale}
-        results={results}
-        onPrint={onPrint}
-        choose={choose}
-        setSale={setSale}
-        setLines={setLines}
-        onExchange={onExchange}
-        onOpenChange={onOpenChange}
-        lines={lines}
-        updateLine={updateLine}
-        canOverride={canOverride}
-        destination={destination}
-        setDestination={setDestination}
-        accounts={accounts}
-        refundAccount={refundAccount}
-        setRefundAccount={setRefundAccount}
-        reason={reason}
-        setReason={setReason}
-        estimatedRefund={estimatedRefund}
-        submitting={submitting}
-        returned={returned}
-        submit={submit}
-      />
-    </Dialog>
+      onExchange={onExchange}
+      onOpenChange={onOpenChange}
+      lines={lines}
+      updateLine={updateLine}
+      canOverride={canOverride}
+      destination={destination}
+      setDestination={setDestination}
+      accounts={accounts}
+      refundAccount={refundAccount}
+      setRefundAccount={setRefundAccount}
+      reason={reason}
+      setReason={setReason}
+      estimatedRefund={estimatedRefund}
+      submitting={submitting || Boolean(busy)}
+      returned={returned}
+      submit={submit}
+    />
   );
 }
 

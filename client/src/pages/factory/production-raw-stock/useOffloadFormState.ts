@@ -22,83 +22,14 @@ function commissionBroker(container: OffloadContainer, suppliers: OffloadSupplie
   return container.commissionSupplierId ? suppliers.find((s) => s.id === container.commissionSupplierId) : null;
 }
 
-export function useOffloadFormState(
-  open: boolean,
-  availableContainers: OffloadContainer[],
-  factorySuppliers: OffloadSupplierOption[]
-) {
-  const offloadFormFields = useOffloadFormFields(open, availableContainers);
-  const {
-    idempotencyKeyRef,
-    setOffloadDate,
-    setSelectedContainerId,
-    setActualReceivedKg,
-    setCostPerKg,
-    currencyCode,
-    setCurrencyCode,
-    fxRateToUsd,
-    setFxRateToUsd,
-    setFreight,
-    setFreightAccountId,
-    freightCurrencyCode,
-    setFreightCurrencyCode,
-    setFreightFxRate,
-    setFreightFxRateLoading,
-    setFreightFxRateManual,
-    freightFromContainer,
-    setFreightFromContainer,
-    setOtherCharges,
-    setOtherChargesAccountId,
-    otherChargesCurrencyCode,
-    setOtherChargesCurrencyCode,
-    setOtherChargesFxRate,
-    setOtherChargesFxRateLoading,
-    setOtherChargesFxRateManual,
-    otherChargesFromContainer,
-    setOtherChargesFromContainer,
-    setCommissionFromContainer,
-    containerCommissionCcy,
-    setContainerCommissionCcy,
-    setCommissionPersonName,
-    setCommissionType,
-    setCommissionRate,
-    setCommissionFxRate,
-    setCommissionFxRateLoading,
-    setCommissionFxEffectiveDate,
-    setDutyAmount,
-    setDutyAccountId,
-    setDutyPending,
-    setAdditionalCharges,
-    handleAddAdditionalCharge,
-    handleRemoveAdditionalCharge,
-    handleUpdateAdditionalCharge,
-    selectedContainer,
-    isSubsequentReceipt,
-    partialReceiptInfo,
-    receiptValue,
-    fields,
-    estimatedAvgCostKg,
-  } = offloadFormFields;
-  useRateOfOffloadDate(selectedContainer, fields, setFxRateToUsd);
-  useChargeRate({
-    currency: freightCurrencyCode,
-    containerCurrency: currencyCode,
-    containerRate: fxRateToUsd,
-    fromContainer: freightFromContainer,
-    setRate: setFreightFxRate,
-    setLoading: setFreightFxRateLoading,
-    setManual: setFreightFxRateManual,
-  });
-  useChargeRate({
-    currency: otherChargesCurrencyCode,
-    containerCurrency: currencyCode,
-    containerRate: fxRateToUsd,
-    fromContainer: otherChargesFromContainer,
-    setRate: setOtherChargesFxRate,
-    setLoading: setOtherChargesFxRateLoading,
-    setManual: setOtherChargesFxRateManual,
-  });
-
+function useCommissionRate({
+  containerCommissionCcy,
+  currencyCode,
+  fxRateToUsd,
+  setCommissionFxRate,
+  setCommissionFxRateLoading,
+  setCommissionFxEffectiveDate,
+}: ReturnType<typeof useOffloadFormFields>) {
   // Auto-fetch commission FX when commission currency differs from both USD and the
   // container currency.  A EUR commission on an AUD container must use EUR/USD (1.18),
   // not the container's AUD/USD rate (0.67).
@@ -138,6 +69,84 @@ export function useOffloadFormState(
     setCommissionFxRateLoading,
     setCommissionFxEffectiveDate,
   ]);
+}
+
+export function useOffloadFormState(
+  open: boolean,
+  availableContainers: OffloadContainer[],
+  factorySuppliers: OffloadSupplierOption[]
+) {
+  const offloadFormFields = useOffloadFormFields(open, availableContainers);
+  const {
+    form,
+    idempotencyKeyRef,
+    setOffloadDate,
+    setSelectedContainerId,
+    setActualReceivedKg,
+    setCostPerKg,
+    currencyCode,
+    setCurrencyCode,
+    fxRateToUsd,
+    setFxRateToUsd,
+    setFreight,
+    setFreightAccountId,
+    freightCurrencyCode,
+    setFreightCurrencyCode,
+    setFreightFxRate,
+    setFreightFxRateLoading,
+    setFreightFxRateManual,
+    freightFromContainer,
+    setFreightFromContainer,
+    setOtherCharges,
+    setOtherChargesAccountId,
+    otherChargesCurrencyCode,
+    setOtherChargesCurrencyCode,
+    setOtherChargesFxRate,
+    setOtherChargesFxRateLoading,
+    setOtherChargesFxRateManual,
+    otherChargesFromContainer,
+    setOtherChargesFromContainer,
+    setCommissionFromContainer,
+    setContainerCommissionCcy,
+    setCommissionPersonName,
+    setCommissionType,
+    setCommissionRate,
+    setCommissionFxRate,
+    setDutyAmount,
+    setDutyAccountId,
+    setDutyPending,
+    setAdditionalCharges,
+    handleAddAdditionalCharge,
+    handleRemoveAdditionalCharge,
+    handleUpdateAdditionalCharge,
+    selectedContainer,
+    isSubsequentReceipt,
+    partialReceiptInfo,
+    receiptValue,
+    fields,
+    estimatedAvgCostKg,
+  } = offloadFormFields;
+  useRateOfOffloadDate(selectedContainer, fields, setFxRateToUsd);
+  useChargeRate({
+    currency: freightCurrencyCode,
+    containerCurrency: currencyCode,
+    containerRate: fxRateToUsd,
+    fromContainer: freightFromContainer,
+    setRate: setFreightFxRate,
+    setLoading: setFreightFxRateLoading,
+    setManual: setFreightFxRateManual,
+  });
+  useChargeRate({
+    currency: otherChargesCurrencyCode,
+    containerCurrency: currencyCode,
+    containerRate: fxRateToUsd,
+    fromContainer: otherChargesFromContainer,
+    setRate: setOtherChargesFxRate,
+    setLoading: setOtherChargesFxRateLoading,
+    setManual: setOtherChargesFxRateManual,
+  });
+
+  useCommissionRate(offloadFormFields);
 
   const handleContainerSelect = (id: string) => {
     setSelectedContainerId(id);
@@ -212,6 +221,7 @@ export function useOffloadFormState(
   return {
     ...chargeActions,
     chargeActions,
+    form,
     idempotencyKeyRef,
     fields,
     selectedContainer,

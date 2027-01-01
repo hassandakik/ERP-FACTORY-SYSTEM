@@ -1,20 +1,14 @@
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { RoleMatrixStats } from "./RoleMatrixStats";
 import { AlertTriangle, Check, RotateCcw, ShieldCheck } from "lucide-react";
+import { useForm } from "react-hook-form";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { LoadingState } from "@/components/ui/page-state";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { matrixActions, ruleKey } from "./rolePermissionMatrixModel";
 import type { AccessControlAction } from "@shared/accessControlV2";
 import { RolePermissionMatrixFilters, describeAction } from "./RolePermissionMatrixFilters";
@@ -52,7 +46,6 @@ export function RolePermissionMatrix() {
   const {
     selectedCompany,
     companyId,
-    queryClient,
     role,
     setRole,
     group,
@@ -90,25 +83,42 @@ export function RolePermissionMatrix() {
     role,
     setShowReview,
     setNotice,
-    queryClient,
     roles,
     changes,
   });
   const { visibleResources, companyMatches, canSave, mutation } = saveState;
   const cellEditing = useRolePermissionMatrixCellEditing({ role, setDraft, visibleResources });
   const { setCell, bulkSet } = cellEditing;
-  const renderDialogDescription = () => (
-    <DialogContent className="max-h-[90dvh] max-w-xl overflow-y-auto">
-      <DialogHeader>
-        <DialogTitle>{t("settings-users.reviewShadowPermissionChanges")}</DialogTitle>
-        <DialogDescription>
-          {tNode("settings-users.companyRoleRevisionNothing", {
-            name: selectedCompany?.name,
-            role,
-            revision: roles.data?.revision,
-          })}
-        </DialogDescription>
-      </DialogHeader>
+  const reviewForm = useForm();
+  const renderReviewDialog = () => (
+    <FormDialog
+      open={showReview}
+      onOpenChange={setShowReview}
+      form={reviewForm}
+      confirmDiscard={false}
+      onSubmit={() => {
+        if (!roles.data) return;
+        mutation.mutate({ changes, reason: reason.trim(), expectedRevision: roles.data.revision });
+      }}
+      pending={mutation.isPending}
+      submit={{
+        disabled: !canSave,
+        label: (
+          <>
+            <Check className="me-1 h-4 w-4" /> {t("settings-users.saveShadowRules")}
+          </>
+        ),
+        pendingLabel: t("settings-users.saving"),
+      }}
+      title={t("settings-users.reviewShadowPermissionChanges")}
+      description={tNode("settings-users.companyRoleRevisionNothing", {
+        name: selectedCompany?.name,
+        role,
+        revision: roles.data?.revision,
+      })}
+      contentClassName="max-h-[90dvh] max-w-xl overflow-y-auto"
+      cancel={{ label: t("settings-users.cancel") }}
+    >
       <div className="max-h-56 min-w-0 overflow-auto rounded-lg border p-3 text-sm [overflow-wrap:anywhere]">
         {changes.map((change) => (
           <div key={ruleKey(change.resource, change.action)} className="border-b py-2 last:border-0">
@@ -123,27 +133,7 @@ export function RolePermissionMatrix() {
         {tNode("settings-users.companyUsersAreCurrently", { impactCounts: roles.data?.impactCounts?.[role] ?? 0 })}
       </p>
       <p className="break-words text-sm text-muted-foreground">{tNode("settings-users.reason", { reason })}</p>
-      <DialogFooter>
-        <Button variant="outline" onClick={() => setShowReview(false)} disabled={mutation.isPending}>
-          {t("settings-users.cancel")}
-        </Button>
-        <Button
-          disabled={!canSave || mutation.isPending}
-          onClick={() => {
-            if (!roles.data) return;
-            mutation.mutate({ changes, reason: reason.trim(), expectedRevision: roles.data.revision });
-          }}
-        >
-          {mutation.isPending ? (
-            t("settings-users.saving")
-          ) : (
-            <>
-              <Check className="me-1 h-4 w-4" /> {t("settings-users.saveShadowRules")}
-            </>
-          )}
-        </Button>
-      </DialogFooter>
-    </DialogContent>
+    </FormDialog>
   );
   const renderButton = () => (
     <div className="space-y-2">
@@ -283,9 +273,7 @@ export function RolePermissionMatrix() {
             {renderButton()}
           </>
         )}
-        <Dialog open={showReview} onOpenChange={setShowReview}>
-          {renderDialogDescription()}
-        </Dialog>
+        {renderReviewDialog()}
         <ShadowPermissionDisclaimer />
       </CardContent>
     </Card>

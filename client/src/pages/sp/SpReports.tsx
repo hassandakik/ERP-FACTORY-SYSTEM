@@ -1,21 +1,65 @@
 import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { ViewUsd } from "@/components/ViewUsd";
 import { PageHeader } from "@/components/PageHeader";
-import { Button } from "@/components/ui/button";
+import { useForm } from "react-hook-form";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
 import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { useSpReportsState } from "./useSpReportsState";
 import { SpReportsTabsSection } from "./SpReportsTabsSection";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { spCatalog } from "@/i18n/catalog/sp";
+
+type ReportsState = ReturnType<typeof useSpReportsState>;
+
+function ProfitCorrectionFields({
+  correctedProfit,
+  setCorrectedProfit,
+  correctionReason,
+  setCorrectionReason,
+  developerCorrection,
+}: Pick<
+  ReportsState,
+  "correctedProfit" | "setCorrectedProfit" | "correctionReason" | "setCorrectionReason" | "developerCorrection"
+>) {
+  const { t, tNode } = useModuleTranslation(spCatalog);
+  return (
+    <div className="space-y-3">
+      <div className="text-sm">
+        {t("sp.originalProfit")} <ViewUsd value={developerCorrection?.sourceNetProfit} />
+      </div>
+      <label className="block text-sm font-medium" htmlFor="sp-correct-net-profit">
+        {t("sp.correctFinalProfitUsd")}
+      </label>
+      <NumericInput
+        id="sp-correct-net-profit"
+        step="0.01"
+        value={correctedProfit}
+        onChange={(event) => setCorrectedProfit(event.target.value)}
+        data-testid="input-sp-correct-profit"
+      />
+      <label className="block text-sm font-medium" htmlFor="sp-correct-profit-reason">
+        {t("sp.reasonDeveloperAuditOnly")}
+      </label>
+      <Input
+        id="sp-correct-profit-reason"
+        value={correctionReason}
+        maxLength={500}
+        onChange={(event) => setCorrectionReason(event.target.value)}
+        data-testid="input-sp-profit-correction-reason"
+      />
+      <p className="text-xs text-muted-foreground">{t("sp.anyDifferencePostsTo")}</p>
+      {developerCorrection?.correction && (
+        <div className="text-xs text-muted-foreground" data-testid="sp-profit-correction-audit">
+          {tNode("sp.previousCorrection", {
+            reason: developerCorrection.correction.reason,
+            actorName: developerCorrection.correction.actorName || t("sp.developer"),
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function SpReports() {
   const { t, tNode } = useModuleTranslation(spCatalog);
@@ -58,6 +102,7 @@ export default function SpReports() {
     startDate,
     tab,
   } = useSpReportsState();
+  const form = useForm();
 
   return (
     <div className="space-y-4 max-w-4xl">
@@ -102,84 +147,33 @@ export default function SpReports() {
         developerCorrection &&
         !developerCorrection.finalized &&
         recordChanges.allowed && (
-          <Dialog open={editProfitOpen} onOpenChange={setEditProfitOpen}>
-            <DialogContent data-testid="dialog-sp-developer-profit-correction">
-              <DialogHeader>
-                <DialogTitle>{tNode("sp.correctNetProfit", { selectedMonth })}</DialogTitle>
-                <DialogDescription>{t("sp.onlyDevelopersCanSet")}</DialogDescription>
-              </DialogHeader>
-              <div className="space-y-3">
-                <div className="text-sm">
-                  {t("sp.originalProfit")} <ViewUsd value={developerCorrection?.sourceNetProfit} />
-                </div>
-                <label className="block text-sm font-medium" htmlFor="sp-correct-net-profit">
-                  {t("sp.correctFinalProfitUsd")}
-                </label>
-                <NumericInput
-                  id="sp-correct-net-profit"
-                  step="0.01"
-                  value={correctedProfit}
-                  onChange={(event) => setCorrectedProfit(event.target.value)}
-                  data-testid="input-sp-correct-profit"
-                />
-                <label className="block text-sm font-medium" htmlFor="sp-correct-profit-reason">
-                  {t("sp.reasonDeveloperAuditOnly")}
-                </label>
-                <Input
-                  id="sp-correct-profit-reason"
-                  value={correctionReason}
-                  maxLength={500}
-                  onChange={(event) => setCorrectionReason(event.target.value)}
-                  data-testid="input-sp-profit-correction-reason"
-                />
-                <p className="text-xs text-muted-foreground">{t("sp.anyDifferencePostsTo")}</p>
-                {developerCorrection?.correction && (
-                  <div className="text-xs text-muted-foreground" data-testid="sp-profit-correction-audit">
-                    {tNode("sp.previousCorrection", {
-                      reason: developerCorrection.correction.reason,
-                      actorName: developerCorrection.correction.actorName || t("sp.developer"),
-                    })}
-                  </div>
-                )}
-              </div>
-              <ProfitCorrectionFooter
-                {...{
-                  setEditProfitOpen,
-                  saveProfitCorrection,
-                  correctionReason,
-                  correctedProfit,
-                }}
-              />
-            </DialogContent>
-          </Dialog>
+          <FormDialog
+            open={editProfitOpen}
+            onOpenChange={setEditProfitOpen}
+            form={form}
+            confirmDiscard={false}
+            onSubmit={() => saveProfitCorrection.mutate()}
+            pending={saveProfitCorrection.isPending}
+            submit={{
+              disabled: correctionReason.trim().length < 5 || !/^-?[0-9]+(?:[.][0-9]{1,2})?$/.test(correctedProfit),
+              label: t("sp.confirmProfitCorrection"),
+              pendingLabel: t("sp.saving"),
+              testId: "button-sp-save-correct-profit",
+            }}
+            title={tNode("sp.correctNetProfit", { selectedMonth })}
+            description={t("sp.onlyDevelopersCanSet")}
+            contentTestId="dialog-sp-developer-profit-correction"
+            cancel={{ label: uiLabel("cancel") }}
+          >
+            <ProfitCorrectionFields
+              correctedProfit={correctedProfit}
+              setCorrectedProfit={setCorrectedProfit}
+              correctionReason={correctionReason}
+              setCorrectionReason={setCorrectionReason}
+              developerCorrection={developerCorrection}
+            />
+          </FormDialog>
         )}
     </div>
-  );
-}
-
-function ProfitCorrectionFooter({
-  setEditProfitOpen,
-  saveProfitCorrection,
-  correctionReason,
-  correctedProfit,
-}: Pick<
-  ReturnType<typeof useSpReportsState>,
-  "setEditProfitOpen" | "saveProfitCorrection" | "correctionReason" | "correctedProfit"
->) {
-  const { t } = useModuleTranslation(spCatalog);
-  return (
-    <DialogFooter>
-      <Button variant="outline" onClick={() => setEditProfitOpen(false)}>
-        {uiLabel("cancel")}
-      </Button>
-      <Button
-        disabled={correctionReason.trim().length < 5 || !/^-?[0-9]+(?:[.][0-9]{1,2})?$/.test(correctedProfit)}
-        isLoading={saveProfitCorrection.isPending && t("sp.saving")}
-        onClick={() => saveProfitCorrection.mutate()}
-        data-testid="button-sp-save-correct-profit"
-      >
-        {t("sp.confirmProfitCorrection")}
-      </Button>
-    </DialogFooter>
   );
 }

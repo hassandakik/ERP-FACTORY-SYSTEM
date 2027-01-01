@@ -8,21 +8,20 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { useApplicationLanguageCode } from "@/contexts/ApplicationLanguageContext";
 import { propertiesContainerIntercompanyText } from "@/i18n/propertiesContainerIntercompanyTranslations";
 import { companyQueryKey } from "@/lib/companyQueryScope";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { API, newKey, dateNow, load } from "./useIntercompanyLifecycleContentStateHelpers";
 import { intercompanyText } from "@/i18n/catalog/intercompany";
+import { refreshLists } from "@/lib/refreshGroups";
 export { newKey } from "./useIntercompanyLifecycleContentStateHelpers";
 
 function refreshIntercompanyQueries(companyId: number, physicalContainerId: number | undefined) {
-  void queryClient.invalidateQueries({ queryKey: companyQueryKey(API, companyId) });
-  void queryClient.invalidateQueries({ queryKey: ["/api/containers"] });
-  if (physicalContainerId) void queryClient.invalidateQueries({ queryKey: [`/api/containers/${physicalContainerId}`] });
-  void queryClient.invalidateQueries({
-    queryKey: companyQueryKey("/api/intercompany-container-trading/linked-trades", companyId),
-  });
-  void queryClient.invalidateQueries({
-    queryKey: companyQueryKey("/api/intercompany-container-trading/payments/relationships", companyId),
-  });
+  refreshLists([
+    companyQueryKey(API, companyId),
+    ["/api/containers"],
+    ...(physicalContainerId ? [[`/api/containers/${physicalContainerId}`]] : []),
+    companyQueryKey("/api/intercompany-container-trading/linked-trades", companyId),
+    companyQueryKey("/api/intercompany-container-trading/payments/relationships", companyId),
+  ]);
 }
 
 export function useIntercompanyLifecycleContentState({

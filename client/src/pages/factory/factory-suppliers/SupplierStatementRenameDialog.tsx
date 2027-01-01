@@ -39,7 +39,7 @@ export function SupplierStatementRenameDialog({
         setShowRename(false);
       }}
       contentClassName="max-w-sm"
-      submitTestId="button-confirm-rename"
+      submit={{ testId: "button-confirm-rename" }}
     >
       <FormTextField
         control={form.control}

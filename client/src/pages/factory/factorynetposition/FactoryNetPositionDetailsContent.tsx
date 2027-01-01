@@ -1,4 +1,5 @@
 import { BrowseDateNavigation } from "@/components/ui/browse-date-navigation";
+import { refreshLists } from "@/lib/refreshGroups";
 // Extracted from ./FactoryNetPositionDetails.tsx
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -14,12 +15,11 @@ export function FactoryNetPositionDetailsContent({
   displayAsOf,
   isFetching,
   isToday,
-  queryClient,
   refetch,
   setAsOf,
 }: Pick<
   ReturnType<typeof useFactoryNetPositionDetailsState>,
-  "companyToday" | "displayAsOf" | "isFetching" | "isToday" | "queryClient" | "refetch" | "setAsOf"
+  "companyToday" | "displayAsOf" | "isFetching" | "isToday" | "refetch" | "setAsOf"
 >) {
   const { t } = useModuleTranslation(factoryBooksCatalog);
   return (
@@ -66,7 +66,7 @@ export function FactoryNetPositionDetailsContent({
           size="default"
           onClick={() => {
             // The payroll breakdown must refresh with its parent total.
-            void queryClient.invalidateQueries({ queryKey: ["/api/factory/net-position/payroll-breakdown"] });
+            refreshLists([["/api/factory/net-position/payroll-breakdown"]]);
             void refetch();
           }}
           disabled={isFetching}

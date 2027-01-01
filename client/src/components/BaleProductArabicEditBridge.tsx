@@ -4,12 +4,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { queryClient } from "@/lib/queryClient";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { API } from "@/lib/api/endpoints";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { productNamesCatalog, productNamesText } from "@/i18n/catalog/product-names";
+import { refreshListsAndWait } from "@/lib/refreshGroups";
 
 interface ProductTranslation {
   id: number;
@@ -177,7 +177,7 @@ export function BaleProductArabicEditBridge() {
         });
         const payload = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(payload.message || productNamesText("product-names.unableToUpdateArabic"));
-        await queryClient.invalidateQueries({ queryKey: [API.factory.baleProducts.path] });
+        await refreshListsAndWait([[API.factory.baleProducts.path]]);
         await loadProducts().catch(() => undefined);
         dirtyRef.current = false;
         hydratedKeyRef.current = null;

@@ -1,5 +1,6 @@
 // Derived review data for PropertiesQuickCutoverReview: company groups, supplier
 // proposals and the exception containers shown for the captured baseline.
+import type { ClientErrorLike } from "@/lib/clientError";
 import { apiRequest } from "@/lib/queryClient";
 import { API } from "./PropertiesIntercompanyPOImportTypes";
 import {
@@ -124,12 +125,10 @@ export async function fetchCutoverBaseline(props: QuickCutoverProps, asOf: strin
   return b;
 }
 
-export function previewConflictMessage(e: Error & { status?: number; code?: string }) {
-  return e.status === 409
-    ? e.code
-      ? `${e.code}: ${e.message}`
-      : poimportText("poimport.reviewConflict", { message: e.message })
-    : e.message;
+export function previewConflictMessage(e: ClientErrorLike & { status?: number }) {
+  const message = e.message ?? "";
+  if (e.status !== 409) return message;
+  return e.code ? `${e.code}: ${message}` : poimportText("poimport.reviewConflict", { message });
 }
 
 export function reviewReadyToVerify({

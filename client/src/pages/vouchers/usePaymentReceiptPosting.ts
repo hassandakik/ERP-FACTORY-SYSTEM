@@ -124,7 +124,6 @@ export function usePaymentReceiptPosting(input: PaymentReceiptPostingInput): Pic
     modePrefix: shell.modePrefix,
     setLocation: shell.setLocation,
     form,
-    toast,
     setWaPendingPrompt: input.setWhatsAppPrompt,
     discardPaymentDraft: f.draft.discard,
   });

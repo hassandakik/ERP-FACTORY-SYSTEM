@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { CameraScanFeedback } from "@/components/MobileBarcodeScanner";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import {
   PAGE_CHUNK,
@@ -19,6 +19,7 @@ import {
 import { verifiedScanFeedback, type VerifiedDispatchScan } from "./dispatchScanFeedback";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryLoadingCatalog, factoryLoadingText } from "@/i18n/catalog/factory-loading";
+import { refreshLists } from "@/lib/refreshGroups";
 export { PAGE_CHUNK, fmtCount, type Props } from "./useFactoryLoadingDispatchScannerStateHelpers";
 
 export function useFactoryLoadingDispatchScannerState({
@@ -111,8 +112,7 @@ export function useFactoryLoadingDispatchScannerState({
       const result: { count: number } = await response.json();
       setBulkMode(null);
       setSelectedIds(new Set<string>());
-      void queryClient.invalidateQueries({ queryKey: scanKey });
-      void queryClient.invalidateQueries({ queryKey: loadingListKey });
+      refreshLists([scanKey, loadingListKey]);
       onChanged();
       toast({
         title: t("factory-loading.scansRemoved", { count: Number(result.count), count2: String(result.count) }),
@@ -124,6 +124,7 @@ export function useFactoryLoadingDispatchScannerState({
         description: error instanceof Error ? error.message : t("factory-loading.unknownError"),
         variant: "destructive",
       });
+      throw error; // The question stays open so the operator can try again.
     } finally {
       setBulkBusy(false);
     }
@@ -142,8 +143,7 @@ export function useFactoryLoadingDispatchScannerState({
           const item: VerifiedDispatchScan = await response.json();
           setFeedback(verifiedScanFeedback(item, code));
           // Refetch the saved facts; we never count an unconfirmed scan.
-          void queryClient.invalidateQueries({ queryKey: scanKey });
-          void queryClient.invalidateQueries({ queryKey: loadingListKey });
+          refreshLists([scanKey, loadingListKey]);
           onChanged();
         } catch (error) {
           const resolved = scanError(error);
@@ -218,8 +218,7 @@ export function useFactoryLoadingDispatchScannerState({
         next.delete(String(correction.id));
         return next;
       });
-      void queryClient.invalidateQueries({ queryKey: scanKey });
-      void queryClient.invalidateQueries({ queryKey: loadingListKey });
+      refreshLists([scanKey, loadingListKey]);
       onChanged();
       toast({
         title: t("factory-loading.dispatchScanCorrected"),
@@ -231,6 +230,7 @@ export function useFactoryLoadingDispatchScannerState({
         description: error instanceof Error ? error.message : t("factory-loading.unknownError"),
         variant: "destructive",
       });
+      throw error; // The question stays open so the operator can try again.
     } finally {
       setCorrecting(false);
     }

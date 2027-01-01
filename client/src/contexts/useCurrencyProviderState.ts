@@ -1,7 +1,7 @@
 // Extracted from ./CurrencyContext.tsx
 import { useCallback, useEffect, useState } from "react";
 import { sessionKeys } from "@/lib/queryKeys";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { authenticatedUserQueryOptions } from "@/contracts/sessionQueryContracts";
 import {
   allowedCompanyCurrency,
@@ -13,11 +13,12 @@ import {
 } from "@/lib/currencyPreference";
 import { isSupportedAccountingCurrency, normalizeAccountingCurrencyAlias } from "@shared/currencyCatalog";
 import { useCompany } from "@/contexts/CompanyContext";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import type { Company, UserPreferences } from "@shared/schema";
 import type { Serialized } from "@shared/apiTypes";
 import { type Currency } from "./CurrencyContextValueProvider";
 import { clientLog } from "@/lib/clientLog";
+import { useSaveAction, shownOnScreen } from "@/hooks/use-save-action";
 
 /**
  * `/api/user-preferences` returns the saved row when one exists and a bare
@@ -38,13 +39,12 @@ export function useCurrencyProviderState() {
   // The saved user preference in the legacy API is *global*. Read/write it
   // only for an existing CFA company to preserve Mali behavior. Other company
   // choices are stored per authenticated user and per company in the browser.
-  const saveLegacyCfaPreference = useMutation({
+  const saveLegacyCfaPreference = useSaveAction({
     mutationFn: async (currency: Currency) => {
       await apiRequest("PUT", "/api/user-preferences", { preferredCurrency: currency });
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: sessionKeys.userPreferences() });
-    },
+    invalidate: [sessionKeys.userPreferences()],
+    errorTitle: shownOnScreen,
   });
 
   const companyId = selectedCompany?.id ?? null;
@@ -78,15 +78,15 @@ export function useCurrencyProviderState() {
     displayCurrency === "CFA" || baseCurrency === "CFA"
       ? legacyCfaCurrencyPreference(userPrefs?.preferredCurrency)
       : null;
-  const resolveSelectedCurrency = () => activeChoiceScope && choice?.scope === activeChoiceScope && allowed(choice.currency)
-    ? choice.currency
-    : allowed(savedChoice)
-      ? savedChoice
-      : allowed(legacyPreference)
-        ? legacyPreference
-        : defaultCurrency;
-  const selectedCurrency: Currency =
-    resolveSelectedCurrency();
+  const resolveSelectedCurrency = () =>
+    activeChoiceScope && choice?.scope === activeChoiceScope && allowed(choice.currency)
+      ? choice.currency
+      : allowed(savedChoice)
+        ? savedChoice
+        : allowed(legacyPreference)
+          ? legacyPreference
+          : defaultCurrency;
+  const selectedCurrency: Currency = resolveSelectedCurrency();
   // A change in another browser tab updates this tab without changing the
   // active company or cross-loading stale preferences into the next company.
   const [storageRevision, setStorageRevision] = useState(0);

@@ -1,5 +1,6 @@
 // Extracted from ./FactoryBaleProductAllMonths.tsx
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { refreshLists } from "@/lib/refreshGroups";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useParams, useLocation } from "wouter";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
@@ -24,7 +25,6 @@ export function useFactoryBaleProductAllMonthsState() {
   const [, navigate] = useLocation();
   const { formatDisplayDate } = useDateFormat();
   const { formatAmount } = useCurrencyContext();
-  const queryClient = useQueryClient();
   const { selectedCompany } = useCompany();
   const recordChanges = useExistingRecordChangeAccess();
   useEscapeToParent();
@@ -94,19 +94,10 @@ export function useFactoryBaleProductAllMonthsState() {
   const formatDateTime = createFormatDateTime({ formatDisplayDate });
 
   const handleWeightSuccess = () => {
-    void queryClient.invalidateQueries({
-      queryKey: companyQueryKey(
-        "/api/factory/bale-product-history",
-        selectedCompany?.id,
-        productId,
-        locationId,
-        year,
-        "all"
-      ),
-    });
-    void queryClient.invalidateQueries({
-      queryKey: companyQueryKey("/api/factory/bale-product-history", selectedCompany?.id, productId, locationId, year),
-    });
+    refreshLists([
+      companyQueryKey("/api/factory/bale-product-history", selectedCompany?.id, productId, locationId, year, "all"),
+      companyQueryKey("/api/factory/bale-product-history", selectedCompany?.id, productId, locationId, year),
+    ]);
   };
   return {
     navigate,

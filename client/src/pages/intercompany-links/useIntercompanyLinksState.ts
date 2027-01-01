@@ -1,6 +1,8 @@
 // Extracted from ./IntercompanyLinks.tsx to keep that module under the source-size cap.
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { z } from "zod";
+import { useFormDialogForm, useFormDialogValue } from "@/components/form-dialog/useFormDialogForm";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { apiRequest } from "@/lib/queryClient";
 import {
@@ -14,11 +16,23 @@ import {
 import { API } from "@/lib/api/endpoints";
 import { intercompanyText } from "@/i18n/catalog/intercompany";
 
+const linkSchema = z.object({ link: z.custom<typeof EMPTY_FORM>(), recipientUserIds: z.array(z.string()) });
+const NEW_LINK: z.infer<typeof linkSchema> = { link: EMPTY_FORM, recipientUserIds: [] };
+
+interface LinkPayload {
+  label: string | null;
+  sourceCompanyId: number;
+  sourceLedgerAccountId: number;
+  destCompanyId: number;
+  destLedgerAccountId: number;
+}
+
 export function useIntercompanyLinksState() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingLink, setEditingLink] = useState<ICLink | null>(null);
-  const [form, setForm] = useState(EMPTY_FORM);
-  const [recipientUserIds, setRecipientUserIds] = useState<string[]>([]);
+  const linkForm = useFormDialogForm(linkSchema, NEW_LINK);
+  const [form, setForm] = useFormDialogValue(linkForm, "link");
+  const recipientUserIds = linkForm.watch("recipientUserIds");
 
   const [recipientsDialogLink, setRecipientsDialogLink] = useState<ICLink | null>(null);
   const [recipientForm, setRecipientForm] = useState<string[]>([]);
@@ -121,14 +135,8 @@ export function useIntercompanyLinksState() {
 
   // Mutations
   const createMutation = useSaveAction({
-    mutationFn: (payload: {
-      label: string | null;
-      sourceCompanyId: number;
-      sourceLedgerAccountId: number;
-      destCompanyId: number;
-      destLedgerAccountId: number;
-      recipientUserIds?: string[];
-    }) => apiRequest("POST", "/api/intercompany-links", payload),
+    mutationFn: (payload: LinkPayload & { recipientUserIds?: string[] }) =>
+      apiRequest("POST", "/api/intercompany-links", payload),
     invalidate: [["/api/intercompany-links"]],
     success: intercompanyText("intercompany.linkCreated"),
     onSaved: () => closeDialog(),
@@ -136,19 +144,8 @@ export function useIntercompanyLinksState() {
   });
 
   const updateMutation = useSaveAction({
-    mutationFn: ({
-      id,
-      payload,
-    }: {
-      id: number;
-      payload: {
-        label: string | null;
-        sourceCompanyId: number;
-        sourceLedgerAccountId: number;
-        destCompanyId: number;
-        destLedgerAccountId: number;
-      };
-    }) => apiRequest("PUT", `/api/intercompany-links/${id}`, payload),
+    mutationFn: ({ id, payload }: { id: number; payload: LinkPayload }) =>
+      apiRequest("PUT", `/api/intercompany-links/${id}`, payload),
     invalidate: [["/api/intercompany-links"]],
     success: intercompanyText("intercompany.linkUpdated"),
     onSaved: () => closeDialog(),
@@ -181,31 +178,32 @@ export function useIntercompanyLinksState() {
 
   function openCreate() {
     setEditingLink(null);
-    setForm(EMPTY_FORM);
-    setRecipientUserIds([]);
+    linkForm.reset(NEW_LINK);
     setDialogOpen(true);
   }
 
   function openEdit(link: ICLink) {
     setEditingLink(link);
-    setForm({
-      label: link.label || "",
-      sourceCompanyId: String(link.sourceCompanyId),
-      sourceLedgerAccountId: String(link.sourceLedgerAccountId),
-      destCompanyId: String(link.destCompanyId),
-      destLedgerAccountId: String(link.destLedgerAccountId),
+    linkForm.reset({
+      link: {
+        label: link.label || "",
+        sourceCompanyId: String(link.sourceCompanyId),
+        sourceLedgerAccountId: String(link.sourceLedgerAccountId),
+        destCompanyId: String(link.destCompanyId),
+        destLedgerAccountId: String(link.destLedgerAccountId),
+      },
+      recipientUserIds: [],
     });
-    setRecipientUserIds([]);
     setDialogOpen(true);
   }
 
   function closeDialog() {
     setDialogOpen(false);
     setEditingLink(null);
-    setForm(EMPTY_FORM);
+    linkForm.reset(NEW_LINK);
   }
 
-  function handleSave() {
+  async function handleSave() {
     const basePayload = {
       label: form.label || null,
       sourceCompanyId: parseInt(form.sourceCompanyId),
@@ -216,9 +214,9 @@ export function useIntercompanyLinksState() {
     if (editingLink) {
       // Do NOT include recipientUserIds on edit — recipients are managed separately
       // via the dedicated Manage Recipients dialog to avoid accidentally wiping them
-      updateMutation.mutate({ id: editingLink.id, payload: basePayload });
+      await updateMutation.mutateAsync({ id: editingLink.id, payload: basePayload });
     } else {
-      createMutation.mutate({ ...basePayload, recipientUserIds });
+      await createMutation.mutateAsync({ ...basePayload, recipientUserIds });
     }
   }
 
@@ -243,6 +241,7 @@ export function useIntercompanyLinksState() {
     dstAccounts,
     editingLink,
     form,
+    linkForm,
     handleSave,
     isLoading,
     isSaving,
@@ -251,13 +250,11 @@ export function useIntercompanyLinksState() {
     openEdit,
     openRecipients,
     recipientForm,
-    recipientUserIds,
     recipientsData,
     recipientsDialogLink,
     saveRecipientsMutation,
     setForm,
     setRecipientForm,
-    setRecipientUserIds,
     setRecipientsDialogLink,
     srcAccounts,
     toggleActiveMutation,

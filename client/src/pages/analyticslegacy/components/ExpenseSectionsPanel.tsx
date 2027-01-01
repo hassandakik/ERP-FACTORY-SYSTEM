@@ -1,9 +1,9 @@
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { useQuery } from "@tanstack/react-query";
+import { AccountLinesTable, type AdjustmentLine } from "./AccountLinesTable";
 import { AnalyticsNetPositionReconciliation } from "./AnalyticsNetPositionReconciliation";
 import { selectExpensePeriodReport } from "../useAnalyticsLegacyWithExpenseParents";
 import { Card } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TrendingDown, DollarSign, FileText } from "lucide-react";
 
@@ -20,7 +20,7 @@ export function ExpenseSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
     periodExpenses,
     loadingPeriodExpenses,
     periodExpensesError,
-    renderNetProfitAccountsList,
+    netProfitAccountLines,
     selectedCompany,
   } = analytics;
 
@@ -50,7 +50,7 @@ export function ExpenseSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
             {t("analytics.couldNotLoadExpenses")}
           </ErrorText>
         ) : (
-          <ExpenseTable report={report} renderNetProfitAccountsList={renderNetProfitAccountsList} />
+          <ExpenseTable report={report} netProfitAccountLines={netProfitAccountLines} />
         )}
       </Card>
       {isDeveloperMode && isAll && report && <ExpenseReconciliation analytics={analytics} report={report} />}
@@ -95,59 +95,36 @@ function ExpenseHeader({ activeSection, report }: { activeSection: string; repor
 
 function ExpenseTable({
   report,
-  renderNetProfitAccountsList,
+  netProfitAccountLines,
 }: {
   report: ExpenseReport;
-  renderNetProfitAccountsList: AnalyticsLegacyState["renderNetProfitAccountsList"];
+  netProfitAccountLines: AnalyticsLegacyState["netProfitAccountLines"];
 }) {
   const { t } = useModuleTranslation(analyticsCatalog);
+  const adjustments: AdjustmentLine[] = report.otherManagementAdjustments.map((row) => ({
+    key: `adjustment-${row.name}`,
+    name: row.name,
+    balance: row.amount,
+  }));
+  if (report.stockAdjustmentExpense !== undefined)
+    adjustments.unshift({
+      key: "stock-adjustment",
+      testId: "analytics-stock-mixing-adjustment",
+      name: t("analytics.stockAdjustment"),
+      balance: report.stockAdjustmentExpense,
+    });
   return (
-    <div className="table-responsive">
-      <Table mobileLayout="cards">
-        <TableHeader className="sticky top-0 z-30 bg-background">
-          <TableRow>
-            <TableHead>{t("analytics.accountName")}</TableHead>
-            <TableHead className="text-end">{t("analytics.netExpense")}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {(report.accounts.length > 0 ||
-            (report.stockAdjustmentExpense === undefined && report.otherManagementAdjustments.length === 0)) &&
-            renderNetProfitAccountsList(report.accounts)}
-          {report.stockAdjustmentExpense !== undefined && (
-            <TableRow data-testid="analytics-stock-mixing-adjustment">
-              <TableCell className="text-sm font-medium">{t("analytics.stockAdjustment")}</TableCell>
-              <TableCell
-                className={`text-end font-mono text-sm ${report.stockAdjustmentExpense < 0 ? "text-destructive-soft-foreground" : "text-success-soft-foreground"}`}
-              >
-                {formatSignedSmartCurrency(report.stockAdjustmentExpense)}
-              </TableCell>
-            </TableRow>
-          )}
-          {report.otherManagementAdjustments.map((row) => (
-            <TableRow key={row.name}>
-              <TableCell className="text-sm font-medium">{row.name}</TableCell>
-              <TableCell
-                className={`text-end font-mono text-sm ${row.amount < 0 ? "text-destructive-soft-foreground" : "text-success-soft-foreground"}`}
-              >
-                {formatSignedSmartCurrency(row.amount)}
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-        <TableFooter>
-          <TableRow>
-            <TableCell className="font-semibold">{t("analytics.totalLabel")}</TableCell>
-            <TableCell
-              className={`text-end font-bold font-mono ${report.total < 0 ? "text-destructive-soft-foreground" : ""}`}
-            >
-              {formatSignedSmartCurrency(report.total)}
-            </TableCell>
-          </TableRow>
-        </TableFooter>
-      </Table>
+    <>
+      <AccountLinesTable
+        lines={[...netProfitAccountLines(report.accounts), ...adjustments]}
+        balanceHeading={t("analytics.netExpense")}
+        total={report.total}
+        totalLabel={t("analytics.totalLabel")}
+        emptyMessage={t("analytics.noTransactionsPeriod")}
+        childClassName="text-muted-foreground hover:underline"
+      />
       <ExpenseNotes report={report} />
-    </div>
+    </>
   );
 }
 

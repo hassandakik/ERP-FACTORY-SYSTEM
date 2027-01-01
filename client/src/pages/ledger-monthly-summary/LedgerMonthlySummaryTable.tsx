@@ -1,16 +1,15 @@
 import type { ReactNode } from "react";
-import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
 // Extracted from ./LedgerMonthlySummary.tsx
 import { drCrClass, creditPositiveBalanceClass } from "@/lib/balanceSide";
 import { parseISO } from "date-fns";
 import { ChevronRight } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { PhoneFilterRow } from "@/components/ui/phone-filter-row";
 import { useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import { ledgerMonthlyColumns } from "../accounts/ledgerMonthlyColumnHeaders";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { monthlySummaryCatalog, monthlySummaryText } from "@/i18n/catalog/monthly-summary";
+import { monthlySummaryCatalog } from "@/i18n/catalog/monthly-summary";
+import { DataTable } from "@/components/ui/data-table";
 
 interface MonthlyData {
   month: number;
@@ -60,9 +59,7 @@ export function LedgerMonthlySummaryTable({
 }) {
   const { t } = useModuleTranslation(monthlySummaryCatalog);
   const months = Array.isArray(data.months) ? data.months : [];
-  const isPhone = useErpPhoneLayout();
   const columnHeaders = useLoadedTableColumnMenus(months, ledgerMonthlyColumns, scope, "ledger-monthly");
-  const renderTableCell = () => monthlyCell(formatAmount, data);
   return (
     <Card>
       <LedgerMonthlyBalanceHeader data={data} formatShortDate={formatShortDate} formatAmount={formatAmount} />
@@ -70,135 +67,152 @@ export function LedgerMonthlySummaryTable({
         <p className="mb-3 text-xs text-muted-foreground">{t("monthly-summary.debitAndCreditShow")}</p>
         <MobileColumnFilters columnHeaders={columnHeaders} />
         <div className="border rounded-lg overflow-hidden">
-          <Table mobileLayout="cards" data-mobile-card-density="compact">
-            <TableHeader className="sticky top-0 z-30 bg-background">
-              <TableRow className="bg-muted/50">
-                <TableHead>
-                  {isPhone ? ledgerMonthlyColumns.labels.month : columnHeaders.render("month", "desktop")}
-                </TableHead>
-                <TableHead className="text-end hidden sm:table-cell">
-                  {isPhone ? ledgerMonthlyColumns.labels.debit : columnHeaders.render("debit", "desktop")}
-                </TableHead>
-                <TableHead className="text-end hidden sm:table-cell">
-                  {isPhone ? ledgerMonthlyColumns.labels.credit : columnHeaders.render("credit", "desktop")}
-                </TableHead>
-                <TableHead className="text-end">
-                  {isPhone ? ledgerMonthlyColumns.labels.net : columnHeaders.render("net", "desktop")}
-                </TableHead>
-                <TableHead className="text-end">{t("monthly-summary.closingBalance")}</TableHead>
-                <TableHead className="w-8">
-                  <span className="sr-only">{t("monthly-summary.viewTransactions")}</span>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {/* Opening Balance */}
-              <TableRow className="bg-muted/20">
-                <TableCell className="font-medium">{t("monthly-summary.openingBalance")}</TableCell>
-                <TableCell className="hidden sm:table-cell"></TableCell>
-                <TableCell className="hidden sm:table-cell"></TableCell>
-                <TableCell className={`text-end font-mono ${creditPositiveBalanceClass(data.openingBalance)}`}>
-                  {formatAmount(Math.abs(data.openingBalance))}{" "}
-                  {data.openingBalance === 0
-                    ? "—"
-                    : data.openingBalance > 0
-                      ? t("monthly-summary.cr")
-                      : t("monthly-summary.dr3")}
-                </TableCell>
-                <TableCell></TableCell>
-              </TableRow>
-
-              {/* Monthly rows */}
-              {(() => {
-                const startYear = parseISO(data.dateRange.startDate).getFullYear();
-                const startMonthNum = parseISO(data.dateRange.startDate).getMonth() + 1;
-                return columnHeaders.filteredRows.map((month) => {
-                  const year = month.month >= startMonthNum ? startYear : startYear + 1;
-                  return (
-                    <TableRow
-                      key={month.month}
-                      className="cursor-pointer hover-elevate"
-                      onClick={() => handleMonthClick(month.month, year)}
-                      data-testid={`row-month-${month.month}`}
-                    >
-                      <TableCell className="font-medium">{month.monthName}</TableCell>
-                      <TableCell className="text-end font-mono hidden sm:table-cell">
-                        {month.debit > 0 ? formatAmount(month.debit) : ""}
-                      </TableCell>
-                      <TableCell className="text-end font-mono hidden sm:table-cell">
-                        {month.credit > 0 ? formatAmount(month.credit) : ""}
-                      </TableCell>
-                      <TableCell
-                        className={`text-end font-mono font-semibold ${month.debit === month.credit ? "text-muted-foreground" : drCrClass(month.debit > month.credit ? "Dr" : "Cr")}`}
-                        data-testid={`net-month-${month.month}`}
-                      >
-                        {formatAmount(Math.abs(month.debit - month.credit))}{" "}
-                        {month.debit === month.credit
-                          ? "—"
-                          : month.debit > month.credit
-                            ? t("monthly-summary.dr3")
-                            : t("monthly-summary.cr")}
-                      </TableCell>
-                      <TableCell className={`text-end font-mono ${creditPositiveBalanceClass(month.closingBalance)}`}>
-                        {formatAmount(Math.abs(month.closingBalance))}{" "}
-                        <span className="font-semibold">
-                          {month.closingBalance === 0
-                            ? "—"
-                            : month.closingBalance > 0
-                              ? t("monthly-summary.cr")
-                              : t("monthly-summary.dr3")}
-                        </span>
-                      </TableCell>
-                      <TableCell>
-                        <ChevronRight className="h-4 w-4 text-muted-foreground rtl:-scale-x-100" />
-                      </TableCell>
-                    </TableRow>
-                  );
-                });
-              })()}
-              {/* Grand Total */}
-              {renderTableCell()}
-            </TableBody>
-          </Table>
+          <MonthlyTable
+            data={data}
+            months={columnHeaders.filteredRows}
+            formatAmount={formatAmount}
+            handleMonthClick={handleMonthClick}
+            renderHeader={(field) => columnHeaders.render(field, "desktop")}
+          />
         </div>
       </CardContent>
     </Card>
   );
 }
 
-function monthlyCell(
-  formatAmount: (amount: number | string | null | undefined) => string,
-  data: LedgerMonthlySummaryData
-) {
+type MonthlyLine = { kind: "opening" | "total" } | { kind: "month"; month: MonthlyData };
+type MonthlyField = keyof typeof ledgerMonthlyColumns.labels;
+
+/** The amount without its sign, then the side it belongs to. */
+function SidedAmount({ amount, side, strong }: { amount: string; side: "Dr" | "Cr" | null; strong?: boolean }) {
+  const { t } = useModuleTranslation(monthlySummaryCatalog);
+  const label = side === null ? "—" : side === "Cr" ? t("monthly-summary.cr") : t("monthly-summary.dr3");
   return (
-    <TableRow className="bg-primary/10 font-bold border-t-2">
-      <TableCell>{monthlySummaryText("monthly-summary.grandTotal")}</TableCell>
-      <TableCell className="text-end font-mono hidden sm:table-cell">{formatAmount(data.grandTotal.debit)}</TableCell>
-      <TableCell className="text-end font-mono hidden sm:table-cell">{formatAmount(data.grandTotal.credit)}</TableCell>
-      <TableCell
-        className={`text-end font-mono ${data.grandTotal.debit === data.grandTotal.credit ? "text-muted-foreground" : drCrClass(data.grandTotal.debit > data.grandTotal.credit ? "Dr" : "Cr")}`}
-      >
-        {formatAmount(Math.abs(data.grandTotal.debit - data.grandTotal.credit))}{" "}
-        {data.grandTotal.debit === data.grandTotal.credit
-          ? "—"
-          : data.grandTotal.debit > data.grandTotal.credit
-            ? monthlySummaryText("monthly-summary.dr3")
-            : monthlySummaryText("monthly-summary.cr")}
-      </TableCell>
-      <TableCell className={`text-end font-mono ${creditPositiveBalanceClass(data.grandTotal.closingBalance)}`}>
-        {formatAmount(Math.abs(data.grandTotal.closingBalance))}{" "}
-        <span className="font-semibold">
-          {data.grandTotal.closingBalance === 0
-            ? "—"
-            : data.grandTotal.closingBalance > 0
-              ? monthlySummaryText("monthly-summary.cr")
-              : monthlySummaryText("monthly-summary.dr3")}
-        </span>
-      </TableCell>
-      <TableCell></TableCell>
-    </TableRow>
+    <>
+      {amount} {strong ? <span className="font-semibold">{label}</span> : label}
+    </>
   );
 }
+
+/** Balances here are credit-positive. */
+const balanceSide = (balance: number): "Dr" | "Cr" | null => (balance === 0 ? null : balance > 0 ? "Cr" : "Dr");
+
+function MonthlyTable({
+  data,
+  months,
+  formatAmount,
+  handleMonthClick,
+  renderHeader,
+}: Pick<Parameters<typeof LedgerMonthlySummaryTable>[0], "data" | "formatAmount" | "handleMonthClick"> & {
+  months: MonthlyData[];
+  renderHeader: (field: MonthlyField) => ReactNode;
+}) {
+  const { t } = useModuleTranslation(monthlySummaryCatalog);
+  const start = parseISO(data.dateRange.startDate);
+  const openMonth = ({ month }: MonthlyData) =>
+    handleMonthClick(month, month >= start.getMonth() + 1 ? start.getFullYear() : start.getFullYear() + 1);
+  const lines: MonthlyLine[] = [
+    { kind: "opening" },
+    ...months.map((month) => ({ kind: "month" as const, month })),
+    { kind: "total" },
+  ];
+  const movementOf = (line: MonthlyLine) => {
+    const { debit, credit } = line.kind === "month" ? line.month : data.grandTotal;
+    return { net: debit - credit, side: balanceSide(credit - debit) };
+  };
+  const amountColumn = (side: "debit" | "credit") => ({
+    id: side,
+    header: ledgerMonthlyColumns.labels[side],
+    headerMenu: renderHeader(side),
+    numeric: true,
+    className: "font-mono",
+    cell: (line: MonthlyLine) => {
+      if (line.kind === "total") return formatAmount(data.grandTotal[side]);
+      return line.kind === "month" && line.month[side] > 0 ? formatAmount(line.month[side]) : "";
+    },
+  });
+  return (
+    <DataTable
+      rows={lines}
+      rowKey={(line) => (line.kind === "month" ? line.month.month : line.kind)}
+      rowProps={(line) =>
+        line.kind === "month"
+          ? {
+              className: "cursor-pointer hover-elevate",
+              onClick: () => openMonth(line.month),
+              "data-testid": `row-month-${line.month.month}`,
+            }
+          : { className: line.kind === "opening" ? "bg-muted/20" : "bg-primary/10 font-bold border-t-2" }
+      }
+      columns={[
+        {
+          id: "month",
+          header: ledgerMonthlyColumns.labels.month,
+          headerMenu: renderHeader("month"),
+          className: "font-medium",
+          cell: (line) => {
+            if (line.kind === "month") return line.month.monthName;
+            return line.kind === "opening" ? t("monthly-summary.openingBalance") : t("monthly-summary.grandTotal");
+          },
+        },
+        amountColumn("debit"),
+        amountColumn("credit"),
+        {
+          id: "net",
+          header: ledgerMonthlyColumns.labels.net,
+          headerMenu: renderHeader("net"),
+          numeric: true,
+          cellProps: (line) => (line.kind === "month" ? { "data-testid": `net-month-${line.month.month}` } : {}),
+          className: (line) => {
+            if (line.kind === "opening") return `font-mono ${creditPositiveBalanceClass(data.openingBalance)}`;
+            const { side } = movementOf(line);
+            const tone = side === null ? "text-muted-foreground" : drCrClass(side);
+            return `font-mono ${line.kind === "month" ? "font-semibold" : ""} ${tone}`;
+          },
+          cell: (line) => {
+            if (line.kind === "opening")
+              return (
+                <SidedAmount
+                  amount={formatAmount(Math.abs(data.openingBalance))}
+                  side={balanceSide(data.openingBalance)}
+                />
+              );
+            const { net, side } = movementOf(line);
+            return <SidedAmount amount={formatAmount(Math.abs(net))} side={side} />;
+          },
+        },
+        {
+          id: "closing",
+          header: t("monthly-summary.closingBalance"),
+          numeric: true,
+          colSpan: (line) => (line.kind === "opening" ? 0 : 1),
+          className: (line) =>
+            `font-mono ${line.kind === "opening" ? "" : creditPositiveBalanceClass(closingOf(line, data))}`,
+          cell: (line) => (
+            <SidedAmount
+              amount={formatAmount(Math.abs(closingOf(line, data)))}
+              side={balanceSide(closingOf(line, data))}
+              strong
+            />
+          ),
+        },
+        {
+          id: "open",
+          header: "",
+          label: t("monthly-summary.viewTransactions"),
+          width: "2rem",
+          phone: "hidden",
+          cellProps: (line) => (line.kind === "opening" ? { colSpan: 2 } : {}),
+          cell: (line) =>
+            line.kind === "month" && <ChevronRight className="h-4 w-4 text-muted-foreground rtl:-scale-x-100" />,
+        },
+      ]}
+    />
+  );
+}
+
+const closingOf = (line: MonthlyLine, data: LedgerMonthlySummaryData) =>
+  line.kind === "month" ? line.month.closingBalance : data.grandTotal.closingBalance;
 
 function MobileColumnFilters({
   columnHeaders,

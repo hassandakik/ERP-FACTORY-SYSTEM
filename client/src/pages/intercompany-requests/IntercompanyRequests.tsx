@@ -2,13 +2,11 @@ import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 import { PageHeader } from "@/components/PageHeader";
-import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/StatusBadge";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { Card, CardContent } from "@/components/ui/card";
 import { ErrorState, LoadingState } from "@/components/ui/page-state";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { CheckCircle, ArrowRight } from "lucide-react";
@@ -20,6 +18,7 @@ import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { intercompanyCatalog, intercompanyText } from "@/i18n/catalog/intercompany";
 
 import { type Dispatch, type SetStateAction } from "react";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
 
 function formatRequestAmount(amount: string) {
   const hasFraction = /\.\d*[1-9]/.test(amount);
@@ -39,6 +38,7 @@ export default function IntercompanyRequests() {
   const formatDisplayUsd = useDisplayUsdFormatter();
   const intercompanyRequestsData = useIntercompanyRequestsData();
   const {
+    approveForm,
     statusFilter,
     setStatusFilter,
     approveDialogRequest,
@@ -156,7 +156,7 @@ export default function IntercompanyRequests() {
       )}
 
       {/* Approve Dialog */}
-      <Dialog
+      <FormDialog
         open={!!approveDialogRequest}
         onOpenChange={(open) => {
           if (!open) {
@@ -164,69 +164,62 @@ export default function IntercompanyRequests() {
             setApproveDescription("");
           }
         }}
+        title={t("intercompany.approvePaymentRequest")}
+        form={approveForm}
+        resetValues={() => approveForm.getValues()}
+        onSubmit={handleApprove}
+        submit={{
+          label: t("intercompany.approvePost"),
+          pendingLabel: t("intercompany.approving"),
+          disabled: !selectedAccountId,
+          testId: "button-confirm-approve",
+        }}
+        cancel={{ label: uiLabel("cancel") }}
+        pending={approveMutation.isPending}
+        submitKey="none"
+        otherErrors="caller"
       >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t("intercompany.approvePaymentRequest")}</DialogTitle>
-          </DialogHeader>
-          {approveDialogRequest && (
-            <div className="space-y-4 py-2">
-              <PaymentRequestSummary request={approveDialogRequest} />
-              <div className="space-y-2">
-                <Label htmlFor="dest-account-select">{t("intercompany.debitAccountWhereMoney")}</Label>
-                <UnifiedAccountPicker
-                  options={destAccounts
-                    .filter((a) => a.id !== approveDialogRequest.linkDestLedgerAccountId)
-                    .map((a) => ({ value: String(a.id), name: a.name }))}
-                  value={selectedAccountId}
-                  onChange={setSelectedAccountId}
-                  placeholder={t("intercompany.selectAccount")}
-                  testId={"select-dest-account"}
-                  id="dest-account-select"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="approve-description">
-                  {t("intercompany.description")}{" "}
-                  <span className="text-muted-foreground font-normal">{t("intercompany.optional")}</span>
-                </Label>
-                <Textarea
-                  id="approve-description"
-                  rows={2}
-                  placeholder={receivedIntoText(
-                    approveDialogRequest.linkDestLedgerName,
-                    destAccounts,
-                    selectedAccountId
-                  )}
-                  value={approveDescription}
-                  onChange={(e) => setApproveDescription(e.target.value)}
-                  data-testid="input-approve-description"
-                  className="resize-none text-sm"
-                />
-                <p className="text-xs text-muted-foreground">{t("intercompany.leaveBlankToUse")}</p>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                {tNode("intercompany.aReceiptVoucherWill", {
-                  destCompanyName: <strong>{approveDialogRequest.destCompanyName}</strong>,
-                  linkDestLedgerName: approveDialogRequest.linkDestLedgerName,
-                })}
-              </p>
+        {approveDialogRequest && (
+          <div className="space-y-4 py-2">
+            <PaymentRequestSummary request={approveDialogRequest} />
+            <div className="space-y-2">
+              <Label htmlFor="dest-account-select">{t("intercompany.debitAccountWhereMoney")}</Label>
+              <UnifiedAccountPicker
+                options={destAccounts
+                  .filter((a) => a.id !== approveDialogRequest.linkDestLedgerAccountId)
+                  .map((a) => ({ value: String(a.id), name: a.name }))}
+                value={selectedAccountId}
+                onChange={setSelectedAccountId}
+                placeholder={t("intercompany.selectAccount")}
+                testId={"select-dest-account"}
+                id="dest-account-select"
+              />
             </div>
-          )}
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setApproveDialogRequest(null)}>
-              {uiLabel("cancel")}
-            </Button>
-            <Button
-              onClick={handleApprove}
-              disabled={!selectedAccountId || approveMutation.isPending}
-              data-testid="button-confirm-approve"
-            >
-              {approveMutation.isPending ? t("intercompany.approving") : t("intercompany.approvePost")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+            <div className="space-y-2">
+              <Label htmlFor="approve-description">
+                {t("intercompany.description")}{" "}
+                <span className="text-muted-foreground font-normal">{t("intercompany.optional")}</span>
+              </Label>
+              <Textarea
+                id="approve-description"
+                rows={2}
+                placeholder={receivedIntoText(approveDialogRequest.linkDestLedgerName, destAccounts, selectedAccountId)}
+                value={approveDescription}
+                onChange={(e) => setApproveDescription(e.target.value)}
+                data-testid="input-approve-description"
+                className="resize-none text-sm"
+              />
+              <p className="text-xs text-muted-foreground">{t("intercompany.leaveBlankToUse")}</p>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {tNode("intercompany.aReceiptVoucherWill", {
+                destCompanyName: <strong>{approveDialogRequest.destCompanyName}</strong>,
+                linkDestLedgerName: approveDialogRequest.linkDestLedgerName,
+              })}
+            </p>
+          </div>
+        )}
+      </FormDialog>
 
       {/* Dismiss Dialog */}
       <IntercompanyRequestDismissDialog

@@ -2,14 +2,13 @@ import { resolveDispatchRole, useDispatchRoute } from "./dispatchPageContext";
 // Extracted from ./useFactoryLoadingDispatchState.tsx
 import { useMemo, useState } from "react";
 import { useLocation } from "wouter";
-import { skipToken, useMutation, useQuery } from "@tanstack/react-query";
+import { skipToken, useQuery } from "@tanstack/react-query";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useToast } from "@/hooks/use-toast";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import {
   TripStatusBadge,
   activeOrderStatuses,
@@ -27,20 +26,18 @@ import {
 } from "./FactoryLoadingDispatchTripEditor";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { factoryLoadingCatalog, factoryLoadingText } from "@/i18n/catalog/factory-loading";
+import { factoryLoadingCatalog } from "@/i18n/catalog/factory-loading";
 
 export function useFactoryLoadingDispatchState() {
   const { t } = useModuleTranslation(factoryLoadingCatalog);
   const { orderId, dispatchId, validOrder, validDispatch } = useDispatchRoute();
 
   const [, navigate] = useLocation();
-  const { toast } = useToast();
   const { formatDisplayDateTime } = useDateFormat();
   const [filter, setFilter] = useState<TripFilter>("all");
   const [createOpen, setCreateOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const [newTrip, setNewTrip] = useState<TripForm>(blankForm);
   const [editTrip, setEditTrip] = useState<TripForm>(blankForm);
 
   const authQuery = useQuery<{
@@ -102,19 +99,21 @@ export function useFactoryLoadingDispatchState() {
     await Promise.all([tripsQuery.refetch(), orderQuery.refetch(), ...(dispatchId ? [selectedQuery.refetch()] : [])]);
   };
 
-  const createMutation = useMutation({
+  const tripLists = tripListKeys(listUrl, selectedUrl, companyId);
+
+  const createMutation = useSaveAction({
     mutationFn: createRequest({ listUrl }),
-    onSuccess: (trip) => {
+    invalidate: [companyQueryKey(listUrl, companyId)],
+    success: (trip) => ({
+      title: t("factory-loading.dispatchCreated"),
+      description: t("factory-loading.tripIsNowOpen", { dispatchNumber: String(trip.dispatchNumber) }),
+    }),
+    onSaved: (trip) => {
       setCreateOpen(false);
-      setNewTrip(blankForm);
-      void queryClient.invalidateQueries({ queryKey: companyQueryKey(listUrl, companyId) });
-      toast({
-        title: t("factory-loading.dispatchCreated"),
-        description: t("factory-loading.tripIsNowOpen", { dispatchNumber: String(trip.dispatchNumber) }),
-      });
       navigate(tripPath(orderId, trip.id));
     },
-    onError: createOnError({ toast, t }),
+    errorTitle: t("factory-loading.couldNotCreateDispatch"),
+    errorText: getError,
   });
 
   const editMutation = useSaveAction({
@@ -126,12 +125,9 @@ export function useFactoryLoadingDispatchState() {
       });
       return response.json() as Promise<DispatchTrip>;
     },
-    invalidate: [companyQueryKey(listUrl, companyId)],
+    invalidate: tripLists,
     success: t("factory-loading.dispatchDetailsSaved"),
-    onSaved: () => {
-      setEditOpen(false);
-      if (selectedUrl) void queryClient.invalidateQueries({ queryKey: companyQueryKey(selectedUrl, companyId) });
-    },
+    onSaved: () => setEditOpen(false),
     errorTitle: t("factory-loading.couldNotSaveChanges"),
     errorFallback: t("factory-loading.anUnexpectedErrorOccurred"),
   });
@@ -144,14 +140,13 @@ export function useFactoryLoadingDispatchState() {
       const response = await apiRequest("POST", selectedUrl + "/cancel", { reason });
       return response.json() as Promise<{ success: boolean; removedScans: number }>;
     },
-    invalidate: [companyQueryKey(listUrl, companyId), companyQueryKey(listUrl + "/comparison", companyId)],
+    invalidate: [...tripLists, companyQueryKey(listUrl + "/comparison", companyId)],
     success: (result) => ({
       title: t("factory-loading.dispatchDeleted"),
       description: t("factory-loading.verificationScansReleasedAudit", { removedScans: String(result.removedScans) }),
     }),
     onSaved: () => {
       setDeleteOpen(false);
-      if (selectedUrl) void queryClient.invalidateQueries({ queryKey: companyQueryKey(selectedUrl, companyId) });
       navigate(tripPath(orderId));
     },
     errorTitle: t("factory-loading.couldNotDeleteDispatch"),
@@ -182,7 +177,6 @@ export function useFactoryLoadingDispatchState() {
     loadedQty,
     loadedWeight,
     navigate,
-    newTrip,
     openTrips,
     orderId,
     orderQuery,
@@ -196,7 +190,6 @@ export function useFactoryLoadingDispatchState() {
     setEditOpen,
     setEditTrip,
     setFilter,
-    setNewTrip,
     trips,
     tripsQuery,
     user,
@@ -278,6 +271,11 @@ export function FactoryLoadingDispatchTripRows({
   );
 }
 
+/** The truck list, and the open truck when there is one. */
+function tripListKeys(listUrl: string, selectedUrl: string | null, companyId: number | null | undefined) {
+  return [listUrl, ...(selectedUrl ? [selectedUrl] : [])].map((url) => companyQueryKey(url, companyId));
+}
+
 function createRequest({ listUrl }: { listUrl: string }) {
   return async (form: TripForm) => {
     const response = await apiRequest("POST", listUrl, {
@@ -286,13 +284,4 @@ function createRequest({ listUrl }: { listUrl: string }) {
     });
     return response.json() as Promise<DispatchTrip>;
   };
-}
-
-function createOnError({ toast, t }: { toast: ReturnType<typeof useToast>["toast"]; t: typeof factoryLoadingText }) {
-  return (error: Error) =>
-    toast({
-      title: t("factory-loading.couldNotCreateDispatch"),
-      description: getError(error),
-      variant: "destructive",
-    });
 }

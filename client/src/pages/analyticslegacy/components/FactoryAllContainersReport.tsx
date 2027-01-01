@@ -12,12 +12,12 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { factoryReportStatus } from "./factoryContainerReportStatus";
 import { useFactoryAllContainersReportState, number, goodsAmount } from "./useFactoryAllContainersReportState";
 import { useCardLayout } from "@/hooks/use-card-layout";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { analyticsCatalog } from "@/i18n/catalog/analytics";
+import { DataTable } from "@/components/ui/data-table";
 
 function formatGoods(amount: number, currency: string): string {
   return `${currency} ${formatNumber(amount)}`;
@@ -163,40 +163,7 @@ export function FactoryAllContainersReport() {
       ) : (
         <>
           <div className="hidden overflow-x-auto md:block phone-land:hidden">
-            <Table mobileLayout="scroll">
-              <FactoryContainerReportHeader renderFilter={columnRules.render} />
-              {groups.map(([key, group]) => (
-                <TableBody key={key}>
-                  {group.rows.map((container) => {
-                    const amount = goodsAmount(container);
-                    return (
-                      <TableRow key={container.id} data-testid={`factory-report-container-${container.id}`}>
-                        <TableCell className="font-mono text-xs">{container.containerNumber}</TableCell>
-                        <TableCell className="text-sm">{container.supplierName || t("analytics.noSupplier")}</TableCell>
-                        <TableCell className="text-xs">{factoryReportStatus(container.status)}</TableCell>
-                        <TableCell className="text-end font-mono text-xs">
-                          {tNode("analytics.kgText", { totalKg: formatQuantity(number(container.totalKg)) })}
-                        </TableCell>
-                        <TableCell className="text-end font-mono text-xs">
-                          {amount
-                            ? `${formatGoods(amount.amount, container.currencyCode || "USD")}${amount.estimated ? " *" : ""}`
-                            : "—"}
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                  <TableRow className="bg-muted/30 font-medium">
-                    <TableCell colSpan={3}>
-                      {tNode("analytics.containersText", { name: group.name, count: group.rows.length })}
-                    </TableCell>
-                    <TableCell className="text-end font-mono text-xs">
-                      {tNode("analytics.kgLabel", { weight: formatQuantity(group.weight) })}
-                    </TableCell>
-                    <TableCell />
-                  </TableRow>
-                </TableBody>
-              ))}
-            </Table>
+            <FactoryContainerReportTable groups={groups} renderFilter={columnRules.render} />
           </div>
           <div className="space-y-2 md:hidden phone-land:block">
             {visible.map((container) => {
@@ -232,21 +199,90 @@ export function FactoryAllContainersReport() {
   );
 }
 
-function FactoryContainerReportHeader({
+type ReportState = ReturnType<typeof useFactoryAllContainersReportState>;
+type ReportGroup = ReportState["groups"][number][1];
+type ReportLine =
+  { kind: "container"; container: ReportGroup["rows"][number] } | { kind: "subtotal"; key: string; group: ReportGroup };
+
+const isSubtotal = (line: ReportLine) => line.kind === "subtotal";
+
+/** The value of the goods, starred when it is only an estimate. */
+const goodsText = (container: ReportGroup["rows"][number]) => {
+  const amount = goodsAmount(container);
+  if (!amount) return "—";
+  return `${formatGoods(amount.amount, container.currencyCode || "USD")}${amount.estimated ? " *" : ""}`;
+};
+
+/** The containers of each supplier, each group closed by its own subtotal. */
+function FactoryContainerReportTable({
+  groups,
   renderFilter,
 }: {
-  renderFilter: ReturnType<typeof useFactoryAllContainersReportState>["columnRules"]["render"];
+  groups: ReportState["groups"];
+  renderFilter: ReportState["columnRules"]["render"];
 }) {
-  const { t } = useModuleTranslation(analyticsCatalog);
+  const { t, tNode } = useModuleTranslation(analyticsCatalog);
+  const lines = groups.flatMap(([key, group]): ReportLine[] => [
+    ...group.rows.map((container) => ({ kind: "container" as const, container })),
+    { kind: "subtotal", key, group },
+  ]);
   return (
-    <TableHeader className="sticky top-0 z-10 bg-background">
-      <TableRow>
-        <TableHead>{renderFilter("container", "desktop")}</TableHead>
-        <TableHead>{renderFilter("supplier", "desktop")}</TableHead>
-        <TableHead>{renderFilter("status", "desktop")}</TableHead>
-        <TableHead className="text-end">{renderFilter("totalKg", "desktop")}</TableHead>
-        <TableHead className="text-end">{t("analytics.goodsValue")}</TableHead>
-      </TableRow>
-    </TableHeader>
+    <DataTable
+      rows={lines}
+      rowKey={(line) => (line.kind === "container" ? line.container.id : `subtotal-${line.key}`)}
+      mobileLayout="scroll"
+      rowProps={(line) =>
+        line.kind === "container"
+          ? { "data-testid": `factory-report-container-${line.container.id}` }
+          : { className: "bg-muted/30 font-medium" }
+      }
+      columns={[
+        {
+          id: "container",
+          header: t("analytics.container"),
+          headerMenu: renderFilter("container", "desktop"),
+          cellProps: (line) => (line.kind === "subtotal" ? { colSpan: 3 } : {}),
+          className: (line) => (line.kind === "container" ? "font-mono text-xs" : undefined),
+          cell: (line) =>
+            line.kind === "container"
+              ? line.container.containerNumber
+              : tNode("analytics.containersText", { name: line.group.name, count: line.group.rows.length }),
+        },
+        {
+          id: "supplier",
+          header: t("analytics.supplier"),
+          headerMenu: renderFilter("supplier", "desktop"),
+          colSpan: (line) => (isSubtotal(line) ? 0 : 1),
+          className: "text-sm",
+          cell: (line) => line.kind === "container" && (line.container.supplierName || t("analytics.noSupplier")),
+        },
+        {
+          id: "status",
+          header: t("analytics.status"),
+          headerMenu: renderFilter("status", "desktop"),
+          colSpan: (line) => (isSubtotal(line) ? 0 : 1),
+          className: "text-xs",
+          cell: (line) => line.kind === "container" && factoryReportStatus(line.container.status),
+        },
+        {
+          id: "weight",
+          header: t("analytics.totalWeight"),
+          headerMenu: renderFilter("totalKg", "desktop"),
+          numeric: true,
+          className: "font-mono text-xs",
+          cell: (line) =>
+            line.kind === "container"
+              ? tNode("analytics.kgText", { totalKg: formatQuantity(number(line.container.totalKg)) })
+              : tNode("analytics.kgLabel", { weight: formatQuantity(line.group.weight) }),
+        },
+        {
+          id: "goods",
+          header: t("analytics.goodsValue"),
+          numeric: true,
+          className: "font-mono text-xs",
+          cell: (line) => line.kind === "container" && goodsText(line.container),
+        },
+      ]}
+    />
   );
 }

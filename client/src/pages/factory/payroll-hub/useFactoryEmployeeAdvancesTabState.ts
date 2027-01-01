@@ -116,7 +116,7 @@ export function useFactoryEmployeeAdvancesTabState() {
   });
 
   const repayMutation = useSaveAction({
-    mutationFn: async () => {
+    mutationFn: async (values: typeof repayForm) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       if (!repayOpen) return;
       const res = await fetch(`/api/factory/employee-advances/${repayOpen.id}/repay`, {
@@ -124,10 +124,10 @@ export function useFactoryEmployeeAdvancesTabState() {
         headers: { "Content-Type": "application/json" },
         credentials: "include",
         body: JSON.stringify({
-          repaymentDate: repayForm.repaymentDate,
-          amount: repayForm.amount,
-          cashAccountId: repayForm.cashAccountId || null,
-          notes: repayForm.notes || null,
+          repaymentDate: values.repaymentDate,
+          amount: values.amount,
+          cashAccountId: values.cashAccountId || null,
+          notes: values.notes || null,
         }),
       });
       if (!res.ok) {

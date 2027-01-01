@@ -1,7 +1,7 @@
 // Extracted from ./useFactoryCustomersState.ts
 import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { useToast } from "@/hooks/use-toast";
-import { queryClient } from "@/lib/queryClient";
+import { refreshLists } from "@/lib/refreshGroups";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -26,8 +26,7 @@ export function useCreateMutation(
     },
     onSuccess: () => {
       toast({ title: t("factory-sales.created"), description: t("factory-sales.customerCreated") });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.customers.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.accounts.all.path] });
+      refreshLists([[API.factory.customers.path], [API.accounts.all.path]]);
       setIsCreateOpen(false);
       resetForm();
     },

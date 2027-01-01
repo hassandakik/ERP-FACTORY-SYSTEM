@@ -1,18 +1,15 @@
 // Extracted from ./AccountMigration.tsx to keep that module under the source-size cap.
 import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { useToast } from "@/hooks/use-toast";
+import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import type { Company, LedgerAccount } from "@shared/schema";
 import type { ExecuteResult, PendingMigration, PreviewResult } from "./AccountMultiSelect";
 import { accountMigrationText as text } from "@/i18n/catalog/account-migration";
-import { doneToast, errorToast } from "@/lib/errorToast";
-import { isHandledGlobally, saveErrorToast } from "@/lib/saveErrorToast";
+import { doneToast } from "@/lib/errorToast";
+import { isHandledGlobally } from "@/lib/saveErrorToast";
 import { useSaveAction } from "@/hooks/use-save-action";
 
 export function useAccountMigrationState() {
-  const { toast } = useToast();
-
   const [srcCompanyId, setSrcCompanyId] = useState<string>("");
   const [destCompanyId, setDestCompanyId] = useState<string>("");
   const [selectedAccountIds, setSelectedAccountIds] = useState<number[]>([]);
@@ -107,7 +104,7 @@ export function useAccountMigrationState() {
     errorTitle: text("account-migration.previewFailed"),
   });
 
-  const executeMutation = useMutation({
+  const executeMutation = useSaveAction({
     mutationFn: async () => {
       const res = await apiRequest("POST", "/api/admin/account-migration/execute", {
         accountIds: selectedAccountIds,
@@ -117,7 +114,8 @@ export function useAccountMigrationState() {
       });
       return res.json() as Promise<ExecuteResult>;
     },
-    onSuccess: (data) => {
+    success: (data) => doneToast(text("account-migration.migrationComplete"), migrationSummary(data)),
+    onSaved: () => {
       void refetchPendingMigrations();
       setConfirmOpen(false);
       setPreview(null);
@@ -125,16 +123,15 @@ export function useAccountMigrationState() {
       setSrcCompanyId("");
       setDestCompanyId("");
       setFreightHandoverMode(false);
-      toast(doneToast(text("account-migration.migrationComplete"), migrationSummary(data)));
     },
-    onError: (err: Error) => {
+    errorTitle: text("account-migration.migrationFailed"),
+    onFailed: (err) => {
       if (isHandledGlobally(err)) return;
       setConfirmOpen(false);
-      toast(errorToast(text("account-migration.migrationFailed"), err.message));
     },
   });
 
-  const undoMutation = useMutation({
+  const undoMutation = useSaveAction({
     mutationFn: async () => {
       if (!undoTarget) throw new Error(text("account-migration.selectAMigrationTo"));
       const res = await apiRequest("POST", "/api/admin/account-migration/undo", {
@@ -148,18 +145,18 @@ export function useAccountMigrationState() {
       });
       return res.json();
     },
-    onSuccess: () => {
+    success: () => {
       const returnedCount = undoTarget?.accounts.length ?? 0;
-      setUndoTarget(null);
-      void refetchPendingMigrations();
-      toast(
-        doneToast(
-          text("account-migration.accountMovedBack"),
-          text("account-migration.accountsReturnedToThe", { count: returnedCount, returnedCount })
-        )
+      return doneToast(
+        text("account-migration.accountMovedBack"),
+        text("account-migration.accountsReturnedToThe", { count: returnedCount, returnedCount })
       );
     },
-    onError: saveErrorToast(toast, { title: text("account-migration.moveBackFailed") }),
+    onSaved: () => {
+      setUndoTarget(null);
+      void refetchPendingMigrations();
+    },
+    errorTitle: text("account-migration.moveBackFailed"),
   });
 
   const srcCompany = companies.find((c) => String(c.id) === srcCompanyId);

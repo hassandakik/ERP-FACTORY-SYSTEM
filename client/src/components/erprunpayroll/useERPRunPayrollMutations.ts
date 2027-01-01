@@ -1,26 +1,31 @@
 import type { PayrollPaymentFx } from "@/pages/payroll/PayrollCurrencyControl";
 // Extracted from ./useERPRunPayrollModel.ts
 import { useSaveAction } from "@/hooks/use-save-action";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import type { PayrollRun } from "./types";
 import { useERPRunPayrollStateModel } from "./useERPRunPayrollStateModel";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { payrollCatalog, payrollText } from "@/i18n/catalog/payroll";
+import { refreshLists } from "@/lib/refreshGroups";
 
 function invalidatePaidPayrollQueries() {
-  void queryClient.invalidateQueries({ queryKey: ["/api/salary-advances"] });
-  void queryClient.invalidateQueries({ queryKey: [API.payroll.runs.path] });
-  void queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
-  void queryClient.invalidateQueries({ queryKey: ["/api/payroll/worker-deductions"] });
+  refreshLists([
+    ["/api/salary-advances"],
+    [API.payroll.runs.path],
+    [API.ledgerAccounts.list.path],
+    ["/api/payroll/worker-deductions"],
+  ]);
 }
 
 function invalidateUndonePayrollQueries() {
-  void queryClient.invalidateQueries({ queryKey: [API.payroll.runs.path] });
-  void queryClient.invalidateQueries({ queryKey: ["/api/salary-advances"] });
-  void queryClient.invalidateQueries({ queryKey: ["/api/payroll/worker-deductions"] });
-  void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
-  void queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
+  refreshLists([
+    [API.payroll.runs.path],
+    ["/api/salary-advances"],
+    ["/api/payroll/worker-deductions"],
+    [API.vouchers.root.path],
+    [API.ledgerAccounts.list.path],
+  ]);
 }
 
 export function useERPRunPayrollMutations(printRun: (run: PayrollRun) => void) {

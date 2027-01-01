@@ -3,15 +3,13 @@ import { Container, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/page-state";
 import { DataTableToolbar } from "@/components/DataTableToolbar";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatNumber } from "@/lib/format";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { getContainerStatusLabel } from "./otwHelpers";
 import { containerTotalValue, type ContainerListViewProps } from "./ContainerListViewHelpers";
 import { useContainerListViewState } from "./useContainerListViewState";
-import { ContainerListViewTableBody } from "./ContainerListViewTableBody";
+import { ContainerListTable } from "./ContainerListTable";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryContainersCatalog, factoryContainersText } from "@/i18n/catalog/factory-containers";
 
@@ -21,51 +19,6 @@ const STATUS_FILTER = {
   },
   "data-testid": "select-filter-status",
 } as const;
-
-function ContainerListHead({
-  filteredContainers,
-  selectedIds,
-  setSelectedIds,
-}: Pick<ContainerListViewProps, "selectedIds" | "setSelectedIds"> & {
-  filteredContainers: NonNullable<ContainerListViewProps["filteredContainers"]>;
-}) {
-  const { t } = useModuleTranslation(factoryContainersCatalog);
-  return (
-    <TableHeader className="sticky top-0 z-30 bg-card">
-      <TableRow className="border-b border-border/70 bg-brand/5 hover:bg-brand/5">
-        <TableHead className="w-10 py-2">
-          <Checkbox
-            checked={filteredContainers.length > 0 && filteredContainers.every((c) => selectedIds.has(c.id))}
-            onCheckedChange={(checked) => {
-              if (checked) setSelectedIds(() => new Set(filteredContainers.map((c) => c.id)));
-              else setSelectedIds(() => new Set());
-            }}
-            aria-label={t("factory-containers.selectAll")}
-            data-testid="checkbox-select-all"
-          />
-        </TableHead>
-        <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-          {t("factory-containers.container")}
-        </TableHead>
-        <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-          {uiLabel("commission")}
-        </TableHead>
-        <TableHead className="text-end text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-          {uiLabel("weightKg")}
-        </TableHead>
-        <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-          {uiLabel("totalValue")}
-        </TableHead>
-        <TableHead className="text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-          {uiLabel("status")}
-        </TableHead>
-        <TableHead className="w-24 text-xs font-semibold uppercase tracking-wide text-muted-foreground py-2">
-          {uiLabel("actions")}
-        </TableHead>
-      </TableRow>
-    </TableHeader>
-  );
-}
 
 export function ContainerListView({
   containers,
@@ -173,27 +126,21 @@ export function ContainerListView({
       <div className="px-4 pt-3 empty:hidden sm:px-5">{columnControls}</div>
       <div data-horizontal-scroll="true" className="overflow-x-auto">
         {filteredContainers && filteredContainers.length > 0 ? (
-          <Table mobileLayout="cards" wrapperClassName="overflow-visible rounded-none border-0">
-            <ContainerListHead
-              filteredContainers={filteredContainers}
-              selectedIds={selectedIds}
-              setSelectedIds={setSelectedIds}
-            />
-            <ContainerListViewTableBody
-              expandedSuppliers={expandedSuppliers}
-              groups={groups}
-              onDelete={onDelete}
-              onEdit={onEdit}
-              onPostOffload={onPostOffload}
-              onReverseOffload={onReverseOffload}
-              onView={onView}
-              recordChangeReason={recordChangeReason}
-              recordChanges={recordChanges}
-              selectedIds={selectedIds}
-              setSelectedIds={setSelectedIds}
-              toggleSupplier={toggleSupplier}
-            />
-          </Table>
+          <ContainerListTable
+            filteredContainers={filteredContainers}
+            expandedSuppliers={expandedSuppliers}
+            groups={groups}
+            onDelete={onDelete}
+            onEdit={onEdit}
+            onPostOffload={onPostOffload}
+            onReverseOffload={onReverseOffload}
+            onView={onView}
+            recordChangeReason={recordChangeReason}
+            recordChanges={recordChanges}
+            selectedIds={selectedIds}
+            setSelectedIds={setSelectedIds}
+            toggleSupplier={toggleSupplier}
+          />
         ) : (
           <NoMatchingContainersSection containers={containers} />
         )}

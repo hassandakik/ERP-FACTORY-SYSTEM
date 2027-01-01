@@ -1,4 +1,3 @@
-import type { Dispatch, SetStateAction } from "react";
 import { evaluateExtraItemPrice, useExtraItemAccess } from "./useContainerExtraItemPolicy";
 
 /**
@@ -8,39 +7,32 @@ import { evaluateExtraItemPrice, useExtraItemAccess } from "./useContainerExtraI
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSaveAction } from "@/hooks/use-save-action";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { NumericInput } from "@/components/ui/numeric-input";
 import { searchAny } from "@shared/searchNormalization";
-import { Label } from "@/components/ui/label";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { getApiRequest } from "@/lib/factoryApi";
-import { queryClient, keyStartsWith } from "@/lib/queryClient";
+import { keyStartsWith } from "@/lib/queryClient";
+import { refreshLists } from "@/lib/refreshGroups";
 import { ContainerExtraExcelPanel } from "./ContainerExtraExcelPanel";
-import { formatUsd } from "@/lib/moneyDisplay";
 import { ContainerExtraItemsArticleSearch, type Product, type ExtraItem } from "./ContainerExtraItemsArticleSearch";
-import { confirmDestructive } from "@/components/ConfirmHost";
 import { API } from "@/lib/api/endpoints";
-import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryContainersCatalog, factoryContainersText } from "@/i18n/catalog/factory-containers";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { FormTextField, FormNumberField } from "@/components/form-dialog/FormDialogFields";
+import { useLinkedDialogForm } from "@/components/form-dialog/useFormDialogForm";
+import { ContainerExtraItemsList } from "./ContainerExtraItemsList";
 
 type AgreedPrice = { article_code: string; price_per_bale: string };
 
 function refreshContainerExtraItems(endpoint: string) {
-  void queryClient.invalidateQueries({ queryKey: [endpoint] });
-  void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
-  void queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-proformas/capacity"] });
+  refreshLists([
+    [endpoint],
+    { predicate: keyStartsWith(API.factory.customerOrders.path) },
+    ["/api/factory/customer-proformas/capacity"],
+  ]);
 }
 
 export function ContainerExtraItemsDialog({
@@ -61,6 +53,7 @@ export function ContainerExtraItemsDialog({
   const [selectedCode, setSelectedCode] = useState("");
   const [quantity, setQuantity] = useState("1");
   const [priceInput, setPriceInput] = useState("");
+  const form = useLinkedDialogForm({ quantity, priceInput });
   const { authorized, editable, enabled } = useExtraItemAccess(recordChanges, status, open, orderId, customerId);
   const endpoint = `/api/factory/customer-orders/${orderId}/container-extra-items`;
 
@@ -146,26 +139,32 @@ export function ContainerExtraItemsDialog({
         {product.articleCode} — {product.name}
       </p>
       <div className="flex flex-wrap items-end gap-3">
-        <div className="w-32 space-y-1">
-          <Label htmlFor="container-extra-qty">{t("factory-containers.extraBales")}</Label>
-          <ContainerExtraQtySection quantity={quantity} setQuantity={setQuantity} />
-        </div>
-        <div className="min-w-[160px] flex-1 space-y-1">
-          <Label htmlFor="container-extra-price">{t("factory-containers.pricePerBaleOptional")}</Label>
-          <Input
-            id="container-extra-price"
-            value={priceInput}
-            inputMode="decimal"
-            placeholder={
+        <FormNumberField
+          control={form.control}
+          name="quantity"
+          label={t("factory-containers.extraBales")}
+          onValueChange={setQuantity}
+          inputProps={{ min: "1", max: "100000", step: "1" }}
+          testId="input-container-extra-qty"
+          className="w-32"
+        />
+        <FormTextField
+          control={form.control}
+          name="priceInput"
+          label={t("factory-containers.pricePerBaleOptional")}
+          onValueChange={setPriceInput}
+          inputProps={{
+            inputMode: "decimal",
+            placeholder:
               suggestedPrice > 0
                 ? t("factory-containers.auto2", { suggestedPrice: String(suggestedPrice.toFixed(2)) })
-                : "0.00"
-            }
-            onChange={(e) => setPriceInput(e.target.value)}
-            data-testid="input-container-extra-price"
-          />
-        </div>
+                : "0.00",
+          }}
+          testId="input-container-extra-price"
+          className="min-w-[160px] flex-1"
+        />
         <Button
+          type="button"
           disabled={!validQty || !manualPriceValid}
           isLoading={save.isPending && t("factory-containers.saveToThisContainer")}
           onClick={() => save.mutate()}
@@ -191,19 +190,31 @@ export function ContainerExtraItemsDialog({
     </div>
   );
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button size="sm" variant="outline" data-testid="button-add-container-items">
-          <Plus className="me-1.5 h-4 w-4" />
-          {t("factory-containers.addContainerItems")}
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto" data-testid="dialog-container-extra-items">
-        <DialogHeader>
-          <DialogTitle>{tNode("factory-containers.additionalItemsForLoading", { orderId })}</DialogTitle>
-          <DialogDescription>{t("factory-containers.theseQuantitiesApplyOnly")}</DialogDescription>
-        </DialogHeader>
-
+    <>
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={() => setOpen(true)}
+        data-testid="button-add-container-items"
+      >
+        <Plus className="me-1.5 h-4 w-4" />
+        {t("factory-containers.addContainerItems")}
+      </Button>
+      <FormDialog
+        open={open}
+        onOpenChange={setOpen}
+        form={form}
+        title={tNode("factory-containers.additionalItemsForLoading", { orderId })}
+        description={t("factory-containers.theseQuantitiesApplyOnly")}
+        onSubmit={() => undefined}
+        submit={{ hidden: true }}
+        cancel={{ hidden: true }}
+        contentClassName="max-h-[90vh] max-w-2xl overflow-y-auto"
+        contentTestId="dialog-container-extra-items"
+      >
         <ContainerExtraExcelPanel endpoint={endpoint} products={products} prices={prices} onImported={refresh} />
 
         <ContainerExtraItemsArticleSearch
@@ -219,79 +230,19 @@ export function ContainerExtraItemsDialog({
         />
         {selectedProduct && renderProductFields(selectedProduct)}
 
-        <div className="space-y-2">
-          <h3 className="text-sm font-semibold">
-            {tNode("factory-containers.itemsAddedToThis", { count: extras.length })}
-          </h3>
-          {extras.map((item) => (
-            <div key={item.articleCode} className="flex items-center gap-3 rounded-lg border p-2 text-sm">
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-medium">
-                  {item.articleCode} — {item.productName}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {tNode("factory-containers.bales", {
-                    expectedQty: item.expectedQty,
-                    value:
-                      Number(item.pricePerBale) > 0
-                        ? t("factory-containers.bale2", {
-                            pricePerBale: String(formatUsd(Number(item.pricePerBale), 2)),
-                          })
-                        : t("factory-containers.unpricedEditToSet"),
-                  })}
-                </p>
-              </div>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  setSearch(item.articleCode);
-                  setSelectedCode(item.articleCode.trim().toUpperCase());
-                  setQuantity(String(item.expectedQty));
-                  setPriceInput(String(item.pricePerBale));
-                }}
-              >
-                {t("factory-containers.edit")}
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label={t("factory-containers.remove2", { articleCode: String(item.articleCode) })}
-                disabled={remove.isPending}
-                onClick={voidAsync(async () => {
-                  if (await confirmDestructive(t("factory-containers.remove"))) remove.mutate(item.articleCode);
-                })}
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
-            </div>
-          ))}
-          {!extras.length && (
-            <p className="text-sm text-muted-foreground">{t("factory-containers.noExtraItemsAdded")}</p>
-          )}
-        </div>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function ContainerExtraQtySection({
-  quantity,
-  setQuantity,
-}: {
-  quantity: string;
-  setQuantity: Dispatch<SetStateAction<string>>;
-}) {
-  return (
-    <NumericInput
-      id="container-extra-qty"
-      min="1"
-      max="100000"
-      step="1"
-      value={quantity}
-      onChange={(e) => setQuantity(e.target.value)}
-      data-testid="input-container-extra-qty"
-    />
+        <ContainerExtraItemsList
+          extras={extras}
+          removePending={remove.isPending}
+          onRemove={remove.mutate}
+          onEdit={(item) => {
+            setSearch(item.articleCode);
+            setSelectedCode(item.articleCode.trim().toUpperCase());
+            setQuantity(String(item.expectedQty));
+            setPriceInput(String(item.pricePerBale));
+          }}
+        />
+      </FormDialog>
+    </>
   );
 }
 

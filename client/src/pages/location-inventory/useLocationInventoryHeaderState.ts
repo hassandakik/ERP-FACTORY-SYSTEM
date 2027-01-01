@@ -6,12 +6,13 @@ import { AlertCircle, MapPin, Link2, RadioTower } from "lucide-react";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useLocation } from "@/contexts/LocationContext";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import type { AuthMe } from "@shared/apiTypes";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { locationInventoryCatalog, locationInventoryText } from "@/i18n/catalog/location-inventory";
+import { refreshListsAndWait } from "@/lib/refreshGroups";
 
 export interface LocationInventoryHeaderProps {
   posUser?: AuthMe;
@@ -101,9 +102,7 @@ export function useLocationInventoryHeaderState({
     } finally {
       sendLockRef.current = false;
       setSendMode(null);
-      await queryClient.invalidateQueries({
-        queryKey: [API.locations.list.path, selectedLocation.id, "whatsapp-deliveries"],
-      });
+      await refreshListsAndWait([[API.locations.list.path, selectedLocation.id, "whatsapp-deliveries"]]);
     }
   };
 

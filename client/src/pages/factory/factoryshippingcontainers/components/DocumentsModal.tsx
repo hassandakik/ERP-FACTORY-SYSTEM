@@ -4,9 +4,10 @@
  * Extracted from FactoryShippingContainers.tsx during the Phase 4 god-file split.
  */
 import { useState, useRef, useEffect } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { isApiError } from "@/lib/api/request";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { refreshLists } from "@/lib/refreshGroups";
 import { downloadFromUrl } from "@/lib/exportFile";
 import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
@@ -14,8 +15,8 @@ import type { ShippingDocument } from "../types";
 import { LIST_KEY } from "../utils";
 import { DocumentsModalDialog } from "./DocumentsModalDialog";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { factoryLoadingCatalog, factoryLoadingText } from "@/i18n/catalog/factory-loading";
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { factoryLoadingCatalog } from "@/i18n/catalog/factory-loading";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 export function DocumentsModal({
   open,
@@ -56,7 +57,7 @@ export function DocumentsModal({
     refetchOnMount: "always",
   });
 
-  const uploadMutation = useMutation({
+  const uploadMutation = useSaveAction({
     mutationFn: async ({ file, displayName }: { file: File; displayName: string }) => {
       const fd = new FormData();
       fd.append("file", file);
@@ -72,23 +73,23 @@ export function DocumentsModal({
       }
       return resp.json() as Promise<ShippingDocument>;
     },
-    onSuccess: (doc: ShippingDocument) => {
+    success: (doc) => ({ title: t("factory-loading.documentUploaded"), description: doc.displayName }),
+    onSaved: (doc) => {
       queryClient.setQueryData<ShippingDocument[]>(docsKey, (old = []) => [...old, doc]);
-      // Invalidate the main row list to refresh document counts, but NOT docsKey
-      // (docsKey already has the correct optimistic data from setQueryData above)
-      void queryClient.invalidateQueries({ queryKey: [LIST_KEY] });
+      // Refresh the document counts of the row list only: docsKey was just updated above.
+      refreshLists([[LIST_KEY]]);
       setPendingFile(null);
       setNewDocName("");
       if (fileInputRef.current) fileInputRef.current.value = "";
-      toast({ title: t("factory-loading.documentUploaded"), description: doc.displayName });
     },
-    onError: saveErrorToast(toast, { title: t("factory-loading.uploadFailed") }),
+    errorTitle: t("factory-loading.uploadFailed"),
   });
 
-  const deleteMutation = useMutation({
+  const deleteMutation = useSaveAction({
     mutationFn: createDeleteRequest({ rowId }),
-    onSuccess: createDeleteOnSuccess({ docsKey, toast, t }),
-    onError: saveErrorToast(toast, { title: t("factory-loading.deleteFailed") }),
+    success: t("factory-loading.documentRemoved"),
+    onSaved: createDeleteOnSaved({ docsKey }),
+    errorTitle: t("factory-loading.deleteFailed"),
   });
 
   function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
@@ -193,19 +194,10 @@ function createDeleteRequest({ rowId }: { rowId: number | null }) {
   };
 }
 
-function createDeleteOnSuccess({
-  docsKey,
-  toast,
-  t,
-}: {
-  docsKey: string[];
-  toast: ReturnType<typeof useToast>["toast"];
-  t: typeof factoryLoadingText;
-}) {
+function createDeleteOnSaved({ docsKey }: { docsKey: string[] }) {
   return ({ deletedId }: { deletedId: number }) => {
     queryClient.setQueryData<ShippingDocument[]>(docsKey, (old = []) => old.filter((d) => d.id !== deletedId));
     // Invalidate the main row list to refresh document counts, but NOT docsKey
-    void queryClient.invalidateQueries({ queryKey: [LIST_KEY] });
-    toast({ title: t("factory-loading.documentRemoved") });
+    refreshLists([[LIST_KEY]]);
   };
 }

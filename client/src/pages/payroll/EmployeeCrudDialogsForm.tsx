@@ -1,3 +1,4 @@
+import { FormTextField } from "@/components/form-dialog/FormDialogFields";
 import { SalaryCurrencySelector } from "./SalaryCurrencySelector";
 // Extracted from ./EmployeeCrudDialogs.tsx
 import type { EmployeeGroup } from "./payrollTypes";
@@ -80,13 +81,15 @@ export function EmployeeCrudDialogsForm({
       resetValues={() => createEmployeeForm.getValues()}
       onSubmit={(data) => createEmployeeMutation.mutateAsync(data)}
       pending={createEmployeeMutation.isPending}
-      submitLabel={t("payroll.createEmployee")}
-      pendingLabel={t("payroll.creating2")}
+      submit={{
+        label: t("payroll.createEmployee"),
+        pendingLabel: t("payroll.creating2"),
+        testId: "button-submit-create",
+      }}
       otherErrors="caller"
       confirmDiscard={false}
       contentTestId="dialog-create-employee"
-      submitTestId="button-submit-create"
-      cancelTestId="button-cancel-create"
+      cancel={{ testId: "button-cancel-create" }}
     >
       <EmployeeNameFields createEmployeeForm={createEmployeeForm} />
 
@@ -130,23 +133,12 @@ export function EmployeeCrudDialogsForm({
         )}
       />
 
-      <FormField
+      <FormTextField
         control={createEmployeeForm.control}
         name="department"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel>{t("payroll.departmentOptional")}</FormLabel>
-            <FormControl>
-              <Input
-                placeholder={t("payroll.eGWarehouse2")}
-                {...field}
-                value={field.value || ""}
-                data-testid="input-department"
-              />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        )}
+        label={t("payroll.departmentOptional")}
+        testId="input-department"
+        inputProps={{ placeholder: t("payroll.eGWarehouse2") }}
       />
 
       <FormField

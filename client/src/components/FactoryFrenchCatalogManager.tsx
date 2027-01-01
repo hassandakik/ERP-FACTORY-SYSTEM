@@ -1,3 +1,5 @@
+import { z } from "zod";
+import { errorToast } from "@/lib/errorToast";
 import { DataTable } from "@/components/ui/data-table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useEffect, useMemo, useState, useCallback } from "react";
@@ -5,12 +7,10 @@ import { Download, Languages, Pencil, Search, Upload } from "lucide-react";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -20,6 +20,9 @@ import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import { jsonRequest, type FrenchCatalogRow, type PreviewRow } from "./FactoryFrenchCatalogManagerHelpers";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { productNamesCatalog, productNamesText, ProductNamesMessage } from "@/i18n/catalog/product-names";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
+import { FormTextField, FormTextareaField } from "@/components/form-dialog/FormDialogFields";
 
 const ACTIONS_HEADING = (
   <span className="sr-only">
@@ -37,9 +40,6 @@ export function FactoryFrenchCatalogManager() {
   const [status, setStatus] = useState<"all" | "missing" | "complete">("all");
   const [loading, setLoading] = useState(false);
   const [editing, setEditing] = useState<FrenchCatalogRow | null>(null);
-  const [nameFr, setNameFr] = useState("");
-  const [categoryNameFr, setCategoryNameFr] = useState("");
-  const [descriptionFr, setDescriptionFr] = useState("");
   const [previewRows, setPreviewRows] = useState<PreviewRow[]>([]);
 
   const readyPreviewRows = useMemo(() => previewRows.filter((row) => row.status === "ready"), [previewRows]);
@@ -70,45 +70,8 @@ export function FactoryFrenchCatalogManager() {
         fileName: exportFileName("french catalog template", "xlsx"),
       });
     } catch (error) {
-      toast({
-        title: t("product-names.exportFailed"),
-        description: error instanceof Error ? error.message : t("product-names.pleaseTryAgain"),
-        variant: "destructive",
-      });
-    }
-  };
-
-  const startEdit = (row: FrenchCatalogRow) => {
-    setEditing(row);
-    setNameFr(row.nameFr ?? "");
-    setCategoryNameFr(row.categoryNameFr ?? "");
-    setDescriptionFr(row.descriptionFr ?? "");
-  };
-
-  const saveEdit = async () => {
-    if (!editing) return;
-    try {
-      await jsonRequest(`/api/factory/french-catalog/products/${editing.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ nameFr, descriptionFr }),
-      });
-      if (editing.categoryId) {
-        await jsonRequest(`/api/factory/french-catalog/categories/${editing.categoryId}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ nameFr: categoryNameFr }),
-        });
-      }
-      toast({ title: t("product-names.frenchTranslation") });
-      setEditing(null);
-      await loadRows();
-    } catch (error) {
-      toast({
-        title: t("product-names.unableSave"),
-        description: error instanceof Error ? error.message : String(error),
-        variant: "destructive",
-      });
+      const reason = error instanceof Error ? error.message : t("product-names.pleaseTryAgain");
+      toast(errorToast(t("product-names.exportFailed"), reason));
     }
   };
 
@@ -233,40 +196,77 @@ export function FactoryFrenchCatalogManager() {
           </div>
         )}
 
-        <FrenchCatalogTable rows={rows} onEdit={startEdit} />
+        <FrenchCatalogTable rows={rows} onEdit={setEditing} />
 
-        <Dialog open={Boolean(editing)} onOpenChange={(next) => !next && setEditing(null)}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>{t("product-names.modifierLaTraduction")}</DialogTitle>
-              <DialogDescription>
-                {editing?.articleCode} · {editing?.nameEn}
-              </DialogDescription>
-            </DialogHeader>
-            <label className="space-y-1 text-sm">
-              <span>{t("product-names.nomFranAis")}</span>
-              <Input value={nameFr} onChange={(event) => setNameFr(event.target.value)} />
-            </label>
-            <label className="space-y-1 text-sm">
-              <span>{t("product-names.catGorieFranAise")}</span>
-              <Input value={categoryNameFr} onChange={(event) => setCategoryNameFr(event.target.value)} />
-            </label>
-            <label className="space-y-1 text-sm">
-              <span>{t("product-names.descriptionFranAise")}</span>
-              <Textarea value={descriptionFr} onChange={(event) => setDescriptionFr(event.target.value)} />
-            </label>
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setEditing(null)}>
-                {t("product-names.annuler")}
-              </Button>
-              <Button type="button" onClick={() => void saveEdit()}>
-                {t("product-names.enregistrer")}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        <FrenchTranslationDialog
+          row={editing}
+          onClose={() => setEditing(null)}
+          onSaved={async () => {
+            setEditing(null);
+            await loadRows();
+          }}
+        />
       </DialogContent>
     </Dialog>
+  );
+}
+
+const frenchTextSchema = z.object({ nameFr: z.string(), categoryNameFr: z.string(), descriptionFr: z.string() });
+
+/** The French name, category and description of one product. */
+function FrenchTranslationDialog({
+  row,
+  onClose,
+  onSaved,
+}: {
+  row: FrenchCatalogRow | null;
+  onClose: () => void;
+  onSaved: () => Promise<void>;
+}) {
+  const { t } = useModuleTranslation(productNamesCatalog);
+  const { toast } = useToast();
+  const form = useFormDialogForm(frenchTextSchema, { nameFr: "", categoryNameFr: "", descriptionFr: "" });
+  const save = async ({ nameFr, categoryNameFr, descriptionFr }: z.infer<typeof frenchTextSchema>) => {
+    if (!row) return;
+    const patch = (path: string, body: Record<string, string>) =>
+      jsonRequest(path, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+    try {
+      await patch(`/api/factory/french-catalog/products/${row.id}`, { nameFr, descriptionFr });
+      if (row.categoryId) {
+        await patch(`/api/factory/french-catalog/categories/${row.categoryId}`, { nameFr: categoryNameFr });
+      }
+    } catch (error) {
+      toast(errorToast(t("product-names.unableSave"), error instanceof Error ? error.message : String(error)));
+      throw error;
+    }
+    toast({ title: t("product-names.frenchTranslation") });
+    await onSaved();
+  };
+  return (
+    <FormDialog
+      open={Boolean(row)}
+      onOpenChange={(next) => !next && onClose()}
+      form={form}
+      resetValues={() => ({
+        nameFr: row?.nameFr ?? "",
+        categoryNameFr: row?.categoryNameFr ?? "",
+        descriptionFr: row?.descriptionFr ?? "",
+      })}
+      title={t("product-names.modifierLaTraduction")}
+      description={`${row?.articleCode} · ${row?.nameEn}`}
+      onSubmit={save}
+      otherErrors="caller"
+      submit={{ label: t("product-names.enregistrer") }}
+      cancel={{ label: t("product-names.annuler") }}
+    >
+      <FormTextField control={form.control} name="nameFr" label={t("product-names.nomFranAis")} />
+      <FormTextField control={form.control} name="categoryNameFr" label={t("product-names.catGorieFranAise")} />
+      <FormTextareaField control={form.control} name="descriptionFr" label={t("product-names.descriptionFranAise")} />
+    </FormDialog>
   );
 }
 

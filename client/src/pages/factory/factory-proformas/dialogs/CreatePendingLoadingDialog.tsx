@@ -64,13 +64,15 @@ export function CreatePendingLoadingDialog({
         });
       }}
       pending={createLoadingMutation.isPending}
-      pendingLabel={t("factory-sales.creating")}
-      submitLabel={t("factory-sales.createLoading")}
-      submitDisabled={!locations.some((loc) => String(loc.id) === locationId)}
+      submit={{
+        pendingLabel: t("factory-sales.creating"),
+        label: t("factory-sales.createLoading"),
+        disabled: !locations.some((loc) => String(loc.id) === locationId),
+        testId: "button-confirm-create-loading",
+      }}
       otherErrors="caller"
       contentClassName="max-w-md"
-      submitTestId="button-confirm-create-loading"
-      cancelTestId="button-cancel-create-loading"
+      cancel={{ testId: "button-cancel-create-loading" }}
     >
       <FormSelectField
         control={form.control}

@@ -1,11 +1,9 @@
 // Extracted from ./FxAgentEurStatement.tsx to keep that module under the source-size cap.
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useMemo, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { Button } from "@/components/ui/button";
 import { useCompany } from "@/contexts/CompanyContext";
-import { useToast } from "@/hooks/use-toast";
 import { type ExistingRecordChangeAccess, useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { apiRequest } from "@/lib/queryClient";
 import {
@@ -32,6 +30,7 @@ import { formatNumber } from "@/lib/format/numbers";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { accountsText, accountsCatalog } from "@/i18n/catalog/accounts";
+import { refreshLists } from "@/lib/refreshGroups";
 
 export const eur = (amount: string) =>
   formatNumber(Number(amount), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -42,6 +41,15 @@ export function fxEurStatementUrl(walletId: number, period: PeriodFilterValue, e
   if (period.toDate) params.set("endDate", period.toDate);
   if (showDeleted) params.set("showDeleted", "true");
   return "/api/factory/fx-agent-wallets/" + walletId + "/statement" + extension + "?" + params.toString();
+}
+
+async function loadEurStatement(url: string): Promise<EurStatement> {
+  const response = await fetch(url, { credentials: "include" });
+  if (!response.ok) {
+    const issue = await response.json().catch(() => null);
+    throw new Error(issue?.message || accountsText("accounts.couldNotLoadEur"));
+  }
+  return response.json();
 }
 
 export function useFxAgentEurStatementState({
@@ -55,8 +63,6 @@ export function useFxAgentEurStatementState({
 }) {
   const { t } = useModuleTranslation(accountsCatalog);
   const { selectedCompany } = useCompany();
-  const { toast } = useToast();
-  const queryClient = useQueryClient();
   const recordChanges = useExistingRecordChangeAccess();
   const [showDeleted, setShowDeleted] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
@@ -72,16 +78,7 @@ export function useFxAgentEurStatementState({
       periodFilter.toDate || null,
       showDeleted,
     ],
-    queryFn: async () => {
-      const response = await fetch(fxEurStatementUrl(walletId, periodFilter, "", showDeleted), {
-        credentials: "include",
-      });
-      if (!response.ok) {
-        const issue = await response.json().catch(() => null);
-        throw new Error(issue?.message || t("accounts.couldNotLoadEur"));
-      }
-      return response.json();
-    },
+    queryFn: () => loadEurStatement(fxEurStatementUrl(walletId, periodFilter, "", showDeleted)),
     enabled: walletId > 0 && !!selectedCompany?.id,
     staleTime: 0,
   });
@@ -103,30 +100,34 @@ export function useFxAgentEurStatementState({
       return next;
     });
   const invalidateFx = () => {
-    void queryClient.invalidateQueries({ queryKey: ["fx-agent-eur-statement"] });
-    void queryClient.invalidateQueries({ queryKey: ["/api/factory/fx-agent-wallets"] });
-    void queryClient.invalidateQueries({ queryKey: ["/api/factory/net-position"] });
-    void queryClient.invalidateQueries({ queryKey: [API.accounts.all.path] });
-    void queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
-    void queryClient.invalidateQueries({ queryKey: ["account-statement"] });
-    void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
-    void queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
+    refreshLists([
+      ["fx-agent-eur-statement"],
+      ["/api/factory/fx-agent-wallets"],
+      ["/api/factory/net-position"],
+      [API.accounts.all.path],
+      [API.ledgerAccounts.list.path],
+      ["account-statement"],
+      [API.vouchers.root.path],
+      [API.factory.daybook.path],
+    ]);
     setSelectedIds(new Set());
   };
-  const deleteMutation = useMutation({
+  const finishDelete = () => {
+    invalidateFx();
+    setConfirmDelete(false);
+  };
+  const deleteMutation = useSaveAction({
     // FX EUR payment vouchers must be deleted individually: the generic bulk
     // endpoint deliberately rejects wallet-linked vouchers.
     mutationFn: async (voucherIds: number[]) => deleteFxVouchers(recordChanges, voucherIds),
-    onSuccess: (count) =>
-      toast({
-        title: accountsText("accounts.countEurPaymentSDeleted", { count }),
-        description: t("accounts.eurRestoredLinkedUsd"),
-      }),
-    onError: saveErrorToast(toast, { title: t("accounts.eurPaymentDeletion") }),
-    onSettled: () => {
-      invalidateFx();
-      setConfirmDelete(false);
-    },
+    success: (count) => ({
+      title: accountsText("accounts.countEurPaymentSDeleted", { count }),
+      description: t("accounts.eurRestoredLinkedUsd"),
+    }),
+    onSaved: finishDelete,
+    errorTitle: t("accounts.eurPaymentDeletion"),
+    // Some payments may already be deleted when a later one is refused.
+    onFailed: finishDelete,
   });
   const reverseMutation = useSaveAction({
     mutationFn: async (params: { conversionId: number; reason: string }) => {

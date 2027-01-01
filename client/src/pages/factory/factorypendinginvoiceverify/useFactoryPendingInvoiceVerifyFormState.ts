@@ -182,7 +182,7 @@ export function useFactoryPendingInvoiceVerifyFormState() {
   }, [orderDetail]);
 
   const { verifyMutation, returnToLoadingMutation, assignContainerMutation } =
-    useFactoryPendingInvoiceVerifyReviewMutations({ modeApiRequest, navigate, orderId, toast });
+    useFactoryPendingInvoiceVerifyReviewMutations({ modeApiRequest, navigate, orderId });
   return {
     assignContainerMutation,
     bookingInfo,

@@ -3,11 +3,12 @@ import { useSaveAction } from "@/hooks/use-save-action";
 import { getErrorDetails } from "@shared/errorUtils";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { queryClient, apiRequest } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { settingsWhatsappCatalog } from "@/i18n/catalog/settings-whatsapp";
+import { refreshLists } from "@/lib/refreshGroups";
 
 interface CompanyWaSetting {
   companyId: number;
@@ -92,7 +93,7 @@ export function useTransferWhatsAppState() {
     setSavingCompany(companyId);
     try {
       await apiRequest("PATCH", `/api/git/transfer-wa-settings/${companyId}`, { groupChatId });
-      void queryClient.invalidateQueries({ queryKey: ["/api/git/transfer-wa-settings"] });
+      refreshLists([["/api/git/transfer-wa-settings"]]);
       toast({ title: t("settings-whatsapp.saved"), description: t("settings-whatsapp.transferWaGroupUpdated") });
     } catch (e) {
       toast({

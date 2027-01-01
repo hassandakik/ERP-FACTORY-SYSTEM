@@ -48,10 +48,8 @@ export function SupplierProformasDialogSection({
       form={dialog}
       title={t("supplier-proformas.createProforma")}
       contentClassName="max-w-md"
-      submitLabel={t("supplier-proformas.create")}
-      submitTestId="button-confirm-create"
+      submit={{ label: t("supplier-proformas.create"), testId: "button-confirm-create", disabled: blocked }}
       pending={createMutation.isPending}
-      submitDisabled={blocked}
       otherErrors="caller"
       onSubmit={(values) => {
         if (!blocked) return createMutation.mutateAsync(values);

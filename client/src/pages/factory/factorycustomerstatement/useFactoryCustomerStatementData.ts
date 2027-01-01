@@ -1,10 +1,10 @@
 // Extracted from ./FactoryCustomerStatement.tsx to keep that module under the source-size cap.
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useLocation, useParams } from "wouter";
 import { useEscapeToParent } from "@/hooks/use-escape-to-parent";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
-import { apiRequest, getQueryFn, queryClient } from "@/lib/queryClient";
+import { apiRequest, getQueryFn } from "@/lib/queryClient";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { useToast } from "@/hooks/use-toast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
@@ -25,7 +25,7 @@ import { confirmAction } from "@/components/ConfirmHost";
 import { fetchFactoryCustomerStatement } from "@/lib/factoryCustomerStatementClient";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { factorySalesCatalog, factorySalesText } from "@/i18n/catalog/factory-sales";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 import { useSaveAction } from "@/hooks/use-save-action";
 
 const CUSTOMER_TABS = ["statement", "pricelist"] as const;
@@ -217,15 +217,15 @@ export function useFactoryCustomerStatementData() {
     errorTitle: t("factory-sales.failedToSaveDestination"),
   });
 
-  const deletePriceMutation = useMutation({
+  const deletePriceMutation = useSaveAction({
     mutationFn: async (payload: { articleCode: string; destination: string }) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       return factoryApiRequest("DELETE", priceListUrl(customerId, payload.destination, payload.articleCode), {});
     },
-    onSuccess: createDeletePriceOnSuccess({ priceDestination, setPriceEdits, toast, t }),
-    onError: () => {
-      toast({ title: t("factory-sales.failedToRemoveDestination"), variant: "destructive" });
-    },
+    invalidate: [["/api/factory/customer-price-lists"]],
+    success: t("factory-sales.priceRemovedFromSelected"),
+    onSaved: createDeletePriceOnSaved({ priceDestination, setPriceEdits }),
+    errorTitle: () => ({ title: t("factory-sales.failedToRemoveDestination"), variant: "destructive" }),
   });
   return {
     activeCustomerTab,
@@ -274,19 +274,14 @@ export function useFactoryCustomerStatementData() {
   };
 }
 
-function createDeletePriceOnSuccess({
+function createDeletePriceOnSaved({
   priceDestination,
   setPriceEdits,
-  toast,
-  t,
 }: {
   priceDestination: string;
   setPriceEdits: Dispatch<SetStateAction<Record<string, string>>>;
-  toast: ReturnType<typeof useToast>["toast"];
-  t: typeof factorySalesText;
 }) {
   return (_data: Response, variables: { articleCode: string; destination: string }) => {
-    void queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-price-lists"] });
     if (priceDestination === variables.destination) {
       setPriceEdits((prev) => {
         const next = { ...prev };
@@ -294,6 +289,5 @@ function createDeletePriceOnSuccess({
         return next;
       });
     }
-    toast({ title: t("factory-sales.priceRemovedFromSelected") });
   };
 }

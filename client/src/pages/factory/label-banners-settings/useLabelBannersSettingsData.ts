@@ -2,15 +2,13 @@ import { throwIfResNotOk } from "@/lib/queryClientGetQueryFn";
 import { useAddLabelColor } from "./useAddLabelColor";
 // Extracted from ./useLabelBannersSettingsState.tsx
 import { useOptionalCompany } from "@/contexts/CompanyContext";
-import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useRef, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useSaveAction } from "@/hooks/use-save-action";
-import { queryClient } from "@/lib/queryClient";
-import { useToast } from "@/hooks/use-toast";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { refreshLists } from "@/lib/refreshGroups";
+import { companyQueryKey } from "@/lib/companyQueryScope";
 
 export interface ColorRow {
   id: number;
@@ -29,9 +27,11 @@ async function fetchColors(): Promise<ColorRow[]> {
   return response.json();
 }
 
+/** The slot colours and the uploaded pictures show in the same table. */
+const BANNER_LISTS = [["/api/factory/label-design-colors"], ["/api/factory/label-banners"]];
+
 export function useLabelBannersSettingsData() {
   const { t } = useModuleTranslation(factoryStockCatalog);
-  const { toast } = useToast();
   const selectedCompany = useOptionalCompany()?.selectedCompany;
   const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
 
@@ -55,13 +55,8 @@ export function useLabelBannersSettingsData() {
   });
   const colors: ColorRow[] = Array.isArray(rawColors) ? rawColors : [];
 
-  const invalidate = () => {
-    void queryClient.invalidateQueries({ queryKey: ["/api/factory/label-design-colors"] });
-    void queryClient.invalidateQueries({ queryKey: ["/api/factory/label-banners"] });
-  };
-
   // ── Upload banner image ─────────────────────────────────────────────────────
-  const uploadMutation = useMutation({
+  const uploadMutation = useSaveAction({
     mutationFn: async ({ slug, file }: { slug: string; file: File }) => {
       setUploadingSlot(slug);
       const form = new FormData();
@@ -74,28 +69,26 @@ export function useLabelBannersSettingsData() {
       if (!res.ok) throw new Error((await res.json()).message ?? t("factory-stock.uploadFailed"));
       return res.json();
     },
-    onSuccess: () => {
-      toast({ title: t("factory-stock.bannerImageUpdated") });
-      invalidate();
-    },
-    onError: saveErrorToast(toast, { title: t("factory-stock.uploadFailed") }),
-    onSettled: () => setUploadingSlot(null),
+    invalidate: BANNER_LISTS,
+    success: t("factory-stock.bannerImageUpdated"),
+    onSaved: () => setUploadingSlot(null),
+    errorTitle: t("factory-stock.uploadFailed"),
+    onFailed: () => setUploadingSlot(null),
   });
 
   // ── Remove uploaded image ───────────────────────────────────────────────────────
-  const revertMutation = useMutation({
+  const revertMutation = useSaveAction({
     mutationFn: async (slug: string) => {
       setRevertingSlot(slug);
       const res = await fetch(`/api/factory/label-banners/${slug}`, { method: "DELETE", credentials: "include" });
       if (!res.ok) throw new Error((await res.json()).message ?? t("factory-stock.removeImageFailed"));
       return res.json();
     },
-    onSuccess: () => {
-      toast({ title: t("factory-stock.bannerImageRemoved") });
-      invalidate();
-    },
-    onError: saveErrorToast(toast, { title: t("factory-stock.removeImageFailed") }),
-    onSettled: () => setRevertingSlot(null),
+    invalidate: BANNER_LISTS,
+    success: t("factory-stock.bannerImageRemoved"),
+    onSaved: () => setRevertingSlot(null),
+    errorTitle: t("factory-stock.removeImageFailed"),
+    onFailed: () => setRevertingSlot(null),
   });
 
   // ── Inline edit save ────────────────────────────────────────────────────────
@@ -110,11 +103,9 @@ export function useLabelBannersSettingsData() {
       if (!res.ok) throw new Error((await res.json()).message ?? t("factory-stock.updateFailed"));
       return res.json();
     },
+    invalidate: BANNER_LISTS,
     success: t("factory-stock.colorUpdated"),
-    onSaved: () => {
-      setEditingSlug(null);
-      invalidate();
-    },
+    onSaved: () => setEditingSlug(null),
     errorTitle: t("factory-stock.updateFailed"),
   });
 
@@ -128,14 +119,12 @@ export function useLabelBannersSettingsData() {
       if (!res.ok) throw new Error((await res.json()).message ?? t("factory-stock.deleteFailed"));
       return res.json();
     },
+    invalidate: BANNER_LISTS,
     success: t("factory-stock.colorDeleted"),
-    onSaved: () => {
-      invalidate();
-    },
     errorTitle: t("factory-stock.deleteFailed"),
   });
 
-  const newColor = useAddLabelColor(invalidate);
+  const newColor = useAddLabelColor(() => refreshLists(BANNER_LISTS));
   return {
     ...newColor,
     loadFailed: isError && !rawColors,

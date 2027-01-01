@@ -7,12 +7,11 @@ import { PendingLoadingsExport } from "./PendingLoadingsExport";
 import { SearchField } from "@/components/ui/search-field";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
-import type { QueryClient } from "@tanstack/query-core";
 import type { PendingLoad } from "@/pages/factory/pendingloadings/FactoryPendingLoadingsTypes";
 import { API } from "@/lib/api/endpoints";
-import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryLoadingCatalog } from "@/i18n/catalog/factory-loading";
+import { refreshLists } from "@/lib/refreshGroups";
 
 type FactoryPendingLoadingsToolbarProps = {
   searchTerm: string;
@@ -22,7 +21,6 @@ type FactoryPendingLoadingsToolbarProps = {
   customerFilter: string;
   setCustomerFilter: Dispatch<SetStateAction<string>>;
   customerNames: Map<number, string>;
-  queryClient: QueryClient;
   groups: Map<number, { customerId: number; customerName: string; loads: PendingLoad[] }>;
   formatDate: (dateStr: string | null) => string;
 };
@@ -35,7 +33,6 @@ export function FactoryPendingLoadingsToolbar({
   customerFilter,
   setCustomerFilter,
   customerNames,
-  queryClient,
   groups,
   formatDate,
 }: FactoryPendingLoadingsToolbarProps) {
@@ -91,9 +88,7 @@ export function FactoryPendingLoadingsToolbar({
         className="shrink-0"
         title={t("factory-loading.refreshPendingLoadings")}
         aria-label={t("factory-loading.refreshPendingLoadings")}
-        onClick={voidAsync(() =>
-          queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) })
-        )}
+        onClick={() => refreshLists([{ predicate: keyStartsWith(API.factory.customerOrders.path) }])}
         data-testid="button-refresh-pending-loadings"
       >
         <RefreshCw className="h-4 w-4" />

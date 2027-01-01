@@ -1,7 +1,7 @@
 // Extracted from ./useFactoryDaybookModel.ts
 import { useSaveAction } from "@/hooks/use-save-action";
 import { useEffect } from "react";
-import { queryClient } from "@/lib/queryClient";
+import { refreshLists } from "@/lib/refreshGroups";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { getDefaultPeriodValue } from "@/components/ui/period-filter";
 import { FACTORY_DAYBOOK_STATE_KEY, loadFactoryDaybookState, saveFactoryDaybookState } from "./daybookUiState";
@@ -16,6 +16,14 @@ const LISTS_AFTER_VOID = [
   [API.accounts.all.path],
   ["/api/factory/vouchers"],
   [API.vouchers.root.path],
+];
+
+const LISTS_AFTER_FX_CANCELLATION = [
+  ["/api/factory/fx-agent-wallets"],
+  ["fx-agent-eur-statement"],
+  ["/api/factory/net-position"],
+  [API.ledgerAccounts.list.path],
+  ["/api/accounts/voucher-sidebar"],
 ];
 
 export function useFactoryDaybookActions(transactionsActive: boolean) {
@@ -144,11 +152,7 @@ export function useFactoryDaybookActions(transactionsActive: boolean) {
         : { title: t("factory-books.voucherVoided"), description: t("factory-books.allAccountingEntriesHave") },
     onSaved: (result: { fxPaymentCancelled?: boolean }) => {
       if (result.fxPaymentCancelled) {
-        void queryClient.invalidateQueries({ queryKey: ["/api/factory/fx-agent-wallets"] });
-        void queryClient.invalidateQueries({ queryKey: ["fx-agent-eur-statement"] });
-        void queryClient.invalidateQueries({ queryKey: ["/api/factory/net-position"] });
-        void queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
-        void queryClient.invalidateQueries({ queryKey: ["/api/accounts/voucher-sidebar"] });
+        refreshLists(LISTS_AFTER_FX_CANCELLATION);
       }
       fd.setVoidEntry(null);
     },

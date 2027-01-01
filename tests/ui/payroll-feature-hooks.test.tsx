@@ -8,6 +8,7 @@ import { useBulkBonus } from "@/pages/payroll/useBulkBonus";
 import { useEmployeeBonusDialog, usePendingBonuses } from "@/pages/payroll/useEmployeeBonusDialog";
 import { useEmployeeStatement, toEmployeeTransactions } from "@/pages/payroll/useEmployeeStatement";
 import { filterEmployees } from "@/pages/payroll/useEmployeeListFilter";
+import { useToast } from "@/hooks/use-toast";
 import { useWorkerPayments } from "@/pages/payroll/useWorkerPayments";
 import { installFakeApi } from "./fakeApi";
 
@@ -52,6 +53,7 @@ describe("ERP payroll feature hooks (explicit boundaries)", () => {
     const env = fakeEnv();
     const staff = [person(1, { monthlySalary: "1000" }), person(2, { monthlySalary: "0" }), person(3)];
     const { result } = renderHook(() => useBulkSalaryDeposit(env, staff), { wrapper });
+    const messages = renderHook(() => useToast()).result;
 
     act(() => result.current.openBulkDeposit());
     expect(result.current.controller.bulkDepositDialogOpen).toBe(true);
@@ -76,7 +78,10 @@ describe("ERP payroll feature hooks (explicit boundaries)", () => {
         ],
       })
     );
-    expect(env.toast).toHaveBeenCalledWith({ title: "Saved", description: "Deposited salary for 2 employees" });
+    expect(messages.current.toasts[0]).toMatchObject({
+      title: "Saved",
+      description: "Deposited salary for 2 employees",
+    });
   });
 
   it("worker pay selection keeps the salary default until an amount is typed, and marks typed amounts USD", () => {

@@ -4,6 +4,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { useForm } from "react-hook-form";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
 import { useVoucherSaveMutation } from "@/pages/vouchers/useVoucherSaveMutation";
 import type { VoucherFormData } from "@/pages/vouchers/voucherTypes";
@@ -25,7 +26,6 @@ const named = (name: string, message = "x", more: object = {}) => Object.assign(
 function mount(over: Partial<Inputs> = {}) {
   const request = vi.fn(async (_method: string, _url: string, _body?: unknown) => Response.json({ id: 5 }));
   const spies = {
-    toast: vi.fn(),
     setLocation: vi.fn(),
     setWaPendingPrompt: vi.fn(),
     discardPaymentDraft: vi.fn(),
@@ -53,7 +53,7 @@ function mount(over: Partial<Inputs> = {}) {
         ...spies,
         ...over,
       });
-      return { form, mutation };
+      return { form, mutation, message: useToast().toasts[0] };
     },
     {
       wrapper: ({ children }: { children: ReactNode }) => (
@@ -67,7 +67,13 @@ function mount(over: Partial<Inputs> = {}) {
       expect(hook.result.current.mutation.isPending || hook.result.current.mutation.isIdle).toBe(false)
     );
   };
-  return { ...hook, ...spies, request, save };
+  const earlier = hook.result.current.message?.id;
+  /** The message shown since this form opened, if any. */
+  const newMessage = () => {
+    const { message } = hook.result.current;
+    return message?.id === earlier ? undefined : message;
+  };
+  return { ...hook, ...spies, request, save, newMessage };
 }
 beforeEach(() => queryClient.clear());
 
@@ -76,7 +82,7 @@ describe("saving a payment", () => {
     const page = mount({ modeApiRequest: vi.fn(async () => Promise.reject(named("OfflineQueued"))) });
     await page.save();
     expect(page.discardPaymentDraft).toHaveBeenCalledOnce();
-    expect(page.toast).not.toHaveBeenCalled();
+    expect(page.newMessage()?.title).toBe("Saved on this device");
     expect(page.result.current.form.getValues()).toMatchObject({ paymentAccountId: 0, entries: [{ accountId: 0 }] });
   });
 
@@ -85,10 +91,10 @@ describe("saving a payment", () => {
       modeApiRequest: vi.fn(async () => Promise.reject(named("Error", "x", { _handledGlobally: true }))),
     });
     await shown.save();
-    expect(shown.toast).not.toHaveBeenCalled();
+    expect(shown.newMessage()).toBeUndefined();
     const silent = mount({ voucherIdToEdit: 9, modeApiRequest: vi.fn(async () => Promise.reject(named("Error", ""))) });
     await silent.save();
-    expect(silent.toast).toHaveBeenCalledWith(expect.objectContaining({ description: "Failed to update voucher" }));
+    expect(silent.newMessage()).toMatchObject({ description: "Failed to update voucher" });
     expect(silent.result.current.form.getValues("paymentAccountId")).toBe(31);
   });
 
@@ -125,9 +131,7 @@ describe("saving a payment", () => {
     const page = mount({ isWalletPayment: true, fxWalletDraft });
     await page.save({ ...DATA, optional: true });
     expect(page.request).not.toHaveBeenCalled();
-    expect(page.toast).toHaveBeenCalledWith(
-      expect.objectContaining({ title: "Save failed", description: expect.stringMatching(message) })
-    );
+    expect(page.newMessage()).toMatchObject({ title: "Save failed", description: expect.stringMatching(message) });
   });
 });
 
@@ -150,17 +154,13 @@ describe("a payment that moves money in two companies", () => {
       expect.objectContaining({ intercompanyMirror: mirror, notes: "Loan to Ndola", exchangeRate: "27.5" }),
     ]);
     expect(page.request).not.toHaveBeenCalled();
-    expect(page.toast).toHaveBeenCalledWith(
-      expect.objectContaining({ title: "Intercompany vouchers posted together" })
-    );
+    expect(page.newMessage()).toMatchObject({ title: "Intercompany vouchers posted together" });
   });
 
   it("cannot be edited on one side only", async () => {
     const page = mount({ voucherIdToEdit: 9 });
     await page.save({ ...DATA, intercompanyMirror: mirror });
     expect(page.request).not.toHaveBeenCalled();
-    expect(page.toast).toHaveBeenCalledWith(
-      expect.objectContaining({ description: expect.stringMatching(/must be reversed together/) })
-    );
+    expect(page.newMessage()).toMatchObject({ description: expect.stringMatching(/must be reversed together/) });
   });
 });

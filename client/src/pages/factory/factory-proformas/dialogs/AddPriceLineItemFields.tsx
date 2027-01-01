@@ -36,18 +36,13 @@ export function AddPriceLineItemFields({
           )}
         </div>
         <Button
+          type="button"
           size="sm"
           variant="ghost"
           onClick={() => {
             setCatalogSelectedItem(null);
             setCatalogSearch("");
-            setNewLine((prev) => ({
-              ...prev,
-              articleCode: "",
-              productName: "",
-              quantity: "",
-              pricePerBale: "",
-            }));
+            setNewLine((prev) => ({ ...prev, articleCode: "", productName: "", quantity: "", pricePerBale: "" }));
           }}
           data-testid="button-change-item"
         >

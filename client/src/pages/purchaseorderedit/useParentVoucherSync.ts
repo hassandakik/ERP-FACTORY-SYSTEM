@@ -1,10 +1,11 @@
 import { useSaveAction } from "@/hooks/use-save-action";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { API } from "@/lib/api/endpoints";
 import { erpEndpoints } from "@/lib/api/erpEndpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { purchaseordereditCatalog, purchaseordereditText } from "@/i18n/catalog/purchaseorderedit";
 import type { PurchaseOrder } from "./types";
+import { refreshLists } from "@/lib/refreshGroups";
 /** Whether a parent voucher was found and what it now holds. */
 const parentSyncMessage = (data: { found?: boolean; intercoTotal?: unknown; message?: string } | undefined) => ({
   title: data?.found
@@ -29,8 +30,7 @@ export function useParentVoucherSync(poId: number | null, po: PurchaseOrder | un
     success: (data) => parentSyncMessage(data),
     onSaved: () => {
       if (po?.containerId) {
-        void queryClient.invalidateQueries({ queryKey: [erpEndpoints.container(po.containerId)] });
-        void queryClient.invalidateQueries({ queryKey: [erpEndpoints.containerSyncVoucher(po.containerId)] });
+        refreshLists([[erpEndpoints.container(po.containerId)], [erpEndpoints.containerSyncVoucher(po.containerId)]]);
       }
     },
     errorTitle: t("purchaseorderedit.syncFailed"),

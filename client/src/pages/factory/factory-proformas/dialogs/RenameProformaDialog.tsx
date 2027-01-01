@@ -42,11 +42,10 @@ export function RenameProformaDialog({
         await renameProformaMutation.mutateAsync({ id: renamingProforma.id, name: values.name });
       }}
       pending={renameProformaMutation.isPending}
-      submitDisabled={name.trim() === renamingProforma?.name}
+      submit={{ disabled: name.trim() === renamingProforma?.name, testId: "button-submit-rename" }}
       otherErrors="caller"
       contentClassName="max-w-md"
-      submitTestId="button-submit-rename"
-      cancelTestId="button-cancel-rename"
+      cancel={{ testId: "button-cancel-rename" }}
     >
       <FormTextField
         control={form.control}

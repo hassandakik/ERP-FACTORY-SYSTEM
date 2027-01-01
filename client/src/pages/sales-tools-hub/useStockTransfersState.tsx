@@ -3,20 +3,20 @@ import type { StockTransferRow } from "./StockTransferRow";
 export type { StockTransferRow } from "./StockTransferRow";
 // Extracted from ./StockTransfers.tsx to keep that module under the source-size cap.
 import { searchAny } from "@shared/searchNormalization";
-import { type SetStateAction, type Dispatch, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { useDebounce } from "@/hooks/use-debounce";
 import { useLocation } from "wouter";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { ArrowRight, Package, Save, X } from "lucide-react";
+import { useForm } from "react-hook-form";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { FormTextareaField } from "@/components/form-dialog/FormDialogFields";
+import { ArrowRight, Package, Save } from "lucide-react";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import { ErpField, ErpFormActions, ErpPendingButton, useErpDateFormat } from "@/erp-core";
+import { useErpDateFormat } from "@/erp-core";
 import { erpCompanyDataKey, erpRequestUrl, invalidateErpDataFamilies } from "@/erp-core/erpData";
 import { getDefaultPeriodValue, PeriodFilterValue } from "@/components/ui/period-filter";
 import { usePaginatedFilterState } from "@/hooks/use-paginated-filter-state";
@@ -58,7 +58,6 @@ export function useStockTransfersState({ hideVoucherNotes = false }: StockTransf
   });
   const debouncedSearch = useDebounce(search, 300);
   const [editingTransfer, setEditingTransfer] = useState<StockTransferRow | null>(null);
-  const [editNotes, setEditNotes] = useState("");
   const [headerFilters, setHeaderFiltersState] = useState("");
   const setHeaderFilters = (value: string) => {
     setHeaderFiltersState(value);
@@ -125,12 +124,11 @@ export function useStockTransfersState({ hideVoucherNotes = false }: StockTransf
 
   const startEdit = (t: StockTransferRow) => {
     setEditingTransfer(t);
-    setEditNotes(t.notes ?? "");
   };
 
-  const saveNotes = () => {
+  const saveNotes = (notes: string) => {
     if (!editingTransfer) return;
-    updateNotesMutation.mutate({ transferId: editingTransfer.transferId, notes: editNotes });
+    updateNotesMutation.mutate({ transferId: editingTransfer.transferId, notes });
   };
 
   const formatVoucherDate = (d: string) => {
@@ -146,7 +144,6 @@ export function useStockTransfersState({ hideVoucherNotes = false }: StockTransf
   return {
     refetch,
     isError,
-    editNotes,
     editingTransfer,
     filtered,
     formatAmount,
@@ -162,7 +159,6 @@ export function useStockTransfersState({ hideVoucherNotes = false }: StockTransf
     saveNotes,
     search,
     selectedCompany,
-    setEditNotes,
     setEditingTransfer,
     setFilter,
     startEdit,
@@ -195,111 +191,73 @@ function useUpdateNotesMutation(
 }
 
 export function StockTransfersDialogSection({
-  editNotes,
   editingTransfer,
   formatAmount,
   formatVoucherDate,
   saveNotes,
-  setEditNotes,
   setEditingTransfer,
   updateNotesMutation,
 }: Pick<
   ReturnType<typeof useStockTransfersState>,
-  | "editNotes"
-  | "editingTransfer"
-  | "formatAmount"
-  | "formatVoucherDate"
-  | "saveNotes"
-  | "setEditNotes"
-  | "setEditingTransfer"
-  | "updateNotesMutation"
+  "editingTransfer" | "formatAmount" | "formatVoucherDate" | "saveNotes" | "setEditingTransfer" | "updateNotesMutation"
 >) {
   const { t: mt, tNode: mtNode } = useModuleTranslation(salesToolsHubCatalog);
+  const form = useForm({ defaultValues: { notes: "" } });
   return (
-    <Dialog
+    <FormDialog
       open={!!editingTransfer}
       onOpenChange={(open) => {
         if (!open) setEditingTransfer(null);
       }}
-    >
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle>
-            {mtNode("sales-tools-hub.transferNotes", { voucherNumber: editingTransfer?.voucherNumber })}
-          </DialogTitle>
-        </DialogHeader>
-        <div className="space-y-3 py-1">
-          {editingTransfer && (
-            <div className="rounded-lg border bg-muted/40 px-3 py-2.5 space-y-1">
-              <div className="flex items-center gap-1.5 text-sm font-medium">
-                <span>{editingTransfer.sourceLocationName}</span>
-                <ArrowRight className="h-3.5 w-3.5 text-muted-foreground shrink-0 rtl:-scale-x-100" />
-                <span>{editingTransfer.destinationLocationName}</span>
-              </div>
-              <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                <span>{formatVoucherDate(editingTransfer.voucherDate)}</span>
-                {editingTransfer.stockItemNames?.length > 0 && (
-                  <>
-                    <span>·</span>
-                    <span className="flex items-center gap-1">
-                      <Package className="h-3 w-3" />
-                      {mtNode("sales-tools-hub.items3", { count: editingTransfer.stockItemNames.length })}
-                    </span>
-                  </>
-                )}
-                <span>·</span>
-                <span>{formatAmount(editingTransfer.totalAmount)}</span>
-              </div>
-            </div>
-          )}
-          <TransferNotesField editNotes={editNotes} setEditNotes={setEditNotes} />
-        </div>
-        <ErpFormActions layout="dialog" className="gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => setEditingTransfer(null)}
-            disabled={updateNotesMutation.isPending}
-            data-testid="button-cancel-edit"
-          >
-            <X className="h-4 w-4 me-2" />
-            {mt("sales-tools-hub.cancel")}
-          </Button>
-          <ErpPendingButton
-            onClick={saveNotes}
-            pending={updateNotesMutation.isPending}
-            pendingLabel={mt("sales-tools-hub.saving")}
-            data-testid="button-save-notes"
-          >
+      form={form}
+      resetValues={() => ({ notes: editingTransfer?.notes ?? "" })}
+      confirmDiscard={false}
+      onSubmit={({ notes }) => saveNotes(notes)}
+      pending={updateNotesMutation.isPending}
+      title={mtNode("sales-tools-hub.transferNotes", { voucherNumber: editingTransfer?.voucherNumber })}
+      contentClassName="max-w-md"
+      cancel={{ label: mt("sales-tools-hub.cancel"), testId: "button-cancel-edit" }}
+      submit={{
+        label: (
+          <>
             <Save className="h-4 w-4 me-2" />
             {mt("sales-tools-hub.save")}
-          </ErpPendingButton>
-        </ErpFormActions>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function TransferNotesField({
-  editNotes,
-  setEditNotes,
-}: {
-  editNotes: string;
-  setEditNotes: Dispatch<SetStateAction<string>>;
-}) {
-  const { t: mt } = useModuleTranslation(salesToolsHubCatalog);
-  return (
-    <ErpField id="transfer-notes" label={mt("sales-tools-hub.notes")}>
-      {(control) => (
-        <Textarea
-          {...control}
-          value={editNotes}
-          onChange={(e) => setEditNotes(e.target.value)}
-          placeholder={mt("sales-tools-hub.transferNotes2")}
-          className="min-h-28 resize-none"
-          data-testid="input-edit-notes"
-        />
+          </>
+        ),
+        pendingLabel: mt("sales-tools-hub.saving"),
+        testId: "button-save-notes",
+      }}
+    >
+      {editingTransfer && (
+        <div className="rounded-lg border bg-muted/40 px-3 py-2.5 space-y-1">
+          <div className="flex items-center gap-1.5 text-sm font-medium">
+            <span>{editingTransfer.sourceLocationName}</span>
+            <ArrowRight className="h-3.5 w-3.5 text-muted-foreground shrink-0 rtl:-scale-x-100" />
+            <span>{editingTransfer.destinationLocationName}</span>
+          </div>
+          <div className="flex items-center gap-3 text-xs text-muted-foreground">
+            <span>{formatVoucherDate(editingTransfer.voucherDate)}</span>
+            {editingTransfer.stockItemNames?.length > 0 && (
+              <>
+                <span>·</span>
+                <span className="flex items-center gap-1">
+                  <Package className="h-3 w-3" />
+                  {mtNode("sales-tools-hub.items3", { count: editingTransfer.stockItemNames.length })}
+                </span>
+              </>
+            )}
+            <span>·</span>
+            <span>{formatAmount(editingTransfer.totalAmount)}</span>
+          </div>
+        </div>
       )}
-    </ErpField>
+      <FormTextareaField
+        control={form.control}
+        name="notes"
+        label={mt("sales-tools-hub.notes")}
+        textareaProps={{ placeholder: mt("sales-tools-hub.transferNotes2"), className: "min-h-28 resize-none" }}
+        testId="input-edit-notes"
+      />
+    </FormDialog>
   );
 }

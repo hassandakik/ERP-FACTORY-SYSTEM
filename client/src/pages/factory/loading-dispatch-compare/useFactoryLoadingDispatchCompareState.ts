@@ -4,13 +4,14 @@ import { useMemo, useState } from "react";
 import { useLocation, useParams } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import type { DispatchOrderReconciliation } from "./FactoryDispatchOrderFinancialReview";
 import { Comparison, Filter, getComparison, PAGE_SIZE } from "./FactoryLoadingDispatchCompareParts";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryLoadingCatalog, factoryLoadingText } from "@/i18n/catalog/factory-loading";
+import { refreshLists } from "@/lib/refreshGroups";
 
 type ComparisonArticle = Comparison["articles"][number];
 
@@ -76,7 +77,7 @@ export function useFactoryLoadingDispatchCompareState() {
   const refreshAllReconciliation = () => {
     void financialReconciliation.refetch();
     void comparison.refetch();
-    void queryClient.invalidateQueries({ queryKey: companyQueryKey(reconciliationUrl, companyId) });
+    refreshLists([companyQueryKey(reconciliationUrl, companyId)]);
   };
   const result = comparison.data;
   const s = result?.summary;
@@ -127,9 +128,7 @@ export function useFactoryLoadingDispatchCompareState() {
       });
       setSelectedMissing([]);
       setRemoveOpen(false);
-      void queryClient.invalidateQueries({
-        queryKey: companyQueryKey("/api/factory/customer-orders/" + orderId, companyId),
-      });
+      refreshLists([companyQueryKey("/api/factory/customer-orders/" + orderId, companyId)]);
     } catch (error) {
       toast({
         title: t("factory-loading.noPartialRemovalCommitted"),

@@ -38,11 +38,10 @@ export function CreateProformaDialog({
       title={t("factory-sales.createNewProforma")}
       onSubmit={(values) => handleCreateProforma(values)}
       pending={createProformaMutation.isPending}
-      submitLabel={t("factory-sales.createProforma")}
+      submit={{ label: t("factory-sales.createProforma"), testId: "button-confirm-create" }}
       otherErrors="caller"
       contentClassName="max-w-md"
-      submitTestId="button-confirm-create"
-      cancelTestId="button-cancel-create"
+      cancel={{ testId: "button-cancel-create" }}
     >
       <FormTextField
         control={form.control}

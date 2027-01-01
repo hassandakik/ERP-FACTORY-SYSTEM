@@ -270,7 +270,7 @@ describe("Manual production bonuses", () => {
     }
     await pickAccount(page, screen, "Manual bonus paying account", accounts.accounts[0].name);
     await page.user.click(screen.getByRole("button", { name: "Review and pay $6.00" }));
-    const dialog = await screen.findByRole("dialog", { name: "Confirm manual bonus payment" });
+    const dialog = await screen.findByRole("alertdialog", { name: "Confirm manual bonus payment" });
     await page.user.click(within(dialog).getByRole("button", { name: "Cancel" }));
     expect(page.writes()).toEqual([]);
     await page.user.click(screen.getByRole("button", { name: "Clear selection" }));
@@ -287,7 +287,8 @@ describe("Manual production bonuses", () => {
     await pickAccount(page, screen, "Manual bonus paying account", accounts.accounts[0].name);
     await page.user.click(screen.getByRole("button", { name: "Review and pay $7.50" }));
     await page.user.click(await screen.findByRole("button", { name: "Post payment" }));
-    expect(await screen.findByText("The account is closed")).toBeInTheDocument();
+    // The question stays open with the reason, which the message also gives.
+    expect((await screen.findAllByText("The account is closed")).length).toBeGreaterThan(0);
     expect(sheet().getByLabelText("Manual bonus USD for Bea")).toHaveValue("7.5");
   });
 
@@ -307,7 +308,7 @@ describe("Manual production bonuses", () => {
     expect(history.getByText(/\$12\.00 · 2026-11-17 · Voucher #812/)).toBeInTheDocument();
     await page.user.click(history.getByText("Reverse"));
     await page.user.click(await screen.findByRole("button", { name: "Confirm reversal" }));
-    expect(await screen.findByText("Already reversed")).toBeInTheDocument();
+    expect((await screen.findAllByText("Already reversed")).length).toBeGreaterThan(0);
     refuse = false;
     await page.user.click(screen.getByRole("button", { name: "Confirm reversal" }));
     expect(await screen.findByText("Manual bonus reversed")).toBeInTheDocument();

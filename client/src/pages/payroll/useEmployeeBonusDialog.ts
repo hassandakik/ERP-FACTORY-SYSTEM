@@ -1,6 +1,7 @@
+import { useFormDialogForm, useFormDialogValue } from "@/components/form-dialog/useFormDialogForm";
+import { z } from "zod";
 import { useState } from "react";
 import type { Employee } from "@shared/schema";
-import { queryClient } from "@/lib/queryClient";
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
 import { fetchPayrollSalesSummary } from "@/lib/api/payrollReads";
@@ -198,6 +199,13 @@ const savedToBulkMessage = (amount: number, selectedEmployee: Employee) => ({
   }),
 });
 
+const bonusSchema = z.object({
+  bonusDate: z.string(),
+  bonusNotes: z.string(),
+});
+
+export type BonusForm = z.input<typeof bonusSchema>;
+
 /**
  * The single-employee bonus calculator: a sales % bonus or a bales/units bonus,
  * either deposited now or saved to the pending bulk bonus.
@@ -211,8 +219,9 @@ export function useEmployeeBonusDialog(
   const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
   const [open, setOpen] = useState(false);
   const [bonusTab, setBonusTab] = useState<BonusTab>("sales");
-  const [bonusDate, setBonusDate] = useState(toIsoLocalDate(new Date()));
-  const [bonusNotes, setBonusNotes] = useState("");
+  const form = useFormDialogForm(bonusSchema, { bonusDate: toIsoLocalDate(new Date()), bonusNotes: "" });
+  const [bonusDate] = useFormDialogValue(form, "bonusDate");
+  const [bonusNotes] = useFormDialogValue(form, "bonusNotes");
   const sales = useBonusSalesTab(env);
   const bales = useBonusBalesTab(env);
 
@@ -221,8 +230,7 @@ export function useEmployeeBonusDialog(
     setBonusTab("sales");
     sales.reset(employee);
     bales.reset(employee);
-    setBonusDate(toIsoLocalDate(new Date()));
-    setBonusNotes("");
+    form.reset({ bonusDate: toIsoLocalDate(new Date()), bonusNotes: "" });
     setOpen(true);
   };
 
@@ -252,21 +260,22 @@ export function useEmployeeBonusDialog(
         notes: bonusNotes || "",
       });
     },
-    invalidate: [[API.employees.list.path, env.companyId]],
+    invalidate: [
+      [API.employees.list.path, env.companyId],
+      ...(selectedEmployee ? [["/api/accounts/employee", selectedEmployee.id]] : []),
+    ],
     success: { title: t("payroll.saved"), description: t("payroll.bonusRecordedSuccessfully") },
     onSaved: () => {
-      if (selectedEmployee)
-        void queryClient.invalidateQueries({ queryKey: ["/api/accounts/employee", selectedEmployee.id] });
       setOpen(false);
     },
     errorTitle: t("payroll.saveFailed"),
   });
 
-  const submitSmartBonus = () => {
+  const submitSmartBonus = async () => {
     if (!selectedEmployee) return;
     const amount = getBonusAmount();
     if (amount <= 0) return;
-    bonusMutation.mutate({ employeeId: selectedEmployee.id, amount });
+    await bonusMutation.mutateAsync({ employeeId: selectedEmployee.id, amount });
   };
 
   return {
@@ -279,10 +288,8 @@ export function useEmployeeBonusDialog(
       setBonusTab,
       ...sales.props,
       ...bales.props,
-      bonusDate,
-      setBonusDate,
-      bonusNotes,
-      setBonusNotes,
+      form,
+      saving: bonusMutation.isPending,
       saveBonusToPending,
       submitSmartBonus,
       locations: directory.locations,

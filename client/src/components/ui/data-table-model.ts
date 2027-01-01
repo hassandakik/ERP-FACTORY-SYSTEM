@@ -47,7 +47,7 @@ export interface DataTableColumn<Row> {
   width?: string;
   className?: string | ((row: Row, index: number) => string | undefined);
   headerClassName?: string;
-  /** Extra attributes for a body cell (data-testid, colSpan, title...). */
+  /** Extra attributes for a body cell (data-testid, colSpan, title...). `"data-mobile-cell": "hidden"` leaves the field off that row's phone card. */
   cellProps?: (row: Row, index: number) => DataTableCellProps;
   headerProps?: React.ThHTMLAttributes<HTMLTableCellElement> & DataAttributes;
   /** Makes the header a sort button. Sorts by `sortValue`, else `value`. */
@@ -67,6 +67,11 @@ export interface DataTableColumn<Row> {
    * earlier span). Phone cards always show the value.
    */
   rowSpan?: (row: Row, index: number) => number;
+  /**
+   * Merged cells, such as a group's heading row: above 1 spans that many columns, 0 leaves out a
+   * cell covered by the one before it. A left-out cell is left off the phone card too.
+   */
+  colSpan?: (row: Row, index: number) => number;
   /** Renders the body cell as `<th scope="row">` (the row's name in a matrix). */
   rowHeader?: boolean;
 }
@@ -177,6 +182,11 @@ export function columnLabel<Row>(column: DataTableColumn<Row>): React.ReactNode 
   // that interactive control in every card field or totals label.
   if (isValidElement<{ label: string }>(header) && header.type === ColumnFilterMenu) return header.props.label;
   return header;
+}
+
+/** Whether a merged cell of this row covers the column. */
+export function isCovered<Row>(column: DataTableColumn<Row>, row: Row, index: number): boolean {
+  return column.colSpan?.(row, index) === 0;
 }
 
 /** Splits columns into the phone card's slots. */

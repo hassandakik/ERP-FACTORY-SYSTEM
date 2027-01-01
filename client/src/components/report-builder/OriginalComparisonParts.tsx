@@ -2,6 +2,7 @@ import { Input } from "@/components/ui/input";
 import type { BaselineComparisonResult } from "@shared/reportBuilder/baselineCommands";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { reportBuilderCatalog } from "@/i18n/catalog/report-builder";
+import { DataTable } from "@/components/ui/data-table";
 
 export interface CheckDraft {
   originalSheet: string;
@@ -100,37 +101,33 @@ export function ComparisonResultView({ result }: { result: BaselineComparisonRes
       </p>
       <p className="text-xs">{t("report-builder.selectedCell")}</p>
       <div className="overflow-auto">
-        <table className="w-full text-start text-xs">
-          <thead>
-            <tr>
-              {[
-                t("report-builder.check"),
-                t("report-builder.status"),
-                t("report-builder.original"),
-                t("report-builder.generated"),
-                t("report-builder.difference"),
-              ].map((h) => (
-                <th key={h} className="p-1">
-                  {h}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {result.checks.map((c) => (
-              <tr className="border-t" key={c.key}>
-                <td>{c.key}</td>
-                <td>{c.state}</td>
-                <td>
-                  {c.originalValue ?? c.originalState}
-                  {c.originalWasFormula ? ` ${t("report-builder.cached")}` : ""}
-                </td>
-                <td>{c.generatedValue ?? c.generatedState}</td>
-                <td>{c.difference ?? "—"}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <DataTable
+          rows={result.checks}
+          rowKey={(check) => check.key}
+          mobileLayout="scroll"
+          density="compact"
+          className="text-xs"
+          columns={[
+            { id: "check", header: t("report-builder.check"), cell: (check) => check.key },
+            { id: "status", header: t("report-builder.status"), cell: (check) => check.state },
+            {
+              id: "original",
+              header: t("report-builder.original"),
+              cell: (check) => (
+                <>
+                  {check.originalValue ?? check.originalState}
+                  {check.originalWasFormula ? ` ${t("report-builder.cached")}` : ""}
+                </>
+              ),
+            },
+            {
+              id: "generated",
+              header: t("report-builder.generated"),
+              cell: (check) => check.generatedValue ?? check.generatedState,
+            },
+            { id: "difference", header: t("report-builder.difference"), cell: (check) => check.difference ?? "—" },
+          ]}
+        />
       </div>
       <p className="break-all text-xs">
         {tNode("report-builder.originalSha256", { originalSha256: result.originalSha256 })}

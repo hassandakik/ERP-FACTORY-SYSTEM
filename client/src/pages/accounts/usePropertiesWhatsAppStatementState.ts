@@ -2,11 +2,14 @@
 import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { useEffect, useMemo, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { z } from "zod";
+import { useFormDialogForm, useFormDialogValue } from "@/components/form-dialog/useFormDialogForm";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequestPrivileged } from "@/lib/queryClient";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { accountsCatalog, accountsText } from "@/i18n/catalog/accounts";
+import { refreshLists, refreshListsAndWait } from "@/lib/refreshGroups";
 
 export interface PropertiesWaSettings {
   chatId: string;
@@ -46,6 +49,8 @@ const defaults: PropertiesWaSettings = {
   periodMode: "previous_month",
 };
 
+const statementSchema = z.object({ draft: z.custom<PropertiesWaSettings>(), newPhone: z.string() });
+
 async function jsonRequest(url: string, method = "GET", body?: unknown) {
   // All state-changing requests use the shared CSRF-aware transport and never
   // enter an offline write queue (WhatsApp sends must not replay later).
@@ -82,12 +87,12 @@ export function usePropertiesWhatsAppStatementState(
 ) {
   const { t } = useModuleTranslation(accountsCatalog);
   const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState<PropertiesWaSettings>(defaults);
+  const form = useFormDialogForm(statementSchema, { draft: defaults, newPhone: "" });
+  const [draft, setDraft] = useFormDialogValue(form, "draft");
   const [filter, setFilter] = useState<"all" | "group" | "person">("all");
   const [search, setSearch] = useState("");
-  const [newPhone, setNewPhone] = useState("");
+  const [newPhone, setNewPhone] = useFormDialogValue(form, "newPhone");
   const { toast } = useToast();
-  const queryClient = useQueryClient();
   const endpoint = `/api/properties/accounts/${accountId}/whatsapp-statement`;
   const settingsKey = ["properties-account-wa-statement", accountId];
   const historyKey = ["properties-account-wa-history", accountId];
@@ -117,11 +122,8 @@ export function usePropertiesWhatsAppStatementState(
   });
 
   useEffect(() => {
-    if (open && settings) {
-      setDraft(settings);
-      setNewPhone("");
-    }
-  }, [open, settings, accountId]);
+    if (open && settings) form.reset({ draft: settings, newPhone: "" });
+  }, [open, settings, accountId, form]);
 
   const displayedChats = useMemo(
     () =>
@@ -139,7 +141,7 @@ export function usePropertiesWhatsAppStatementState(
   const saveMutation = useRecordChangeMutation({
     mutationFn: async (settingsToSave: PropertiesWaSettings) => jsonRequest(endpoint, "PUT", settingsToSave),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: settingsKey });
+      refreshLists([settingsKey]);
       toast({ title: t("accounts.propertiesWhatsapp") });
     },
     onError: saveErrorToast(toast, { title: t("accounts.couldNotSaveWhatsapp") }),
@@ -149,7 +151,7 @@ export function usePropertiesWhatsAppStatementState(
       // One-click manual delivery also saves the chosen recipient. The selected
       // automatic schedule is not silently enabled; it uses the checkbox below.
       await jsonRequest(endpoint, "PUT", draft);
-      await queryClient.invalidateQueries({ queryKey: settingsKey });
+      await refreshListsAndWait([settingsKey]);
       return jsonRequest(endpoint + "/send", "POST", {
         requestId: crypto.randomUUID(),
         startDate: fromDate || null,
@@ -157,17 +159,18 @@ export function usePropertiesWhatsAppStatementState(
       });
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: historyKey });
+      refreshLists([historyKey]);
       toast({ title: t("accounts.whatsappAccepted"), description: t("accounts.checkSelectedChat") });
     },
     onError: (error: Error) => {
-      void queryClient.invalidateQueries({ queryKey: historyKey });
+      refreshLists([historyKey]);
       toast({ title: t("accounts.statementNot"), description: error.message, variant: "destructive" });
     },
   });
   return {
     open,
     setOpen,
+    form,
     draft,
     setDraft,
     filter,

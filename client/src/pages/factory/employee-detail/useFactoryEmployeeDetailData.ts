@@ -1,10 +1,9 @@
 import { useUsdReportProjection } from "@/hooks/use-usd-report-projection";
 // Extracted from ./useFactoryEmployeeDetailState.ts
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
-import type { ClientErrorLike } from "@/lib/clientError";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useAdminOverride } from "@/hooks/use-admin-override";
 import { useLocation, useRoute } from "wouter";
 import { useEscapeToParent } from "@/hooks/use-escape-to-parent";
@@ -33,6 +32,8 @@ import { API } from "@/lib/api/endpoints";
 import { invalidateFactoryEmployee } from "./factoryEmployeeDetailQueries";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStaffCatalog, factoryStaffText } from "@/i18n/catalog/factory-staff";
+import { useSaveAction } from "@/hooks/use-save-action";
+import { serverReasonOnly } from "../employees/serverReasonOnly";
 export function useFactoryEmployeeDetailData() {
   const { t } = useModuleTranslation(factoryStaffCatalog);
   const exportProjection = useUsdReportProjection();
@@ -139,21 +140,18 @@ export function useFactoryEmployeeDetailData() {
   };
 
   // Mutations
-  const updateMutation = useMutation({
+  const updateMutation = useSaveAction({
     mutationFn: async (data: typeof editForm) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const res = await factoryApiRequest("PATCH", `/api/factory/employees/${employeeId}`, data);
       return res.json();
     },
-    onSuccess: () => {
+    success: t("factory-staff.employeeUpdated"),
+    onSaved: () => {
       invalidateFactoryEmployee(selectedCompany?.id, employeeId);
-      toast({ title: t("factory-staff.employeeUpdated") });
       setEditOpen(false);
     },
-    onError: (e: ClientErrorLike) => {
-      if (e?._handledGlobally) return;
-      toast({ variant: "destructive", title: e.message });
-    },
+    errorTitle: serverReasonOnly,
   });
   return {
     wrapAdminAction,

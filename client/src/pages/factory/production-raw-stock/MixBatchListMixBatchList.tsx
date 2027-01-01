@@ -3,9 +3,6 @@ import { useMemo } from "react";
 import { MixIntegritySection } from "./MixIntegritySection";
 import { formatNumber, formatQuantity, formatUsd } from "@/lib/format";
 import { recordedMixBatchCost, summarizeRecordedMixBatches } from "@/lib/recordedMixBatchCost";
-import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
-import { BLUE_HEAD_CLASS } from "@/components/pageLook";
-import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/page-state";
 import { Card, CardContent } from "@/components/ui/card";
 import { Layers } from "lucide-react";
@@ -13,12 +10,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { MixBatchListProps } from "./MixBatchListTypes";
 import { MixBatchListHeader } from "./MixBatchListHeader";
 import { MixBatchMobileActions } from "./MixBatchMobileActions";
-import { MixBatchRowActions } from "./MixBatchRowActions";
+import { MixBatchTable } from "./MixBatchTable";
 import { useMixBatchListExport } from "./useMixBatchListExport";
 import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { mixBatchColumns } from "./mixBatchColumns";
-import { renderButtonToggleShowAllBatchesMobile, renderTableHeader } from "./mobileBatchToggle";
+import { renderButtonToggleShowAllBatchesMobile } from "./mobileBatchToggle";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryRawCatalog } from "@/i18n/catalog/factory-raw";
 
@@ -184,98 +181,13 @@ export function MixBatchList({
             </div>
 
             <div className="hidden overflow-x-auto rounded-xl border border-border/70 md:block phone-land:hidden [scrollbar-gutter:auto]">
-              <Table mobileLayout="cards" className={BLUE_HEAD_CLASS} wrapperClassName="rounded-none border-0">
-                {renderTableHeader()}
-                <TableBody>
-                  {visibleMixBatches.map((batch) => {
-                    const total = parseFloat(batch.totalWeightKg) || 0;
-                    return (
-                      <TableRow
-                        key={batch.id}
-                        className="even:bg-muted/15 transition-colors hover:bg-primary/5"
-                        data-testid={`row-mix-batch-${batch.id}`}
-                      >
-                        <TableCell
-                          className="font-mono font-medium text-sm cursor-pointer hover:underline text-primary"
-                          onClick={() => onViewDetail(batch)}
-                          data-testid={`link-mix-batch-detail-${batch.id}`}
-                        >
-                          {batch.batchCode}
-                        </TableCell>
-                        <TableCell
-                          className="text-sm cursor-pointer hover:underline"
-                          onClick={() => onViewDetail(batch)}
-                        >
-                          {batch.name || <span className="text-muted-foreground">—</span>}
-                        </TableCell>
-                        <TableCell className="text-sm text-muted-foreground">
-                          {batch.batchDate ? formatDisplayDate(batch.batchDate) : formatDisplayDate(batch.createdAt)}
-                        </TableCell>
-                        <TableCell className="text-end font-mono text-sm">{formatNumber(total)}</TableCell>
-                        <TableCell className="text-end font-mono text-sm">
-                          {formatUsd(recordedMixBatchCost(batch).costPerKg, 4)}/kg
-                        </TableCell>
-                        <MixBatchRowActions
-                          onEdit={onEdit}
-                          batch={batch}
-                          recordChanges={recordChanges}
-                          recordChangeReason={recordChangeReason}
-                          onDelete={onDelete}
-                        />
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-                {matchingBatches.length > BATCH_PREVIEW_COUNT && (
-                  <tbody>
-                    <tr>
-                      <td colSpan={6} className="py-2 text-center">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setShowAllMixBatches(!showAllMixBatches)}
-                          data-testid="button-toggle-show-all-batches"
-                          className="text-muted-foreground"
-                        >
-                          {showAllMixBatches
-                            ? t("factory-raw.showLess")
-                            : t("factory-raw.showAllBatchesHidden", {
-                                count: String(matchingBatches.length),
-                                value: String(matchingBatches.length - BATCH_PREVIEW_COUNT),
-                              })}
-                        </Button>
-                      </td>
-                    </tr>
-                  </tbody>
-                )}
-                <tfoot className="border-t-2 bg-muted">
-                  <TableRow className="hover:bg-transparent">
-                    <TableCell colSpan={3} className="px-4 py-3 text-sm font-semibold text-foreground">
-                      {t("factory-raw.combinedTotal")}
-                      <div className="text-xs text-muted-foreground font-normal mt-0.5">
-                        {tNode("factory-raw.batchesUsedRemaining", {
-                          count: mixBatches.length,
-                          sumUsed: formatQuantity(sumUsed),
-                          sumRemaining: formatQuantity(sumRemaining),
-                        })}
-                      </div>
-                    </TableCell>
-                    <TableCell
-                      className="px-4 py-3 text-end font-mono font-semibold text-sm"
-                      data-testid="text-mix-summary-total"
-                    >
-                      {formatQuantity(sumTotal)}
-                    </TableCell>
-                    <TableCell
-                      className="px-4 py-3 text-end font-mono font-semibold text-sm"
-                      data-testid="text-mix-summary-cost"
-                    >
-                      {formatUsd(blendedCost, 4)}/kg
-                    </TableCell>
-                    <TableCell />
-                  </TableRow>
-                </tfoot>
-              </Table>
+              <MixBatchTable
+                {...{ visibleMixBatches, matchingBatches, showAllMixBatches, setShowAllMixBatches }}
+                {...{ onViewDetail, onEdit, onDelete, recordChanges, recordChangeReason, formatDisplayDate }}
+                previewCount={BATCH_PREVIEW_COUNT}
+                batchCount={mixBatches.length}
+                totals={{ sumTotal, sumUsed, sumRemaining, blendedCost }}
+              />
             </div>
           </>
         ) : (

@@ -79,6 +79,26 @@ function NewUserLoginFields({ form }: { form: UseFormReturn<UserValues> }) {
   );
 }
 
+/** Lets the new user into one of the two apps. */
+function AccessSwitch({ access, form }: { access: (typeof ACCESS)[number]; form: UseFormReturn<UserValues> }) {
+  return (
+    <div className="flex items-center justify-between rounded-md border p-3">
+      <div>
+        <p className="text-sm font-medium" id={`add-user-${access.name}`}>
+          {access.title}
+        </p>
+        <p className="text-xs text-muted-foreground">{access.hint}</p>
+      </div>
+      <Switch
+        checked={form.watch(access.name)}
+        onCheckedChange={(value) => form.setValue(access.name, value, { shouldDirty: true })}
+        aria-labelledby={`add-user-${access.name}`}
+        data-testid={access.testId}
+      />
+    </div>
+  );
+}
+
 export function AddUserDialog({ open, onOpenChange }: AddUserDialogProps) {
   const { t } = useModuleTranslation(settingsUsersCatalog);
   const { requestPasswordConfirmation, PasswordConfirmationDialog } = usePasswordConfirmedAction();
@@ -116,11 +136,13 @@ export function AddUserDialog({ open, onOpenChange }: AddUserDialogProps) {
         resetValues={EMPTY}
         onSubmit={(values) => requestPasswordConfirmation(() => createMutation.mutate(values), "Create User")}
         pending={createMutation.isPending}
-        pendingLabel={t("settings-users.creating")}
-        submitLabel={t("settings-users.createUser")}
+        submit={{
+          pendingLabel: t("settings-users.creating"),
+          label: t("settings-users.createUser"),
+          testId: "button-create-user-submit",
+        }}
         otherErrors="caller"
         contentClassName="max-w-md"
-        submitTestId="button-create-user-submit"
       >
         <NewUserLoginFields form={form} />
         <FormTextField
@@ -136,20 +158,7 @@ export function AddUserDialog({ open, onOpenChange }: AddUserDialogProps) {
           </p>
           <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2">
             {ACCESS.map((access) => (
-              <div key={access.name} className="flex items-center justify-between rounded-md border p-3">
-                <div>
-                  <p className="text-sm font-medium" id={`add-user-${access.name}`}>
-                    {access.title}
-                  </p>
-                  <p className="text-xs text-muted-foreground">{access.hint}</p>
-                </div>
-                <Switch
-                  checked={form.watch(access.name)}
-                  onCheckedChange={(value) => form.setValue(access.name, value, { shouldDirty: true })}
-                  aria-labelledby={`add-user-${access.name}`}
-                  data-testid={access.testId}
-                />
-              </div>
+              <AccessSwitch key={access.name} access={access} form={form} />
             ))}
           </div>
         </div>

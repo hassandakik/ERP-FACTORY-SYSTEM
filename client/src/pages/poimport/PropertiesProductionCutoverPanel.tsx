@@ -1,11 +1,13 @@
 import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { apiRequest } from "@/lib/queryClient";
 import type { TestOtwReview, TestParentReview } from "./PropertiesTestCutoverPanel";
 import { downloadJson } from "@/lib/downloadBlob";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { poimportCatalog, PoimportMessage, poimportText } from "@/i18n/catalog/poimport";
+import { useSaveAction, shownOnScreen } from "@/hooks/use-save-action";
+import type { ClientErrorLike } from "@/lib/clientError";
 
 const prefix = "/api/intercompany-container-trading";
 
@@ -46,8 +48,7 @@ export function PropertiesProductionCutoverPanel({
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });
-  const commit = useMutation({
-    retry: false,
+  const commit = useSaveAction({
     mutationFn: async ({ body }: { body: Record<string, unknown>; baselineDigest: string }) => {
       const result = (await (
         await apiRequest("POST", prefix + "/production-cutover-commit", body, false, 900000)
@@ -56,17 +57,17 @@ export function PropertiesProductionCutoverPanel({
         throw new Error(poimportText("poimport.commitNotConfirmedCheck"));
       return result;
     },
-    onMutate: () => {
+    onStart: () => {
       setAttempted(true);
       setRejectedBaseline(null);
     },
-    onError: (error: Error & { status?: number; code?: string }, { baselineDigest }) => {
+    onSaved: () => void status.refetch(),
+    // The panel shows the reason with what to do next.
+    errorTitle: shownOnScreen,
+    onFailed: (error: ClientErrorLike & { status?: number }, { baselineDigest }) => {
       if (error.status === 409 && error.code === "PROPERTIES_CUTOVER_BASELINE_STALE") {
         setRejectedBaseline(baselineDigest);
       }
-      void status.refetch();
-    },
-    onSuccess: () => {
       void status.refetch();
     },
   });
@@ -90,12 +91,12 @@ export function PropertiesProductionCutoverPanel({
         }
       : null;
   const reviewedBody = reviewedPayload();
-  const reviewExport = useMutation({
-    retry: false,
+  const reviewExport = useSaveAction({
     mutationFn: async (body: NonNullable<typeof reviewedBody>) => {
       const evidence = await (await apiRequest("POST", prefix + "/production-cutover-review-export", body)).json();
       downloadJson(evidence, "properties-production-otw-review.json");
     },
+    errorTitle: shownOnScreen,
   });
   const start = () => {
     if (

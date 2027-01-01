@@ -121,8 +121,10 @@ export function CategoryRateEditorDialog({
       resetValues={initialValues}
       onSubmit={(values) => save.mutateAsync(values)}
       pending={save.isPending}
-      submitDisabled={!knownCategory || !isBonusCategoryDate(effectiveFrom)}
-      submitLabel={t("factory-production.saveRate")}
+      submit={{
+        disabled: !knownCategory || !isBonusCategoryDate(effectiveFrom),
+        label: t("factory-production.saveRate"),
+      }}
       otherErrors="caller"
     >
       <CategorySelectField form={form} data={data} />

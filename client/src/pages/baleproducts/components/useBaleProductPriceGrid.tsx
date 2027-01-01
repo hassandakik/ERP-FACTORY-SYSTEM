@@ -11,6 +11,14 @@ import type { FactoryBaleProduct } from "@shared/schema";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { baleproductsCatalog, baleproductsText } from "@/i18n/catalog/baleproducts";
+import { refreshLists } from "@/lib/refreshGroups";
+
+/** Every list that shows a bale product's selling price. */
+const pricedLists = (companyId: number | undefined, refetchType: "active" | "none") =>
+  [API.factory.baleProducts.path, "/api/factory/location-inventory"].map((url) => ({
+    queryKey: companyQueryKey(url, companyId),
+    refetchType,
+  }));
 
 type PriceField = "productionPrice" | "sellingPrice";
 type PriceCell = { id: number; field: PriceField; value: string };
@@ -44,7 +52,7 @@ function usePriceState(
   };
   const mounted = useRef(true);
   const inputRef = useRef<HTMLInputElement>(null);
-  const tableRef = useRef<HTMLTableElement>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
   const editKey = edit ? `${edit.id}:${edit.field}` : null;
   const recordChanges = useExistingRecordChangeAccess();
   const canEdit = recordChanges.allowed && canEditProducts && Boolean(selectedCompany?.id);
@@ -79,7 +87,7 @@ function usePriceState(
     updateWrite,
     mounted,
     inputRef,
-    tableRef,
+    gridRef,
     canEdit,
     rows,
     fields,
@@ -132,7 +140,7 @@ function priceSaver(state: PriceState) {
 export function useBaleProductPriceGrid(...args: Parameters<typeof usePriceState>) {
   const { t } = useModuleTranslation(baleproductsCatalog);
   const state = usePriceState(...args);
-  const { edit, setEdit, writes, inputRef, tableRef, canEdit, rows, fields, cellFor } = state;
+  const { edit, setEdit, writes, inputRef, gridRef, canEdit, rows, fields, cellFor } = state;
   const save = priceSaver(state);
   const onPriceKey = (event: KeyboardEvent<HTMLInputElement>, id: number, field: PriceField) => {
     if (event.nativeEvent.isComposing) return;
@@ -142,7 +150,7 @@ export function useBaleProductPriceGrid(...args: Parameters<typeof usePriceState
     if (event.key === "Escape") {
       setEdit(null);
       requestAnimationFrame(() =>
-        tableRef.current?.querySelector<HTMLButtonElement>(`[data-testid="price-${id}-${field}"]`)?.focus()
+        gridRef.current?.querySelector<HTMLButtonElement>(`[data-testid="price-${id}-${field}"]`)?.focus()
       );
       return;
     }
@@ -194,7 +202,7 @@ export function useBaleProductPriceGrid(...args: Parameters<typeof usePriceState
     );
   };
 
-  return { renderPrice, tableRef };
+  return { renderPrice, gridRef };
 }
 
 function validPrice(raw: string, amount: number) {
@@ -231,14 +239,7 @@ function priceRefresher({ writesRef, mounted, refreshTimer, companyId }: PriceSt
     const refresh = () => {
       refreshTimer.current = null;
       const refetchType = mounted.current ? "active" : "none";
-      void queryClient.invalidateQueries({
-        queryKey: companyQueryKey(API.factory.baleProducts.path, companyId),
-        refetchType,
-      });
-      void queryClient.invalidateQueries({
-        queryKey: companyQueryKey("/api/factory/location-inventory", companyId),
-        refetchType,
-      });
+      refreshLists(pricedLists(companyId, refetchType));
     };
     if (mounted.current) refreshTimer.current = setTimeout(refresh, 450);
     else refresh();
@@ -267,14 +268,7 @@ function usePriceFocusAndRefresh({
       if (refreshTimer.current) {
         clearTimeout(refreshTimer.current);
         refreshTimer.current = null;
-        void queryClient.invalidateQueries({
-          queryKey: companyQueryKey(API.factory.baleProducts.path, companyId),
-          refetchType: "none",
-        });
-        void queryClient.invalidateQueries({
-          queryKey: companyQueryKey("/api/factory/location-inventory", companyId),
-          refetchType: "none",
-        });
+        refreshLists(pricedLists(companyId, "none"));
       }
     };
   }, [companyId, mounted, refreshTimer]);

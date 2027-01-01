@@ -1,11 +1,9 @@
-import { Fragment } from "react";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { Building2, Layers3 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { parseNum, groupBySupplier } from "./helpers";
+import { parseNum } from "./helpers";
 import type { EnrichedContainerApi } from "./types";
-import { useMobileCardTable } from "@/components/ui/mobile-card-table";
-import { WorkbookDataRow } from "./WorkbookDataRow";
+import { WorkbookTable } from "./WorkbookTable";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { gitMockupCatalog, gitMockupText } from "@/i18n/catalog/git-mockup";
 
@@ -38,88 +36,6 @@ export function WorkbookLegend() {
   );
 }
 
-// Shared widths keep columns aligned across every company and destination table.
-const WORKBOOK_COLUMN_WIDTHS = [120, 72, 106, 76, 90, 144, 86, 106, 96, 110, 90, 70, 90, 124];
-const WORKBOOK_COLS = WORKBOOK_COLUMN_WIDTHS.length;
-const WORKBOOK_TOTAL_WIDTH = WORKBOOK_COLUMN_WIDTHS.reduce((sum, width) => sum + width, 0);
-
-/** Workbook grid; on ERP phones each container row reads as a card. */
-function WorkbookTable({ children }: { children: React.ReactNode }) {
-  const { cards, tableProps } = useMobileCardTable();
-  return (
-    <table
-      {...tableProps}
-      className={cn(
-        "w-full border-collapse whitespace-nowrap text-xs [&_th]:sticky [&_th]:top-0 [&_th]:z-10",
-        !cards && "min-w-[1280px] table-fixed [&_td]:text-center [&_td]:align-middle [&_th]:align-middle"
-      )}
-    >
-      {!cards && (
-        <colgroup>
-          {WORKBOOK_COLUMN_WIDTHS.map((width, index) => (
-            <col key={index} style={{ width: `${(width / WORKBOOK_TOTAL_WIDTH) * 100}%` }} />
-          ))}
-        </colgroup>
-      )}
-      {children}
-    </table>
-  );
-}
-
-function SupplierGroupedRows({ rows }: { rows: EnrichedContainerApi[] }) {
-  const groups = groupBySupplier(rows);
-  if (groups.length <= 1)
-    return (
-      <>
-        {rows.map((r) => (
-          <WorkbookDataRow key={r.id} r={r} />
-        ))}
-      </>
-    );
-  return (
-    <>
-      {groups.map(({ name, rows: sRows }) => (
-        <Fragment key={`sup-${name}`}>
-          <tr className="border-t border-brand-soft-border bg-brand-soft/70">
-            <td
-              colSpan={WORKBOOK_COLS}
-              className="px-3 py-2 text-center text-[10px] font-bold uppercase tracking-widest text-brand-soft-foreground"
-            >
-              {name} — {sRows.length}
-            </td>
-          </tr>
-          {sRows.map((r) => (
-            <WorkbookDataRow key={r.id} r={r} />
-          ))}
-        </Fragment>
-      ))}
-    </>
-  );
-}
-
-/** Column headings of the workbook. */
-function WorkbookHeadings() {
-  const { t } = useModuleTranslation(gitMockupCatalog);
-  return (
-    <tr className="border-b border-border/70 bg-muted/75 text-muted-foreground">
-      <th className="py-1 px-2 font-semibold text-center">{t("git-mockup.ctr")}</th>
-      <th className="py-1 px-2 font-semibold text-center">{t("git-mockup.supplier2")}</th>
-      <th className="py-1 px-2 font-semibold text-center">AMOUNT</th>
-      <th className="py-1 px-2 font-semibold text-center">ETA</th>
-      <th className="py-1 px-2 font-semibold text-center">{t("git-mockup.truck")}</th>
-      <th className="py-1 px-2 font-semibold text-center">{t("git-mockup.location")}</th>
-      <th className="py-1 px-2 font-semibold text-center">{t("git-mockup.borderDt")}</th>
-      <th className="py-1 px-2 font-semibold text-center">{t("git-mockup.maxOffload")}</th>
-      <th className="py-1 px-2 font-semibold text-center">{t("git-mockup.docsRcvd")}</th>
-      <th className="py-1 px-2 font-semibold text-center">{t("git-mockup.transporter2")}</th>
-      <th className="py-1 px-2 font-semibold text-center">FEE</th>
-      <th className="py-1 px-2 font-semibold text-center">AGENT</th>
-      <th className="py-1 px-2 font-semibold text-center">DUTY</th>
-      <th className="py-1 px-2 font-semibold text-center">NOTES</th>
-    </tr>
-  );
-}
-
 export function RealWorkbookBlock({
   companyName,
   rows,
@@ -131,7 +47,7 @@ export function RealWorkbookBlock({
   headerBg: string;
   headerText: string;
 }) {
-  const { t, tNode } = useModuleTranslation(gitMockupCatalog);
+  const { tNode } = useModuleTranslation(gitMockupCatalog);
   const formatUsd = useDisplayUsdFormatter();
   const total = {
     amount: rows.reduce((s, r) => s + parseNum(r.grandTotal), 0),
@@ -148,8 +64,6 @@ export function RealWorkbookBlock({
   }
   shopGroups.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }));
   const hasShops = shopGroups.length > 0;
-
-  const columnHeaders = <WorkbookHeadings />;
 
   return (
     <div className="overflow-hidden rounded-2xl border border-border/70 bg-card/90 shadow-sm dark:shadow-black/20">
@@ -188,15 +102,12 @@ export function RealWorkbookBlock({
                     {tNode("git-mockup.containers4", { count: shopRows.length, amount: formatUsd(st.amount, 2) })}
                   </span>
                 </div>
-                <div className="overflow-x-auto">
-                  <WorkbookTable>
-                    <thead>{columnHeaders}</thead>
-                    <tbody>
-                      <SupplierGroupedRows rows={shopRows} />
-                      <WorkbookShopTotals count={shopRows.length} totals={st} />
-                    </tbody>
-                  </WorkbookTable>
-                </div>
+                <WorkbookTable
+                  rows={shopRows}
+                  totals={st}
+                  totalLabel={tNode("git-mockup.subTotalCtr", { count: shopRows.length })}
+                  totalClassName="border-t border-brand-soft-border bg-brand-soft/70 text-xs font-semibold text-brand-soft-foreground"
+                />
               </div>
             );
           })}
@@ -216,60 +127,13 @@ export function RealWorkbookBlock({
           </div>
         </div>
       ) : (
-        <div className="overflow-x-auto">
-          <WorkbookTable>
-            <thead>{columnHeaders}</thead>
-            <tbody>
-              {rows.length === 0 ? (
-                <tr>
-                  <td colSpan={WORKBOOK_COLS} className="py-3 text-center text-muted-foreground italic text-xs">
-                    {t("git-mockup.noContainers")}
-                  </td>
-                </tr>
-              ) : (
-                <SupplierGroupedRows rows={rows} />
-              )}
-              {rows.length > 0 && (
-                <tr className={cn("border-t-2 text-xs font-bold", headerBg, headerText)}>
-                  <td colSpan={2} className="py-1 px-2">
-                    {tNode("git-mockup.totalCtr", { count: rows.length })}
-                  </td>
-                  <td className="py-1 px-2">{formatUsd(total.amount, 2)}</td>
-                  <td colSpan={7} />
-                  <td className="py-1 px-2">{total.fee > 0 ? formatUsd(total.fee, 0) : "—"}</td>
-                  <td />
-                  <td className="py-1 px-2">{total.duty > 0 ? formatUsd(total.duty, 0) : "—"}</td>
-                  <td colSpan={1} />
-                </tr>
-              )}
-            </tbody>
-          </WorkbookTable>
-        </div>
+        <WorkbookTable
+          rows={rows}
+          totals={total}
+          totalLabel={tNode("git-mockup.totalCtr", { count: rows.length })}
+          totalClassName={cn("border-t-2 text-xs font-bold", headerBg, headerText)}
+        />
       )}
     </div>
-  );
-}
-
-function WorkbookShopTotals({
-  count,
-  totals: st,
-}: {
-  count: number;
-  totals: { amount: number; fee: number; duty: number };
-}) {
-  const { tNode } = useModuleTranslation(gitMockupCatalog);
-  const formatUsd = useDisplayUsdFormatter();
-  return (
-    <tr className="border-t border-brand-soft-border bg-brand-soft/70 text-xs font-semibold text-brand-soft-foreground">
-      <td colSpan={2} className="py-1 px-2">
-        {tNode("git-mockup.subTotalCtr", { count })}
-      </td>
-      <td className="py-1 px-2">{formatUsd(st.amount, 2)}</td>
-      <td colSpan={7} />
-      <td className="py-1 px-2">{st.fee > 0 ? formatUsd(st.fee, 0) : "—"}</td>
-      <td />
-      <td className="py-1 px-2">{st.duty > 0 ? formatUsd(st.duty, 0) : "—"}</td>
-      <td colSpan={1} />
-    </tr>
   );
 }

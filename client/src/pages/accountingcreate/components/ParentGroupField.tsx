@@ -9,6 +9,25 @@ import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { accountingcreateCatalog } from "@/i18n/catalog/accountingcreate";
 import type { AccountingForm, LedgerAccountOption } from "../types";
 
+function GroupOption({
+  value,
+  label,
+  selected,
+  onSelect,
+}: {
+  value: string;
+  label: string;
+  selected: boolean;
+  onSelect: () => void;
+}) {
+  return (
+    <CommandItem value={value} onSelect={onSelect}>
+      <Check className={cn("me-2 h-4 w-4", selected ? "opacity-100" : "opacity-0")} />
+      {label}
+    </CommandItem>
+  );
+}
+
 /** Searchable parent group of a new ledger account. The popover is modal so its list scrolls inside a dialog. */
 export function ParentGroupField({
   form,
@@ -32,6 +51,7 @@ export function ParentGroupField({
               <PopoverTrigger asChild>
                 <FormControl>
                   <Button
+                    type="button"
                     variant="outline"
                     role="combobox"
                     className="w-full justify-between font-normal"
@@ -50,28 +70,26 @@ export function ParentGroupField({
                   <CommandList>
                     <CommandEmpty>{t("accountingcreate.noGroupsFound")}</CommandEmpty>
                     <CommandGroup>
-                      <CommandItem
+                      <GroupOption
                         value="__none__"
+                        label={t("accountingcreate.noGroup")}
+                        selected={field.value == null}
                         onSelect={() => {
                           field.onChange(undefined);
                           setParentGroupOpen(false);
                         }}
-                      >
-                        <Check className={cn("me-2 h-4 w-4", field.value == null ? "opacity-100" : "opacity-0")} />
-                        {t("accountingcreate.noGroup")}
-                      </CommandItem>
+                      />
                       {groupAccounts.map((g) => (
-                        <CommandItem
+                        <GroupOption
                           key={g.id}
                           value={g.name}
+                          label={g.name}
+                          selected={field.value === g.id}
                           onSelect={() => {
                             field.onChange(g.id);
                             setParentGroupOpen(false);
                           }}
-                        >
-                          <Check className={cn("me-2 h-4 w-4", field.value === g.id ? "opacity-100" : "opacity-0")} />
-                          {g.name}
-                        </CommandItem>
+                        />
                       ))}
                     </CommandGroup>
                   </CommandList>

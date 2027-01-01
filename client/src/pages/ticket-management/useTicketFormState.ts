@@ -1,6 +1,7 @@
 // Extracted from ./TicketManagement.tsx to keep that module under the source-size cap.
 import { type FormEvent, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useSaveAction, shownOnScreen } from "@/hooks/use-save-action";
 import { apiRequest } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
 import { uploadInitialTicketEvidence } from "@/pages/tickets/TicketConversation";
@@ -77,7 +78,6 @@ export function useTicketFormState({
   sourceMode: "erp" | "factory";
 }) {
   const { selectedCompany } = useCompany();
-  const client = useQueryClient();
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState(categories[0]);
@@ -99,7 +99,7 @@ export function useTicketFormState({
     queryFn: () => fetchJson<{ records: Voucher[] }>(`/api/tickets/voucher-search?q=${encodeURIComponent(voucherQ)}`),
     enabled: !!selectedCompany?.id && voucherQ.trim().length >= 2 && !voucherId,
   });
-  const create = useMutation({
+  const create = useSaveAction({
     mutationFn: async () => {
       const res = await apiRequest("POST", "/api/tickets", {
         title,
@@ -111,9 +111,7 @@ export function useTicketFormState({
         ...(reportedUserId ? { reportedUserId } : {}),
         ...(voucherId ? { voucherId } : {}),
       });
-      return res.json() as Promise<{ ticket: Ticket }>;
-    },
-    onSuccess: async ({ ticket }) => {
+      const { ticket } = (await res.json()) as { ticket: Ticket };
       let warning: string | undefined;
       if (initialEvidence) {
         try {
@@ -122,10 +120,13 @@ export function useTicketFormState({
           warning = photoUploadWarning(err);
         }
       }
-      await client.invalidateQueries({ queryKey: ticketKey(selectedCompany?.id) });
-      onCreated(ticket.id, warning);
+      return { ticket, warning };
     },
-    onError: (err: Error) => setError(err.message),
+    invalidate: [ticketKey(selectedCompany?.id)],
+    waitForRefresh: true,
+    onSaved: ({ ticket, warning }) => onCreated(ticket.id, warning),
+    onFailed: (err) => setError(err.message ?? ""),
+    errorTitle: shownOnScreen, // The form shows the reason itself.
   });
   const submit = (event: FormEvent) => {
     event.preventDefault();

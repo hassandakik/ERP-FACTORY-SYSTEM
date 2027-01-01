@@ -2,11 +2,12 @@
 import { hasRolePermissionIgnoringCase } from "@shared/accessControlV2RolePermissions";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryLoadingCatalog, factoryLoadingText } from "@/i18n/catalog/factory-loading";
 import { useSaveAction } from "@/hooks/use-save-action";
+import { refreshLists } from "@/lib/refreshGroups";
 
 export type Kind = "BILLABLE" | "INTERNAL" | "DISCOUNT";
 
@@ -140,7 +141,7 @@ export function useFactoryLoadingDispatchFinanceState({ orderId, dispatchId, com
     (form.kind !== "INTERNAL" || Number(form.offsetLedgerAccountId) > 0);
 
   function invalidate() {
-    void queryClient.invalidateQueries({ queryKey: companyQueryKey(url, companyId) });
+    refreshLists([companyQueryKey(url, companyId)]);
   }
   function beginCreate() {
     setEditingId(null);

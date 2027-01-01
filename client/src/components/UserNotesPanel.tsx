@@ -1,9 +1,8 @@
 import { formatDayMonth, formatTime } from "@/lib/format";
 import { useState, useEffect, useRef, useCallback, type RefObject } from "react";
 import { useLocation } from "wouter";
-import { useQuery, useMutation, type UseMutationResult } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -12,7 +11,7 @@ import { LoadingState } from "@/components/ui/page-state";
 import { NotebookPen, Save, Check } from "lucide-react";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { panelsCatalog, panelsText as t } from "@/i18n/catalog/panels";
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 const NOTES_KEY = "/api/user/notes";
 const DEBOUNCE_MS = 1200;
@@ -40,25 +39,25 @@ function getSavedPos(): { x: number; y: number } {
 
 /** Saves the notes text; `needsSaving` stays true after a refused save, so closing the panel tries again. */
 function useSaveNotes(loaded: NotesData | undefined) {
-  const { toast } = useToast();
   const [savedRecently, setSavedRecently] = useState(false);
   const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const saveMutation = useMutation({
+  const save = useSaveAction({
     mutationFn: (content: string) => apiRequest("PUT", NOTES_KEY, { content }),
-    // Reopening the panel must show what was just typed; a stale copy would be edited and saved over it.
-    onMutate: (content) => {
-      queryClient.setQueryData<NotesData>([NOTES_KEY], (old) => ({ updatedAt: old?.updatedAt ?? null, content }));
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [NOTES_KEY] });
+    invalidate: [[NOTES_KEY]],
+    onSaved: () => {
       setSavedRecently(true);
       if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
       savedTimerRef.current = setTimeout(() => setSavedRecently(false), 2000);
     },
-    onError: saveErrorToast(toast, { title: t("panels.saveFailed") }),
+    errorTitle: t("panels.saveFailed"),
   });
-  const needsSaving = (content: string) => saveMutation.isError || content !== (loaded?.content ?? "");
-  return { saveMutation, savedRecently, needsSaving };
+  const saveNotes = (content: string) => {
+    // Reopening the panel must show what was just typed; a stale copy would be edited and saved over it.
+    queryClient.setQueryData<NotesData>([NOTES_KEY], (old) => ({ updatedAt: old?.updatedAt ?? null, content }));
+    save.mutate(content);
+  };
+  const needsSaving = (content: string) => save.isError || content !== (loaded?.content ?? "");
+  return { saveMutation: { mutate: saveNotes, isPending: save.isPending }, savedRecently, needsSaving };
 }
 
 /** Opens the notes panel from other surfaces (the ERP phone workspace menu). */
@@ -298,7 +297,7 @@ function SaveNotesButton({
   displayContent,
 }: {
   debounceRef: RefObject<NodeJS.Timeout | null>;
-  saveMutation: UseMutationResult<Response, Error, string, void>;
+  saveMutation: ReturnType<typeof useSaveNotes>["saveMutation"];
   displayContent: string;
 }) {
   const { t } = useModuleTranslation(panelsCatalog);

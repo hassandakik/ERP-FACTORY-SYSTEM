@@ -74,8 +74,8 @@ describe("Stock item vouchers", () => {
     );
     const values = cells(totals);
     // Inward 20, outward 5, closing 25, with the matching quantity columns.
-    expect([values[1], values[4], values[7]]).toEqual(["20", "5", "25"]);
-    expect(values[3]).toMatch(/100/);
+    expect([values[3], values[6], values[9]]).toEqual(["20", "5", "25"]);
+    expect(values[5]).toMatch(/100/);
   });
 
   it("opens the purchase order and the POS sale behind a movement", async () => {

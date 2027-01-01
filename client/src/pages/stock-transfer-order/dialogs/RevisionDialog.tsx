@@ -4,27 +4,26 @@
  * Props are the parent-scope bindings the block referenced; they were
  * discovered from compiler errors rather than guessed.
  */
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { GitBranch } from "lucide-react";
-import { Textarea } from "@/components/ui/textarea";
 import { type RevisionChange, RevisionChangeRows } from "@/components/stock-transfer/RevisionChangeRows";
 import type { StockTransferRevision } from "../types";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
-import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { stockTransferOrderCatalog } from "@/i18n/catalog/stock-transfer-order";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { FormTextareaField } from "@/components/form-dialog/FormDialogFields";
+import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
+import { z } from "zod";
+
+const revisionSchema = z.object({ note: z.string() });
 
 export function RevisionDialog({
   computeRevisionItems,
   confirmSaveAsRevision,
   isSavingRevision,
   revisionDialogOpen,
-  revisionNote,
   revisions,
   setRevisionDialogOpen,
-  setRevisionNote,
 }: {
   computeRevisionItems: () => {
     stockItemId: number;
@@ -35,69 +34,61 @@ export function RevisionDialog({
     delta: number;
     newQuantity: number;
   }[];
-  confirmSaveAsRevision: () => Promise<void>;
+  confirmSaveAsRevision: (note: string) => Promise<void>;
   isSavingRevision: boolean;
   revisionDialogOpen: boolean;
-  revisionNote: string;
   revisions: StockTransferRevision[];
   setRevisionDialogOpen: React.Dispatch<React.SetStateAction<boolean>>;
-  setRevisionNote: React.Dispatch<React.SetStateAction<string>>;
 }) {
   const { t, tNode } = useModuleTranslation(stockTransferOrderCatalog);
+  const form = useFormDialogForm(revisionSchema, { note: "" });
+  const items = computeRevisionItems();
   return (
-    <Dialog open={revisionDialogOpen} onOpenChange={setRevisionDialogOpen}>
-      <DialogContent className="sm:max-w-[420px]">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <GitBranch className="h-4 w-4" />
-            {t("stock-transfer-order.saveAsRevision")}
-          </DialogTitle>
-        </DialogHeader>
-        <div className="space-y-4">
-          <p className="text-sm text-muted-foreground">
-            {tNode("stock-transfer-order.thisWillUpdateThe", {
-              strong: <strong>{t("stock-transfer-order.and")}</strong>,
-              strong2: <strong>{tNode("stock-transfer-order.rev2", { value: revisions.length + 1 })}</strong>,
-            })}
-          </p>
-          {(() => {
-            const items = computeRevisionItems();
-            return items.length === 0 ? (
-              <p className="text-sm text-warning-soft-foreground bg-warning-soft rounded-md px-3 py-2">
-                {t("stock-transfer-order.noDifferencesDetectedCompared")}
-              </p>
-            ) : (
-              <div className="border rounded-md overflow-hidden text-sm">
-                <RevisionChangesTable items={items} />
-              </div>
-            );
-          })()}
-          <div className="space-y-1.5">
-            <Label htmlFor="revision-note">{t("stock-transfer-order.noteOptional")}</Label>
-            <Textarea
-              id="revision-note"
-              placeholder={t("stock-transfer-order.whyWasThisRevised")}
-              value={revisionNote}
-              onChange={(e) => setRevisionNote(e.target.value)}
-              rows={2}
-              data-testid="input-revision-note"
-            />
-          </div>
+    <FormDialog
+      open={revisionDialogOpen}
+      onOpenChange={setRevisionDialogOpen}
+      form={form}
+      resetValues={{ note: "" }}
+      title={
+        <span className="flex items-center gap-2">
+          <GitBranch className="h-4 w-4" />
+          {t("stock-transfer-order.saveAsRevision")}
+        </span>
+      }
+      onSubmit={(values) => confirmSaveAsRevision(values.note)}
+      pending={isSavingRevision}
+      submit={{
+        disabled: items.length === 0,
+        label: t("stock-transfer-order.saveRevision"),
+        pendingLabel: t("stock-transfer-order.saving"),
+        testId: "button-confirm-revision",
+      }}
+      cancel={{ label: t("stock-transfer-order.cancel") }}
+      contentClassName="sm:max-w-[420px]"
+    >
+      <p className="text-sm text-muted-foreground">
+        {tNode("stock-transfer-order.thisWillUpdateThe", {
+          strong: <strong>{t("stock-transfer-order.and")}</strong>,
+          strong2: <strong>{tNode("stock-transfer-order.rev2", { value: revisions.length + 1 })}</strong>,
+        })}
+      </p>
+      {items.length === 0 ? (
+        <p className="text-sm text-warning-soft-foreground bg-warning-soft rounded-md px-3 py-2">
+          {t("stock-transfer-order.noDifferencesDetectedCompared")}
+        </p>
+      ) : (
+        <div className="border rounded-md overflow-hidden text-sm">
+          <RevisionChangesTable items={items} />
         </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => setRevisionDialogOpen(false)} disabled={isSavingRevision}>
-            {t("stock-transfer-order.cancel")}
-          </Button>
-          <Button
-            onClick={voidAsync(confirmSaveAsRevision)}
-            disabled={isSavingRevision || computeRevisionItems().length === 0}
-            data-testid="button-confirm-revision"
-          >
-            {isSavingRevision ? t("stock-transfer-order.saving") : t("stock-transfer-order.saveRevision")}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      )}
+      <FormTextareaField
+        control={form.control}
+        name="note"
+        label={t("stock-transfer-order.noteOptional")}
+        testId="input-revision-note"
+        textareaProps={{ placeholder: t("stock-transfer-order.whyWasThisRevised"), rows: 2 }}
+      />
+    </FormDialog>
   );
 }
 

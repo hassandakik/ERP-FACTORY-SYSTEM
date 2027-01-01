@@ -16,15 +16,6 @@ export function isOfflineQueued(error: unknown): boolean {
   return error instanceof Error && error.name === "OfflineQueued";
 }
 
-export function isGloballyHandled(error: unknown): boolean {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    "_handledGlobally" in error &&
-    (error as { _handledGlobally?: boolean })._handledGlobally === true
-  );
-}
-
 export function errorMessage(error: unknown, fallback: string): string {
   return error instanceof Error ? error.message : fallback;
 }

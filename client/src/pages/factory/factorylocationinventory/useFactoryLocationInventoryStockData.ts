@@ -3,7 +3,7 @@ import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { companyQueryKey } from "@/lib/companyQueryScope";
-import { queryClient } from "@/lib/queryClient";
+import { refreshLists } from "@/lib/refreshGroups";
 import type { Customer } from "./types";
 import { buildActiveInventoryData } from "./activeInventory";
 import { useFactoryLocationInventoryViewState } from "./useFactoryLocationInventoryViewState";
@@ -100,8 +100,7 @@ export function useFactoryLocationInventoryCreateCustomer({
     },
     onSuccess: (newCustomer) => {
       toast({ title: t("factory-stock.customerCreated") });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.customers.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.accounts.all.path] });
+      refreshLists([[API.factory.customers.path], [API.accounts.all.path]]);
       setSelectedCustomerId(String(newCustomer.id));
       setShowCreateCustomer(false);
       setNewCustomerName("");

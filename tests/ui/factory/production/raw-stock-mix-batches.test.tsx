@@ -82,6 +82,17 @@ describe("Mix batch list", () => {
     expect(toggle).toHaveTextContent("Show all 17 batches (2 hidden)");
   });
 
+  it("says when the column filters leave no batch", async () => {
+    const page = openRawStock();
+    await screen.findByTestId("row-mix-batch-22");
+    const [button] = screen.getAllByTestId(/^factory-mix-batches-desktop-/);
+    await page.user.click(button);
+    const filter = within(await screen.findByRole("dialog", { name: /column filter/ }));
+    await page.user.click(filter.getByRole("button", { name: "Deselect all" }));
+    await page.user.click(filter.getByRole("button", { name: "Apply" }));
+    expect(await screen.findByText("No batches match the column filters.")).toBeInTheDocument();
+  });
+
   it("deletes a batch", async () => {
     const page = openRawStock({ api: (api) => api.delete("/api/factory/mix-batches/:id", { ok: true }) });
     await page.user.click(await screen.findByTestId("button-delete-mix-batch-22"));

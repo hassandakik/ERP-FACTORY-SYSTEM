@@ -1,6 +1,7 @@
 // Extracted from ./FactoryCustomerStatement.tsx to keep that module under the source-size cap.
 import { useMemo } from "react";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
+import { refreshLists } from "@/lib/refreshGroups";
 import { downloadPriceListTemplate, readPriceListFile, type PriceListLine } from "./statementHelpers";
 import { useFactoryCustomerStatementData } from "./useFactoryCustomerStatementData";
 import { API } from "@/lib/api/endpoints";
@@ -180,7 +181,7 @@ function useFactoryCustomerStatementActions({
     setSavingRowNote(entryId);
     try {
       await apiRequest("PATCH", `/api/factory/customers/${customerId}/balance/${entryId}/note`, { rowNote: note });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.customers.path] });
+      refreshLists([[API.factory.customers.path]]);
     } catch {
       toast({ title: t("factory-sales.failedToSaveRow"), variant: "destructive" });
     } finally {

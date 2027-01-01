@@ -1,3 +1,5 @@
+import { useFormDialogForm, useFormDialogValue } from "@/components/form-dialog/useFormDialogForm";
+import { z } from "zod";
 import { useState } from "react";
 import type { Employee } from "@shared/schema";
 import { toIsoLocalDate } from "@/lib/format/dates";
@@ -8,15 +10,24 @@ import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { payrollCatalog, payrollText } from "@/i18n/catalog/payroll";
 
 /** "Add deduction" on a worker row: a pending deduction taken from a later payroll run. */
+const deductionSchema = z.object({
+  amount: z.string(),
+  reason: z.string(),
+  date: z.string(),
+});
+
+export type WorkerDeductionForm = z.input<typeof deductionSchema>;
+
 export function useWorkerDeduction(env: PayrollActionEnv): {
   openDeduction: (worker: Employee) => void;
   dialogProps: WorkerDeductionDialogProps;
 } {
   const { t } = useModuleTranslation(payrollCatalog);
   const [target, setTarget] = useState<Employee | null>(null);
-  const [amount, setAmount] = useState("");
-  const [reason, setReason] = useState("");
-  const [date, setDate] = useState(toIsoLocalDate(new Date()));
+  const form = useFormDialogForm(deductionSchema, { amount: "", reason: "", date: toIsoLocalDate(new Date()) });
+  const [amount] = useFormDialogValue(form, "amount");
+  const [reason] = useFormDialogValue(form, "reason");
+  const [date] = useFormDialogValue(form, "date");
 
   const mutation = usePayrollSaveAction({
     mutationFn: async () => {
@@ -31,8 +42,6 @@ export function useWorkerDeduction(env: PayrollActionEnv): {
     success: { title: t("payroll.deductionAdded"), description: t("payroll.pendingDeduction") },
     onSaved: () => {
       setTarget(null);
-      setAmount("");
-      setReason("");
     },
     errorTitle: t("payroll.saveFailed"),
   });
@@ -42,12 +51,7 @@ export function useWorkerDeduction(env: PayrollActionEnv): {
     dialogProps: {
       target,
       onClose: () => setTarget(null),
-      amount,
-      setAmount,
-      reason,
-      setReason,
-      date,
-      setDate,
+      form,
       mutation,
     },
   };

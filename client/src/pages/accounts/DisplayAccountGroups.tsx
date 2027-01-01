@@ -1,16 +1,17 @@
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { ArrowDown, ArrowUp, Folder, GripVertical, Plus, RefreshCw, Save, Trash2 } from "lucide-react";
-import { queryClient } from "@/lib/queryClient";
+import { FormTextField } from "@/components/form-dialog/FormDialogFields";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { ErpField, ErpFormActions, ErpPendingButton, ErpConfirmDialog } from "@/erp-core";
+import { ErpField, ErpPendingButton, ErpConfirmDialog } from "@/erp-core";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { EmptyState, LoadingState } from "@/components/ui/page-state";
 import { moveNode, type AccountDisplayNode } from "./DisplayAccountGroupsHelpers";
 import { useDisplayAccountGroupsState } from "./useDisplayAccountGroupsState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { accountsCatalog } from "@/i18n/catalog/accounts";
+import { refreshLists } from "@/lib/refreshGroups";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
 export type { AccountDisplayNode, AccountDisplayLayout } from "./DisplayAccountGroupsHelpers";
 
 // Phones: the name and its #id take the first line; the group picker and arrows wrap below
@@ -28,8 +29,8 @@ export default function DisplayAccountGroups() {
     setNewName,
     renameKey,
     setRenameKey,
+    renameForm,
     renameDraft,
-    setRenameDraft,
     removeKey,
     setRemoveKey,
     search,
@@ -181,9 +182,7 @@ export default function DisplayAccountGroups() {
               disabled={dirty || !selectedCompany}
               onClick={() => {
                 void refetchLayout();
-                void queryClient.invalidateQueries({
-                  queryKey: ["/api/ledger-accounts/display-group-picker", selectedCompany?.id],
-                });
+                refreshLists([["/api/ledger-accounts/display-group-picker", selectedCompany?.id]]);
               }}
             >
               <RefreshCw className="h-4 w-4 me-1" /> {t("accounts.refreshLayout")}
@@ -232,43 +231,29 @@ export default function DisplayAccountGroups() {
         </>
       )}
 
-      <Dialog open={renameKey !== null} onOpenChange={(open) => !open && setRenameKey(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t("accounts.renameDisplayGroup")}</DialogTitle>
-          </DialogHeader>
-          <ErpField id="rename-display-group" label={t("accounts.groupNameLabel")} required>
-            {(control) => (
-              <Input
-                {...control}
-                value={renameDraft}
-                onChange={(event) => setRenameDraft(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") {
-                    event.preventDefault();
-                    applyRename();
-                  }
-                }}
-                maxLength={120}
-                data-testid="input-rename-display-group"
-              />
-            )}
-          </ErpField>
-          <ErpFormActions layout="dialog">
-            <Button type="button" variant="outline" onClick={() => setRenameKey(null)}>
-              {t("accounts.cancel")}
-            </Button>
-            <ErpPendingButton
-              type="button"
-              disabled={!renameDraft.trim()}
-              onClick={applyRename}
-              data-testid="button-confirm-rename-display-group"
-            >
-              {t("accounts.saveName")}
-            </ErpPendingButton>
-          </ErpFormActions>
-        </DialogContent>
-      </Dialog>
+      <FormDialog
+        open={renameKey !== null}
+        onOpenChange={(open) => !open && setRenameKey(null)}
+        title={t("accounts.renameDisplayGroup")}
+        form={renameForm}
+        resetValues={() => renameForm.getValues()}
+        onSubmit={applyRename}
+        submit={{
+          label: t("accounts.saveName"),
+          disabled: !renameDraft.trim(),
+          testId: "button-confirm-rename-display-group",
+        }}
+        cancel={{ label: t("accounts.cancel") }}
+      >
+        <FormTextField
+          control={renameForm.control}
+          name="renameDraft"
+          label={t("accounts.groupNameLabel")}
+          required
+          testId="input-rename-display-group"
+          inputProps={{ maxLength: 120 }}
+        />
+      </FormDialog>
 
       <ErpConfirmDialog
         open={removeKey !== null}

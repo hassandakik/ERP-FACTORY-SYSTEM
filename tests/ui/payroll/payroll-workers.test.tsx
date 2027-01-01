@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
 import { answer, choose, fill, menu } from "../pageControls";
 import { respond, type RenderedPage } from "../pageHarness";
-import { openPayroll, openWorkers, PEOPLE } from "./payrollPage";
+import { cancelAndDiscard, openPayroll, openWorkers, PEOPLE } from "./payrollPage";
 
 const clientRequestId = expect.any(String);
 const row = (id: number) => screen.getByTestId(`card-worker-${id}`);
@@ -102,7 +102,7 @@ describe("paying workers", () => {
     await pay(page);
     await page.user.click(screen.getByTestId("button-submit-bulk"));
     expect(await screen.findByText("Not enough cash")).toBeInTheDocument();
-    await page.user.click(screen.getByTestId("button-cancel-bulk"));
+    await cancelAndDiscard(page, "button-cancel-bulk");
     expect(screen.getByTestId("button-bulk-payment")).toHaveTextContent("Pay Selected (3)");
     await page.user.click(screen.getByTestId("button-select-all-workers"));
     expect(screen.getByTestId("button-bulk-payment")).toBeDisabled();

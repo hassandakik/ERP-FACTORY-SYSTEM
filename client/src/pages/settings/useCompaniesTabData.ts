@@ -1,13 +1,11 @@
 // Extracted from ./useCompaniesTabState.tsx
 import { useSaveAction } from "@/hooks/use-save-action";
-import type { ClientErrorLike } from "@/lib/clientError";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@/lib/form-resolver";
 import { z } from "zod";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { useToast } from "@/hooks/use-toast";
 import { type Company, insertCompanySchema } from "@shared/schema";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -47,7 +45,6 @@ function savedCompanyValues(company: Company): CompanyFormValues {
 
 export function useCompaniesTabData() {
   const { t } = useModuleTranslation(settingsSystemCatalog);
-  const { toast } = useToast();
   const [isCompanyDialogOpen, setIsCompanyDialogOpen] = useState(false);
   const [editingCompany, setEditingCompany] = useState<Company | null>(null);
   const [companySearch, setCompanySearch] = useState("");
@@ -67,9 +64,10 @@ export function useCompaniesTabData() {
   const companyForm = useForm<CompanyFormValues>({
     resolver: zodResolver(insertCompanySchema),
     defaultValues: BLANK_COMPANY,
+    mode: "onTouched",
   });
 
-  const createCompanyMutation = useMutation({
+  const createCompanyMutation = useSaveAction({
     mutationFn: async (data: CompanyFormValues) => {
       const payload = { ...data, displayCurrency: data.displayCurrency === "none" ? null : data.displayCurrency };
       if (editingCompany) {
@@ -80,18 +78,16 @@ export function useCompaniesTabData() {
         return res.json();
       }
     },
-    onSuccess: () => {
-      toast({
-        title: editingCompany ? t("settings-system.updated") : t("settings-system.created"),
-        description: editingCompany ? t("settings-system.companyUpdated") : t("settings-system.companyCreated"),
-      });
-      void queryClient.invalidateQueries({ queryKey: [API.companies.list.path] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/user/companies"] });
-      if (editingCompany) {
-        void queryClient.invalidateQueries({ queryKey: [`/api/companies/${editingCompany.id}`] });
-        void queryClient.invalidateQueries({ queryKey: ["/api/exchange-rates"] });
-      }
-
+    invalidate: [
+      [API.companies.list.path],
+      ["/api/user/companies"],
+      ...(editingCompany ? [[`/api/companies/${editingCompany.id}`], ["/api/exchange-rates"]] : []),
+    ],
+    success: {
+      title: editingCompany ? t("settings-system.updated") : t("settings-system.created"),
+      description: editingCompany ? t("settings-system.companyUpdated") : t("settings-system.companyCreated"),
+    },
+    onSaved: () => {
       // Supplier visibility for PO Import depends on companies.parentCompanyId.
       // A cached empty supplier list can otherwise survive for the normal
       // 30-minute reference-data stale window after creating/editing a company.
@@ -108,13 +104,8 @@ export function useCompaniesTabData() {
       setEditingCompany(null);
       companyForm.reset(BLANK_COMPANY);
     },
-    onError: (error: ClientErrorLike) => {
-      toast({
-        title: t("settings-system.saveFailed"),
-        description: error.message || t("settings-system.failedToSaveCompany"),
-        variant: "destructive",
-      });
-    },
+    errorTitle: t("settings-system.saveFailed"),
+    errorFallback: t("settings-system.failedToSaveCompany"),
   });
 
   const deleteCompanyMutation = useSaveAction({

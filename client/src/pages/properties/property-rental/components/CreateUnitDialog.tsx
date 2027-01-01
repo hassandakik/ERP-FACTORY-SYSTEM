@@ -87,10 +87,9 @@ export function CreateUnitDialog({
       })}
       onSubmit={(values) => create.mutateAsync(values)}
       pending={create.isPending}
-      submitLabel={t("property-rental.create")}
+      submit={{ label: t("property-rental.create"), testId: `button-${testIdPrefix}-create-submit` }}
       otherErrors="caller"
       contentTestId={`dialog-${testIdPrefix}-create`}
-      submitTestId={`button-${testIdPrefix}-create-submit`}
       bodyClassName="gap-3"
     >
       <FormTextField

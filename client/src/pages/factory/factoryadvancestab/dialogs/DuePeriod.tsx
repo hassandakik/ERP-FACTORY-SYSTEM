@@ -1,6 +1,6 @@
 import { FactoryPayrollMessage } from "@/i18n/catalog/factory-payroll";
 import { formatDayMonth } from "@/lib/format";
-import type { AmountDueRecord } from "./BulkAdvanceWorkerAmountsTable";
+import type { AmountDueRecord } from "./bulkAdvanceColumns";
 
 /** The days an amount due covers, and the last day already paid. */
 export function DuePeriod({ due }: { due: AmountDueRecord[number] }) {

@@ -183,7 +183,7 @@ describe("Production Bonuses checkout", () => {
     await user.clear(screen.getByLabelText("Manual bonus payment date"));
     await user.type(screen.getByLabelText("Manual bonus payment date"), "2026-01-10");
     await user.click(screen.getByRole("button", { name: /Review and pay \$7\.50/ }));
-    const dialog = await screen.findByRole("dialog");
+    const dialog = await screen.findByRole("alertdialog");
     await user.click(within(dialog).getByRole("button", { name: /pay/i }));
 
     await waitFor(() => expect(api.calls.some((call) => call.path.endsWith("/checkout/manual-pay"))).toBe(true));

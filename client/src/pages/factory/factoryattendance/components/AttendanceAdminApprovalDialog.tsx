@@ -61,12 +61,14 @@ export function AttendanceAdminApprovalDialog({
       onSubmit={(values) => onApprove({ adminUsername: values.adminUsername, adminPassword: values.adminPassword })}
       pending={isPending}
       confirmDiscard={false}
-      submitLabel={t("factory-staff.approveSave")}
-      pendingLabel={t("factory-staff.verifyingAndSaving")}
+      submit={{
+        label: t("factory-staff.approveSave"),
+        pendingLabel: t("factory-staff.verifyingAndSaving"),
+        testId: "button-confirm-attendance-admin-approval",
+      }}
       otherErrors="caller"
       contentClassName="sm:max-w-md"
       contentTestId="dialog-attendance-admin-approval"
-      submitTestId="button-confirm-attendance-admin-approval"
     >
       <FormTextField
         control={form.control}

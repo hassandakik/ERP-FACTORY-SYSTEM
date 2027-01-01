@@ -46,7 +46,6 @@ export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefi
     selectedCompany,
     apiBase,
     isPropertiesRental,
-    toast,
     navigate,
     openUnitId,
     setOpenUnitId,
@@ -126,7 +125,7 @@ export function usePropertyRentalPageState({ rentalModule, unitType, testIdPrefi
   // Factory Payments Log is an admin page. Do not show a link that the
   // central Factory route guard will immediately reject for other roles.
   const showPaymentsLog = resolvePaymentLogVisibility(isPropertiesRental, rentalModule, currentRole);
-  const postDue = usePostDueRent(apiBase, toast);
+  const postDue = usePostDueRent(apiBase);
 
   const deleteUnit = useSaveAction({
     mutationFn: (id: number) => apiRequest("DELETE", `${apiBase}/units/${id}`),

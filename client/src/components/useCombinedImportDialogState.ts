@@ -1,15 +1,18 @@
 // Extracted from ./CombinedImportDialog.tsx
+import { useFormDialogForm, useFormDialogValue } from "@/components/form-dialog/useFormDialogForm";
+import { z } from "zod";
 import { getErrorDetails } from "@shared/errorUtils";
 import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import type { Location } from "@shared/schema";
 import { useCompany } from "@/contexts/CompanyContext";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { combinedImportCatalog } from "@/i18n/catalog/combined-import";
-import { refreshGroups, refreshLists } from "@/lib/refreshGroups";
+import { refreshGroups } from "@/lib/refreshGroups";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 interface OpeningBalanceImportResult {
   message?: string;
@@ -20,11 +23,25 @@ export interface CombinedImportDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
+const combinedImportSchema = z.object({
+  tab: z.enum(["opening", "prices", "items"]),
+  pricesFile: z.custom<File | null>(),
+  openingFile: z.custom<File | null>(),
+  selectedLocation: z.string(),
+});
+
 export function useCombinedImportDialogState({ onOpenChange }: Pick<CombinedImportDialogProps, "onOpenChange">) {
   const { t } = useModuleTranslation(combinedImportCatalog);
-  const [pricesFile, setPricesFile] = useState<File | null>(null);
-  const [openingFile, setOpeningFile] = useState<File | null>(null);
-  const [selectedLocation, setSelectedLocation] = useState<string>("");
+  const form = useFormDialogForm(combinedImportSchema, {
+    tab: "opening",
+    pricesFile: null,
+    openingFile: null,
+    selectedLocation: "",
+  });
+  const [tab, setTab] = useFormDialogValue(form, "tab");
+  const [pricesFile, setPricesFile] = useFormDialogValue(form, "pricesFile");
+  const [openingFile, setOpeningFile] = useFormDialogValue(form, "openingFile");
+  const [selectedLocation, setSelectedLocation] = useFormDialogValue(form, "selectedLocation");
   const [isProcessing, setIsProcessing] = useState(false);
   const [isProcessingOpening, setIsProcessingOpening] = useState(false);
   const { toast } = useToast();
@@ -36,61 +53,46 @@ export function useCombinedImportDialogState({ onOpenChange }: Pick<CombinedImpo
     queryKey: [API.locations.list.path],
   });
 
-  const importMutation = useMutation({
+  const importMutation = useSaveAction({
     mutationFn: async (data: Array<{ barcode: string; sellingPrice: string; locationId?: number }>) => {
       const res = await apiRequest("POST", "/api/stock-items/bulk-update-prices", { prices: data });
       return res.json() as Promise<{ message: string; updated: number; notFound: number }>;
     },
-    onSuccess: (result) => {
-      const noneUpdated = result.updated === 0;
-      toast({
-        title: noneUpdated ? t("combined-import.noItemsUpdated") : t("combined-import.importComplete"),
-        description: result.message,
-        variant: noneUpdated ? "destructive" : "default",
-      });
-      refreshLists(refreshGroups.stockItems);
-      void queryClient.invalidateQueries({ queryKey: ["/api/stock-item-location-prices"] });
+    invalidate: [...refreshGroups.stockItems, ["/api/stock-item-location-prices"]],
+    success: (result) => ({
+      title: result.updated === 0 ? t("combined-import.noItemsUpdated") : t("combined-import.importComplete"),
+      description: result.message,
+      variant: result.updated === 0 ? "destructive" : "default",
+    }),
+    onSaved: () => {
       setPricesFile(null);
       setIsProcessing(false);
     },
-    onError: (error: Error) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({
-        title: t("combined-import.importFailed"),
-        description: error.message || t("combined-import.failedImportPrices"),
-        variant: "destructive",
-      });
-      setIsProcessing(false);
-    },
+    errorTitle: t("combined-import.importFailed"),
+    errorFallback: t("combined-import.failedImportPrices"),
+    onFailed: () => setIsProcessing(false),
   });
 
-  const openingBalanceMutation = useMutation({
+  const openingBalanceMutation = useSaveAction({
     mutationFn: async (
       data: Array<{ barcode: string; openingQty: string; openingRate: string; openingValue: string }>
     ) => {
       const response = await apiRequest("POST", "/api/stock-items/import-opening-balances", { openingBalances: data });
       return response.json() as Promise<OpeningBalanceImportResult>;
     },
-    onSuccess: (result) => {
-      toast({
-        title: t("combined-import.imported"),
-        description: result.message || t("combined-import.openingBalances"),
-      });
-      refreshLists(refreshGroups.stockItems);
-      void queryClient.invalidateQueries({ queryKey: ["/api/reports/net-profit-statement"] });
+    invalidate: [...refreshGroups.stockItems, ["/api/reports/net-profit-statement"]],
+    success: (result) => ({
+      title: t("combined-import.imported"),
+      description: result.message || t("combined-import.openingBalances"),
+    }),
+    onSaved: () => {
       setOpeningFile(null);
       setIsProcessingOpening(false);
       onOpenChange(false);
     },
-    onError: (error: Error) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({
-        title: t("combined-import.importFailed"),
-        description: error.message || t("combined-import.failedImportOpening"),
-        variant: "destructive",
-      });
-      setIsProcessingOpening(false);
-    },
+    errorTitle: t("combined-import.importFailed"),
+    errorFallback: t("combined-import.failedImportOpening"),
+    onFailed: () => setIsProcessingOpening(false),
   });
 
   const downloadPricesTemplate = async () => {
@@ -271,6 +273,9 @@ export function useCombinedImportDialogState({ onOpenChange }: Pick<CombinedImpo
     }
   };
   return {
+    form,
+    tab,
+    setTab,
     pricesFile,
     openingFile,
     selectedLocation,

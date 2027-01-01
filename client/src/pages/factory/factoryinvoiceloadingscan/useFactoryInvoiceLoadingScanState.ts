@@ -1,13 +1,14 @@
 import type { CameraScanFeedback } from "@/components/useMobileBarcodeScannerState";
 import type { Dispatch, SetStateAction, RefObject } from "react";
 // Extracted from ./FactoryInvoiceLoadingScan.tsx to keep that module under the source-size cap.
-import { useMutation } from "@tanstack/react-query";
-import { useSaveAction } from "@/hooks/use-save-action";
+import { useSaveAction, shownOnScreen } from "@/hooks/use-save-action";
 import { translateCameraScanMessage } from "@/i18n/mobileCameraScanTranslations";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { refreshLists } from "@/lib/refreshGroups";
 import { useFactoryInvoiceLoadingScanData } from "./useFactoryInvoiceLoadingScanData";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryLoadingCatalog } from "@/i18n/catalog/factory-loading";
+import type { ClientErrorLike } from "@/lib/clientError";
 
 /**
  * Leaves a session that was just completed or cancelled. The summary read before
@@ -17,7 +18,7 @@ function leaveClosedSession(invoiceId: number | null, setActiveSessionId: (id: n
   const summaryKey = `/api/factory/invoices/${invoiceId}/loading-summary`;
   queryClient.removeQueries({ queryKey: [summaryKey, null], exact: true });
   setActiveSessionId(null);
-  void queryClient.invalidateQueries({ queryKey: [summaryKey] });
+  refreshLists([[summaryKey]]);
 }
 
 export function useFactoryInvoiceLoadingScanState() {
@@ -63,25 +64,23 @@ export function useFactoryInvoiceLoadingScanState() {
     createSessionMutation,
   } = factoryInvoiceLoadingScanData;
 
-  const scanBaleMutation = useMutation({
+  const scanBaleMutation = useSaveAction({
     mutationFn: createScanBaleRequest({ activeSessionId }),
-    onSuccess: (data, barcode) => {
+    invalidate: [[`/api/factory/invoices/${invoiceId}/loading-summary`]],
+    onSaved: (data, barcode) => {
       setScanInput("");
-      void queryClient.invalidateQueries({ queryKey: [`/api/factory/invoices/${invoiceId}/loading-summary`] });
-      flashFeedback(
-        "success",
-        t("factory-loading.scanned2", {
-          referenceNumber: String(data.bale?.referenceNumber || data.loadingBale?.baleReference),
-        })
-      );
+      const reference = data.bale?.referenceNumber || data.loadingBale?.baleReference;
+      flashFeedback("success", t("factory-loading.scanned2", { referenceNumber: String(reference) }));
       setCameraScanFeedback({
         type: "success",
-        referenceNumber: data.bale?.referenceNumber || data.loadingBale?.baleReference || barcode,
+        referenceNumber: reference || barcode,
         message: translateCameraScanMessage("invoiceSuccess", language),
       });
       setTimeout(() => scanRef.current?.focus(), 50);
     },
-    onError: createScanBaleOnError({ setScanInput, flashFeedback, setCameraScanFeedback, scanRef }),
+    // The scan line shows why a bale was refused.
+    errorTitle: shownOnScreen,
+    onFailed: createScanBaleOnError({ setScanInput, flashFeedback, setCameraScanFeedback, scanRef }),
   });
 
   const removeBaleFromSessionMutation = useSaveAction({
@@ -219,15 +218,15 @@ function createScanBaleOnError({
   setCameraScanFeedback: Dispatch<SetStateAction<CameraScanFeedback | null>>;
   scanRef: RefObject<HTMLInputElement | null>;
 }) {
-  return (err: Error, barcode: string) => {
+  return ({ message = "" }: ClientErrorLike, barcode: string) => {
     setScanInput("");
-    flashFeedback("error", err.message);
+    flashFeedback("error", message);
     setCameraScanFeedback({
-      type: /already (?:been )?(?:scanned|loaded|added|in)|reserved for another loading/i.test(err.message)
+      type: /already (?:been )?(?:scanned|loaded|added|in)|reserved for another loading/i.test(message)
         ? "duplicate"
         : "error",
       referenceNumber: barcode,
-      message: err.message,
+      message,
     });
     setTimeout(() => scanRef.current?.focus(), 50);
   };

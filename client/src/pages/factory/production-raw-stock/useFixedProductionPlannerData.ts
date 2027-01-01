@@ -1,6 +1,6 @@
 // Extracted from ./useFixedProductionPlannerDialogState.ts
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useToast } from "@/hooks/use-toast";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
@@ -30,6 +30,7 @@ import {
   type PlannerRecord,
 } from "./FixedProductionPlannerDialogTypes";
 import { API } from "@/lib/api/endpoints";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 export function useFixedProductionPlannerData({
   open,
@@ -152,7 +153,7 @@ export function useFixedProductionPlannerData({
     }
   }, [open]);
 
-  const saveMutation = useMutation({
+  const saveMutation = useSaveAction({
     mutationFn: async (allocations20t: Record<string, number>) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const res = await apiRequest("POST", PLAN_KEY[0] + "/save", {
@@ -161,23 +162,19 @@ export function useFixedProductionPlannerData({
       });
       return res.json() as Promise<PlannerRecord>;
     },
-    onSuccess: async (savedPlan: PlannerRecord) => {
-      // Saving is a deliberate user action; update this frozen snapshot directly.
-      // Invalidate only the live plan so the parent report stays synchronized.
+    // The open planner shows a frozen copy, so it takes the saved plan directly; only the live plan loads again.
+    onAccepted: (savedPlan) => {
       setHasEdits(false);
       queryClient.setQueryData([...PLAN_SNAPSHOT_KEY], savedPlan);
-      await queryClient.invalidateQueries({ queryKey: [...PLAN_KEY], exact: true });
-      toast({ title: tr("savedTitle"), description: tr("savedInfo") });
     },
-    onError: (err: Error) =>
-      toast({
-        title: tr("saveError"),
-        description: translateFixedPlannerApiMessage(err.message, language),
-        variant: "destructive",
-      }),
+    invalidate: [{ queryKey: [...PLAN_KEY], exact: true }],
+    waitForRefresh: true,
+    success: { title: tr("savedTitle"), description: tr("savedInfo") },
+    errorTitle: tr("saveError"),
+    errorText: (error) => translateFixedPlannerApiMessage(error.message ?? "", language),
   });
 
-  const unlockMutation = useMutation({
+  const unlockMutation = useSaveAction({
     mutationFn: async () => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const res = await apiRequest("POST", PLAN_KEY[0] + "/unlock", {
@@ -185,18 +182,16 @@ export function useFixedProductionPlannerData({
       });
       return res.json() as Promise<PlannerRecord>;
     },
-    onSuccess: async (unlockedPlan: PlannerRecord) => {
+    // The open planner shows a frozen copy, so it takes the unlocked plan directly; only the live plan loads again.
+    onAccepted: (unlockedPlan) => {
       setHasEdits(false);
       queryClient.setQueryData([...PLAN_SNAPSHOT_KEY], unlockedPlan);
-      await queryClient.invalidateQueries({ queryKey: [...PLAN_KEY], exact: true });
-      toast({ title: tr("unlockedTitle"), description: tr("unlockedInfo") });
     },
-    onError: (err: Error) =>
-      toast({
-        title: tr("unlockError"),
-        description: translateFixedPlannerApiMessage(err.message, language),
-        variant: "destructive",
-      }),
+    invalidate: [{ queryKey: [...PLAN_KEY], exact: true }],
+    waitForRefresh: true,
+    success: { title: tr("unlockedTitle"), description: tr("unlockedInfo") },
+    errorTitle: tr("unlockError"),
+    errorText: (error) => translateFixedPlannerApiMessage(error.message ?? "", language),
   });
 
   const rows = useMemo(

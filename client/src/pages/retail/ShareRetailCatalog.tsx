@@ -79,9 +79,8 @@ export function ShareRetailCatalog({ companyId }: { companyId: number }) {
         description={shareDescription()}
         resetValues={() => ({ link })}
         onSubmit={(values) => copyLink(values.link)}
-        submitLabel={t("retail.copyLink")}
-        hideSubmit={!link}
-        hideCancel
+        submit={{ label: t("retail.copyLink"), hidden: !link }}
+        cancel={{ hidden: true }}
         confirmDiscard={false}
         extraActions={
           link ? (

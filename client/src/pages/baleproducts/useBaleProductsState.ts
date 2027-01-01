@@ -1,3 +1,5 @@
+import { z } from "zod";
+import { useFormDialogForm, useFormDialogValue } from "@/components/form-dialog/useFormDialogForm";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { germanGoodsBaleBannerForCompany } from "@/lib/germanGoodsBaleLabels";
@@ -21,6 +23,20 @@ import { filterCatalog } from "../bale-products-bilingual/BaleProductsBilingualH
 import { type CatalogView, fetchLanguageCatalog, useBaleProductCostVisibility } from "./useBaleProductCostVisibility";
 import { baleproductsText as t } from "@/i18n/catalog/baleproducts";
 
+const EMPTY_PRODUCT = {
+  name: "",
+  articleCode: "",
+  weightPerBaleKg: "",
+  categoryId: "",
+  source: "",
+  description: "",
+  grade: "",
+  productionPrice: "",
+  sellingPrice: "",
+  labelDesignColor: "",
+};
+const productSchema = z.object({ product: z.custom<typeof EMPTY_PRODUCT>() });
+
 export function useBaleProductsState(catalogView?: CatalogView) {
   const { selectedCompany } = useCompany();
   const { colors: designColors } = useLabelDesignColors();
@@ -36,18 +52,8 @@ export function useBaleProductsState(catalogView?: CatalogView) {
   const [newCategoryName, setNewCategoryName] = useState("");
   const [editingCategory, setEditingCategory] = useState<{ id: number; name: string } | null>(null);
   const [editingProduct, setEditingProduct] = useState<FactoryBaleProduct | null>(null);
-  const [editForm, setEditForm] = useState({
-    name: "",
-    articleCode: "",
-    weightPerBaleKg: "",
-    categoryId: "",
-    source: "",
-    description: "",
-    grade: "",
-    productionPrice: "",
-    sellingPrice: "",
-    labelDesignColor: "",
-  });
+  const productForm = useFormDialogForm(productSchema, { product: EMPTY_PRODUCT });
+  const [editForm, setEditForm] = useFormDialogValue(productForm, "product");
   const [pendingDelete, setPendingDelete] = useState<(() => void) | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [showHidden, setShowHidden] = useState(false);
@@ -69,23 +75,25 @@ export function useBaleProductsState(catalogView?: CatalogView) {
         editingProduct.productionPrice && parseFloat(editingProduct.productionPrice) > 0
           ? String(parseFloat(editingProduct.productionPrice))
           : "";
-      setEditForm({
-        name: editingProduct.name || "",
-        articleCode: editingProduct.articleCode || "",
-        weightPerBaleKg: editingProduct.weightPerBaleKg ? String(editingProduct.weightPerBaleKg) : "",
-        categoryId: editingProduct.categoryId ? String(editingProduct.categoryId) : "",
-        source: editingProduct.source ?? "",
-        description: editingProduct.description || "",
-        grade: "",
-        productionPrice: resolveProductionPrice(),
-        sellingPrice:
-          editingProduct.sellingPrice && parseFloat(editingProduct.sellingPrice) > 0
-            ? String(parseFloat(editingProduct.sellingPrice))
-            : "",
-        labelDesignColor: editingProduct.labelDesignColor || "",
+      productForm.reset({
+        product: {
+          name: editingProduct.name || "",
+          articleCode: editingProduct.articleCode || "",
+          weightPerBaleKg: editingProduct.weightPerBaleKg ? String(editingProduct.weightPerBaleKg) : "",
+          categoryId: editingProduct.categoryId ? String(editingProduct.categoryId) : "",
+          source: editingProduct.source ?? "",
+          description: editingProduct.description || "",
+          grade: "",
+          productionPrice: resolveProductionPrice(),
+          sellingPrice:
+            editingProduct.sellingPrice && parseFloat(editingProduct.sellingPrice) > 0
+              ? String(parseFloat(editingProduct.sellingPrice))
+              : "",
+          labelDesignColor: editingProduct.labelDesignColor || "",
+        },
       });
     }
-  }, [editingProduct]);
+  }, [editingProduct, productForm]);
   const { data: currentUser } = useQuery<AuthMe>({ queryKey: [API.auth.me.path] });
   const isAdmin = hasRolePermission(currentUser?.currentRole ?? currentUser?.role, "company.privileged");
 
@@ -223,6 +231,7 @@ export function useBaleProductsState(catalogView?: CatalogView) {
     deleteCategoryMutation,
     designColors,
     distinctWeights,
+    productForm,
     editForm,
     editingCategory,
     editingProduct,

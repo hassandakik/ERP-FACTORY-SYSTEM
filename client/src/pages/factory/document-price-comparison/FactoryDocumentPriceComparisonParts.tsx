@@ -1,11 +1,11 @@
 import { FileText, CircleCheck, Tag, TrendingUp, TrendingDown, Minus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { RowsExportColumn } from "@/components/export/RowsExportMenu";
 import type { ComparisonKind, ComparisonRow, summarizeComparison } from "./factoryDocumentPriceComparison";
 import { categoryKey, categoryLabel, rangeValue } from "./factoryComparisonFilters";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryContainersCatalog, factoryContainersText } from "@/i18n/catalog/factory-containers";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 
 type ComparisonSummary = ReturnType<typeof summarizeComparison>;
 type CategoryNames = ReadonlyMap<string, string>;
@@ -105,47 +105,80 @@ export function ComparisonSummaryCards({ documentName, shown }: { documentName: 
   );
 }
 
-function ComparisonRowCells({ row, categoryNames }: { row: ComparisonRow; categoryNames: CategoryNames }) {
-  return (
-    <TableRow>
-      <TableCell className="font-medium text-muted-foreground">{row.articleCode}</TableCell>
-      <TableCell className="font-semibold">{row.name}</TableCell>
-      <TableCell className="text-end">{row.quantity ?? "—"}</TableCell>
-      <TableCell className="text-end">{fmt(row.documentUnit)}</TableCell>
-      <TableCell className="text-end">{fmt(row.currentUnit)}</TableCell>
-      <TableCell className="text-end">{fmt(row.documentAmount)}</TableCell>
-      <TableCell className="text-end">{fmt(row.currentAmount)}</TableCell>
-      <TableCell className={"text-end font-semibold " + tone(row.difference)}>{fmt(row.difference)}</TableCell>
-      <TableCell className={"text-end " + tone(row.difference)}>{fmt(rangeValue(row, "unitDifference"))}</TableCell>
-      <TableCell>{categoryLabel(categoryKey(row), categoryNames)}</TableCell>
-      <TableCell>
+/** Column widths in percent, in the order of `comparisonReportColumns`. */
+const COLUMN_WIDTHS = [9, 18, 4, 8, 8, 9, 9, 9, 8, 8, 10];
+
+type CellParts = Pick<DataTableColumn<ComparisonRow>, "id" | "className" | "cell" | "footer" | "footerClassName">;
+
+function identityCells(shown: ComparisonSummary, totalLabel: string): CellParts[] {
+  return [
+    {
+      id: "article",
+      className: "font-medium text-muted-foreground",
+      cell: (row) => row.articleCode,
+      footer: totalLabel,
+    },
+    { id: "item", className: "font-semibold", cell: (row) => row.name },
+    {
+      id: "quantity",
+      cell: (row) => row.quantity ?? "—",
+      footer: shown.complete ? shown.quantity : "—",
+    },
+  ];
+}
+
+function amountCells(shown: ComparisonSummary): CellParts[] {
+  return [
+    { id: "documentUnit", cell: (row) => fmt(row.documentUnit) },
+    { id: "currentUnit", cell: (row) => fmt(row.currentUnit) },
+    { id: "documentAmount", cell: (row) => fmt(row.documentAmount), footer: fmt(shown.matchedDocument) },
+    { id: "currentAmount", cell: (row) => fmt(row.currentAmount), footer: fmt(shown.currentTotal) },
+    {
+      id: "difference",
+      className: "font-semibold",
+      cell: (row) => <span className={tone(row.difference)}>{fmt(row.difference)}</span>,
+      footer: fmt(shown.difference),
+      footerClassName: tone(shown.difference),
+    },
+    {
+      id: "unitDifference",
+      cell: (row) => <span className={tone(row.difference)}>{fmt(rangeValue(row, "unitDifference"))}</span>,
+    },
+  ];
+}
+
+function statusCells(categoryNames: CategoryNames): CellParts[] {
+  return [
+    { id: "category", cell: (row) => categoryLabel(categoryKey(row), categoryNames) },
+    {
+      id: "status",
+      cell: (row) => (
         <Badge
           variant="outline"
           className={`max-w-full whitespace-normal break-words leading-tight ${tone(row.difference)}`}
         >
           {row.status}
         </Badge>
-      </TableCell>
-    </TableRow>
-  );
+      ),
+    },
+  ];
 }
 
-function ComparisonTotalsRow({ shown, totalLabel }: { shown: ComparisonSummary; totalLabel: string }) {
-  return (
-    <TableFooter className="sticky bottom-0 z-30 bg-muted shadow-[0_-1px_0_hsl(var(--border))]">
-      <TableRow className="font-bold bg-muted hover:bg-muted [&>td]:py-3">
-        <TableCell colSpan={2}>{totalLabel}</TableCell>
-        <TableCell className="text-end">{shown.complete ? shown.quantity : "—"}</TableCell>
-        <TableCell />
-        <TableCell />
-        <TableCell className="text-end">{fmt(shown.matchedDocument)}</TableCell>
-        <TableCell className="text-end">{fmt(shown.currentTotal)}</TableCell>
-        <TableCell className={"text-end " + tone(shown.difference)}>{fmt(shown.difference)}</TableCell>
-        <TableCell />
-        <TableCell />
-        <TableCell />
-      </TableRow>
-    </TableFooter>
+/** The table's columns, under the same headings as the export. */
+function tableColumns(
+  headings: RowsExportColumn<ComparisonRow>[],
+  shown: ComparisonSummary,
+  totalLabel: string,
+  categoryNames: CategoryNames
+): DataTableColumn<ComparisonRow>[] {
+  return [...identityCells(shown, totalLabel), ...amountCells(shown), ...statusCells(categoryNames)].map(
+    (parts, index) => ({
+      ...parts,
+      header: headings[index].header,
+      width: `${COLUMN_WIDTHS[index]}%`,
+      align: index >= 2 && index <= 8 ? "end" : "start",
+      footerClassName: `py-3 font-bold ${parts.footerClassName ?? ""}`,
+    })
   );
 }
 
@@ -169,44 +202,21 @@ export function ComparisonTable(props: {
           {tNode("factory-containers.items", { count: rows.length })}
         </span>
       </div>
-      <Table
+      <DataTable
+        columns={tableColumns(columns, props.shown, props.totalLabel, props.categoryNames)}
+        rows={rows}
+        rowKey={(_row, index) => index}
+        emptyMessage={t("factory-containers.noLinesMatchThese")}
         maxHeight="var(--workspace-table-max-height)"
         mobileLayout="scroll"
         minimumWidth="1190px"
         density="comfortable"
+        stickyFooter
         wrapperClassName="touch-auto rounded-xl bg-card shadow-sm"
         className={TABLE_CLASS}
         scrollLabel={t("factory-containers.priceComparisonItems")}
         scrollDescription={factoryContainersText("factory-containers.scrollVerticallyAndHorizontallyColumn")}
-      >
-        <colgroup>
-          {[9, 18, 4, 8, 8, 9, 9, 9, 8, 8, 10].map((width, i) => (
-            <col key={i} style={{ width: width + "%" }} />
-          ))}
-        </colgroup>
-        <TableHeader className="shadow-[0_1px_0_hsl(var(--border))]">
-          <TableRow className="bg-muted hover:bg-muted">
-            {columns.map((c, i) => (
-              <TableHead key={c.header} className={i >= 2 && i <= 8 ? "text-end" : undefined}>
-                {c.header}
-              </TableHead>
-            ))}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {rows.length === 0 && (
-            <TableRow>
-              <TableCell colSpan={columns.length} className="text-center text-muted-foreground">
-                {t("factory-containers.noLinesMatchThese")}
-              </TableCell>
-            </TableRow>
-          )}
-          {rows.map((row, i) => (
-            <ComparisonRowCells key={i} row={row} categoryNames={props.categoryNames} />
-          ))}
-        </TableBody>
-        {rows.length > 0 && <ComparisonTotalsRow shown={props.shown} totalLabel={props.totalLabel} />}
-      </Table>
+      />
     </section>
   );
 }

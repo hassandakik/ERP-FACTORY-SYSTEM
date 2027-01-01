@@ -6,14 +6,12 @@ import type { Employee } from "@shared/schema";
 import type { PayrollMutation, SelectedWorkerPayment } from "./payrollContracts";
 import type { AccountOption } from "./payrollTypes";
 import type { BulkPaymentFormData } from "./payrollSchemas";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Button } from "@/components/ui/button";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
-import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { payrollCatalog } from "@/i18n/catalog/payroll";
 
@@ -62,97 +60,78 @@ export function BulkPaymentDialog({
   const { formatTransactionAmount } = useCurrencyContext();
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent data-testid="dialog-bulk-payment" className="max-w-4xl w-[95vw]">
-        <DialogHeader>
-          <DialogTitle>{t("payroll.processBulkPayment")}</DialogTitle>
-          <DialogDescription>
-            {tNode("payroll.payWorkersTotal", {
-              count: selectedPayments.length,
-              displayTotal: formatTransactionAmount(displayTotal, displayCurrency),
-            })}
-          </DialogDescription>
-        </DialogHeader>
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={t("payroll.processBulkPayment")}
+      description={tNode("payroll.payWorkersTotal", {
+        count: selectedPayments.length,
+        displayTotal: formatTransactionAmount(displayTotal, displayCurrency),
+      })}
+      contentClassName="max-w-4xl w-[95vw]"
+      contentTestId="dialog-bulk-payment"
+      form={form}
+      resetValues={() => form.getValues()}
+      submit={{
+        whenInvalid: true,
+        disabled: fx.blocked || missingSalaryRate,
+        label: t("payroll.payWorkers", { count: String(selectedPayments.length) }),
+        pendingLabel: t("payroll.processing"),
+        testId: "button-submit-bulk",
+      }}
+      onSubmit={async (data) => {
+        if (!fx.blocked && !missingSalaryRate) await mutation.mutateAsync({ ...data, ...fx.payload });
+      }}
+      otherErrors="caller"
+      submitKey="none"
+      pending={mutation.isPending}
+      cancel={{ label: t("payroll.cancel"), testId: "button-cancel-bulk" }}
+    >
+      <BulkPaymentSummary
+        selectedPayments={selectedPayments}
+        workerStaff={workerStaff}
+        amountFor={amountFor}
+        displayTotal={displayTotal}
+        displayCurrency={displayCurrency}
+      />
 
-        <BulkPaymentSummary
-          selectedPayments={selectedPayments}
-          workerStaff={workerStaff}
-          amountFor={amountFor}
-          displayTotal={displayTotal}
-          displayCurrency={displayCurrency}
-        />
+      <PayrollCurrencyControl fx={fx} amount={displayTotal} input={nativeInput ? "native" : "usd"} />
+      {missingSalaryRate && <p className="text-sm text-destructive">{t("payroll.approvedExchangeRate")}</p>}
+      <BulkPaymentAccountFields
+        form={form}
+        cashAccounts={cashAccounts}
+        bankAccounts={bankAccounts}
+        bankAccountsLoading={bankAccountsLoading}
+      />
 
-        <Form {...form}>
-          <form
-            noValidate
-            onSubmit={voidAsync(
-              form.handleSubmit((data) => {
-                if (!fx.blocked && !missingSalaryRate) mutation.mutate({ ...data, ...fx.payload });
-              })
-            )}
-            className="space-y-4"
-          >
-            <PayrollCurrencyControl fx={fx} amount={displayTotal} input={nativeInput ? "native" : "usd"} />
-            {missingSalaryRate && <p className="text-sm text-destructive">{t("payroll.approvedExchangeRate")}</p>}
-            <BulkPaymentAccountFields
-              form={form}
-              cashAccounts={cashAccounts}
-              bankAccounts={bankAccounts}
-              bankAccountsLoading={bankAccountsLoading}
-            />
+      <FormField
+        control={form.control}
+        name="date"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>{t("payroll.paymentDate")}</FormLabel>
+            <FormControl>
+              <Input type="date" {...field} data-testid="input-bulk-date" />
+            </FormControl>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
 
-            <FormField
-              control={form.control}
-              name="date"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t("payroll.paymentDate")}</FormLabel>
-                  <FormControl>
-                    <Input type="date" {...field} data-testid="input-bulk-date" />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="notes"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t("payroll.notesOptional")}</FormLabel>
-                  <FormControl>
-                    <Textarea placeholder={t("payroll.additionalNotes")} {...field} data-testid="input-bulk-notes" />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <div className="flex justify-end gap-2">
-              <CancelButton onOpenChange={onOpenChange} />
-              <Button
-                type="submit"
-                disabled={fx.blocked || missingSalaryRate}
-                isLoading={mutation.isPending && t("payroll.processing")}
-                data-testid="button-submit-bulk"
-              >
-                {t("payroll.payWorkers", { count: String(selectedPayments.length) })}
-              </Button>
-            </div>
-          </form>
-        </Form>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function CancelButton({ onOpenChange }: { onOpenChange: BulkPaymentDialogProps["onOpenChange"] }) {
-  const { t } = useModuleTranslation(payrollCatalog);
-  return (
-    <Button type="button" variant="outline" onClick={() => onOpenChange(false)} data-testid="button-cancel-bulk">
-      {t("payroll.cancel")}
-    </Button>
+      <FormField
+        control={form.control}
+        name="notes"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>{t("payroll.notesOptional")}</FormLabel>
+            <FormControl>
+              <Textarea placeholder={t("payroll.additionalNotes")} {...field} data-testid="input-bulk-notes" />
+            </FormControl>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+    </FormDialog>
   );
 }
 
@@ -233,7 +212,7 @@ function BulkPaymentSummary({
   const { t } = useModuleTranslation(payrollCatalog);
   const { formatTransactionAmount } = useCurrencyContext();
   return (
-    <div className="border rounded-md p-4 mb-4 bg-muted/30 max-h-60 overflow-y-auto">
+    <div className="border rounded-md p-4 bg-muted/30 max-h-60 overflow-y-auto">
       <h4 className="font-semibold mb-3">{t("payroll.paymentSummary")}</h4>
       <div className="space-y-2">
         {selectedPayments.map((payment) => {

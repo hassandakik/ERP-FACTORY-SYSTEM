@@ -2,7 +2,7 @@ import { useSaveAction } from "@/hooks/use-save-action";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { MessageCircle, Plus, Trash2, RefreshCw, Loader2 } from "lucide-react";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,6 +15,7 @@ import { confirmDestructive } from "@/components/ConfirmHost";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { settingsWhatsappCatalog } from "@/i18n/catalog/settings-whatsapp";
+import { refreshListsAndWait } from "@/lib/refreshGroups";
 
 type WaGroup = { id: number; name: string; chatId: string };
 type GroupSettings = { groups: WaGroup[]; connected: boolean };
@@ -66,7 +67,7 @@ export function StockTransferExportWhatsAppSection() {
   });
   const chats = (chatQuery.data ?? []).filter((c) => c.type === "group" || c.id.endsWith("@g.us"));
 
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: [endpoint] });
+  const invalidate = () => refreshListsAndWait([[endpoint]]);
   const saveGroup = useSaveAction({
     mutationFn: async () => {
       const r = await apiRequest("POST", endpoint, { chatId, name: groupName.trim() });

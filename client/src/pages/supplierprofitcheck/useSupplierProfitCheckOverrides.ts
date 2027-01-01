@@ -1,12 +1,13 @@
 // Extracted from ./useSupplierProfitCheckSafeModel.tsx
 import { useCallback, useEffect, useMemo } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
 import { apiRequest } from "@/lib/queryClient";
 import { type ProfitSourceType, type SupplierOption, useSupplierProfitCheckModel } from "./useSupplierProfitCheckModel";
 import { deriveProfitCheckState } from "./safeModel";
 import { API } from "@/lib/api/endpoints";
 import { supplierprofitcheckText } from "@/i18n/catalog/supplierprofitcheck";
+import { refreshListsAndWait } from "@/lib/refreshGroups";
 
 interface BulkOverride {
   stockItemId: number;
@@ -23,7 +24,6 @@ export function parsedPositiveOrNull(value: string | undefined): number | null {
 export function useSupplierProfitCheckOverrides() {
   const base = useSupplierProfitCheckModel();
   const { selectedCompany } = useCompany();
-  const queryClient = useQueryClient();
   const companyId = selectedCompany?.id;
 
   // Profit Check intentionally inherits suppliers from an explicitly linked
@@ -105,11 +105,9 @@ export function useSupplierProfitCheckOverrides() {
         overrides,
       });
       if (!response.ok) throw new Error(supplierprofitcheckText("supplierprofitcheck.failedToSavePrice"));
-      await queryClient.invalidateQueries({
-        queryKey: ["/api/supplier-profit-check/po-overrides", base.supplierId],
-      });
+      await refreshListsAndWait([["/api/supplier-profit-check/po-overrides", base.supplierId]]);
     },
-    [base.canChangeExistingRecords, base.supplierId, queryClient]
+    [base.canChangeExistingRecords, base.supplierId]
   );
 
   const allManualOverrides = useCallback((): BulkOverride[] => {
@@ -160,7 +158,6 @@ export function useSupplierProfitCheckOverrides() {
   );
   return {
     base,
-    queryClient,
     scopedSuppliers,
     selectedSupplier,
     derived,

@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
 import { workerRosterFields } from "./useFactoryWorkersColumnMenus";
 import { downloadFromUrl } from "@/lib/exportFile";
-import { Table } from "@/components/ui/table";
 
 import {
   DropdownMenu,
@@ -15,15 +14,12 @@ import {
 import { TabsContent } from "@/components/ui/tabs";
 import { PeopleFilterButton, PeopleFilterChips, PeopleKpiCards, PeopleRosterToolbar } from "../people/PeopleRoster";
 import { useFactoryWorkersRosterPanelState, type FactoryWorkersModelProps } from "./useFactoryWorkersRosterPanelState";
-import {
-  FactoryWorkersRosterPanelTableBodySection,
-  FactoryWorkersRosterPanelTableHeaderSection,
-} from "./FactoryWorkersRosterPanelTableBodySection";
 import { FactoryWorkersRosterPanelSection } from "./FactoryWorkersRosterPanelSection";
 import { API } from "@/lib/api/endpoints";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStaffCatalog, factoryStaffText } from "@/i18n/catalog/factory-staff";
+import { FactoryWorkersRosterTable } from "./FactoryWorkersRosterTable";
 
 type RosterActionsMenuProps = Pick<
   ReturnType<typeof useFactoryWorkersRosterPanelState>,
@@ -178,31 +174,21 @@ export function FactoryWorkersRosterPanel(props: FactoryWorkersModelProps) {
         )}
 
         {/* Table */}
-        <div
-          data-horizontal-scroll="true"
-          className="overflow-x-auto rounded-xl border border-border/70 bg-card/70 shadow-sm"
-        >
-          {/* min-w keeps the eight columns readable on tablets: the outer div scrolls sideways
-              instead of table-fixed squeezing every header into one another. Phone cards reset it. */}
-          <Table mobileLayout="cards" wrapperClassName="overflow-visible" className="w-full min-w-[76rem] table-fixed">
-            <FactoryWorkersRosterPanelTableHeaderSection columnMenus={columnMenus} isPhone={isPhone} />
-            <FactoryWorkersRosterPanelTableBodySection
-              amountDue={amountDue}
-              canChangeExistingRecords={canChangeExistingRecords}
-              docCounts={docCounts}
-              filteredWorkers={filteredWorkers}
-              rosterRowNumbers={rosterRowNumbers}
-              columnMenus={columnMenus}
-              isLoading={isLoading}
-              openEdit={openEdit}
-              openEndContract={openEndContract}
-              reactivateMutation={reactivateMutation}
-              searchQuery={searchQuery}
-              setLocation={setLocation}
-              statusFilter={statusFilter}
-            />
-          </Table>
-        </div>
+        <FactoryWorkersRosterTable
+          amountDue={amountDue}
+          canChangeExistingRecords={canChangeExistingRecords}
+          docCounts={docCounts}
+          filteredWorkers={filteredWorkers}
+          rosterRowNumbers={rosterRowNumbers}
+          columnMenus={columnMenus}
+          isLoading={isLoading}
+          openEdit={openEdit}
+          openEndContract={openEndContract}
+          reactivateMutation={reactivateMutation}
+          searchQuery={searchQuery}
+          setLocation={setLocation}
+          statusFilter={statusFilter}
+        />
       </TabsContent>
     </>
   );

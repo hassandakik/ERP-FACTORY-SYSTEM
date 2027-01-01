@@ -1,4 +1,4 @@
-// Extracted from ./RetailStockCount.tsx
+import type { ClientErrorLike } from "@/lib/clientError";
 import { formatDateTime } from "@/lib/format";
 import { Lock, Play, RotateCcw, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -90,20 +90,20 @@ export function RetailStockCountSessionCard({
   canChangeCounts: boolean;
   transitionMutation: UseMutationResult<
     { session: RetailStockCountSession },
-    Error,
+    ClientErrorLike,
     { action: "start" | "review" | "recount" | "cancel" },
     unknown
   >;
   setFinalizeOpen: Dispatch<SetStateAction<boolean>>;
   canCount: boolean;
-  scanMutation: UseMutationResult<{ session: RetailStockCountSession }, Error, string, unknown>;
+  scanMutation: UseMutationResult<{ session: RetailStockCountSession }, ClientErrorLike, string, unknown>;
   scanRef: RefObject<HTMLInputElement | null>;
   scanText: string;
   setScanText: Dispatch<SetStateAction<string>>;
   lines: RetailStockCountSessionLine[];
   lineMutation: UseMutationResult<
     RetailStockCountSession,
-    Error,
+    ClientErrorLike,
     { line: RetailStockCountSessionLine; countedQuantity?: number; recountRequired?: boolean; notes?: string },
     unknown
   >;

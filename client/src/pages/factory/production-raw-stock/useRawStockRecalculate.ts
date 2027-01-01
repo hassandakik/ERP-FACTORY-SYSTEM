@@ -70,7 +70,6 @@ export function useRawStockRecalculate() {
     sourceMismatchLoading,
     sourceMismatches,
     tabError,
-    toast,
     unchangedCount,
     undoLog,
     undoLogLoading,
@@ -102,7 +101,6 @@ export function useRawStockRecalculate() {
     setPreparedReplayToken,
     setSelected,
     setSelectedZeroCostSources,
-    toast,
     visibleChangedRows,
     wrapAdminAction,
   });
@@ -136,13 +134,11 @@ export function useRawStockRecalculate() {
     setSelectedRestoreIds,
     setSelectedZeroCostSources,
     setShowRecomputeDialog,
-    toast,
     wrapAdminAction,
   });
   const { partialOffloadError, ...partialOffload } = useRawStockPartialOffloadScan({
     activeTab,
     modeApiRequest,
-    toast,
   });
 
   return {

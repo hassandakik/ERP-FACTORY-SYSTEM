@@ -1,12 +1,11 @@
 import { formatKg } from "@/lib/format";
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { useCompany } from "@/contexts/CompanyContext";
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import { FilteredNote } from "@/pages/stock-ledger/columnFilterParts";
 // Extracted from ./ProductionTabPanel.tsx to keep that module under the source-size cap.
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { FlaskConical } from "lucide-react";
 import { useCompactDisplayUsdFormatter, useDisplayUsdNumberFormatter } from "@/hooks/use-display-usd-formatter";
 import { ExpandableCard } from "./ExpandableCard";
@@ -19,6 +18,8 @@ import { useProductionTabPanelState } from "./ProductionTabPanelSection";
 import { type SummaryState, type SummaryFormulas, ProductionMoneySummary } from "./ProductionMoneySummary";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryProductionCatalog, factoryProductionText } from "@/i18n/catalog/factory-production";
+import { DataTable, type DataTableColumnInput } from "@/components/ui/data-table";
+import { sumRows } from "@/lib/sumRows";
 
 export function ProductionTabPanelCardSummaryBar({
   data,
@@ -174,7 +175,7 @@ export function ProductionTabPanelExpandableCardSection({
   setSelectedMixBatchId,
 }: ProductionTabPanelExpandableCardSectionProps) {
   const { t } = useModuleTranslation(factoryProductionCatalog);
-  const fmtMoney = useCompactDisplayUsdFormatter();
+  const money = { total: useCompactDisplayUsdFormatter(), rate: useDisplayUsdNumberFormatter(false) };
   const { selectedCompany } = useCompany();
   const columns = useMemo(() => batchColumns(costsHidden), [costsHidden]);
   const rules = useLoadedTableColumnMenus(
@@ -190,54 +191,7 @@ export function ProductionTabPanelExpandableCardSection({
     ]),
     "production-overview-batches"
   );
-  const renderProductionMixBatchRow = () => (
-    <Table mobileLayout="scroll">
-      <TableHeader>
-        <TableRow>
-          <TableHead>{rules.render("code", "desktop")}</TableHead>
-          <TableHead>{rules.render("name", "desktop")}</TableHead>
-          <TableHead>{rules.render("date", "desktop")}</TableHead>
-          <TableHead className="text-end">{rules.render("weight", "desktop")}</TableHead>
-          {!costsHidden && <TableHead className="text-end">{rules.render("rate", "desktop")}</TableHead>}
-          {!costsHidden && <TableHead className="text-end">{rules.render("cost", "desktop")}</TableHead>}
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {rules.filteredRows.map((b) => (
-          <ProductionMixBatchRow
-            key={b.id}
-            batch={b}
-            costsHidden={costsHidden}
-            setSelectedMixBatchId={setSelectedMixBatchId}
-          />
-        ))}
-      </TableBody>
-      <tfoot>
-        <tr className="border-t-2">
-          <td colSpan={3} className="px-4 py-2 text-sm font-semibold text-muted-foreground">
-            {t("factory-production.totals")}
-          </td>
-          <td className="px-4 py-2 text-end font-mono font-bold">
-            {formatKg(
-              rules.active
-                ? rules.filteredRows.reduce((sum, row) => sum + Number(row.totalWeightKg), 0)
-                : (data?.rawMaterial.totalWeightKg ?? 0)
-            )}
-          </td>
-          {!costsHidden && <td />}
-          {!costsHidden && (
-            <td className="px-4 py-2 text-end font-mono font-bold">
-              {fmtMoney(
-                rules.active
-                  ? rules.filteredRows.reduce((sum, row) => sum + Number(row.totalCost), 0)
-                  : (data?.rawMaterial.totalCost ?? 0)
-              )}
-            </td>
-          )}
-        </tr>
-      </tfoot>
-    </Table>
-  );
+  const totals = batchTotals(rules.active, rules.filteredRows, data);
   return (
     <ExpandableCard
       title={t("factory-production.mixBatches")}
@@ -265,48 +219,94 @@ export function ProductionTabPanelExpandableCardSection({
               testId="production-overview-batches-filtered"
             />
           )}
-          {rules.active && !rules.filteredRows.length && (
-            <p className="text-sm text-muted-foreground">{t("factory-production.noBatchesMatchThe")}</p>
-          )}
-          {renderProductionMixBatchRow()}
+          <DataTable
+            mobileLayout="scroll"
+            columns={mixBatchColumns({
+              t,
+              menu: (field) => rules.render(field, "desktop"),
+              costsHidden,
+              money,
+              totals,
+            })}
+            rows={rules.filteredRows}
+            rowKey={(b) => b.id}
+            onRowClick={(b) => setSelectedMixBatchId(b.id)}
+            rowProps={(b) => ({
+              "data-testid": `row-batch-${b.id}`,
+              role: "button",
+              "aria-label": t("factory-production.viewMixBatchDetails", { batchCode: String(b.batchCode) }),
+            })}
+            emptyMessage={t("factory-production.noBatchesMatchThe")}
+            footerWhenEmpty
+          />
         </div>
       )}
     </ExpandableCard>
   );
 }
-function ProductionMixBatchRow({
-  batch: b,
+
+/** Weight and cost of the batches listed; the period's own totals while no filter is on. */
+function batchTotals(filtered: boolean, rows: readonly MixRow[], data: SummaryState["data"]) {
+  if (!filtered) return { weight: data?.rawMaterial.totalWeightKg ?? 0, cost: data?.rawMaterial.totalCost ?? 0 };
+  return { weight: sumRows(rows, (row) => row.totalWeightKg), cost: sumRows(rows, (row) => row.totalCost) };
+}
+
+function mixBatchColumns({
+  t,
+  menu,
   costsHidden,
-  setSelectedMixBatchId,
-}: Pick<SummaryState, "costsHidden" | "setSelectedMixBatchId"> & { batch: MixRow }) {
-  const { t } = useModuleTranslation(factoryProductionCatalog);
-  const fmtMoney = useCompactDisplayUsdFormatter();
-  const fmtUnitRate = useDisplayUsdNumberFormatter(false);
-  return (
-    <TableRow
-      data-testid={`row-batch-${b.id}`}
-      className="cursor-pointer hover:bg-muted/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
-      role="button"
-      tabIndex={0}
-      aria-label={t("factory-production.viewMixBatchDetails", { batchCode: String(b.batchCode) })}
-      onClick={() => setSelectedMixBatchId(b.id)}
-      onKeyDown={(event) => {
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          setSelectedMixBatchId(b.id);
-        }
-      }}
-    >
-      <TableCell className="font-mono text-sm text-primary hover:underline">{b.batchCode}</TableCell>
-      <TableCell className="text-sm text-muted-foreground">{b.name || "—"}</TableCell>
-      <TableCell className="text-sm text-muted-foreground">{b.batchDate || b.createdAt?.slice(0, 10) || "—"}</TableCell>
-      <TableCell className="text-end font-mono text-sm">{formatKg(parseFloat(b.totalWeightKg))}</TableCell>
-      {!costsHidden && (
-        <TableCell className="text-end font-mono text-sm">{fmtUnitRate(Number(b.costPerKg || 0), 4)}</TableCell>
-      )}
-      {!costsHidden && (
-        <TableCell className="text-end font-mono font-semibold">{fmtMoney(parseFloat(b.totalCost))}</TableCell>
-      )}
-    </TableRow>
-  );
+  money,
+  totals,
+}: {
+  t: typeof factoryProductionText;
+  menu: (field: "code" | "name" | "date" | "weight" | "rate" | "cost") => ReactNode;
+  costsHidden: boolean;
+  money: {
+    total: ReturnType<typeof useCompactDisplayUsdFormatter>;
+    rate: ReturnType<typeof useDisplayUsdNumberFormatter>;
+  };
+  totals: { weight: number; cost: number };
+}): DataTableColumnInput<MixRow>[] {
+  return [
+    {
+      id: "code",
+      header: menu("code"),
+      className: "font-mono text-sm text-primary hover:underline",
+      cell: (b) => b.batchCode,
+      footer: t("factory-production.totals"),
+      footerClassName: "text-sm text-muted-foreground",
+    },
+    { id: "name", header: menu("name"), className: "text-sm text-muted-foreground", cell: (b) => b.name || "—" },
+    {
+      id: "date",
+      header: menu("date"),
+      className: "text-sm text-muted-foreground",
+      cell: (b) => b.batchDate || b.createdAt?.slice(0, 10) || "—",
+    },
+    {
+      id: "weight",
+      header: menu("weight"),
+      numeric: true,
+      className: "font-mono text-sm",
+      cell: (b) => formatKg(parseFloat(b.totalWeightKg)),
+      footer: formatKg(totals.weight),
+      footerClassName: "font-mono font-bold",
+    },
+    !costsHidden && {
+      id: "rate",
+      header: menu("rate"),
+      numeric: true,
+      className: "font-mono text-sm",
+      cell: (b) => money.rate(Number(b.costPerKg || 0), 4),
+    },
+    !costsHidden && {
+      id: "cost",
+      header: menu("cost"),
+      numeric: true,
+      className: "font-mono font-semibold",
+      cell: (b) => money.total(parseFloat(b.totalCost)),
+      footer: money.total(totals.cost),
+      footerClassName: "font-mono font-bold",
+    },
+  ];
 }

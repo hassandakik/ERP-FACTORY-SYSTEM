@@ -1,4 +1,6 @@
 // Extracted from ./LocationWhatsappScheduleDialogView.tsx
+import { useFormDialogForm, useFormDialogValue } from "@/components/form-dialog/useFormDialogForm";
+import { z } from "zod";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -15,36 +17,65 @@ import { useSaveAction } from "@/hooks/use-save-action";
 
 const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
 
+const scheduleSchema = z.object({
+  enabled: z.boolean(),
+  frequency: z.custom<ScheduleFrequency>(),
+  daysOfWeek: z.array(z.number()),
+  sendTime: z.string(),
+  timezone: z.string(),
+  includeCost: z.boolean(),
+  includeZeroStock: z.boolean(),
+  includeNegativeStock: z.boolean(),
+  stockGroupId: z.string(),
+  categoryId: z.string(),
+});
+
+const NEW_SCHEDULE: z.input<typeof scheduleSchema> = {
+  enabled: false,
+  frequency: "daily",
+  daysOfWeek: EVERY_DAY,
+  sendTime: "18:00",
+  timezone: "Africa/Lubumbashi",
+  includeCost: false,
+  includeZeroStock: false,
+  includeNegativeStock: true,
+  stockGroupId: "all",
+  categoryId: "all",
+};
+
+async function loadSchedule(locationId: number): Promise<ScheduleConfig> {
+  const response = await fetch(`/api/locations/${locationId}/whatsapp-schedule`, { credentials: "include" });
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    const fallback = locationInventoryText("location-inventory.failedToLoadSchedule", { status: response.status });
+    throw new Error(body?.message || fallback);
+  }
+  return response.json();
+}
+
 export function useLocationWhatsappScheduleState(
   location: LocationWhatsappScheduleDialogProps["location"],
   companyId: LocationWhatsappScheduleDialogProps["companyId"]
 ) {
   const recordChanges = useExistingRecordChangeAccess();
   const [open, setOpen] = useState(false);
-  const [enabled, setEnabled] = useState(false);
-  const [frequency, setFrequency] = useState<ScheduleFrequency>("daily");
-  const [daysOfWeek, setDaysOfWeek] = useState<number[]>(EVERY_DAY);
-  const [sendTime, setSendTime] = useState("18:00");
-  const [timezone, setTimezone] = useState("Africa/Lubumbashi");
-  const [includeCost, setIncludeCost] = useState(false);
-  const [includeZeroStock, setIncludeZeroStock] = useState(false);
-  const [includeNegativeStock, setIncludeNegativeStock] = useState(true);
-  const [stockGroupId, setStockGroupId] = useState<string>("all");
-  const [categoryId, setCategoryId] = useState<string>("all");
+  const form = useFormDialogForm(scheduleSchema, NEW_SCHEDULE);
+  const [enabled, setEnabled] = useFormDialogValue(form, "enabled");
+  const [frequency, setFrequency] = useFormDialogValue(form, "frequency");
+  const [daysOfWeek, setDaysOfWeek] = useFormDialogValue(form, "daysOfWeek");
+  const [sendTime, setSendTime] = useFormDialogValue(form, "sendTime");
+  const timezone = form.watch("timezone");
+  const [includeCost, setIncludeCost] = useFormDialogValue(form, "includeCost");
+  const [includeZeroStock, setIncludeZeroStock] = useFormDialogValue(form, "includeZeroStock");
+  const [includeNegativeStock, setIncludeNegativeStock] = useFormDialogValue(form, "includeNegativeStock");
+  const [stockGroupId, setStockGroupId] = useFormDialogValue(form, "stockGroupId");
+  const [categoryId, setCategoryId] = useFormDialogValue(form, "categoryId");
 
   const whatsappReady = Boolean(location.whatsappGroupChatId && location.whatsappStockReportsEnabled);
 
   const scheduleQuery = useQuery<ScheduleConfig>({
     queryKey: [API.locations.list.path, location.id, "whatsapp-schedule", companyId],
-    queryFn: async () => {
-      const response = await fetch(`/api/locations/${location.id}/whatsapp-schedule`, { credentials: "include" });
-      if (!response.ok) {
-        const body = await response.json().catch(() => null);
-        const fallback = locationInventoryText("location-inventory.failedToLoadSchedule", { status: response.status });
-        throw new Error(body?.message || fallback);
-      }
-      return response.json();
-    },
+    queryFn: () => loadSchedule(location.id),
     enabled: open && !!companyId,
     retry: false,
     refetchOnWindowFocus: false,
@@ -77,19 +108,21 @@ export function useLocationWhatsappScheduleState(
   useEffect(() => {
     const schedule = scheduleQuery.data;
     if (!open || !schedule) return;
-    setEnabled(schedule.enabled);
-    setFrequency(schedule.frequency);
-    setDaysOfWeek(schedule.daysOfWeek?.length ? schedule.daysOfWeek : EVERY_DAY);
-    setSendTime(schedule.sendTime || "18:00");
-    setTimezone(schedule.timezone || "Africa/Lubumbashi");
     // Preserve a sensitive existing configuration; a viewer without cost access
     // must explicitly downgrade it before they can save other schedule changes.
-    setIncludeCost(schedule.includeCost);
-    setIncludeZeroStock(schedule.includeZeroStock);
-    setIncludeNegativeStock(schedule.includeNegativeStock);
-    setStockGroupId(schedule.stockGroupId == null ? "all" : String(schedule.stockGroupId));
-    setCategoryId(schedule.categoryId == null ? "all" : String(schedule.categoryId));
-  }, [open, scheduleQuery.data]);
+    form.reset({
+      enabled: schedule.enabled,
+      frequency: schedule.frequency,
+      daysOfWeek: schedule.daysOfWeek?.length ? schedule.daysOfWeek : EVERY_DAY,
+      sendTime: schedule.sendTime || "18:00",
+      timezone: schedule.timezone || "Africa/Lubumbashi",
+      includeCost: schedule.includeCost,
+      includeZeroStock: schedule.includeZeroStock,
+      includeNegativeStock: schedule.includeNegativeStock,
+      stockGroupId: schedule.stockGroupId == null ? "all" : String(schedule.stockGroupId),
+      categoryId: schedule.categoryId == null ? "all" : String(schedule.categoryId),
+    });
+  }, [open, scheduleQuery.data, form]);
 
   const saveMutation = useSaveAction({
     mutationFn: async () => {
@@ -119,6 +152,7 @@ export function useLocationWhatsappScheduleState(
     recordChanges,
     open,
     setOpen,
+    form,
     enabled,
     setEnabled,
     frequency,
@@ -128,7 +162,6 @@ export function useLocationWhatsappScheduleState(
     sendTime,
     setSendTime,
     timezone,
-    setTimezone,
     includeCost,
     setIncludeCost,
     includeZeroStock,

@@ -6,7 +6,7 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { useToast } from "@/hooks/use-toast";
 import { getFinalizedSaleReturnCopy } from "@/i18n/factoryFinalizedSaleReturnTranslations";
-import { keyStartsWith, queryClient } from "@/lib/queryClient";
+import { keyStartsWith } from "@/lib/queryClient";
 import { readFinalizedReturnImport } from "./finalizedSaleReturnImportFile";
 import { buildFinalizedReturnMatchWorkbook } from "./finalizedSaleReturnMatchWorkbook";
 import { exportFileName } from "@/lib/exportFile";
@@ -22,6 +22,7 @@ import {
   type Outcome,
 } from "./FinalizedSaleReturnImportHelpers";
 import { API } from "@/lib/api/endpoints";
+import { refreshListsAndWait } from "@/lib/refreshGroups";
 
 function groupMatchedRowsByInvoice(rows: PreviewRow[]) {
   const grouped = new Map<number, InvoiceGroup>();
@@ -205,13 +206,13 @@ export function useFinalizedSaleReturnImportState() {
         }));
       }
     }
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: [endpoint + "/orders"] }),
-      queryClient.invalidateQueries({ queryKey: [endpoint + "/history"] }),
-      queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) }),
-      queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] }),
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/stock"] }),
-      queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-balances"] }),
+    await refreshListsAndWait([
+      [endpoint + "/orders"],
+      [endpoint + "/history"],
+      { predicate: keyStartsWith(API.factory.customerOrders.path) },
+      [API.factory.bales.path],
+      ["/api/factory/stock"],
+      ["/api/factory/customer-balances"],
     ]);
     toast({
       title: failures ? copy.importPartial : copy.importPosted,

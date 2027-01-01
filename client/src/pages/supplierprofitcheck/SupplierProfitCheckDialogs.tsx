@@ -1,13 +1,12 @@
 import { DataTable } from "@/components/ui/data-table";
 import { AlertTriangle, Loader2, Package, Save, Upload } from "lucide-react";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useForm } from "react-hook-form";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
 import { Input } from "@/components/ui/input";
 import { StatusBadge } from "./components/StatusBadge";
 import { AddItemDialogForm, Field, type ProfitModel } from "./AddItemDialogForm";
 import { cn } from "@/lib/utils";
-import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { supplierprofitcheckCatalog } from "@/i18n/catalog/supplierprofitcheck";
 
@@ -50,8 +49,10 @@ function ExpectedFormat() {
 
 function ImportDialog({ model }: { model: ProfitModel }) {
   const { t, tNode } = useModuleTranslation(supplierprofitcheckCatalog);
+  const form = useForm();
+  const foundCount = model.importPreview?.rows.length ?? 0;
   return (
-    <Dialog
+    <FormDialog
       open={model.showImportDialog}
       onOpenChange={(open) => {
         if (!open) {
@@ -59,51 +60,45 @@ function ImportDialog({ model }: { model: ProfitModel }) {
           model.setImportPreview(null);
         }
       }}
-    >
-      <DialogContent className="max-w-2xl max-h-[85vh] flex flex-col">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Upload className="w-5 h-5" /> {t("supplierprofitcheck.importItemsFromExcel")}
-          </DialogTitle>
-        </DialogHeader>
-        <div className="flex-1 overflow-y-auto space-y-4">
-          <ExpectedFormat />
-          {model.importParsed.length > 0 && (
-            <div className="text-sm text-muted-foreground">
-              {tNode("supplierprofitcheck.parsedCodeSFrom", {
-                count: <strong className="text-foreground">{model.importParsed.length}</strong>,
-              })}
-            </div>
-          )}
-          {model.importLoading && (
-            <div className="flex items-center justify-center py-8 gap-2 text-muted-foreground">
-              <Loader2 className="w-5 h-5 animate-spin" />
-              {t("supplierprofitcheck.lookingUpItems")}
-            </div>
-          )}
-          {model.importPreview && !model.importLoading && <ImportPreview model={model} />}
-        </div>
-        <DialogFooter className="gap-2 border-t pt-4">
-          <Button
-            variant="outline"
-            onClick={() => {
-              model.setShowImportDialog(false);
-              model.setImportPreview(null);
-            }}
-          >
-            {t("supplierprofitcheck.cancel")}
-          </Button>
-          <Button
-            onClick={model.handleConfirmImport}
-            disabled={!model.importPreview || model.importPreview.rows.length === 0 || model.importLoading}
-            data-testid="button-confirm-import"
-          >
+      form={form}
+      confirmDiscard={false}
+      onSubmit={model.handleConfirmImport}
+      submit={{
+        disabled: foundCount === 0 || model.importLoading,
+        label: (
+          <>
             <Upload className="w-4 h-4 me-2" />
-            {tNode("supplierprofitcheck.addItemSTo", { count: model.importPreview?.rows.length ?? 0 })}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+            {tNode("supplierprofitcheck.addItemSTo", { count: foundCount })}
+          </>
+        ),
+        testId: "button-confirm-import",
+      }}
+      title={
+        <span className="flex items-center gap-2">
+          <Upload className="w-5 h-5" /> {t("supplierprofitcheck.importItemsFromExcel")}
+        </span>
+      }
+      contentClassName="max-w-2xl max-h-[85vh] overflow-y-auto"
+      cancel={{ label: t("supplierprofitcheck.cancel") }}
+    >
+      <div className="space-y-4">
+        <ExpectedFormat />
+        {model.importParsed.length > 0 && (
+          <div className="text-sm text-muted-foreground">
+            {tNode("supplierprofitcheck.parsedCodeSFrom", {
+              count: <strong className="text-foreground">{model.importParsed.length}</strong>,
+            })}
+          </div>
+        )}
+        {model.importLoading && (
+          <div className="flex items-center justify-center py-8 gap-2 text-muted-foreground">
+            <Loader2 className="w-5 h-5 animate-spin" />
+            {t("supplierprofitcheck.lookingUpItems")}
+          </div>
+        )}
+        {model.importPreview && !model.importLoading && <ImportPreview model={model} />}
+      </div>
+    </FormDialog>
   );
 }
 
@@ -255,56 +250,59 @@ function ConfirmProformaDialog({ model }: { model: ProfitModel }) {
   const { t, tNode } = useModuleTranslation(supplierprofitcheckCatalog);
   const formatDisplayUsd = useDisplayUsdFormatter();
   const summary = model.summary;
+  const form = useForm();
   return (
-    <Dialog open={model.showConfirmModal} onOpenChange={model.setShowConfirmModal}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Save className="w-5 h-5" /> {t("supplierprofitcheck.confirmProformaCreation")}
-          </DialogTitle>
-        </DialogHeader>
-        <div className="space-y-4">
-          <ProformaFigures summary={summary} formatDisplayUsd={formatDisplayUsd} />
-          {summary.losingCount > 0 && (
-            <div className="flex gap-2 items-start rounded-lg border border-destructive-soft-border bg-destructive-soft p-2.5 text-sm text-destructive-soft-foreground">
-              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>{tNode("supplierprofitcheck.itemSAreCost", { losingCount: summary.losingCount })}</span>
-            </div>
-          )}
-          <div className="space-y-2">
-            <Field label={t("supplierprofitcheck.proformaReference")}>
-              <Input
-                placeholder={t("supplierprofitcheck.autoGeneratedIfBlank")}
-                value={model.proformaRef}
-                onChange={(event) => model.setProformaRef(event.target.value)}
-                data-testid="input-proforma-ref"
-              />
-            </Field>
-            <Field label={t("supplierprofitcheck.notesOptional")}>
-              <Input
-                placeholder={t("supplierprofitcheck.anyNotes")}
-                value={model.proformaNotes}
-                onChange={(event) => model.setProformaNotes(event.target.value)}
-                data-testid="input-proforma-notes"
-              />
-            </Field>
-          </div>
-        </div>
-        <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={() => model.setShowConfirmModal(false)} disabled={model.isSaving}>
-            {t("supplierprofitcheck.cancel")}
-          </Button>
-          <Button
-            onClick={voidAsync(model.handleSaveProforma)}
-            isLoading={model.isSaving && t("supplierprofitcheck.saving")}
-            data-testid="button-confirm-save"
-          >
+    <FormDialog
+      open={model.showConfirmModal}
+      onOpenChange={model.setShowConfirmModal}
+      form={form}
+      confirmDiscard={false}
+      onSubmit={model.handleSaveProforma}
+      pending={model.isSaving}
+      title={
+        <span className="flex items-center gap-2">
+          <Save className="w-5 h-5" /> {t("supplierprofitcheck.confirmProformaCreation")}
+        </span>
+      }
+      contentClassName="max-w-md"
+      cancel={{ label: t("supplierprofitcheck.cancel") }}
+      submit={{
+        label: (
+          <>
             <Save className="w-4 h-4 me-2" />
             {t("supplierprofitcheck.saveProforma")}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          </>
+        ),
+        pendingLabel: t("supplierprofitcheck.saving"),
+        testId: "button-confirm-save",
+      }}
+    >
+      <ProformaFigures summary={summary} formatDisplayUsd={formatDisplayUsd} />
+      {summary.losingCount > 0 && (
+        <div className="flex gap-2 items-start rounded-lg border border-destructive-soft-border bg-destructive-soft p-2.5 text-sm text-destructive-soft-foreground">
+          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+          <span>{tNode("supplierprofitcheck.itemSAreCost", { losingCount: summary.losingCount })}</span>
+        </div>
+      )}
+      <div className="space-y-2">
+        <Field label={t("supplierprofitcheck.proformaReference")}>
+          <Input
+            placeholder={t("supplierprofitcheck.autoGeneratedIfBlank")}
+            value={model.proformaRef}
+            onChange={(event) => model.setProformaRef(event.target.value)}
+            data-testid="input-proforma-ref"
+          />
+        </Field>
+        <Field label={t("supplierprofitcheck.notesOptional")}>
+          <Input
+            placeholder={t("supplierprofitcheck.anyNotes")}
+            value={model.proformaNotes}
+            onChange={(event) => model.setProformaNotes(event.target.value)}
+            data-testid="input-proforma-notes"
+          />
+        </Field>
+      </div>
+    </FormDialog>
   );
 }
 

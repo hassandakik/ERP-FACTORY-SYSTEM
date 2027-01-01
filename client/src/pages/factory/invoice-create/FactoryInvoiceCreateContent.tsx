@@ -6,13 +6,13 @@ import type { UseMutationResult } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { Trash2, ScanLine } from "lucide-react";
 import { EmptyState } from "@/components/ui/page-state";
 import { useFactoryInvoiceCreateState } from "./useFactoryInvoiceCreateState";
 import { formatNumber } from "@/lib/format/numbers";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 
 export function FactoryInvoiceCreateContent({
   activeProforma,
@@ -24,7 +24,7 @@ export function FactoryInvoiceCreateContent({
   ReturnType<typeof useFactoryInvoiceCreateState>,
   "activeProforma" | "bales" | "groupedBales" | "removeBaleMutation" | "subtotal"
 >) {
-  const { t, tNode } = useModuleTranslation(factorySalesCatalog);
+  const { t } = useModuleTranslation(factorySalesCatalog);
   return (
     <div className="lg:w-[60%] flex flex-col min-h-0">
       <Card className="flex-1 flex flex-col min-h-0 p-4">
@@ -41,43 +41,7 @@ export function FactoryInvoiceCreateContent({
                     <ArticleSection group={group} />
                     <ArticleGroupTotals group={group} activeProforma={activeProforma} />
                   </div>
-                  {/* No header row: phone cards take their labels from the cells themselves. */}
-                  <Table mobileLayout="cards">
-                    <TableBody>
-                      {group.bales.map((bale) => (
-                        <TableRow key={bale.id} data-testid={`row-bale-${bale.id}`}>
-                          <TableCell
-                            className="font-mono text-sm"
-                            data-label="Reference"
-                            data-testid={`text-bale-ref-${bale.id}`}
-                          >
-                            {bale.referenceNumber}
-                          </TableCell>
-                          <TableCell className="text-end text-sm text-muted-foreground" data-label="Weight">
-                            {tNode("factory-sales.kg6", {
-                              weight: formatNumber(parseFloat(bale.weight || "0"), {
-                                minimumFractionDigits: 0,
-                                maximumFractionDigits: 2,
-                              }),
-                            })}
-                          </TableCell>
-                          <TableCell
-                            className="text-end font-mono text-sm"
-                            data-label="Price"
-                            data-testid={`text-bale-price-${bale.id}`}
-                          >
-                            {formatNumber(parseFloat(bale.totalPrice || "0"), {
-                              minimumFractionDigits: 0,
-                              maximumFractionDigits: 2,
-                            })}
-                          </TableCell>
-                          <TableCell className="w-[40px]">
-                            <RemoveBaleButton removeBaleMutation={removeBaleMutation} bale={bale} />
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
+                  <ScannedBalesTable bales={group.bales} removeBaleMutation={removeBaleMutation} />
                 </div>
               ))}
             </div>
@@ -94,6 +58,60 @@ export function FactoryInvoiceCreateContent({
         )}
       </Card>
     </div>
+  );
+}
+
+/** One article's bales. The article heading above it names the columns, so the table shows no header row. */
+function ScannedBalesTable({
+  bales,
+  removeBaleMutation,
+}: {
+  bales: OrderBale[];
+  removeBaleMutation: UseMutationResult<void, ClientErrorLike, number, unknown>;
+}) {
+  const { t, tNode } = useModuleTranslation(factorySalesCatalog);
+  const amount = (value: string | null | undefined) =>
+    formatNumber(parseFloat(value || "0"), { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  const columns: DataTableColumn<OrderBale>[] = [
+    {
+      id: "reference",
+      header: t("factory-sales.reference"),
+      className: "font-mono text-sm",
+      cellProps: (bale) => ({ "data-testid": `text-bale-ref-${bale.id}` }),
+      cell: (bale) => bale.referenceNumber,
+    },
+    {
+      id: "weight",
+      header: t("factory-sales.weight"),
+      align: "end",
+      className: "text-sm text-muted-foreground",
+      cell: (bale) => tNode("factory-sales.kg6", { weight: amount(bale.weight) }),
+    },
+    {
+      id: "price",
+      header: t("factory-sales.price"),
+      align: "end",
+      className: "font-mono text-sm",
+      cellProps: (bale) => ({ "data-testid": `text-bale-price-${bale.id}` }),
+      cell: (bale) => amount(bale.totalPrice),
+    },
+    {
+      id: "actions",
+      header: "",
+      label: t("factory-sales.actions"),
+      phone: "actions",
+      width: "40px",
+      cell: (bale) => <RemoveBaleButton removeBaleMutation={removeBaleMutation} bale={bale} />,
+    },
+  ];
+  return (
+    <DataTable
+      columns={columns}
+      rows={bales}
+      rowKey={(bale) => bale.id}
+      rowProps={(bale) => ({ "data-testid": `row-bale-${bale.id}` })}
+      className="[&_thead]:hidden"
+    />
   );
 }
 

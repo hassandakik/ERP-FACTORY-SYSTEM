@@ -1,9 +1,8 @@
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 // Extracted from ./useFiscalCloseReviewState.tsx
 import { useMemo, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
-import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -19,13 +18,11 @@ import {
   type ReviewPolicy,
 } from "./FiscalCloseReviewTypes";
 import { fiscalCloseReviewText as text } from "@/i18n/catalog/fiscal-close-review";
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 export function useFiscalCloseReviewState() {
   const { selectedCompany } = useCompany(),
     companyId = selectedCompany?.id;
-  const { toast } = useToast(),
-    client = useQueryClient();
   const [start, setStart] = useState(defaultStart);
   const [end, setEnd] = useState("");
   const [retainedId, setRetainedId] = useState("");
@@ -77,16 +74,13 @@ export function useFiscalCloseReviewState() {
   const data = readiness.data;
   const hasCurrent = useMemo(() => data?.signoffs.filter((x) => x.current) ?? [], [data]);
   const reviewHash = data?.evidenceHash ?? "";
-  const onError = saveErrorToast(toast, { title: text("fiscal-close-review.fiscalReviewRefused") });
-  const refresh = async () => {
-    await Promise.all([
-      client.invalidateQueries({ queryKey: [root + "/readiness"] }),
-      client.invalidateQueries({ queryKey: [root + "/history"] }),
-      client.invalidateQueries({ queryKey: [root + "/audit"] }),
-      client.invalidateQueries({ queryKey: [root + "/policy"] }),
-    ]);
+  // Every tab of this page, loaded again before the button is free.
+  const reviewSave = {
+    invalidate: [[root + "/readiness"], [root + "/history"], [root + "/audit"], [root + "/policy"]],
+    waitForRefresh: true,
+    errorTitle: text("fiscal-close-review.fiscalReviewRefused"),
   };
-  const changePolicy = useMutation({
+  const changePolicy = useSaveAction({
     mutationFn: async (enforce: boolean) => {
       const response = await apiRequest("POST", root + "/policy", {
         enforce,
@@ -94,15 +88,14 @@ export function useFiscalCloseReviewState() {
       });
       return response.json();
     },
-    onSuccess: async () => {
-      toast({ title: text("fiscal-close-review.fiscalReviewRequirementUpdated") });
+    ...reviewSave,
+    success: text("fiscal-close-review.fiscalReviewRequirementUpdated"),
+    onSaved: () => {
       setPolicyReason("");
       setPolicyConfirm("");
-      await refresh();
     },
-    onError,
   });
-  const signoff = useMutation({
+  const signoff = useSaveAction({
     mutationFn: async () => {
       const response = await apiRequest("POST", root + "/signoffs", {
         periodStartDate: start,
@@ -114,28 +107,22 @@ export function useFiscalCloseReviewState() {
       });
       return response.json();
     },
-    onSuccess: async () => {
-      toast({ title: text("fiscal-close-review.independentReviewRecorded") });
-      setNote("");
-      await refresh();
-    },
-    onError,
+    ...reviewSave,
+    success: text("fiscal-close-review.independentReviewRecorded"),
+    onSaved: () => setNote(""),
   });
-  const revoke = useMutation({
+  const revoke = useSaveAction({
     mutationFn: async (id: number) => {
       const response = await apiRequest("POST", root + "/signoffs/" + id + "/revoke", {
         reason: archiveReason,
       });
       return response.json();
     },
-    onSuccess: async () => {
-      toast({ title: text("fiscal-close-review.reviewRevokedWithAudit") });
-      setArchiveReason("");
-      await refresh();
-    },
-    onError,
+    ...reviewSave,
+    success: text("fiscal-close-review.reviewRevokedWithAudit"),
+    onSaved: () => setArchiveReason(""),
   });
-  const closeMutation = useMutation({
+  const closeMutation = useSaveAction({
     mutationFn: async () => {
       const response = await apiRequest("POST", root + "/close", {
         periodStartDate: start,
@@ -146,16 +133,15 @@ export function useFiscalCloseReviewState() {
       });
       return response.json();
     },
-    onSuccess: async ({ closingVoucherId }: { closingVoucherId: number }) => {
-      toast({
-        title: text("fiscal-close-review.reviewedFiscalClosePosted"),
-        description: text("fiscal-close-review.originalFiscalCloseEnginePosted", { closingVoucherId }),
-      });
+    ...reviewSave,
+    success: ({ closingVoucherId }: { closingVoucherId: number }) => ({
+      title: text("fiscal-close-review.reviewedFiscalClosePosted"),
+      description: text("fiscal-close-review.originalFiscalCloseEnginePosted", { closingVoucherId }),
+    }),
+    onSaved: () => {
       setConfirmText("");
       setCloseNote("");
-      await refresh();
     },
-    onError,
   });
   const yes = (x: boolean) => (x ? text("fiscal-close-review.installed") : text("fiscal-close-review.missingDisabled"));
   return {

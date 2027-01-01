@@ -1,5 +1,4 @@
 // Extracted from ./UnitActionDialog.tsx
-import { queryClient } from "@/lib/queryClient";
 import { TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DollarSign, FileEdit, Send, XCircle, UserCog } from "lucide-react";
 import type { CashAccount, Contract, Unit } from "../types";
@@ -12,9 +11,9 @@ import { FormerTenantHistory } from "./FormerTenantHistory";
 import { LedgerView } from "./LedgerView";
 import { RentalUnitDocuments } from "./RentalUnitDocuments";
 import type { UnitActionDetail } from "./UnitContractActionTabs";
-import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { propertyRentalCatalog } from "@/i18n/catalog/property-rental";
+import { refreshLists } from "@/lib/refreshGroups";
 
 export type UnitContractActionTabsProps = {
   unit: Unit;
@@ -135,9 +134,7 @@ export function UnitContractStatementPanels({
           contract={contract}
           unitId={unit.id}
           readOnly={!recordChangesAllowed}
-          onNoteUpdated={voidAsync(() =>
-            queryClient.invalidateQueries({ queryKey: [apiBase + "/units", unit.id, "detail"] })
-          )}
+          onNoteUpdated={() => refreshLists([[apiBase + "/units", unit.id, "detail"]])}
         />
       </TabsContent>
       {showFormerTenants && companyId && (

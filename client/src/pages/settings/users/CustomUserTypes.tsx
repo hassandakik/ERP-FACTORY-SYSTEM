@@ -1,7 +1,8 @@
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { API } from "@/lib/api/endpoints";
 import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useSaveAction, shownOnScreen } from "@/hooks/use-save-action";
 import { useApplicationLanguageCode } from "@/contexts/ApplicationLanguageContext";
 import { customUserTypeText } from "@/i18n/customUserTypeTranslations";
 import {
@@ -54,7 +55,6 @@ function useTypeText() {
 
 function useTypeEditor(companyId: number) {
   const [draft, setDraft] = useState<{ entry: CustomUserType; revision: number } | null>(null);
-  const queryClient = useQueryClient();
   const query = useQuery<TypeEditorData>({
     queryKey: [endpoint, "customTypes", companyId],
     queryFn: async () => {
@@ -71,21 +71,21 @@ function useTypeEditor(companyId: number) {
       return result;
     },
   });
-  const save = useMutation({
+  const save = useSaveAction({
     mutationFn: async (remove: boolean) => {
       await apiRequest("PUT", endpoint, { customType: { companyId, ...draft, remove } });
     },
-    onSuccess: async () => {
-      setDraft(null);
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: [endpoint] }),
-        queryClient.invalidateQueries({ queryKey: [API.factory.myAccess.path] }),
-        queryClient.invalidateQueries({
-          predicate: (q) =>
-            q.queryKey.some((key) => typeof key === "string" && key.startsWith(API.user.featureOverrides.path)),
-        }),
-      ]);
-    },
+    invalidate: [
+      [endpoint],
+      [API.factory.myAccess.path],
+      {
+        predicate: (q) =>
+          q.queryKey.some((key) => typeof key === "string" && key.startsWith(API.user.featureOverrides.path)),
+      },
+    ],
+    waitForRefresh: true,
+    onSaved: () => setDraft(null),
+    errorTitle: shownOnScreen, // The editor shows the failure itself.
   });
   const data = query.data;
   const edit = (entry: CustomUserType) => {

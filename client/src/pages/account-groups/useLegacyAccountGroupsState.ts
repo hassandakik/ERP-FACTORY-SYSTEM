@@ -1,4 +1,6 @@
 // Extracted from ./AccountGroups.tsx to keep that module under the source-size cap.
+import { useFormDialogForm, useFormDialogValue } from "@/components/form-dialog/useFormDialogForm";
+import { z } from "zod";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -14,6 +16,28 @@ import { useSaveAction } from "@/hooks/use-save-action";
 /** Every change here moves accounts between groups, so the screen waits for the new list. */
 const reloadAccounts = { invalidate: [[API.ledgerAccounts.list.path]], waitForRefresh: true };
 
+const createGroupSchema = z.object({
+  newGroupName: z.string(),
+  newGroupType: z.string(),
+});
+
+const renameGroupSchema = z.object({
+  renameName: z.string(),
+});
+
+const addAccountsSchema = z.object({
+  accountSearch: z.string(),
+  selectedToAdd: z.custom<Set<number>>(),
+});
+
+type NewGroup = { name: string; accountType: string };
+
+async function createGroup(companyId: number | undefined, { name, accountType }: NewGroup) {
+  if (!companyId) throw new Error(text("accounts.noCompanySelected"));
+  const res = await accountsApi.createLedgerAccount({ name, accountType, subType: "Group", companyId });
+  return (await res.json()) as LedgerAccount;
+}
+
 export function useLegacyAccountGroupsState() {
   const isErp = useAppMode() === "erp";
   const { selectedCompany } = useCompany();
@@ -24,12 +48,15 @@ export function useLegacyAccountGroupsState() {
   const [dissolveConfirmId, setDissolveConfirmId] = useState<number | null>(null);
   const [renameOpen, setRenameOpen] = useState(false);
   const [groupSearch, setGroupSearch] = useState("");
-  const [accountSearch, setAccountSearch] = useState("");
-  const [selectedToAdd, setSelectedToAdd] = useState<Set<number>>(new Set());
+  const addForm = useFormDialogForm(addAccountsSchema, { accountSearch: "", selectedToAdd: new Set<number>() });
+  const [accountSearch, setAccountSearch] = useFormDialogValue(addForm, "accountSearch");
+  const [selectedToAdd, setSelectedToAdd] = useFormDialogValue(addForm, "selectedToAdd");
 
-  const [newGroupName, setNewGroupName] = useState("");
-  const [newGroupType, setNewGroupType] = useState<string>("");
-  const [renameName, setRenameName] = useState("");
+  const createForm = useFormDialogForm(createGroupSchema, { newGroupName: "", newGroupType: "" });
+  const [newGroupName, setNewGroupName] = useFormDialogValue(createForm, "newGroupName");
+  const [newGroupType, setNewGroupType] = useFormDialogValue(createForm, "newGroupType");
+  const renameForm = useFormDialogForm(renameGroupSchema, { renameName: "" });
+  const [renameName, setRenameName] = useFormDialogValue(renameForm, "renameName");
 
   const { data: allAccounts = [], isLoading } = useQuery<LedgerAccount[]>({
     queryKey: [API.ledgerAccounts.list.path, selectedCompany?.id],
@@ -95,16 +122,7 @@ export function useLegacyAccountGroupsState() {
 
   // --- Mutations ---
   const createGroupMutation = useSaveAction({
-    mutationFn: async ({ name, accountType }: { name: string; accountType: string }) => {
-      if (!selectedCompany?.id) throw new Error(text("accounts.noCompanySelected"));
-      const res = await accountsApi.createLedgerAccount({
-        name,
-        accountType,
-        subType: "Group",
-        companyId: selectedCompany.id,
-      });
-      return (await res.json()) as LedgerAccount;
-    },
+    mutationFn: (group: NewGroup) => createGroup(selectedCompany?.id, group),
     ...reloadAccounts,
     success: (data) =>
       doneToast(text("accounts.groupCreated"), text("accounts.isReadyAddAccounts", { name: data.name })),
@@ -183,14 +201,14 @@ export function useLegacyAccountGroupsState() {
     errorTitle: text("accounts.failedToDissolveGroup"),
   });
 
-  const handleCreateGroup = () => {
+  const handleCreateGroup = async () => {
     if (!newGroupName.trim() || !newGroupType) return;
-    createGroupMutation.mutate({ name: newGroupName.trim(), accountType: newGroupType });
+    return createGroupMutation.mutateAsync({ name: newGroupName.trim(), accountType: newGroupType });
   };
 
-  const handleAssignAccounts = () => {
+  const handleAssignAccounts = async () => {
     if (!selectedGroupId || selectedToAdd.size === 0) return;
-    assignMutation.mutate({ accountIds: Array.from(selectedToAdd), parentId: selectedGroupId });
+    return assignMutation.mutateAsync({ accountIds: Array.from(selectedToAdd), parentId: selectedGroupId });
   };
 
   const toggleSelectToAdd = (id: number) => {
@@ -204,6 +222,9 @@ export function useLegacyAccountGroupsState() {
 
   const childCount = (groupId: number) => allAccounts.filter((a) => a.parentId === groupId).length;
   return {
+    addForm,
+    createForm,
+    renameForm,
     accountSearch,
     addAccountsOpen,
     assignMutation,
@@ -220,8 +241,6 @@ export function useLegacyAccountGroupsState() {
     handleCreateGroup,
     isErp,
     isLoading,
-    newGroupName,
-    newGroupType,
     removeMutation,
     renameMutation,
     renameName,
@@ -234,8 +253,6 @@ export function useLegacyAccountGroupsState() {
     setCreateOpen,
     setDissolveConfirmId,
     setGroupSearch,
-    setNewGroupName,
-    setNewGroupType,
     setRenameName,
     setRenameOpen,
     setSelectedGroupId,

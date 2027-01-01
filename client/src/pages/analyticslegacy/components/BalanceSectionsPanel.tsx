@@ -1,9 +1,8 @@
 import { FileText, Landmark, Package, Wallet, type LucideIcon } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
-import type { Account } from "../types";
+import { AccountLinesTable, negativeColor } from "./AccountLinesTable";
 import { calculateNetAccountTotal, formatSignedSmartCurrency } from "../accountMath";
 import type { AnalyticsLegacyState } from "../useAnalyticsLegacy";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -77,8 +76,6 @@ const BALANCE_SECTIONS: Partial<Record<string, BalanceSection>> = {
   },
 };
 
-const totalColor = (total: number) => (total < 0 ? "text-destructive-soft-foreground" : "");
-
 /** The account balances of the open Assets, Liabilities, Cash or Loans / Banks section. */
 export function BalanceSectionsPanel({ analytics }: { analytics: AnalyticsLegacyState }) {
   const { t } = useModuleTranslation(analyticsCatalog);
@@ -102,7 +99,7 @@ export function BalanceSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
             <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
               {section.totalLabel}
             </p>
-            <p className={`text-2xl font-bold font-mono tabular-nums ${totalColor(total)}`}>
+            <p className={`text-2xl font-bold font-mono tabular-nums ${negativeColor(total)}`}>
               {accountsFailed ? "—" : formatSignedSmartCurrency(total)}
             </p>
           </div>
@@ -118,49 +115,14 @@ export function BalanceSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
         ) : accounts.length === 0 ? (
           <EmptyState title={section.empty} />
         ) : (
-          <BalanceTable
-            accounts={accounts}
+          <AccountLinesTable
+            lines={analytics.hierarchicalAccountLines(accounts)}
+            balanceHeading={t("analytics.balance")}
             total={total}
             totalLabel={section.totalLabel}
-            renderAccounts={analytics.renderHierarchicalAccounts}
           />
         )}
       </CardContent>
     </Card>
-  );
-}
-
-function BalanceTable({
-  accounts,
-  total,
-  totalLabel,
-  renderAccounts,
-}: {
-  accounts: Account[];
-  total: number;
-  totalLabel: string;
-  renderAccounts: AnalyticsLegacyState["renderHierarchicalAccounts"];
-}) {
-  const { t } = useModuleTranslation(analyticsCatalog);
-  return (
-    <div className="table-responsive">
-      <Table mobileLayout="cards">
-        <TableHeader className="sticky top-0 z-30 bg-background">
-          <TableRow>
-            <TableHead>{t("analytics.accountName")}</TableHead>
-            <TableHead className="text-end">{t("analytics.balance")}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>{renderAccounts(accounts)}</TableBody>
-        <TableFooter>
-          <TableRow>
-            <TableCell className="font-semibold">{totalLabel}</TableCell>
-            <TableCell className={`text-end font-bold font-mono ${totalColor(total)}`}>
-              {formatSignedSmartCurrency(total)}
-            </TableCell>
-          </TableRow>
-        </TableFooter>
-      </Table>
-    </div>
   );
 }

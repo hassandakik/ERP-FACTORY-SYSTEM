@@ -5,7 +5,7 @@ import { API } from "@/lib/api/endpoints";
 import { erpEndpoints } from "@/lib/api/erpEndpoints";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { factoryApiRequest } from "@/lib/factoryApi";
-import { queryClient } from "@/lib/queryClient";
+import { refreshListsAndWait } from "@/lib/refreshGroups";
 import { WhatsAppGroupCard } from "./WhatsAppGroupCard";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySetupCatalog, factorySetupText } from "@/i18n/catalog/factory-setup";
@@ -15,7 +15,7 @@ const { attendanceSettings, weeklyReportWhatsApp, whatsappChats, posWhatsappChat
 /** Saves one setting and refreshes what the page shows of it. */
 const saveTo = (method: "PUT" | "PATCH", path: string, field: string) => async (chatId: string) => {
   await factoryApiRequest(method, path, { [field]: chatId });
-  await queryClient.invalidateQueries({ queryKey: [path] });
+  await refreshListsAndWait([[path]]);
 };
 
 export function FactorySettingsWaGroupCards() {

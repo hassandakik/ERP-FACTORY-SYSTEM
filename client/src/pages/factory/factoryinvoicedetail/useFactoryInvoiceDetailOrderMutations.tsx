@@ -1,15 +1,15 @@
 // Extracted from ./useFactoryInvoiceDetailModel.tsx to keep that module under the source-size cap.
-import { useSaveAction } from "@/hooks/use-save-action";
+import { useSaveAction, shownOnScreen } from "@/hooks/use-save-action";
 import type { ClientErrorLike } from "@/lib/clientError";
-import { useMutation } from "@tanstack/react-query";
 import { ToastAction } from "@/components/ui/toast";
 import { tripPath } from "../loading-dispatch/FactoryLoadingDispatchTripEditor";
 import { Badge } from "@/components/ui/badge";
-import { invalidateCustomerBalances, keyStartsWith, queryClient } from "@/lib/queryClient";
+import { invalidateCustomerBalances, keyStartsWith } from "@/lib/queryClient";
 import { useFactoryInvoiceDetailState } from "./useFactoryInvoiceDetailState";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySalesCatalog, factorySalesText } from "@/i18n/catalog/factory-sales";
+import { isHandledGlobally } from "@/lib/saveErrorToast";
 
 export function useFactoryInvoiceDetailOrderMutations({
   assertCanChange,
@@ -72,40 +72,19 @@ export function useFactoryInvoiceDetailOrderMutations({
     toast({ title: t("factory-sales.updateFailed"), description: error.message, variant: "destructive" });
   };
 
-  const repriceMutation = useMutation({
+  const repriceMutation = useSaveAction({
     mutationFn: async () => {
       assertCanChange();
       const res = await modeApiRequest("POST", `/api/factory/customer-orders/${orderId}/reprice`);
       return res.json();
     },
-    onSuccess: (data) => {
-      if (data?.skippedPosted) {
-        toast({
-          title: t("factory-sales.pricesUpdated"),
-          description: t("factory-sales.baleSUpdatedProtected", {
-            repriced: String(data.repriced),
-            skippedPosted: String(data.skippedPosted),
-          }),
-        });
-      } else if (data.repriced === 0) {
-        toast({
-          title: t("factory-sales.pricesAlreadyCurrent"),
-          description: t("factory-sales.allBalePricesAlready"),
-        });
-      } else {
-        toast({
-          title: t("factory-sales.pricesUpdated"),
-          description: t("factory-sales.updatedBaleSTo", { repriced: String(data.repriced) }),
-        });
-      }
-      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
-    },
-    onError: (error: ClientErrorLike) => {
-      showPriceUpdateError(error);
-    },
+    invalidate: [{ predicate: keyStartsWith(API.factory.customerOrders.path) }],
+    success: (data) => repriceMessage(data, t),
+    errorTitle: shownOnScreen,
+    onFailed: showPriceUpdateError,
   });
 
-  const repriceArticleMutation = useMutation({
+  const repriceArticleMutation = useSaveAction({
     mutationFn: async ({ articleCode, pricePerBale }: { articleCode: string; pricePerBale: number }) => {
       assertCanChange();
       const res = await modeApiRequest("PATCH", `/api/factory/customer-orders/${orderId}/bales/reprice-article`, {
@@ -114,21 +93,20 @@ export function useFactoryInvoiceDetailOrderMutations({
       });
       return res.json();
     },
-    onSuccess: (data) => {
-      toast({
-        title: t("factory-sales.priceUpdated"),
-        description: data?.skippedPosted
-          ? t("factory-sales.baleSUpdatedProtected", {
-              repriced: String(data.repriced),
-              skippedPosted: String(data.skippedPosted),
-            })
-          : t("factory-sales.allBalesForThis"),
-      });
-      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
-      setEditingArticleCode(null);
-    },
-    onError: (error: ClientErrorLike) => {
-      if (error?._handledGlobally) return;
+    invalidate: [{ predicate: keyStartsWith(API.factory.customerOrders.path) }],
+    success: (data) => ({
+      title: t("factory-sales.priceUpdated"),
+      description: data?.skippedPosted
+        ? t("factory-sales.baleSUpdatedProtected", {
+            repriced: String(data.repriced),
+            skippedPosted: String(data.skippedPosted),
+          })
+        : t("factory-sales.allBalesForThis"),
+    }),
+    onSaved: () => setEditingArticleCode(null),
+    errorTitle: shownOnScreen,
+    onFailed: (error) => {
+      if (isHandledGlobally(error)) return;
       showPriceUpdateError(error);
       setEditingArticleCode(null);
     },
@@ -149,7 +127,7 @@ export function useFactoryInvoiceDetailOrderMutations({
     errorTitle: t("factory-sales.cannotRevert2"),
   });
 
-  const applyProformaMutation = useMutation({
+  const applyProformaMutation = useSaveAction({
     mutationFn: async (proformaId: number) => {
       assertCanChange();
       const res = await modeApiRequest("POST", `/api/factory/customer-orders/${orderId}/apply-proforma-prices`, {
@@ -157,34 +135,14 @@ export function useFactoryInvoiceDetailOrderMutations({
       });
       return res.json();
     },
-    onSuccess: (data) => {
-      const repriced = data?.repriced ?? 0;
-      if (data?.skippedPosted) {
-        toast({
-          title: t("factory-sales.proformaPricesApplied"),
-          description: t("factory-sales.baleSUpdatedProtected", {
-            repriced: String(repriced),
-            skippedPosted: String(data.skippedPosted),
-          }),
-        });
-      } else if (repriced === 0) {
-        toast({
-          title: t("factory-sales.noChanges"),
-          description: t("factory-sales.allBalePricesAlready2"),
-        });
-      } else {
-        toast({
-          title: t("factory-sales.proformaPricesApplied"),
-          description: t("factory-sales.updatedBaleS", { repriced: String(repriced) }),
-        });
-      }
-      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
+    invalidate: [{ predicate: keyStartsWith(API.factory.customerOrders.path) }],
+    success: (data) => proformaPricesMessage(data, t),
+    onSaved: () => {
       setShowProformaDialog(false);
       setSelectedProformaId("");
     },
-    onError: (error: ClientErrorLike) => {
-      showPriceUpdateError(error);
-    },
+    errorTitle: shownOnScreen,
+    onFailed: showPriceUpdateError,
   });
   return {
     applyProformaMutation,
@@ -241,5 +199,47 @@ function createGetStatusBadge({ t }: { t: typeof factorySalesText }) {
           </Badge>
         );
     }
+  };
+}
+
+type RepriceResult = { repriced?: number; skippedPosted?: number } | null | undefined;
+
+function protectedBalesText(result: RepriceResult, t: typeof factorySalesText) {
+  return t("factory-sales.baleSUpdatedProtected", {
+    repriced: String(result?.repriced),
+    skippedPosted: String(result?.skippedPosted),
+  });
+}
+
+function repriceMessage(result: RepriceResult, t: typeof factorySalesText) {
+  if (result?.skippedPosted) {
+    return { title: t("factory-sales.pricesUpdated"), description: protectedBalesText(result, t) };
+  }
+  if (result?.repriced === 0) {
+    return {
+      title: t("factory-sales.pricesAlreadyCurrent"),
+      description: t("factory-sales.allBalePricesAlready"),
+    };
+  }
+  return {
+    title: t("factory-sales.pricesUpdated"),
+    description: t("factory-sales.updatedBaleSTo", { repriced: String(result?.repriced) }),
+  };
+}
+
+function proformaPricesMessage(result: RepriceResult, t: typeof factorySalesText) {
+  const repriced = result?.repriced ?? 0;
+  if (result?.skippedPosted) {
+    return {
+      title: t("factory-sales.proformaPricesApplied"),
+      description: protectedBalesText({ ...result, repriced }, t),
+    };
+  }
+  if (repriced === 0) {
+    return { title: t("factory-sales.noChanges"), description: t("factory-sales.allBalePricesAlready2") };
+  }
+  return {
+    title: t("factory-sales.proformaPricesApplied"),
+    description: t("factory-sales.updatedBaleS", { repriced: String(repriced) }),
   };
 }

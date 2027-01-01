@@ -17,6 +17,43 @@ import {
 } from "./retailInventoryTypes";
 import { retailText as text } from "@/i18n/catalog/retail";
 import { doneToast, errorToast } from "@/lib/errorToast";
+import { useFormDialogForm, useFormDialogValue } from "@/components/form-dialog/useFormDialogForm";
+import { z } from "zod";
+
+/** The product is edited as one draft; the save checks it and says what is missing. */
+const editorSchema = z.object({ draft: z.custom<ProductDraft>() });
+
+/** The saved product as the editor shows it. */
+function draftOf(product: RetailProduct): ProductDraft {
+  return {
+    code: product.code,
+    name: product.name,
+    brandId: product.brand.name === NO_BRAND ? "" : (product.brand.id ?? ""),
+    category: product.category ?? "",
+    description: product.description ?? "",
+    imageUrls: [...(product.imageUrls ?? [])],
+    active: product.active,
+    variants: product.variants.map((variant) => ({
+      id: variant.id,
+      color: variant.color,
+      size: variant.size,
+      imageUrls: [...(variant.imageUrls ?? [])],
+      barcode: variant.barcode,
+      sku: variant.sku ?? "",
+      cost: variant.cost,
+      sellingPrice: variant.sellingPrice,
+      lowStockThreshold: variant.lowStockThreshold,
+      active: variant.active,
+      stocks: variant.stocks.length
+        ? variant.stocks.map((stock) => ({
+            locationId: stock.locationId,
+            quantity: stock.quantity,
+            expectedQuantity: stock.quantity,
+          }))
+        : [{ locationId: "", quantity: 0 }],
+    })),
+  };
+}
 
 export function useProductEditorDraft(
   product: {
@@ -38,7 +75,8 @@ export function useProductEditorDraft(
   // Create Only adds products without opening stock or new brands (both refused by the server).
   const { isCreateOnly } = useExistingRecordChangeAccess();
   const hideInitialStock = isCreateOnly && !product;
-  const [draft, setDraft] = useState<ProductDraft>(() => blankDraft());
+  const form = useFormDialogForm(editorSchema, { draft: blankDraft() });
+  const [draft, setDraft] = useFormDialogValue(form, "draft");
   const [createdBrands, setCreatedBrands] = useState<Brand[]>([]);
   const [uploadingImages, setUploadingImages] = useState(false);
   const [uploadingVariantIndex, setUploadingVariantIndex] = useState<number | null>(null);
@@ -46,41 +84,12 @@ export function useProductEditorDraft(
 
   useEffect(() => {
     if (!open) return;
-    setDraft(
-      product
-        ? {
-            code: product.code,
-            name: product.name,
-            brandId: product.brand.name === NO_BRAND ? "" : (product.brand.id ?? ""),
-            category: product.category ?? "",
-            description: product.description ?? "",
-            imageUrls: [...(product.imageUrls ?? [])],
-            active: product.active,
-            variants: product.variants.map((variant) => ({
-              id: variant.id,
-              color: variant.color,
-              size: variant.size,
-              imageUrls: [...(variant.imageUrls ?? [])],
-              barcode: variant.barcode,
-              sku: variant.sku ?? "",
-              cost: variant.cost,
-              sellingPrice: variant.sellingPrice,
-              lowStockThreshold: variant.lowStockThreshold,
-              active: variant.active,
-              stocks: variant.stocks.length
-                ? variant.stocks.map((stock) => ({
-                    locationId: stock.locationId,
-                    quantity: stock.quantity,
-                    expectedQuantity: stock.quantity,
-                  }))
-                : [{ locationId: "", quantity: 0 }],
-            })),
-          }
-        : blankDraft()
-    );
+    form.reset({
+      draft: product ? draftOf(product) : blankDraft(),
+    });
     setCreatedBrands([]);
     setUnlockedBarcodes(new Set());
-  }, [open, product]);
+  }, [open, product, form]);
 
   const createBrandMutation = useSaveAction({
     mutationFn: async (name: string) => {
@@ -158,6 +167,7 @@ export function useProductEditorDraft(
   };
   return {
     toast,
+    form,
     isCreateOnly,
     hideInitialStock,
     draft,

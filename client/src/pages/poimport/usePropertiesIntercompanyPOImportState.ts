@@ -1,15 +1,12 @@
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { postPropertiesWorkbook } from "./postPropertiesWorkbook";
 import { usePropertiesStockReview } from "./usePropertiesStockReview";
 import { useEffect, useRef, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useApplicationLanguageCode } from "@/contexts/ApplicationLanguageContext";
-import { useToast } from "@/hooks/use-toast";
 import { companyQueryKey } from "@/lib/companyQueryScope";
-import { queryClient } from "@/lib/queryClient";
 import { PROPERTIES_PO_IMPORT_ERRORS, propertiesPoImportText } from "@/i18n/propertiesPoImportTranslations";
 import {
   initializePropertiesDestinations,
@@ -26,10 +23,10 @@ import {
 } from "./PropertiesIntercompanyPOImportTypes";
 
 import { toIsoLocalDate } from "@/lib/format/dates";
+import { useSaveAction } from "@/hooks/use-save-action";
 export function usePropertiesIntercompanyPOImportState() {
   const { selectedCompany } = useCompany();
   const [, navigate] = useLocation();
-  const { toast } = useToast();
   const copy = propertiesPoImportText(useApplicationLanguageCode());
   const companyId = selectedCompany?.id ?? 0;
   const canConfigureTrading = hasRolePermission(selectedCompany?.role, "company.owner_or_developer");
@@ -90,15 +87,25 @@ export function usePropertiesIntercompanyPOImportState() {
     setStockReview(null);
   }, [companyId, setStockReview]);
 
-  const previewMutation = useMutation({
+  /** The answer still belongs to the file and company on the screen. */
+  const isOpenWorkbook = (request: { selectedFile: File; requestedCompanyId: number }) =>
+    request.selectedFile === activeFile.current && request.requestedCompanyId === activeCompanyId.current;
+
+  const previewMutation = useSaveAction({
     mutationFn: async ({ selectedFile }: { selectedFile: File; requestedCompanyId: number }) => {
       const body = new FormData();
       body.append("file", selectedFile);
       return postForm<WorkbookPreview>(`${API}/preview`, body);
     },
-    onSuccess: (parsed, variables) => {
-      if (variables.selectedFile !== activeFile.current || variables.requestedCompanyId !== activeCompanyId.current)
-        return;
+    success: (parsed, variables) =>
+      isOpenWorkbook(variables)
+        ? {
+            title: copy.parsed,
+            description: [parsed.containers.length, copy.container.toLowerCase()].join(" "),
+          }
+        : undefined,
+    onSaved: (parsed, variables) => {
+      if (!isOpenWorkbook(variables)) return;
       setPreview(parsed);
       setPreviewCompanyId(variables.requestedCompanyId);
       setDestinations(
@@ -108,15 +115,11 @@ export function usePropertiesIntercompanyPOImportState() {
         )
       );
       setOutcome(null);
-      toast({
-        title: copy.parsed,
-        description: [parsed.containers.length, copy.container.toLowerCase()].join(" "),
-      });
     },
-    onError: saveErrorToast(toast, { title: copy.failure }),
+    errorTitle: copy.failure,
   });
 
-  const importMutation = useMutation({
+  const importMutation = useSaveAction({
     mutationFn: (requestedCompanyId: number) =>
       postPropertiesWorkbook(requestedCompanyId, {
         activeCompanyId,
@@ -130,31 +133,25 @@ export function usePropertiesIntercompanyPOImportState() {
         canConfigureTrading,
         copy,
       }),
-    onSuccess: async ({ result, requestedCompanyId }) => {
-      if (activeCompanyId.current !== requestedCompanyId) {
-        await queryClient.invalidateQueries({
-          queryKey: companyQueryKey(`${API}/trades`, requestedCompanyId),
-        });
-        return;
-      }
+    onAccepted: ({ result, requestedCompanyId }) => {
+      if (activeCompanyId.current !== requestedCompanyId) return;
       setOutcome(result);
       setPreview(null);
       setFile(null);
       setFileInputVersion((version) => version + 1);
       setDestinations({});
       setStockReview(null);
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: companyQueryKey(`${API}/setup`, companyId),
-        }),
-        queryClient.invalidateQueries({ queryKey: ["/api/containers"] }),
-        queryClient.invalidateQueries({
-          queryKey: companyQueryKey(`${API}/trades`, companyId),
-        }),
-      ]);
-      toast({ title: copy.imported, description: copy.completeMessage });
     },
-    onError: saveErrorToast(toast, { title: copy.failure }),
+    invalidate: ({ requestedCompanyId }) =>
+      activeCompanyId.current === requestedCompanyId
+        ? [companyQueryKey(`${API}/setup`, companyId), ["/api/containers"], companyQueryKey(`${API}/trades`, companyId)]
+        : [companyQueryKey(`${API}/trades`, requestedCompanyId)],
+    waitForRefresh: true,
+    success: ({ requestedCompanyId }) =>
+      activeCompanyId.current === requestedCompanyId
+        ? { title: copy.imported, description: copy.completeMessage }
+        : undefined,
+    errorTitle: copy.failure,
   });
 
   const changeFile = (next: File | null) => {

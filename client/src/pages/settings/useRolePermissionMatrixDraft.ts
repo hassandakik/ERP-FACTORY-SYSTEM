@@ -1,6 +1,6 @@
 // Extracted from ./RolePermissionMatrix.tsx
 import { useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
 import { type RoleRuleKey } from "./rolePermissionMatrixModel";
 import type { AccessControlAction, AccessDecision } from "@shared/accessControlV2";
@@ -10,7 +10,6 @@ import { settingsUsersText } from "@/i18n/catalog/settings-users";
 export function useRolePermissionMatrixDraft() {
   const { selectedCompany } = useCompany();
   const companyId = selectedCompany?.id;
-  const queryClient = useQueryClient();
   const [role, setRole] = useState("Manager");
   const [group, setGroup] = useState("all");
   const [search, setSearch] = useState("");
@@ -36,7 +35,6 @@ export function useRolePermissionMatrixDraft() {
   return {
     selectedCompany,
     companyId,
-    queryClient,
     role,
     setRole,
     group,

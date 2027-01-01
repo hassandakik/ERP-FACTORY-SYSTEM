@@ -10,7 +10,7 @@ import {
   groupOrdersByCustomer,
   statusFilterCounts,
 } from "./invoiceCalculations";
-import type { EditableShippingField } from "./InvoiceOrderRow";
+import type { EditableShippingField } from "./InvoiceOrderRowParts";
 import { useFactoryInvoicesData } from "./useFactoryInvoicesData";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -39,7 +39,6 @@ export function useFactoryInvoicesGrouping({
   showHidden,
   statusFilter,
   toDate,
-  visibleOptionalColumns,
 }: Pick<
   Awaited<ReturnType<typeof useFactoryInvoicesData>>,
   | "allOrders"
@@ -64,7 +63,6 @@ export function useFactoryInvoicesGrouping({
   | "showHidden"
   | "statusFilter"
   | "toDate"
-  | "visibleOptionalColumns"
 >) {
   const { t } = useModuleTranslation(factorySalesCatalog);
   const deleteMutation = useSaveAction({
@@ -165,9 +163,6 @@ export function useFactoryInvoicesGrouping({
     }
   };
 
-  // Customer, Actions and drag handle are always present.
-  const colCount = 3 + visibleOptionalColumns;
-
   // Group orders by customer, preserving first-appearance order
   const customerGroups = groupOrdersByCustomer(filteredOrders);
 
@@ -231,7 +226,6 @@ export function useFactoryInvoicesGrouping({
     },
   };
   return {
-    colCount,
     customerGroups,
     filteredOrders,
     handleDragEnd,

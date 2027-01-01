@@ -1,4 +1,4 @@
-import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
+import { useEffect, useState, type ComponentProps, type Dispatch, type SetStateAction } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { companyQueryKey } from "@/lib/companyQueryScope";
@@ -6,16 +6,7 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { saveErrorToast } from "@/lib/saveErrorToast";
-import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySetupCatalog } from "@/i18n/catalog/factory-setup";
 import { DoubleStickerColorSelection, type LabelColorOption } from "./DoubleStickerColorSelection";
@@ -30,6 +21,8 @@ import {
   type SelectionProduct,
 } from "./NonBaleSelectionParts";
 import { useSelectionView } from "./useNonBaleSelectionView";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { useLinkedDialogForm } from "@/components/form-dialog/useFormDialogForm";
 
 type Selection = {
   selectedIds: number[];
@@ -47,8 +40,20 @@ export function NonBalePriorityManager() {
   return <CompanySelectionManager key={companyId ?? "none"} companyId={companyId} />;
 }
 
+function useSavedSelection(companyId: number | null, open: boolean) {
+  return useQuery<Selection>({
+    queryKey: companyQueryKey(URL, companyId),
+    queryFn: async () => {
+      const response = await factoryApiRequest("GET", URL);
+      return response.json();
+    },
+    enabled: open && companyId !== null,
+    refetchOnWindowFocus: false,
+  });
+}
+
 function CompanySelectionManager({ companyId }: { companyId: number | null }) {
-  const { t, tNode } = useModuleTranslation(factorySetupCatalog);
+  const { t } = useModuleTranslation(factorySetupCatalog);
   const { toast } = useToast();
   const [mode, setMode] = useState<SelectionMode>("priority");
   const [open, setOpen] = useState(false);
@@ -59,15 +64,7 @@ function CompanySelectionManager({ companyId }: { companyId: number | null }) {
   const [selectedColors, setSelectedColors] = useState<DoubleStickerColor[]>([]);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
-  const { data, isPending, isError, refetch } = useQuery<Selection>({
-    queryKey: companyQueryKey(URL, companyId),
-    queryFn: async () => {
-      const response = await factoryApiRequest("GET", URL);
-      return response.json();
-    },
-    enabled: open && companyId !== null,
-    refetchOnWindowFocus: false,
-  });
+  const { data, isPending, isError, refetch } = useSavedSelection(companyId, open);
   const isDouble = mode === "doubleSticker";
   useEffect(() => {
     if (!data || dirty) return;
@@ -104,111 +101,123 @@ function CompanySelectionManager({ companyId }: { companyId: number | null }) {
     }
   };
 
+  const form = useLinkedDialogForm({ minKg, maxKg });
+  const save = async () => {
+    setSaving(true);
+    try {
+      await factoryApiRequest(
+        "PUT",
+        URL,
+        isDouble ? { doubleStickerIds: selected, doubleStickerColorSlugs: selectedColors } : { selectedIds: selected }
+      );
+      await refetch();
+      setDirty(false);
+      toast({
+        title: t(isDouble ? "factory-setup.doubleStickerItemsSaved" : "factory-setup.nonBaleItemsSaved"),
+      });
+    } catch (error) {
+      saveErrorToast(toast, {
+        title: t(isDouble ? "factory-setup.unableToSaveDoubleSticker" : "factory-setup.unableToSaveNon"),
+      })(error instanceof Error ? error : new Error(String(error)));
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
     <>
       <ManageNonBalePriorityButton setOpen={setOpen} />
-      <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-          <PriorityDialogHeader isDouble={isDouble} />
-          <SelectionModeButtons isDouble={isDouble} disabled={dirty || saving} setMode={setMode} />
-          {isDouble && data && !isError && (
-            <>
-              <DoubleStickerColorSelection
-                colors={data.labelColors ?? []}
-                selected={selectedColors}
-                counts={colorCounts}
-                canEdit={canEdit}
-                onChange={(colors) => {
-                  setSelectedColors(colors);
-                  setDirty(true);
-                }}
-              />
-              <p className="text-sm font-medium">
-                {tNode("factory-setup.doubleStickerEligibleCount", { count: qualifyingCount })}
-              </p>
-              <h3 className="text-sm font-medium">{t("factory-setup.doubleStickerByItem")}</h3>
-            </>
-          )}
-          <div className="grid gap-2 sm:grid-cols-3">
-            <Input
-              aria-label={t("factory-setup.searchNameOrCode")}
-              placeholder={t("factory-setup.searchNameOrCode")}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-            <MinWeightField minKg={minKg} setMinKg={setMinKg} />
-            <MaxWeightField maxKg={maxKg} setMaxKg={setMaxKg} />
-          </div>
-          <SelectionBulkActions
+      <FormDialog
+        open={open}
+        onOpenChange={onOpenChange}
+        form={form}
+        title={t(isDouble ? "factory-setup.doubleStickerPrinting" : "factory-setup.nonBalePriorityItems")}
+        description={t(
+          isDouble ? "factory-setup.doubleStickerSelectionDescription" : "factory-setup.permanentSavedExclusionsFrom"
+        )}
+        onSubmit={save}
+        submitKey="none"
+        submit={{
+          disabled: !dirty || !canEdit,
+          label: t("factory-setup.save"),
+          pendingLabel: t("factory-setup.saving"),
+        }}
+        pending={saving}
+        cancel={{ hidden: true }}
+        contentClassName="max-w-3xl max-h-[90vh] overflow-y-auto"
+      >
+        <SelectionModeButtons isDouble={isDouble} disabled={dirty || saving} setMode={setMode} />
+        {isDouble && !isError && (
+          <DoubleStickerColors
+            data={data}
+            selected={selectedColors}
+            counts={colorCounts}
+            canEdit={canEdit}
+            qualifyingCount={qualifyingCount}
+            onChange={(colors) => {
+              setSelectedColors(colors);
+              setDirty(true);
+            }}
+          />
+        )}
+        <div className="grid gap-2 sm:grid-cols-3">
+          <Input
+            aria-label={t("factory-setup.searchNameOrCode")}
+            placeholder={t("factory-setup.searchNameOrCode")}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+          <MinWeightField minKg={minKg} setMinKg={setMinKg} />
+          <MaxWeightField maxKg={maxKg} setMaxKg={setMaxKg} />
+        </div>
+        <SelectionBulkActions
+          isDouble={isDouble}
+          canEdit={canEdit}
+          selected={selected}
+          products={products}
+          filtered={filtered}
+          onChange={change}
+        />
+        {isPending ? (
+          <p>{t("factory-setup.loadingItems")}</p>
+        ) : isError ? (
+          <Button type="button" onClick={() => void refetch()}>
+            {t("factory-setup.retry")}
+          </Button>
+        ) : (
+          <SelectionItemsList
             isDouble={isDouble}
             canEdit={canEdit}
             selected={selected}
-            products={products}
             filtered={filtered}
+            rules={rules}
+            labelColors={data?.labelColors}
             onChange={change}
           />
-          {isPending ? (
-            <p>{t("factory-setup.loadingItems")}</p>
-          ) : isError ? (
-            <Button onClick={() => void refetch()}>{t("factory-setup.retry")}</Button>
-          ) : (
-            <SelectionItemsList
-              isDouble={isDouble}
-              canEdit={canEdit}
-              selected={selected}
-              filtered={filtered}
-              rules={rules}
-              labelColors={data?.labelColors}
-              onChange={change}
-            />
-          )}
-          <DialogFooter>
-            <Button
-              disabled={!dirty || !canEdit}
-              onClick={voidAsync(async () => {
-                setSaving(true);
-                try {
-                  await factoryApiRequest(
-                    "PUT",
-                    URL,
-                    isDouble
-                      ? { doubleStickerIds: selected, doubleStickerColorSlugs: selectedColors }
-                      : { selectedIds: selected }
-                  );
-                  await refetch();
-                  setDirty(false);
-                  toast({
-                    title: t(isDouble ? "factory-setup.doubleStickerItemsSaved" : "factory-setup.nonBaleItemsSaved"),
-                  });
-                } catch (error) {
-                  saveErrorToast(toast, {
-                    title: t(isDouble ? "factory-setup.unableToSaveDoubleSticker" : "factory-setup.unableToSaveNon"),
-                  })(error instanceof Error ? error : new Error(String(error)));
-                } finally {
-                  setSaving(false);
-                }
-              })}
-            >
-              {saving ? t("factory-setup.saving") : t("factory-setup.save")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        )}
+      </FormDialog>
     </>
   );
 }
 
-function PriorityDialogHeader({ isDouble }: { isDouble: boolean }) {
-  const { t } = useModuleTranslation(factorySetupCatalog);
+function DoubleStickerColors({
+  data,
+  qualifyingCount,
+  ...choice
+}: { data: Selection | undefined; qualifyingCount: number } & Omit<
+  ComponentProps<typeof DoubleStickerColorSelection>,
+  "colors"
+>) {
+  const { t, tNode } = useModuleTranslation(factorySetupCatalog);
+  if (!data) return null;
   return (
-    <DialogHeader>
-      <DialogTitle>
-        {t(isDouble ? "factory-setup.doubleStickerPrinting" : "factory-setup.nonBalePriorityItems")}
-      </DialogTitle>
-      <DialogDescription>
-        {t(isDouble ? "factory-setup.doubleStickerSelectionDescription" : "factory-setup.permanentSavedExclusionsFrom")}
-      </DialogDescription>
-    </DialogHeader>
+    <>
+      <DoubleStickerColorSelection colors={data.labelColors ?? []} {...choice} />
+      <p className="text-sm font-medium">
+        {tNode("factory-setup.doubleStickerEligibleCount", { count: qualifyingCount })}
+      </p>
+      <h3 className="text-sm font-medium">{t("factory-setup.doubleStickerByItem")}</h3>
+    </>
   );
 }
 

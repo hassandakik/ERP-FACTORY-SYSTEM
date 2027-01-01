@@ -15,6 +15,7 @@ async function setup(overrides: Partial<UsePosSaleSubmissionParams> = {}) {
   const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
   const { usePosSaleSubmission } = await import("@/pages/pos/hooks/usePosSaleSubmission");
   const submission = await import("@/pages/pos/hooks/submitPosSale");
+  const { useToast } = await import("@/hooks/use-toast");
   const submit = vi.spyOn(submission, "submitPosSale");
   const params = {
     activeLocation: null,
@@ -28,13 +29,13 @@ async function setup(overrides: Partial<UsePosSaleSubmissionParams> = {}) {
   const wrapper = ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
-  const hook = renderHook(() => usePosSaleSubmission(params), { wrapper });
+  const hook = renderHook(() => ({ sale: usePosSaleSubmission(params), message: useToast().toasts[0] }), { wrapper });
   async function save(payload: PosSalePayload) {
     await act(async () => {
-      await hook.result.current.mutateAsync(payload).catch(() => undefined);
+      await hook.result.current.sale.mutateAsync(payload).catch(() => undefined);
     });
   }
-  return { submit, params, save };
+  return { submit, params, save, shown: () => hook.result.current.message };
 }
 
 describe("POS offline submission boundary", () => {
@@ -58,16 +59,14 @@ describe("POS offline submission boundary", () => {
   ] as const)("refuses a %s sale offline before any posting", async (_name, overrides, payload) => {
     const { setKnownOffline } = await import("@/lib/offline/connectivityState");
     setKnownOffline(true);
-    const { submit, params, save } = await setup(overrides);
+    const { submit, params, save, shown } = await setup(overrides);
     await save(payload);
     expect(submit).not.toHaveBeenCalled();
     expect(params.onSaved).not.toHaveBeenCalled();
-    expect(params.toast).toHaveBeenCalledWith(
-      expect.objectContaining({
-        description: expect.stringContaining("requires a live connection"),
-        variant: "destructive",
-      }),
-    );
+    expect(shown()).toMatchObject({
+      description: expect.stringContaining("requires a live connection"),
+      variant: "destructive",
+    });
   });
 
   it("renews only the queued cart's identity and never presents a receipt", async () => {
@@ -103,7 +102,7 @@ describe("POS offline submission boundary", () => {
       expect.objectContaining({
         isNew: true,
         whatsAppTarget: { voucherId: 42, locationId: 7 },
-      }),
+      })
     );
     expect(params.toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Sale Saved" }));
     expect(params.clientSaleIdRef.current).not.toBe("sale-1");
@@ -117,7 +116,7 @@ describe("POS offline submission boundary", () => {
     });
     await save(sale);
     expect(params.onSaved).toHaveBeenCalledWith(
-      expect.objectContaining({ whatsAppTarget: { voucherId: 42, locationId: 8 } }),
+      expect.objectContaining({ whatsAppTarget: { voucherId: 42, locationId: 8 } })
     );
     submit.mockResolvedValue({ voucher: { id: 43, voucherNumber: "SV-43" }, location: { id: 8 } });
     await save(sale);
@@ -141,15 +140,15 @@ describe("POS offline submission boundary", () => {
   });
 
   it("does not duplicate a globally handled failure or retain a conflicting Golden Coast sale identity", async () => {
-    const { submit, params, save } = await setup({ isGoldenCoastPhase6: true });
+    const { submit, params, save, shown } = await setup({ isGoldenCoastPhase6: true });
     submit.mockRejectedValueOnce(Object.assign(new Error("Refused"), { _handledGlobally: true }));
     await save(sale);
-    expect(params.toast).not.toHaveBeenCalled();
+    expect(shown()).toBeUndefined();
     expect(params.clientSaleIdRef.current).toBe("sale-1");
     submit.mockRejectedValueOnce(Object.assign(new Error("Conflict"), { code: "POSTING_IDEMPOTENCY_CONFLICT" }));
     await save(sale);
     expect(params.clientSaleIdRef.current).not.toBe("sale-1");
-    expect(params.toast).toHaveBeenCalledTimes(1);
+    expect(shown()?.title).toBe("Sale request refreshed");
     expect(params.onSaved).not.toHaveBeenCalled();
   });
 });

@@ -10,11 +10,9 @@ import type { DaybookEntry } from "@/pages/factory/daybook/types";
  */
 import { AlertTriangle, Pencil } from "lucide-react";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { FactoryDocumentCompareButton } from "../document-price-comparison/FactoryDocumentPriceComparison";
 import { daybookComparisonOrderId } from "./daybookComparisonOrder";
-import { NumericInput } from "@/components/ui/numeric-input";
 import { Label } from "@/components/ui/label";
 import { formatNumber } from "@/lib/format";
 import { formatDaybookDescription } from "./daybookUtils";
@@ -25,77 +23,77 @@ import type { FactoryDaybookModel } from "./useFactoryDaybookModel";
 import { COST_EDIT_TX_LABELS, EditEntryDialog } from "./EditEntryDialog";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryBooksCatalog } from "@/i18n/catalog/factory-books";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { FormNumberField } from "@/components/form-dialog/FormDialogFields";
+import { useLinkedDialogForm } from "@/components/form-dialog/useFormDialogForm";
 
+/** The form exists only while an entry's cost is being edited. */
 function CostEditDialog({ model }: { model: FactoryDaybookModel }) {
+  return model.costEditEntry && <CostEditForm model={model} entry={model.costEditEntry} />;
+}
+
+function CostEditForm({ model, entry }: { model: FactoryDaybookModel; entry: DaybookEntry }) {
   const { t, tNode } = useModuleTranslation(factoryBooksCatalog);
-  const { costEditEntry } = model;
+  const form = useLinkedDialogForm({ amount: model.costEditAmount });
   return (
-    <Dialog
-      open={costEditEntry !== null}
+    <FormDialog
+      open
       onOpenChange={(open) => {
         if (!open) model.setCostEditEntry(null);
       }}
+      form={form}
+      title={
+        <span className="flex items-center gap-2">
+          <Pencil className="h-4 w-4 text-warning-soft-foreground" />
+          {t("factory-books.editContainerCost")}
+        </span>
+      }
+      description={`${COST_EDIT_TX_LABELS[entry.txType] || entry.txType} — ${entry.description}`}
+      onSubmit={() => {
+        model.costEditMutation.mutate({
+          entryId: entry.id,
+          newAmount: model.costEditAmount,
+          reason: "Factory daybook cost edit confirmed by the operator",
+        });
+      }}
+      submit={{
+        disabled: !model.costEditAmount,
+        label: t("factory-books.saveRecalculate"),
+        pendingLabel: t("factory-books.saving"),
+        testId: "button-submit-cost-edit",
+      }}
+      pending={model.costEditMutation.isPending}
+      cancel={{ label: t("factory-books.cancel"), testId: "button-cancel-cost-edit" }}
+      otherErrors="caller"
+      contentClassName="max-w-md"
+      contentTestId="dialog-cost-edit-daybook"
     >
-      <DialogContent className="max-w-md" data-testid="dialog-cost-edit-daybook">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Pencil className="h-4 w-4 text-warning-soft-foreground" />
-            {t("factory-books.editContainerCost")}
-          </DialogTitle>
-          <DialogDescription>
-            {costEditEntry &&
-              `${COST_EDIT_TX_LABELS[costEditEntry.txType] || costEditEntry.txType} — ${costEditEntry.description}`}
-          </DialogDescription>
-        </DialogHeader>
-        {costEditEntry &&
-          (() => {
-            const isDuty = costEditEntry.txType === "DUTY";
-            const isBaseMaterial = costEditEntry.txType === "OFFLOAD_RAW_STOCK";
-            return (
-              <div className="space-y-4 py-1">
-                <div className="rounded-md border bg-warning-soft text-warning-soft-foreground p-3 text-sm space-y-1">
-                  <div className="flex items-start gap-2">
-                    <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
-                    <ThisWillCascadeToSection isBaseMaterial={isBaseMaterial} isDuty={isDuty} />
-                  </div>
-                </div>
-                <div>
-                  <Label className="text-sm font-medium">
-                    {tNode("factory-books.currentAmount", { currencyCode: costEditEntry.currencyCode })}
-                  </Label>
-                  <div className="text-sm text-muted-foreground font-mono mt-0.5">
-                    {formatNumber(parseFloat(costEditEntry.amountCurrency || "0"))} {costEditEntry.currencyCode}
-                  </div>
-                </div>
-                <div>
-                  <Label className="text-sm font-medium">
-                    {tNode("factory-books.newAmount", { currencyCode: costEditEntry.currencyCode })}
-                  </Label>
-                  <EnterCorrectedAmountSection model={model} />
-                </div>
-                <div className="flex justify-end gap-2">
-                  <CancelButton model={model} />
-                  <Button
-                    disabled={!model.costEditAmount}
-                    isLoading={model.costEditMutation.isPending && t("factory-books.saving")}
-                    onClick={() => {
-                      if (!costEditEntry) return;
-                      model.costEditMutation.mutate({
-                        entryId: costEditEntry.id,
-                        newAmount: model.costEditAmount,
-                        reason: "Factory daybook cost edit confirmed by the operator",
-                      });
-                    }}
-                    data-testid="button-submit-cost-edit"
-                  >
-                    {t("factory-books.saveRecalculate")}
-                  </Button>
-                </div>
-              </div>
-            );
-          })()}
-      </DialogContent>
-    </Dialog>
+      <div className="rounded-md border bg-warning-soft text-warning-soft-foreground p-3 text-sm space-y-1">
+        <div className="flex items-start gap-2">
+          <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
+          <ThisWillCascadeToSection
+            isBaseMaterial={entry.txType === "OFFLOAD_RAW_STOCK"}
+            isDuty={entry.txType === "DUTY"}
+          />
+        </div>
+      </div>
+      <div>
+        <Label className="text-sm font-medium">
+          {tNode("factory-books.currentAmount", { currencyCode: entry.currencyCode })}
+        </Label>
+        <div className="text-sm text-muted-foreground font-mono mt-0.5">
+          {formatNumber(parseFloat(entry.amountCurrency || "0"))} {entry.currencyCode}
+        </div>
+      </div>
+      <FormNumberField
+        control={form.control}
+        name="amount"
+        label={tNode("factory-books.newAmount", { currencyCode: entry.currencyCode })}
+        onValueChange={model.setCostEditAmount}
+        inputProps={{ step: "0.01", min: "0", placeholder: t("factory-books.enterCorrectedAmount") }}
+        testId="input-cost-edit-amount"
+      />
+    </FormDialog>
   );
 }
 
@@ -108,29 +106,6 @@ function ThisWillCascadeToSection({ isBaseMaterial, isDuty }: { isBaseMaterial: 
       {isBaseMaterial && <p>{t("factory-books.editingTheTotalCost")}</p>}
       {isDuty && <p>{t("factory-books.onlyConfirmedDutyCan")}</p>}
     </div>
-  );
-}
-
-function CancelButton({ model }: { model: FactoryDaybookModel }) {
-  const { t } = useModuleTranslation(factoryBooksCatalog);
-  return (
-    <Button variant="outline" onClick={() => model.setCostEditEntry(null)} data-testid="button-cancel-cost-edit">
-      {t("factory-books.cancel")}
-    </Button>
-  );
-}
-
-function EnterCorrectedAmountSection({ model }: { model: FactoryDaybookModel }) {
-  const { t } = useModuleTranslation(factoryBooksCatalog);
-  return (
-    <NumericInput
-      step="0.01"
-      min="0"
-      value={model.costEditAmount}
-      onChange={(e) => model.setCostEditAmount(e.target.value)}
-      placeholder={t("factory-books.enterCorrectedAmount")}
-      data-testid="input-cost-edit-amount"
-    />
   );
 }
 

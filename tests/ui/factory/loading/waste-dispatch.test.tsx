@@ -60,7 +60,7 @@ describe("Waste Dispatch", () => {
       within(total)
         .getAllByRole("cell")
         .map((cell) => cell.textContent)
-    ).toEqual(["", "TOTAL — 2 products", "3", "150.5", "$25", "$75"]);
+    ).toEqual(["", "TOTAL — 2 products", "", "3", "150.5", "$25", "$75"]);
   });
 
   it("totals the bales picked one by one and from a whole group", async () => {

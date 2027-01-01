@@ -14,6 +14,7 @@ export function FormAccountField<T extends FieldValues>({
   placeholder,
   testId,
   className,
+  onValueChange,
 }: {
   control: Control<T>;
   name: FieldPath<T>;
@@ -23,6 +24,8 @@ export function FormAccountField<T extends FieldValues>({
   placeholder?: string;
   testId?: string;
   className?: string;
+  /** Runs after the form value changes (to update dependent fields). */
+  onValueChange?: (value: string) => void;
 }) {
   return (
     <FormField
@@ -36,7 +39,10 @@ export function FormAccountField<T extends FieldValues>({
           <UnifiedAccountPicker
             options={options}
             value={field.value ?? ""}
-            onChange={field.onChange}
+            onChange={(value) => {
+              field.onChange(value);
+              onValueChange?.(value);
+            }}
             placeholder={placeholder}
             testId={testId}
             ariaLabel={label}

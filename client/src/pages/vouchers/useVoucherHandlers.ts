@@ -1,12 +1,12 @@
 import { getErrorDetails } from "@shared/errorUtils";
 import type { Account } from "@/components/AccountSidebar";
 import { focusScopedTestId } from "@/lib/scopedFocus";
-import type { QueryClient } from "@tanstack/react-query";
 import type { UseFieldArrayAppend, UseFormReturn } from "react-hook-form";
 import type { VoucherFormData } from "./voucherTypes";
 import { useToast } from "@/hooks/use-toast";
 import { API } from "@/lib/api/endpoints";
 import { vouchersText } from "@/i18n/catalog/vouchers";
+import { refreshListsAndWait } from "@/lib/refreshGroups";
 
 type ToastFn = ReturnType<typeof useToast>["toast"];
 
@@ -18,7 +18,6 @@ interface UseVoucherHandlersProps {
   sidebarAccounts: Account[];
   selectedCompany: { id: number } | null;
   setIsAutoCreating: (v: boolean) => void;
-  queryClient: QueryClient;
   toast: ToastFn;
   setSelectedAccountId: (v: number | null) => void;
   setSelectedAccountType: (v: string | null) => void;
@@ -34,7 +33,6 @@ export function useVoucherHandlers({
   sidebarAccounts,
   selectedCompany,
   setIsAutoCreating,
-  queryClient,
   toast,
   setSelectedAccountId,
   setSelectedAccountType,
@@ -88,8 +86,8 @@ export function useVoucherHandlers({
 
       const payload = { name: name.trim(), accountType: "Indirect Expense", companyId: selectedCompany.id };
       const newAccount = await createLedgerAccount(payload);
-      await queryClient.invalidateQueries({ queryKey: ["/api/accounts/voucher-sidebar", selectedCompany.id] });
-      await queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path, selectedCompany.id] });
+      await refreshListsAndWait([["/api/accounts/voucher-sidebar", selectedCompany.id]]);
+      await refreshListsAndWait([[API.ledgerAccounts.list.path, selectedCompany.id]]);
       toast({
         title: vouchersText("vouchers.accountCreated"),
         description: vouchersText("vouchers.createdAsIndirectExpense", { name: newAccount.name }),

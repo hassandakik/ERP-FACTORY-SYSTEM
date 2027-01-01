@@ -1,17 +1,16 @@
 // Extracted from ./useRawStockRecalculate.ts
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { queryClient } from "@/lib/queryClient";
+import { useQuery } from "@tanstack/react-query";
 import type { PartialOffloadApplyResponse, RecalcRow } from "./rawstockrecalculate/types";
 import { getRawStockErrorMessage, useRawStockRecalculateData } from "./getRawStockErrorMessage";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryRawCatalog } from "@/i18n/catalog/factory-raw";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 export function useRawStockPartialOffloadScan({
   activeTab,
   modeApiRequest,
-  toast,
-}: Pick<Awaited<ReturnType<typeof useRawStockRecalculateData>>, "activeTab" | "modeApiRequest" | "toast">) {
+}: Pick<Awaited<ReturnType<typeof useRawStockRecalculateData>>, "activeTab" | "modeApiRequest">) {
   const { t } = useModuleTranslation(factoryRawCatalog);
   // ── Partial-offload legacy fix scan ──────────────────────────────────────
   const {
@@ -28,7 +27,7 @@ export function useRawStockPartialOffloadScan({
     enabled: activeTab === "partialfix",
   });
 
-  const partialOffloadApplyMutation = useMutation({
+  const partialOffloadApplyMutation = useSaveAction({
     mutationFn: async () => {
       const dryRun = await modeApiRequest("POST", "/api/factory/raw-stock/recalc/partial-offload-scan/apply", {});
       const dryRunData = await dryRun.json();
@@ -41,26 +40,27 @@ export function useRawStockPartialOffloadScan({
       });
       return res.json() as Promise<PartialOffloadApplyResponse>;
     },
-    onSuccess: (data) => {
-      if (!data.applied) {
-        toast({ title: t("factory-raw.nothingToFix"), description: t("factory-raw.allPartialOffloadContainers") });
-        return;
-      }
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/recalc/partial-offload-scan"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/recalc/preview"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/raw-stock/recalc/full-audit"] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.rawStock.path] });
-      toast({
-        title: t("factory-raw.partialOffloadCostsCorrected"),
-        description: t("factory-raw.fixedContainerSSkipped", {
-          applied: String(data.applied),
-          skipped: String(data.skipped),
-        }),
-      });
-    },
-    onError: (err: unknown) => {
-      toast({ title: t("factory-raw.fixFailed"), description: getRawStockErrorMessage(err), variant: "destructive" });
-    },
+    invalidate: (data) =>
+      data.applied
+        ? [
+            ["/api/factory/raw-stock/recalc/partial-offload-scan"],
+            ["/api/factory/raw-stock/recalc/preview"],
+            ["/api/factory/raw-stock/recalc/full-audit"],
+            [API.factory.rawStock.path],
+          ]
+        : [],
+    success: (data) =>
+      data.applied
+        ? {
+            title: t("factory-raw.partialOffloadCostsCorrected"),
+            description: t("factory-raw.fixedContainerSSkipped", {
+              applied: String(data.applied),
+              skipped: String(data.skipped),
+            }),
+          }
+        : { title: t("factory-raw.nothingToFix"), description: t("factory-raw.allPartialOffloadContainers") },
+    errorTitle: t("factory-raw.fixFailed"),
+    errorText: getRawStockErrorMessage,
   });
   return {
     partialOffloadApplyMutation,

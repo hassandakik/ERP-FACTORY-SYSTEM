@@ -1,3 +1,4 @@
+import type { FactoryBaleProduct } from "@shared/schema";
 import { errorToast } from "@/lib/errorToast";
 import { readBaleWeight, readProductName, readItemIdentity } from "./baleProductImport";
 import { getErrorDetails } from "@shared/errorUtils";
@@ -7,6 +8,15 @@ import { useBaleProductsState } from "./useBaleProductsState";
 import { useBaleProductsMutations } from "./useBaleProductsMutations";
 import { downloadBaleProductTemplate } from "./downloadBaleProductTemplate";
 import { baleproductsText, baleproductsText as t } from "@/i18n/catalog/baleproducts";
+
+/** The products a sources sheet can name: the import finds them by article code. */
+const sourceRows = (products: FactoryBaleProduct[] | undefined) =>
+  (products ?? [])
+    .filter((product) => product.articleCode)
+    .map((product) => ({
+      "Article Code": product.articleCode ?? "",
+      Source: product.source ?? "",
+    }));
 
 export function useBaleProductsModel(catalogView?: Parameters<typeof useBaleProductsState>[0]) {
   const {
@@ -19,6 +29,7 @@ export function useBaleProductsModel(catalogView?: Parameters<typeof useBaleProd
     deleteCategoryMutation,
     designColors,
     distinctWeights,
+    productForm,
     editForm,
     editingCategory,
     editingProduct,
@@ -116,12 +127,7 @@ export function useBaleProductsModel(catalogView?: Parameters<typeof useBaleProd
   const handleExportSources = async () => {
     try {
       const XLSX = await import("@/lib/excelHelper");
-      const rows = (products ?? [])
-        .filter((product) => product.articleCode)
-        .map((product) => ({
-          "Article Code": product.articleCode ?? "",
-          Source: product.source ?? "",
-        }));
+      const rows = sourceRows(products);
       if (!rows.length) {
         toast(errorToast(t("baleproducts.noProductsExport")));
         return;
@@ -137,7 +143,7 @@ export function useBaleProductsModel(catalogView?: Parameters<typeof useBaleProd
     }
   };
   // prettier-ignore
-  return { designColors, createDialogOpen, setCreateDialogOpen, adminAuthOpen, setAdminAuthOpen, pendingAdminAuth, setPendingAdminAuth, importDialogOpen, setImportDialogOpen, importPreview, setImportPreview, importError, setImportFile, showCategories, setShowCategories, expandedCategories, setExpandedCategories, newCategoryName, setNewCategoryName, editingCategory, setEditingCategory, editingProduct, setEditingProduct, editForm, setEditForm, pendingDelete, setPendingDelete, selectedIds, setSelectedIds, showHidden, setShowHidden, showZeroPrice, setShowZeroPrice, showNoColor, setShowNoColor, filterCategoryId, setFilterCategoryId, filterSource, setFilterSource, sources, filterWeight, setFilterWeight, searchQuery, setSearchQuery, fileInputRef, isAdmin, hideAvgRate, hideSellingPriceBP, products, isLoading, categories, categoryMap, noColorCount, distinctWeights, activeProducts, hiddenProducts, toggleSelectId, toggleSelectAll, selectedActiveIds, selectedHiddenIds, createCategoryMutation, updateCategoryMutation, deleteCategoryMutation, importMutation, editProductMutation, colorUpdateMutation, deleteProductMutation, bulkToggleActiveMutation, handleExportExcel, handleExportNoPrices, handleExportSources, handleDownloadTemplate, handleFileSelect, handleConfirmImport, canChangeExistingRecords: recordChanges.allowed, canCreate: recordChanges.canCreate } as const;
+  return { designColors, createDialogOpen, setCreateDialogOpen, adminAuthOpen, setAdminAuthOpen, pendingAdminAuth, setPendingAdminAuth, importDialogOpen, setImportDialogOpen, importPreview, setImportPreview, importError, setImportFile, showCategories, setShowCategories, expandedCategories, setExpandedCategories, newCategoryName, setNewCategoryName, editingCategory, setEditingCategory, editingProduct, setEditingProduct, productForm, editForm, setEditForm, pendingDelete, setPendingDelete, selectedIds, setSelectedIds, showHidden, setShowHidden, showZeroPrice, setShowZeroPrice, showNoColor, setShowNoColor, filterCategoryId, setFilterCategoryId, filterSource, setFilterSource, sources, filterWeight, setFilterWeight, searchQuery, setSearchQuery, fileInputRef, isAdmin, hideAvgRate, hideSellingPriceBP, products, isLoading, categories, categoryMap, noColorCount, distinctWeights, activeProducts, hiddenProducts, toggleSelectId, toggleSelectAll, selectedActiveIds, selectedHiddenIds, createCategoryMutation, updateCategoryMutation, deleteCategoryMutation, importMutation, editProductMutation, colorUpdateMutation, deleteProductMutation, bulkToggleActiveMutation, handleExportExcel, handleExportNoPrices, handleExportSources, handleDownloadTemplate, handleFileSelect, handleConfirmImport, canChangeExistingRecords: recordChanges.allowed, canCreate: recordChanges.canCreate } as const;
 }
 
 function useBaleProductsModelPart3({

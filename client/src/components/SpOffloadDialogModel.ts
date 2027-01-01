@@ -1,10 +1,12 @@
 // Extracted from ./SpOffloadDialog.tsx: state, queries and handlers for SpOffloadDialog.
+import { useFormDialogForm, useFormDialogValue } from "@/components/form-dialog/useFormDialogForm";
+import { z } from "zod";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useToast } from "@/hooks/use-toast";
-import { queryClient, apiRequest, getAppDate } from "@/lib/queryClient";
+import { getAppDate } from "@/lib/queryClient";
 import { isGoldenCoastOffloadChargeAccount } from "@shared/goldenCoastOffloadChargeAccounts";
 import { FRESH_START_OTW_SOURCE_NAME } from "@shared/goldenCoastOtwSource";
 import type {
@@ -16,64 +18,28 @@ import type {
 } from "./spOffloadDialogTypes";
 import type { SpOffloadDialogProps } from "./SpOffloadDialog";
 import { spContainerInvoiceChargeLines } from "@shared/spContainerInvoiceCharges";
+import { chargePaymentAccountKey, postFreshStartOffload, postSpOffload } from "./spOffloadPosting";
 import { API } from "@/lib/api/endpoints";
 import { offloadText } from "@/i18n/catalog/offload";
+import { refreshLists } from "@/lib/refreshGroups";
 
-export function chargePaymentAccountKey(charge: ChargeLine): string {
-  return charge.creditBankAccountId
-    ? `bank-${charge.creditBankAccountId}`
-    : charge.creditLedgerAccountId
-      ? `ledger-${charge.creditLedgerAccountId}`
-      : "";
+/** A fresh-start offload moves stock, vouchers and balances: every list built on them is read again. */
+function refreshAfterFreshStartOffload() {
+  refreshLists([
+    {
+      predicate: ({ queryKey }) =>
+        /^\/api\/(?:sp\/containers|offloads|daybook|tracking|inventory|stock|vouchers|accounts|ledger-accounts|stats|net-position)/.test(
+          String(queryKey[0])
+        ),
+    },
+  ]);
 }
 
-export function withChargePaymentAccount(charge: ChargeLine, value: string): ChargeLine {
-  const [kind, id] = value.split("-");
-  return {
-    ...charge,
-    creditBankAccountId: kind === "bank" ? id : "",
-    creditLedgerAccountId: kind === "ledger" ? id : "",
-  };
-}
-
-interface OffloadEntry {
-  containerId: number;
-  offloadDate: string;
-  selectedLocationId: string;
-  chargeLines: ChargeLine[];
-}
-
-function postSpOffload({ containerId, offloadDate, selectedLocationId, chargeLines }: OffloadEntry) {
-  return apiRequest("POST", "/api/sp/offload", {
-    containerId,
-    offloadDate,
-    locationId: selectedLocationId,
-    chargeLines: chargeLines.filter((c) => parseFloat(c.amountUsd || "0") > 0),
-  });
-}
-
-/** Fresh-start goods post through their own endpoint; the request id makes a retry safe. */
-function postFreshStartOffload(
-  { containerId, offloadDate, selectedLocationId, chargeLines }: OffloadEntry,
-  clientRequestId: string
-) {
-  const active = chargeLines.filter((charge) => Number(charge.amountUsd) > 0);
-  return apiRequest("POST", "/api/sp/golden-coast/phase8/offload", {
-    clientRequestId,
-    containerId,
-    locationId: Number(selectedLocationId),
-    offloadDate,
-    charges: active.map((charge) => {
-      const [kind, id] = chargePaymentAccountKey(charge).split("-");
-      return {
-        chargeType: charge.chargeType === "duty" || charge.chargeType === "transport" ? charge.chargeType : "other",
-        description: charge.description,
-        amountUsd: charge.amountUsd,
-        fundingAccount: { kind, id: Number(id) },
-      };
-    }),
-  });
-}
+const spOffloadSchema = z.object({
+  offloadDate: z.string(),
+  chargeLines: z.custom<ChargeLine[]>(),
+  selectedLocationId: z.string(),
+});
 
 type FundingOption = { id: string; name: string };
 
@@ -124,18 +90,21 @@ export function useSpOffloadDialogModel({
   const { toast } = useToast();
   // Offloading posts against an existing container; read-only roles never do it.
   const recordChanges = useExistingRecordChangeAccess();
-  const [offloadDate, setOffloadDate] = useState(getAppDate());
-  const [chargeLines, setChargeLines] = useState<ChargeLine[]>([]);
-  const [selectedLocationId, setSelectedLocationId] = useState("");
+  const form = useFormDialogForm(spOffloadSchema, {
+    offloadDate: getAppDate(),
+    chargeLines: [],
+    selectedLocationId: "",
+  });
+  const [offloadDate, setOffloadDate] = useFormDialogValue(form, "offloadDate");
+  const [chargeLines, setChargeLines] = useFormDialogValue(form, "chargeLines");
+  const [selectedLocationId, setSelectedLocationId] = useFormDialogValue(form, "selectedLocationId");
   const [phase8RequestId, setPhase8RequestId] = useState(() => crypto.randomUUID());
   const freshStartOtw = container?.supplierName === FRESH_START_OTW_SOURCE_NAME;
   useEffect(() => {
     if (!open) return;
-    setOffloadDate(getAppDate());
-    setSelectedLocationId("");
-    setChargeLines([]);
+    form.reset({ offloadDate: getAppDate(), selectedLocationId: "", chargeLines: [] });
     setPhase8RequestId(crypto.randomUUID());
-  }, [open, container?.id]);
+  }, [open, container?.id, form]);
 
   const { data: statusData, isError: statusError } = useQuery<SpSetupStatus>({
     queryKey: ["/api/sp/setup/status"],
@@ -188,13 +157,7 @@ export function useSpOffloadDialogModel({
     invalidate: [["/api/sp/containers"], ["/api/sp/stock"]],
     success: { title: offloadText("offload.offloadRecorded"), description: offloadText("offload.goodsOtwReversedAnd") },
     onSaved: () => {
-      if (freshStartOtw)
-        void queryClient.invalidateQueries({
-          predicate: ({ queryKey }) =>
-            /^\/api\/(?:sp\/containers|offloads|daybook|tracking|inventory|stock|vouchers|accounts|ledger-accounts|stats|net-position)/.test(
-              String(queryKey[0])
-            ),
-        });
+      if (freshStartOtw) refreshAfterFreshStartOffload();
       onOpenChange(false);
       setChargeLines([]);
       setSelectedLocationId("");
@@ -205,6 +168,7 @@ export function useSpOffloadDialogModel({
   });
 
   return {
+    form,
     recordChanges,
     offloadDate,
     setOffloadDate,

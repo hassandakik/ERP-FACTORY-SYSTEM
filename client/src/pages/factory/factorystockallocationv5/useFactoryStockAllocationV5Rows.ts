@@ -1,15 +1,15 @@
 // Extracted from ./useFactoryStockAllocationV5Model.tsx
 import { searchAny } from "@shared/searchNormalization";
-import type { ClientErrorLike } from "@/lib/clientError";
 import { useState, useMemo, useCallback, useEffect } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useQuery } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 import { FACTORY_V5_ALLOCATION_BASE } from "@/lib/factoryAllocationReadModel";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import type { V5Data, V5Row } from "./types";
 import { useFactoryStockAllocationV5DataModel } from "./useFactoryStockAllocationV5DataModel";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { factorySalesCatalog, factorySalesText } from "@/i18n/catalog/factory-sales";
+import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 export function isGarbageOrWipers(row: V5Row) {
   if (row.isGarbageOrWipers) return true;
@@ -43,17 +43,16 @@ export function useFactoryStockAllocationV5Rows() {
     status: "DRAFT" | "LOADING";
   } | null>(null);
 
-  const cancelContainerMut = useMutation({
+  const cancelContainerMut = useSaveAction({
     // The cancel dialogs are a plain confirmation: the route takes no
     // supervisor step-up, so no credentials are collected or sent.
     mutationFn: ({ orderId }: { orderId: number }) =>
       apiRequest("POST", `/api/factory/customer-orders/${orderId}/cancel`, {}),
-    onSuccess: () => {
-      hs.toast({ title: t("factory-sales.containerCancelled") });
-      setCancelDialog(null);
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/v5/stock-allocation"] });
-    },
-    onError: createCancelContainerOnError({ hs, t }),
+    invalidate: [["/api/factory/v5/stock-allocation"]],
+    success: t("factory-sales.containerCancelled"),
+    onSaved: () => setCancelDialog(null),
+    errorTitle: t("factory-sales.cancelFailed"),
+    errorFallback: t("factory-sales.unknownError"),
   });
 
   /* ── Query ──────────────────────────────────────────────────────────────── */
@@ -175,21 +174,5 @@ export function useFactoryStockAllocationV5Rows() {
     totals,
     handleRefresh,
     toggleRow,
-  };
-}
-
-function createCancelContainerOnError({
-  hs,
-  t,
-}: {
-  hs: ReturnType<typeof useFactoryStockAllocationV5DataModel>;
-  t: typeof factorySalesText;
-}) {
-  return (err: ClientErrorLike) => {
-    hs.toast({
-      title: t("factory-sales.cancelFailed"),
-      description: err.message ?? t("factory-sales.unknownError"),
-      variant: "destructive",
-    });
   };
 }

@@ -68,8 +68,7 @@ export function SupplierOtherDialogs({
         )
       }
       pending={updateObCommissionMutation.isPending}
-      submitLabel={t("factory-suppliers.save")}
-      pendingLabel={t("factory-suppliers.saving")}
+      submit={{ label: t("factory-suppliers.save"), pendingLabel: t("factory-suppliers.saving") }}
       otherErrors="caller"
       contentClassName="max-w-sm"
     >

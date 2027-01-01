@@ -1,15 +1,13 @@
 // Extracted from ./SpSetupPanel.tsx
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { hasCompanyRule } from "@shared/companyRules";
 import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { apiRequest } from "@/lib/queryClient";
-import { useToast } from "@/hooks/use-toast";
 import { type GoldenCoastSetupStatus, type SpSetupStatus, type SetupConfirmationPayload } from "./SpSetupPanelParts";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { spCatalog, spText } from "@/i18n/catalog/sp";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 interface SetupResult {
   created?: string[];
@@ -53,8 +51,6 @@ function useGoldenCoastStatus() {
 
 export function useSpSetupPanelState() {
   const { t } = useModuleTranslation(spCatalog);
-  const { toast } = useToast();
-  const queryClient = useQueryClient();
   const spStatus = useQuery<SpSetupStatus>({ queryKey: ["/api/sp/setup/status"] });
   const { hasGoldenCoast, goldenCoastStatus, goldenCoastBase, scopedGoldenCoastStatusUrl, goldenCoastScoped } =
     useGoldenCoastStatus();
@@ -72,19 +68,18 @@ export function useSpSetupPanelState() {
     errorTitle: t("sp.saveFailed"),
   });
 
-  const goldenCoastMutation = useMutation({
+  const goldenCoastMutation = useSaveAction({
     mutationFn: async (payload: SetupConfirmationPayload) => {
       const response = await apiRequest("POST", "/api/sp/setup/golden-coast", payload);
       return response.json();
     },
-    onSuccess: (data) => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/sp/setup/status"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/sp/setup/golden-coast/status"] });
-      if (scopedGoldenCoastStatusUrl) {
-        void queryClient.invalidateQueries({ queryKey: [scopedGoldenCoastStatusUrl] });
-      }
-      void queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path] });
-
+    invalidate: [
+      ["/api/sp/setup/status"],
+      ["/api/sp/setup/golden-coast/status"],
+      ...(scopedGoldenCoastStatusUrl ? [[scopedGoldenCoastStatusUrl]] : []),
+      [API.ledgerAccounts.list.path],
+    ],
+    success: (data) => {
       const messages: string[] = [];
       if (data.created?.length > 0)
         messages.push(t("sp.createdBalanceSheetAccount", { count: String(data.created.length) }));
@@ -99,12 +94,12 @@ export function useSpSetupPanelState() {
         messages.push(t("sp.provisionedRepairedGoldenCoast", { count: String(intercompanyChanges.length) }));
       }
 
-      toast({
+      return {
         title: t("sp.goldenCoastSetupComplete"),
         description: messages.join(" ") || t("sp.goldenCoastAndHadi"),
-      });
+      };
     },
-    onError: saveErrorToast(toast, { title: t("sp.saveFailed") }),
+    errorTitle: t("sp.saveFailed"),
   });
   return {
     hasGoldenCoast,

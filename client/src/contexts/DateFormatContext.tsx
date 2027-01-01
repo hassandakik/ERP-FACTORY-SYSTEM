@@ -1,9 +1,10 @@
 import { createContext, useCallback, useContext, useMemo, useState, ReactNode } from "react";
 import { sessionKeys } from "@/lib/queryKeys";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { formatDate, formatShortDate, formatTime } from "@/lib/format/dates";
 import { setFormatSettings } from "@/lib/format/formatSettings";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
+import { useSaveAction, shownOnScreen } from "@/hooks/use-save-action";
 
 type DateFormatType = "MM/DD/YYYY" | "DD/MM/YYYY";
 
@@ -34,13 +35,12 @@ export function DateFormatProvider({ children }: { children: ReactNode }) {
     if (preferences?.dateFormat) setLocalFormat(preferences.dateFormat);
   }
 
-  const updateMutation = useMutation({
+  const updateMutation = useSaveAction({
     mutationFn: async (newFormat: DateFormatType) => {
       return apiRequest("PUT", "/api/user-preferences", { dateFormat: newFormat });
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: sessionKeys.userPreferences() });
-    },
+    invalidate: [sessionKeys.userPreferences()],
+    errorTitle: shownOnScreen,
   });
 
   // Date formatters used outside React follow the same preference.

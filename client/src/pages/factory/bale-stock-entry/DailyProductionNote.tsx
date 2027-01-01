@@ -2,13 +2,13 @@ import { ErrorText } from "@/components/error-help/ErrorText";
 import { API } from "@/lib/api/endpoints";
 import { useState } from "react";
 import { Pencil, Check, X } from "lucide-react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useToast } from "@/hooks/use-toast";
+import { useQueryClient } from "@tanstack/react-query";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import type { ProductionResponse } from "../factoryProductionTargetsModel";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 type Props = {
   companyId?: number;
@@ -132,8 +132,7 @@ function useSaveDailyNote(
 ) {
   const { t } = useModuleTranslation(factoryProductionCatalog);
   const client = useQueryClient();
-  const { toast } = useToast();
-  return useMutation({
+  return useSaveAction({
     mutationFn: async (notes: string) => {
       await factoryApiRequest("POST", API.factory.staffTrackingBulk.path, {
         page: "production",
@@ -143,8 +142,6 @@ function useSaveDailyNote(
         notesOnly: true,
         records: personIds.map((personId) => ({ personType: "worker", personId, notes })),
       });
-    },
-    onSuccess: async (_, notes) => {
       const queryKey = companyQueryKey(API.factory.staffTracking.path, companyId, "production", "daily", day, day);
       await client.cancelQueries({ queryKey });
       client.setQueryData<ProductionResponse>(
@@ -155,11 +152,10 @@ function useSaveDailyNote(
             rows: data.rows.map((row) => (personIds.includes(row.personId) ? { ...row, notes } : row)),
           }
       );
-      close();
     },
-    onError: () => {
-      toast({ title: t("factory-production.noteNotSaved"), description: `${name} · ${day}`, variant: "destructive" });
-    },
+    onSaved: close,
+    errorTitle: t("factory-production.noteNotSaved"),
+    errorText: () => `${name} · ${day}`,
   });
 }
 

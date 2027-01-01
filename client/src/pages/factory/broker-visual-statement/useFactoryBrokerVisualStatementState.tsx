@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { DataTable } from "@/components/ui/data-table";
 import { DollarSign } from "lucide-react";
 import { useFactoryBrokerVisualStatementData } from "./useFactoryBrokerVisualStatementData";
@@ -72,55 +71,6 @@ export function useFactoryBrokerVisualStatementState() {
     statement,
     to,
   };
-}
-
-export function FactoryBrokerVisualStatementTableHeaderSection({
-  allCurrencies,
-  headers,
-}: Pick<ReturnType<typeof useFactoryBrokerVisualStatementState>, "allCurrencies"> & {
-  headers: {
-    render: (
-      field: "supplier" | "container" | "date" | "unitPrice" | "weight",
-      surface: "desktop" | "mobile"
-    ) => React.ReactNode;
-  };
-}) {
-  const { tNode: mtNode } = useModuleTranslation(factorySuppliersCatalog);
-  return (
-    <TableHeader className="sticky top-0 z-30 bg-background">
-      <TableRow className="bg-muted/50 text-xs">
-        <TableHead className="h-8 whitespace-nowrap">{headers.render("supplier", "desktop")}</TableHead>
-        <TableHead className="h-8 whitespace-nowrap">{headers.render("container", "desktop")}</TableHead>
-        <TableHead className="h-8 whitespace-nowrap">{headers.render("date", "desktop")}</TableHead>
-        <TableHead className="h-8 text-end whitespace-nowrap">{headers.render("unitPrice", "desktop")}</TableHead>
-        <TableHead className="h-8 text-end whitespace-nowrap">{headers.render("weight", "desktop")}</TableHead>
-        {/* Goods Cost */}
-        {allCurrencies.map((cc) => (
-          <TableHead key={`g-${cc}`} className="h-8 text-end whitespace-nowrap text-brand-soft-foreground">
-            {mtNode("factory-suppliers.goods2", { value: cc === "USD" ? "$" : ccySymbol(cc) })}
-          </TableHead>
-        ))}
-        {/* Freight */}
-        {allCurrencies.map((cc) => (
-          <TableHead key={`f-${cc}`} className="h-8 text-end whitespace-nowrap text-warning-soft-foreground">
-            {mtNode("factory-suppliers.freight2", { value: cc === "USD" ? "$" : ccySymbol(cc) })}
-          </TableHead>
-        ))}
-        {/* Commission */}
-        {allCurrencies.map((cc) => (
-          <TableHead key={`c-${cc}`} className="h-8 text-end whitespace-nowrap text-brand-soft-foreground">
-            {mtNode("factory-suppliers.comm2", { value: cc === "USD" ? "$" : ccySymbol(cc) })}
-          </TableHead>
-        ))}
-        {/* Grand Total */}
-        {allCurrencies.map((cc) => (
-          <TableHead key={`t-${cc}`} className="h-8 text-end whitespace-nowrap font-bold">
-            {mtNode("factory-suppliers.total3", { value: cc === "USD" ? "$" : ccySymbol(cc) })}
-          </TableHead>
-        ))}
-      </TableRow>
-    </TableHeader>
-  );
 }
 
 export function FactoryBrokerVisualStatementCardSection({

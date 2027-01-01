@@ -1,3 +1,4 @@
+import type { ClientErrorLike } from "@/lib/clientError";
 import type { ReactNode } from "react";
 import type { UseMutationResult } from "@tanstack/react-query";
 
@@ -30,7 +31,7 @@ export type CountLineField =
 
 type LineMutation = UseMutationResult<
   RetailStockCountSession,
-  Error,
+  ClientErrorLike,
   { line: RetailStockCountSessionLine; countedQuantity?: number; recountRequired?: boolean; notes?: string },
   unknown
 >;

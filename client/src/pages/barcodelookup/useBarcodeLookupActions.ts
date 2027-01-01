@@ -10,7 +10,6 @@ export function useBarcodeLookupActions(
     modeApiRequest,
     setArticleResult,
     setReferenceResult,
-    toast,
     recordChanges,
     showChangeProductDialog,
     changeProductSearch,
@@ -28,7 +27,6 @@ export function useBarcodeLookupActions(
     | "modeApiRequest"
     | "setArticleResult"
     | "setReferenceResult"
-    | "toast"
     | "recordChanges"
     | "showChangeProductDialog"
     | "changeProductSearch"
@@ -48,7 +46,6 @@ export function useBarcodeLookupActions(
     modeApiRequest,
     setArticleResult,
     setReferenceResult,
-    toast,
     recordChanges,
     showChangeProductDialog,
     changeProductSearch,

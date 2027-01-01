@@ -53,7 +53,6 @@ export function FactoryContactsSectionContent({
     | "pageSize"
     | "pages"
     | "prefs"
-    | "queryClient"
     | "recordChanges"
     | "safePage"
     | "search"

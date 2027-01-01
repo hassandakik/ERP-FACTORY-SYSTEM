@@ -1,7 +1,9 @@
 // Extracted from ./BonusDialog.tsx
 import { SellingLocationOptions } from "./PayrollFields";
 import type { Dispatch, SetStateAction } from "react";
+import type { UseFormReturn } from "react-hook-form";
 import type { Employee } from "@shared/schema";
+import type { BonusForm } from "./useEmployeeBonusDialog";
 import type { PayrollCompanyLocation, PayrollLocation } from "./payrollContracts";
 import type { BaleBonusRow, SalesPreview } from "./payrollTypes";
 import { TabsContent } from "@/components/ui/tabs";
@@ -48,12 +50,10 @@ export interface BonusDialogProps {
   balesEnd: string;
   setBalesEnd: (v: string) => void;
   fetchBalesQty: (idx: number) => void;
-  bonusDate: string;
-  setBonusDate: (v: string) => void;
-  bonusNotes: string;
-  setBonusNotes: (v: string) => void;
+  form: UseFormReturn<BonusForm>;
+  saving: boolean;
   saveBonusToPending: () => void;
-  submitSmartBonus: () => void;
+  submitSmartBonus: () => Promise<void>;
   locations: PayrollLocation[];
   allCompanyLocations: PayrollCompanyLocation[];
 }

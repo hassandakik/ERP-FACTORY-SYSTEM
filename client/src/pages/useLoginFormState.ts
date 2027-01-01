@@ -1,9 +1,8 @@
 // Extracted from ./LoginUseLoginState.ts
 import { signInDestination } from "@/lib/signInDestination";
-import type { ClientErrorLike } from "@/lib/clientError";
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
-import { useMutation } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
 import { apiRequest, queryClient, resetCsrfToken } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { loadNativePreferences, saveBiometricCredentials } from "@/lib/biometricCredentials";
@@ -81,24 +80,18 @@ export function useLoginFormState() {
     navigate("/");
   };
 
-  const loginMutation = useMutation({
+  const loginMutation = useSaveAction({
     mutationFn: async (credentials: { username: string; password: string }) => {
       const res = await apiRequest("POST", "/api/auth/login", credentials);
-      return await res.json();
-    },
-    onSuccess: async (userData, credentials) => {
+      const userData = await res.json();
       if (!twoFactor.offer(userData, credentials)) await continueAfterSignIn(userData, credentials);
     },
-    onError: (error: ClientErrorLike) => {
+    onFailed: () => {
       setPassword("");
       requestAnimationFrame(() => passwordInputRef.current?.focus());
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({
-        title: loginText("login.loginFailed"),
-        description: error.message || loginText("login.invalidUsernameOrPassword"),
-        variant: "destructive",
-      });
     },
+    errorTitle: loginText("login.loginFailed"),
+    errorFallback: loginText("login.invalidUsernameOrPassword"),
   });
 
   /** The steps after a completed sign-in: biometric or passkey offers, then the app. */

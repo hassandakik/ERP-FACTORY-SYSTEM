@@ -1,5 +1,5 @@
 // Extracted from ./ImportCycleDiagnostics.tsx: state, queries and handlers for ImportCycleDiagnostics.
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useAppMode } from "@/contexts/AppModeContext";
@@ -8,12 +8,11 @@ import { queryClient } from "@/lib/queryClient";
 import { API } from "@/lib/api/endpoints";
 import { apiGetFresh } from "@/lib/api/request";
 import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "@/lib/companyCacheScope";
-import { useToast } from "@/hooks/use-toast";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { ImportCycleData, DiagnosticsData } from "./importCycleDiagnosticsTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { importCycleDiagnosticsCatalog, importCycleDiagnosticsText } from "@/i18n/catalog/import-cycle-diagnostics";
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 type DetailedAudit = Pick<DiagnosticsData, "reconciliation" | "containerAudit">;
 
@@ -40,7 +39,6 @@ export function useImportCycleDiagnosticsModel() {
   const { selectedCompany } = useCompany();
   const appMode = useAppMode();
   const modeApiRequest = getApiRequest(appMode);
-  const { toast } = useToast();
 
   const { data, isLoading, error, refetch } = useQuery<ImportCycleData>({
     queryKey: ["/api/stats/import-cycle-balance", selectedCompany?.id, appMode],
@@ -72,20 +70,22 @@ export function useImportCycleDiagnosticsModel() {
   });
   const auditData = canLoadDetailedAudit && !audit.isError && !audit.isFetching ? audit.data : undefined;
 
-  const recalculateMutation = useMutation({
+  const recalculateMutation = useSaveAction({
     mutationFn: () => {
       return modeApiRequest("POST", "/api/admin/recalculate-equity-adjustment").then((r) => {
         if (!r.ok) throw new Error(importCycleDiagnosticsText("import-cycle-diagnostics.recalculateFailed"));
         return r.json();
       });
     },
-    onSuccess: (data: { message?: string }) => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/stats/import-cycle-balance"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/stats/import-cycle-diagnostics"] });
+    invalidate: [["/api/stats/import-cycle-balance"], ["/api/stats/import-cycle-diagnostics"]],
+    success: (data: { message?: string }) => ({
+      title: t("import-cycle-diagnostics.recalculated"),
+      description: data.message ?? "",
+    }),
+    onSaved: () => {
       queryClient.removeQueries({ queryKey: [API.debug.importCycle.path] });
-      toast({ title: t("import-cycle-diagnostics.recalculated"), description: data.message ?? "" });
     },
-    onError: saveErrorToast(toast, { title: t("import-cycle-diagnostics.recalculationFailed") }),
+    errorTitle: t("import-cycle-diagnostics.recalculationFailed"),
   });
 
   return {

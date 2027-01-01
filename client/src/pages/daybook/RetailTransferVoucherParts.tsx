@@ -76,6 +76,7 @@ export function TransferLineList({
                 onChange={(e) => setQuantity(item.variantId, Number(e.target.value))}
               />
               <Button
+                type="button"
                 variant="ghost"
                 size="icon"
                 disabled={disabled}
@@ -134,6 +135,7 @@ export function TransferItemSearch({
           .filter((item) => !lines.some((line) => line.variantId === item.variantId) && item.quantity > 0)
           .map((item) => (
             <Button
+              type="button"
               key={item.variantId}
               className="w-full justify-start whitespace-normal h-auto py-2 text-start"
               variant="outline"

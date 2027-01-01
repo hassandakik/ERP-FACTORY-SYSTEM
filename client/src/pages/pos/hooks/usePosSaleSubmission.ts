@@ -4,7 +4,8 @@
 import type { ClientErrorLike } from "@/lib/clientError";
 import { SHOW_BROWSER_OFFLINE_CONTROLS } from "@/lib/featureFlags";
 import { isKnownOffline } from "@/lib/offline/connectivityState";
-import { useMutation } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
+import { isHandledGlobally } from "@/lib/saveErrorToast";
 import type { InvoiceSale } from "../sale/posInvoiceSale";
 import type { PosEditVoucher, PosSalePayload, PosToast } from "../pos-components/posTypes";
 import { submitPosSale, type PosSaleSubmitContext } from "./submitPosSale";
@@ -68,9 +69,11 @@ export function usePosSaleSubmission({
   onCorrectionSaved,
 }: UsePosSaleSubmissionParams) {
   const { t } = useModuleTranslation(posCatalog);
+  const isOutdatedRequest = (error: ClientErrorLike) =>
+    isGoldenCoastPhase6 && error.code === "POSTING_IDEMPOTENCY_CONFLICT";
   const pinnedCorrectionRevision = usePinnedCorrectionRevision(editVoucherId, editVoucher);
 
-  return useMutation({
+  return useSaveAction({
     // Run the explicit offline refusal below instead of pausing unsupported sales.
     networkMode: SHOW_BROWSER_OFFLINE_CONTROLS ? "always" : "online",
     mutationFn: async (saleData: PosSalePayload) => {
@@ -93,7 +96,7 @@ export function usePosSaleSubmission({
         rows,
       });
     },
-    onSuccess: async (data) => {
+    onSaved: (data) => {
       clientSaleIdRef.current = crypto.randomUUID();
 
       invalidatePosSaleQueries(data, { activeLocation, editVoucher, editVoucherId, isSpCompany });
@@ -108,26 +111,23 @@ export function usePosSaleSubmission({
         whatsAppTarget: editVoucherId ? null : newSaleWhatsAppTarget(data, activeLocation),
       });
     },
-    onError: (error: ClientErrorLike, saleData: PosSalePayload) => {
+    onFailed: (error, saleData) => {
       if (error.name === "OfflineQueued") {
         if (saleData.clientSaleId === clientSaleIdRef.current) {
           // No receipt, printing, WhatsApp or inventory update until server confirmation.
           clientSaleIdRef.current = crypto.randomUUID();
           onQueued?.();
         }
-        return;
-      }
-      if (error._handledGlobally) return;
-      if (isGoldenCoastPhase6 && error.code === "POSTING_IDEMPOTENCY_CONFLICT") {
-        clientSaleIdRef.current = crypto.randomUUID();
-        toast({
-          title: t("pos.usePosMutations.saleRequestRefreshed"),
-          description: t("pos.usePosMutations.thePreviousSaleRequestNoLonger"),
-          variant: "destructive",
-        });
-        return;
-      }
-      toast(saveFailedMessage(error, editVoucherId));
+      } else if (!isHandledGlobally(error) && isOutdatedRequest(error)) clientSaleIdRef.current = crypto.randomUUID();
+    },
+    errorTitle: (error) => {
+      if (error.name === "OfflineQueued") return undefined;
+      if (!isOutdatedRequest(error)) return saveFailedMessage(error, editVoucherId);
+      return {
+        title: t("pos.usePosMutations.saleRequestRefreshed"),
+        description: t("pos.usePosMutations.thePreviousSaleRequestNoLonger"),
+        variant: "destructive",
+      };
     },
   });
 }

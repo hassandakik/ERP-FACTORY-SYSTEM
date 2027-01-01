@@ -1,17 +1,16 @@
 import DisplayAccountGroups from "../accounts/DisplayAccountGroups";
 import { useState } from "react";
+import { FormSelectField, FormTextField } from "@/components/form-dialog/FormDialogFields";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/PageHeader";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ErpField, ErpFormActions, ErpPendingButton, ErpConfirmDialog } from "@/erp-core";
+import { ErpConfirmDialog } from "@/erp-core";
 import { Layers } from "lucide-react";
 import { useLegacyAccountGroupsState } from "./useLegacyAccountGroupsState";
 import { LegacyAccountGroupsSection } from "./LegacyAccountGroupsSection";
 import { LegacyAccountGroupsDialog } from "./LegacyAccountGroupsDialog";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { accountsCatalog } from "@/i18n/catalog/accounts";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
 
 const ACCOUNT_TYPES = [
   "Asset",
@@ -34,6 +33,9 @@ const ACCOUNT_TYPES = [
 function LegacyAccountGroups() {
   const { t: mt } = useModuleTranslation(accountsCatalog);
   const {
+    addForm,
+    createForm,
+    renameForm,
     accountSearch,
     addAccountsOpen,
     assignMutation,
@@ -49,8 +51,6 @@ function LegacyAccountGroups() {
     handleAssignAccounts,
     handleCreateGroup,
     isLoading,
-    newGroupName,
-    newGroupType,
     removeMutation,
     renameMutation,
     renameName,
@@ -63,15 +63,16 @@ function LegacyAccountGroups() {
     setCreateOpen,
     setDissolveConfirmId,
     setGroupSearch,
-    setNewGroupName,
-    setNewGroupType,
     setRenameName,
     setRenameOpen,
     setSelectedGroupId,
     setSelectedToAdd,
     toggleSelectToAdd,
   } = useLegacyAccountGroupsState();
-  const submitRename = () => selectedGroup && renameMutation.mutate({ id: selectedGroup.id, name: renameName.trim() });
+  const { newGroupName, newGroupType } = createForm.watch();
+  const submitRename = async () => {
+    if (selectedGroup) await renameMutation.mutateAsync({ id: selectedGroup.id, name: renameName.trim() });
+  };
 
   return (
     <div className="min-h-dvh bg-background max-md:min-h-full">
@@ -97,79 +98,72 @@ function LegacyAccountGroups() {
       />
 
       {/* Create Group Dialog */}
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{mt("accounts.createAccountGroup")}</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4 py-2">
-            <ErpField id="group-name" label={mt("accounts.groupName")} required>
-              {(control) => (
-                <Input
-                  {...control}
-                  placeholder={mt("accounts.eGFixedAssets")}
-                  value={newGroupName}
-                  onChange={(e) => setNewGroupName(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && handleCreateGroup()}
-                  data-testid="input-group-name"
-                />
-              )}
-            </ErpField>
-            <GroupTypeSection newGroupType={newGroupType} setNewGroupType={setNewGroupType} />
-          </div>
-          <ErpFormActions layout="dialog">
-            <Button variant="outline" onClick={() => setCreateOpen(false)}>
-              {mt("accounts.cancel")}
-            </Button>
-            <ErpPendingButton
-              onClick={handleCreateGroup}
-              disabled={!newGroupName.trim() || !newGroupType}
-              pending={createGroupMutation.isPending}
-              pendingLabel={mt("accounts.creating")}
-              data-testid="button-confirm-create-group"
-            >
-              {mt("accounts.createGroup")}
-            </ErpPendingButton>
-          </ErpFormActions>
-        </DialogContent>
-      </Dialog>
+      <FormDialog
+        open={createOpen}
+        onOpenChange={setCreateOpen}
+        title={mt("accounts.createAccountGroup")}
+        form={createForm}
+        resetValues={() => createForm.getValues()}
+        onSubmit={handleCreateGroup}
+        submit={{
+          label: mt("accounts.createGroup"),
+          pendingLabel: mt("accounts.creating"),
+          disabled: !newGroupName.trim() || !newGroupType,
+          testId: "button-confirm-create-group",
+        }}
+        pending={createGroupMutation.isPending}
+        cancel={{ label: mt("accounts.cancel") }}
+        otherErrors="caller"
+      >
+        <FormTextField
+          control={createForm.control}
+          name="newGroupName"
+          label={mt("accounts.groupName")}
+          required
+          testId="input-group-name"
+          inputProps={{ placeholder: mt("accounts.eGFixedAssets") }}
+        />
+        <FormSelectField
+          control={createForm.control}
+          name="newGroupType"
+          label={mt("accounts.accountType")}
+          required
+          testId="select-group-type"
+          placeholder={mt("accounts.selectAccountType")}
+          options={ACCOUNT_TYPES.map((type) => ({ value: type, label: type }))}
+        />
+      </FormDialog>
 
       {/* Rename Dialog */}
-      <Dialog open={renameOpen} onOpenChange={setRenameOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{mt("accounts.renameGroup")}</DialogTitle>
-          </DialogHeader>
-          <ErpField id="rename-group" label={mt("accounts.groupName")} className="py-2" required>
-            {(control) => (
-              <Input
-                {...control}
-                value={renameName}
-                onChange={(e) => setRenameName(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && renameName.trim() && submitRename()}
-                data-testid="input-rename-group"
-              />
-            )}
-          </ErpField>
-          <ErpFormActions layout="dialog">
-            <Button variant="outline" onClick={() => setRenameOpen(false)}>
-              {mt("accounts.cancel")}
-            </Button>
-            <ErpPendingButton
-              onClick={submitRename}
-              disabled={!renameName.trim()}
-              pending={renameMutation.isPending}
-              pendingLabel={mt("accounts.saving")}
-              data-testid="button-confirm-rename"
-            >
-              {mt("accounts.save")}
-            </ErpPendingButton>
-          </ErpFormActions>
-        </DialogContent>
-      </Dialog>
+      <FormDialog
+        open={renameOpen}
+        onOpenChange={setRenameOpen}
+        title={mt("accounts.renameGroup")}
+        form={renameForm}
+        resetValues={() => renameForm.getValues()}
+        onSubmit={submitRename}
+        submit={{
+          label: mt("accounts.save"),
+          pendingLabel: mt("accounts.saving"),
+          disabled: !renameName.trim(),
+          testId: "button-confirm-rename",
+        }}
+        pending={renameMutation.isPending}
+        cancel={{ label: mt("accounts.cancel") }}
+        otherErrors="caller"
+      >
+        <FormTextField
+          control={renameForm.control}
+          name="renameName"
+          label={mt("accounts.groupName")}
+          required
+          testId="input-rename-group"
+        />
+      </FormDialog>
 
       {/* Add Accounts Dialog */}
       <LegacyAccountGroupsDialog
+        addForm={addForm}
         accountSearch={accountSearch}
         addAccountsOpen={addAccountsOpen}
         assignMutation={assignMutation}
@@ -203,34 +197,6 @@ function LegacyAccountGroups() {
         }}
       />
     </div>
-  );
-}
-
-function GroupTypeSection({
-  newGroupType,
-  setNewGroupType,
-}: {
-  newGroupType: ReturnType<typeof useLegacyAccountGroupsState>["newGroupType"];
-  setNewGroupType: ReturnType<typeof useLegacyAccountGroupsState>["setNewGroupType"];
-}) {
-  const { t: mt } = useModuleTranslation(accountsCatalog);
-  return (
-    <ErpField id="group-type" label={mt("accounts.accountType")} required>
-      {(control) => (
-        <Select value={newGroupType} onValueChange={setNewGroupType}>
-          <SelectTrigger {...control} data-testid="select-group-type">
-            <SelectValue placeholder={mt("accounts.selectAccountType")} />
-          </SelectTrigger>
-          <SelectContent>
-            {ACCOUNT_TYPES.map((t) => (
-              <SelectItem key={t} value={t}>
-                {t}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      )}
-    </ErpField>
   );
 }
 

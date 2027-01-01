@@ -1,23 +1,12 @@
-import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Plus, Banknote } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { NumericInput } from "@/components/ui/numeric-input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
 import { useFactoryEmployeeAdvancesTabState } from "./useFactoryEmployeeAdvancesTabState";
 import { FactoryEmployeeAdvancesTabSection } from "./FactoryEmployeeAdvancesTabSection";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
+import { FactoryEmployeeRepaymentDialog } from "./FactoryEmployeeRepaymentDialog";
 import { FactoryEmployeeAdvancesTabDialog } from "./FactoryEmployeeAdvancesTabDialog";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryPayrollCatalog } from "@/i18n/catalog/factory-payroll";
@@ -121,106 +110,32 @@ export default function FactoryEmployeeAdvancesTab() {
         setAddOpen={setAddOpen}
       />
 
-      <Dialog open={!!repayOpen} onOpenChange={(o) => !o && setRepayOpen(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t("factory-payroll.recordRepayment")}</DialogTitle>
-            <DialogDescription>
-              {repayOpen &&
-                t("factory-payroll.advanceOfRemaining", {
-                  fmt: String(fmt(repayOpen.amount)),
-                  fmt2: String(fmt(repayOpen.remainingBalance)),
-                })}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-3">
-            <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
-              <div>
-                <Label htmlFor="input-repay-date">{t("factory-payroll.date")}</Label>
-                <Input
-                  id="input-repay-date"
-                  type="date"
-                  value={repayForm.repaymentDate}
-                  onChange={(e) => setRepayForm((f) => ({ ...f, repaymentDate: e.target.value }))}
-                  data-testid="input-repay-date"
-                />
-              </div>
-              <div>
-                <Label htmlFor="input-repay-amount">{t("factory-payroll.amount")}</Label>
-                <NumericInput
-                  id="input-repay-amount"
-                  placeholder="0.00"
-                  value={repayForm.amount}
-                  onChange={(e) => setRepayForm((f) => ({ ...f, amount: e.target.value }))}
-                  data-testid="input-repay-amount"
-                />
-              </div>
-            </div>
-            <div>
-              <Label>{t("factory-payroll.cashAccount")}</Label>
-              <UnifiedAccountPicker
-                options={cashAccounts.map((account) => ({ value: String(account.id), name: account.name }))}
-                value={repayForm.cashAccountId}
-                onChange={(v) => setRepayForm((f) => ({ ...f, cashAccountId: v }))}
-                placeholder={t("factory-payroll.selectAccount")}
-                testId="select-repay-cash-account"
-              />
-            </div>
-            <div>
-              <Label htmlFor="input-repay-notes">{t("factory-payroll.notes")}</Label>
-              <Textarea
-                id="input-repay-notes"
-                placeholder={t("factory-payroll.optionalNotes")}
-                value={repayForm.notes}
-                onChange={(e) => setRepayForm((f) => ({ ...f, notes: e.target.value }))}
-                rows={2}
-                data-testid="input-repay-notes"
-              />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setRepayOpen(null)}>
-              {t("factory-payroll.cancel")}
-            </Button>
-            <Button
-              onClick={() => repayMutation.mutate()}
-              disabled={!repayForm.amount || !repayForm.cashAccountId}
-              isLoading={repayMutation.isPending && t("factory-payroll.recordRepayment")}
-              data-testid="button-confirm-repay"
-            >
-              {t("factory-payroll.recordRepayment")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <FactoryEmployeeRepaymentDialog
+        cashAccounts={cashAccounts}
+        repayForm={repayForm}
+        repayMutation={repayMutation}
+        repayOpen={repayOpen}
+        setRepayOpen={setRepayOpen}
+      />
 
-      <Dialog open={!!deleteConfirm} onOpenChange={(o) => !o && setDeleteConfirm(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t("factory-payroll.deleteAdvance")}</DialogTitle>
-            <DialogDescription>
-              {tNode("factory-payroll.thisWillPermanentlyDelete", {
-                deleteConfirm: deleteConfirm && fmt(deleteConfirm.amount),
-                firstName: deleteConfirm?.firstName,
-                lastName: deleteConfirm?.lastName,
-              })}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setDeleteConfirm(null)}>
-              {t("factory-payroll.cancel")}
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={() => deleteConfirm && deleteMutation.mutate(deleteConfirm.id)}
-              isLoading={deleteMutation.isPending && t("factory-payroll.delete")}
-              data-testid="button-confirm-delete-advance"
-            >
-              {t("factory-payroll.delete")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDialog
+        open={!!deleteConfirm}
+        onOpenChange={(open) => !open && setDeleteConfirm(null)}
+        tone="destructive"
+        title={t("factory-payroll.deleteAdvance")}
+        description={tNode("factory-payroll.thisWillPermanentlyDelete", {
+          deleteConfirm: deleteConfirm && fmt(deleteConfirm.amount),
+          firstName: deleteConfirm?.firstName,
+          lastName: deleteConfirm?.lastName,
+        })}
+        confirmText={t("factory-payroll.delete")}
+        cancelText={t("factory-payroll.cancel")}
+        confirmButtonTestId="button-confirm-delete-advance"
+        loading={deleteMutation.isPending}
+        onConfirm={async () => {
+          if (deleteConfirm) await deleteMutation.mutateAsync(deleteConfirm.id);
+        }}
+      />
     </div>
   );
 }

@@ -9,11 +9,6 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { useLocation, useRoute } from "wouter";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { apiRequest } from "@/lib/queryClient";
 import { useDateFormat } from "@/contexts/DateFormatContext";
@@ -22,30 +17,10 @@ import type { AuditScan, BatchDetail, InvoicePreview } from "./types";
 import { API } from "@/lib/api/endpoints";
 import { getAppDate } from "@/lib/queryClientGetAppDate";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { factoryLoadingCatalog, factoryLoadingText } from "@/i18n/catalog/factory-loading";
-
-const TRUCK_PLATE_FIELD = {
-  get placeholder() {
-    return factoryLoadingText("factory-loading.eGLeb1234");
-  },
-  id: "ride-truck-plate",
-  "data-testid": "input-truck-plate",
-} as const;
-const DRIVER_NAME_FIELD = {
-  get placeholder() {
-    return factoryLoadingText("factory-loading.driverName");
-  },
-  id: "ride-driver-name",
-  "data-testid": "input-driver-name",
-} as const;
-const DESTINATION_FIELD = {
-  get placeholder() {
-    return factoryLoadingText("factory-loading.destination");
-  },
-  id: "ride-destination",
-  "data-testid": "input-ride-destination",
-} as const;
-const NOTES_FIELD = { rows: 2, id: "ride-notes", "data-testid": "textarea-ride-notes" } as const;
+import { factoryLoadingCatalog } from "@/i18n/catalog/factory-loading";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { FormTextField, FormTextareaField } from "@/components/form-dialog/FormDialogFields";
+import { useLinkedDialogForm } from "@/components/form-dialog/useFormDialogForm";
 
 const NO_SCANS: AuditScan[] = [];
 
@@ -219,60 +194,57 @@ export function FactoryDispatchAddRideDialog({
   >["addRideMutation"];
 }) {
   const { t } = useModuleTranslation(factoryLoadingCatalog);
+  const form = useLinkedDialogForm(rideForm);
+  const set = (field: keyof typeof rideForm) => (value: string) => setRideForm((f) => ({ ...f, [field]: value }));
   return (
-    <Dialog open={addRideOpen} onOpenChange={setAddRideOpen}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t("factory-loading.addTruckRide")}</DialogTitle>
-        </DialogHeader>
-        <div className="space-y-3">
-          <div className="space-y-1.5">
-            <Label htmlFor={TRUCK_PLATE_FIELD.id}>{t("factory-loading.truckPlate")}</Label>
-            <Input
-              {...TRUCK_PLATE_FIELD}
-              value={rideForm.truckPlate}
-              onChange={(e) => setRideForm((f) => ({ ...f, truckPlate: e.target.value }))}
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor={DRIVER_NAME_FIELD.id}>{t("factory-loading.driverName2")}</Label>
-            <Input
-              {...DRIVER_NAME_FIELD}
-              value={rideForm.driverName}
-              onChange={(e) => setRideForm((f) => ({ ...f, driverName: e.target.value }))}
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor={DESTINATION_FIELD.id}>{t("factory-loading.destination")}</Label>
-            <Input
-              {...DESTINATION_FIELD}
-              value={rideForm.destination}
-              onChange={(e) => setRideForm((f) => ({ ...f, destination: e.target.value }))}
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor={NOTES_FIELD.id}>{t("factory-loading.notes")}</Label>
-            <Textarea
-              {...NOTES_FIELD}
-              value={rideForm.notes}
-              onChange={(e) => setRideForm((f) => ({ ...f, notes: e.target.value }))}
-            />
-          </div>
-        </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => setAddRideOpen(false)}>
-            {t("factory-loading.cancel")}
-          </Button>
-          <Button
-            onClick={() => addRideMutation.mutate()}
-            isLoading={addRideMutation.isPending && t("factory-loading.adding")}
-            data-testid="button-add-ride-submit"
-          >
-            {t("factory-loading.addOpenScanner")}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      open={addRideOpen}
+      onOpenChange={setAddRideOpen}
+      form={form}
+      title={t("factory-loading.addTruckRide")}
+      onSubmit={() => addRideMutation.mutate()}
+      pending={addRideMutation.isPending}
+      submit={{
+        label: t("factory-loading.addOpenScanner"),
+        pendingLabel: t("factory-loading.adding"),
+        testId: "button-add-ride-submit",
+      }}
+      cancel={{ label: t("factory-loading.cancel") }}
+      otherErrors="caller"
+    >
+      <FormTextField
+        control={form.control}
+        name="truckPlate"
+        label={t("factory-loading.truckPlate")}
+        onValueChange={set("truckPlate")}
+        inputProps={{ placeholder: t("factory-loading.eGLeb1234") }}
+        testId="input-truck-plate"
+      />
+      <FormTextField
+        control={form.control}
+        name="driverName"
+        label={t("factory-loading.driverName2")}
+        onValueChange={set("driverName")}
+        inputProps={{ placeholder: t("factory-loading.driverName") }}
+        testId="input-driver-name"
+      />
+      <FormTextField
+        control={form.control}
+        name="destination"
+        label={t("factory-loading.destination")}
+        onValueChange={set("destination")}
+        inputProps={{ placeholder: t("factory-loading.destination") }}
+        testId="input-ride-destination"
+      />
+      <FormTextareaField
+        control={form.control}
+        name="notes"
+        label={t("factory-loading.notes")}
+        onValueChange={set("notes")}
+        textareaProps={{ rows: 2 }}
+        testId="textarea-ride-notes"
+      />
+    </FormDialog>
   );
 }
 

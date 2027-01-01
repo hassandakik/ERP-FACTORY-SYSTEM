@@ -15,9 +15,9 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { apiRequest, queryClient } from "@/lib/queryClient";
-import { useToast } from "@/hooks/use-toast";
+import { useQuery } from "@tanstack/react-query";
+import { useSaveAction } from "@/hooks/use-save-action";
+import { apiRequest } from "@/lib/queryClient";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CleanEmptyAccountsDialog } from "./CleanEmptyAccountsDialog";
 import { ResetCompanyDataDialog } from "./SystemMaintenanceDialogs";
@@ -61,7 +61,6 @@ function ResetCompanyDataCard({
 
 export function SystemToolsTab({ appMode, currentUser, selectedCompany, companies }: SystemToolsTabProps) {
   const { t, tNode } = useModuleTranslation(settingsSystemCatalog);
-  const { toast } = useToast();
   const [, navigate] = useLocation();
   const isDev = hasRolePermission(currentUser?.role, "system.developer");
   const isFactory = appMode === "factory";
@@ -76,20 +75,13 @@ export function SystemToolsTab({ appMode, currentUser, selectedCompany, companie
     enabled: isDev,
   });
 
-  const setParentCompanyMutation = useMutation({
+  const setParentCompanyMutation = useSaveAction({
     mutationFn: async (parentCompanyId: number | null) =>
       apiRequest("POST", "/api/system/parent-company", { parentCompanyId }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/system/parent-company"] });
-      toast({ title: t("settings-system.saved"), description: t("settings-system.parentCompanyUpdated") });
-    },
-    onError: () => {
-      toast({
-        title: t("settings-system.updateFailed"),
-        description: t("settings-system.failedToUpdateParent"),
-        variant: "destructive",
-      });
-    },
+    invalidate: [["/api/system/parent-company"]],
+    success: { title: t("settings-system.saved"), description: t("settings-system.parentCompanyUpdated") },
+    errorTitle: t("settings-system.updateFailed"),
+    errorText: () => t("settings-system.failedToUpdateParent"),
   });
 
   const netPositionPath = isFactory

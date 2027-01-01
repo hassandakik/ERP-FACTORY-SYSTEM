@@ -1,27 +1,22 @@
+import { useFormDialogValue } from "@/components/form-dialog/useFormDialogForm";
+import { AddSplitActions, AllocationWarnings, type DraftSplit } from "./CostCenterSplitParts";
 // Extracted from ./VoucherCostCenters.tsx
 import { ErrorText } from "@/components/error-help/ErrorText";
 import Decimal from "decimal.js";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
-import { Plus, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import type { CostCenterCatalog, SourceCostCenterAllocation, VoucherExpenseEntry } from "@/api/costCentersApi";
+import type { ClientErrorLike } from "@/lib/clientError";
 import type { UseMutationResult } from "@tanstack/react-query";
+import type { UseFormReturn } from "react-hook-form";
 import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { financialCatalog, FinancialMessage, financialText } from "@/i18n/catalog/financial";
-
-export type DraftSplit = { costCenterId: string; amountNative: string };
+import { financialCatalog, financialText } from "@/i18n/catalog/financial";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
 
 export function d(v: string | number | null | undefined): Decimal {
   try {
@@ -39,11 +34,8 @@ export function apiError(e: unknown): string {
   return e instanceof Error ? e.message : financialText("financial.unableToSaveCost");
 }
 
-function emptySplit(): DraftSplit {
-  return { costCenterId: "", amountNative: "" };
-}
-
 export function CostCenterEntryEditorDialog({
+  form,
   save,
   onClose,
   entry,
@@ -63,12 +55,11 @@ export function CostCenterEntryEditorDialog({
   remainder,
   duplicated,
   includesArchived,
-  reason,
-  setReason,
   source,
   valid,
 }: {
-  save: UseMutationResult<unknown, Error, void, unknown>;
+  form: UseFormReturn<{ draft: DraftSplit[]; reason: string }>;
+  save: UseMutationResult<unknown, ClientErrorLike, void, unknown>;
   onClose: () => void;
   entry: VoucherExpenseEntry;
   loadingSource: boolean;
@@ -87,227 +78,166 @@ export function CostCenterEntryEditorDialog({
   remainder: Decimal;
   duplicated: boolean;
   includesArchived: boolean;
-  reason: string;
-  setReason: Dispatch<SetStateAction<string>>;
   source: SourceCostCenterAllocation | undefined;
   valid: boolean;
 }) {
   const { t, tNode } = useModuleTranslation(financialCatalog);
+  const [reason, setReason] = useFormDialogValue(form, "reason");
   return (
-    <Dialog
+    <FormDialog
+      title={tNode("financial.costCenterLabel", { accountName: entry.accountName })}
+      contentClassName="max-w-2xl max-h-[90vh] overflow-y-auto"
+      contentTestId="cost-center-split-dialog"
       open
-      onOpenChange={(open) => {
-        if (!open && !save.isPending) onClose();
-      }}
-    >
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto" data-testid="cost-center-split-dialog">
-        <DialogHeader>
-          <DialogTitle>{tNode("financial.costCenterLabel", { accountName: entry.accountName })}</DialogTitle>
-          <AnalyticalAllocationDialog entry={entry} />
-        </DialogHeader>
-        {loadingSource || loadingCatalog ? (
-          <p className="text-sm text-muted-foreground">{t("financial.loadingAllocation")}</p>
-        ) : sourceError ? (
-          <ErrorText role="alert" className="text-sm text-destructive">
-            {apiError(sourceError)}
-          </ErrorText>
-        ) : (
-          <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-3 text-sm rounded-md bg-muted/40 p-3">
-              <div>
-                <div className="text-muted-foreground">{t("financial.originalExpense")}</div>
-                <div className="font-semibold">{money(nativeTotal.toString(), entry.currency)}</div>
-              </div>
-              <div>
-                <div className="text-muted-foreground">{t("financial.historicalUsdAmount")}</div>
-                <div className="font-semibold">{money(baseTotal.toString(), "USD")}</div>
-              </div>
-            </div>
-            {hasAutoSplits && <p className="text-xs text-muted-foreground">{t("financial.theseSplitsAssigned")}</p>}
-            {draft.map((split, index) => (
-              <div key={index} className="flex flex-col sm:flex-row gap-2 items-end rounded-md border p-3">
-                <div className="space-y-1.5 flex-1 w-full min-w-0">
-                  <Label htmlFor={"cc-entry-" + index}>{t("financial.costCenter")}</Label>
-                  <Select
-                    value={split.costCenterId}
-                    onValueChange={(value) => change(index, { costCenterId: value })}
-                    disabled={!canEdit}
-                  >
-                    <SelectTrigger id={"cc-entry-" + index}>
-                      <SelectValue placeholder={t("financial.chooseCostCenter")} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {(catalog?.costCenters || [])
-                        .filter((c) => c.active || String(c.id) === split.costCenterId)
-                        .map((c) => (
-                          <SelectItem key={c.id} value={String(c.id)} disabled={!c.active}>
-                            {c.code} — {c.name}
-                            {!c.active ? ` ${t("financial.archived")}` : ""}
-                          </SelectItem>
-                        ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-1.5 w-full sm:w-36">
-                  <Label htmlFor={"cc-amount-" + index}>
-                    {tNode("financial.amount", { currency: entry.currency })}
-                  </Label>
-                  <Input
-                    id={"cc-amount-" + index}
-                    inputMode="decimal"
-                    value={split.amountNative}
-                    onChange={(e) => change(index, { amountNative: e.target.value })}
-                    disabled={!canEdit}
-                    placeholder="0.00"
-                  />
-                </div>
-                <div className="space-y-1.5 w-full sm:w-20">
-                  <Label htmlFor={"cc-percent-" + index}>%</Label>
-                  <Input
-                    id={"cc-percent-" + index}
-                    inputMode="decimal"
-                    disabled={!canEdit}
-                    value={
-                      nativeTotal.gt(0)
-                        ? d(split.amountNative).times(100).div(nativeTotal).toDecimalPlaces(2).toString()
-                        : "0"
-                    }
-                    onChange={(e) =>
-                      change(index, {
-                        amountNative: d(e.target.value).times(nativeTotal).div(100).toDecimalPlaces(6).toString(),
-                      })
-                    }
-                  />
-                </div>
-                {canEdit && (
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    aria-label={t("financial.removeAllocation")}
-                    onClick={() => {
-                      setDirty(true);
-                      setDraft((s) => s.filter((_, i) => i !== index));
-                    }}
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </Button>
-                )}
-              </div>
-            ))}
-            {canEdit && (
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    setDirty(true);
-                    setDraft((s) => [...s, emptySplit()]);
-                  }}
-                >
-                  <Plus className="w-4 h-4 me-1" /> {t("financial.addSplitLabel")}
-                </Button>
-                {draft.length === 1 && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => change(0, { amountNative: nativeTotal.toFixed(6) })}
-                  >
-                    {t("financial.assignFullAmount")}
-                  </Button>
-                )}
-              </div>
-            )}
-            <div className="rounded-md border p-3 text-sm flex flex-wrap gap-4 justify-between">
-              <span>
-                {tNode("financial.allocated", {
-                  money: <strong>{money(usedNative.toString(), entry.currency)}</strong>,
-                })}
-              </span>
-              <span>
-                {tNode("financial.unallocated", {
-                  money: (
-                    <strong className={remainder.lt(0) ? "text-destructive" : ""}>
-                      {money(remainder.toString(), entry.currency)}
-                    </strong>
-                  ),
-                })}
-              </span>
-            </div>
-            {duplicated && (
-              <ErrorText role="alert" className="text-sm text-destructive">
-                {t("financial.selectEachCostCenter")}
-              </ErrorText>
-            )}
-            {includesArchived && (
-              <ErrorText role="alert" className="text-sm text-destructive">
-                {t("financial.archivedCenters")}
-              </ErrorText>
-            )}
-            {remainder.lt(0) && (
-              <ErrorText role="alert" className="text-sm text-destructive">
-                {t("financial.allocatedAmount")}
-              </ErrorText>
-            )}
-            {canEdit && (
-              <div className="space-y-1.5">
-                <Label htmlFor="cc-reason">{t("financial.reasonChange")}</Label>
-                <Input
-                  id="cc-reason"
-                  value={reason}
-                  maxLength={500}
-                  onChange={(e) => setReason(e.target.value)}
-                  placeholder={t("financial.accountingAllocation")}
-                />
-              </div>
-            )}
-          </div>
-        )}
-        {renderEditorActions({ onClose, save, canEdit, source, valid, loadingCatalog })}
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function AnalyticalAllocationDialog({ entry }: { entry: VoucherExpenseEntry }) {
-  const { t, tNode } = useModuleTranslation(financialCatalog);
-  return (
-    <DialogDescription>
-      {tNode("financial.analyticalAllocation", {
+      onOpenChange={(open) => !open && onClose()}
+      form={form}
+      resetValues={() => form.getValues()}
+      description={tNode("financial.analyticalAllocation", {
         value:
           entry.costTreatment === "INVENTORY_COST"
             ? t("financial.capitalizedInventory")
             : t("financial.recognizedExpense"),
         entryId: entry.entryId,
       })}
-    </DialogDescription>
-  );
-}
-
-function renderEditorActions({
-  onClose,
-  save,
-  canEdit,
-  source,
-  valid,
-  loadingCatalog,
-}: Pick<
-  Parameters<typeof CostCenterEntryEditorDialog>[0],
-  "onClose" | "save" | "canEdit" | "source" | "valid" | "loadingCatalog"
->) {
-  return (
-    <DialogFooter className="gap-2">
-      <Button variant="outline" onClick={onClose} disabled={save.isPending}>
-        <FinancialMessage k="financial.close" />
-      </Button>
-      {canEdit && (
-        <Button onClick={() => save.mutate()} disabled={!source || !valid || save.isPending || loadingCatalog}>
-          {save.isPending ? (
-            <FinancialMessage k="financial.saving" />
-          ) : (
-            <FinancialMessage k="financial.saveAllocation" />
+      onSubmit={() => save.mutateAsync()}
+      otherErrors="caller"
+      submitKey="none"
+      pending={save.isPending}
+      submit={{
+        hidden: !canEdit,
+        disabled: !source || !valid || loadingCatalog,
+        label: t("financial.saveAllocation"),
+        pendingLabel: t("financial.saving"),
+      }}
+      cancel={{ label: t("financial.close") }}
+    >
+      {loadingSource || loadingCatalog ? (
+        <p className="text-sm text-muted-foreground">{t("financial.loadingAllocation")}</p>
+      ) : sourceError ? (
+        <ErrorText role="alert" className="text-sm text-destructive">
+          {apiError(sourceError)}
+        </ErrorText>
+      ) : (
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-3 text-sm rounded-md bg-muted/40 p-3">
+            <div>
+              <div className="text-muted-foreground">{t("financial.originalExpense")}</div>
+              <div className="font-semibold">{money(nativeTotal.toString(), entry.currency)}</div>
+            </div>
+            <div>
+              <div className="text-muted-foreground">{t("financial.historicalUsdAmount")}</div>
+              <div className="font-semibold">{money(baseTotal.toString(), "USD")}</div>
+            </div>
+          </div>
+          {hasAutoSplits && <p className="text-xs text-muted-foreground">{t("financial.theseSplitsAssigned")}</p>}
+          {draft.map((split, index) => (
+            <div key={index} className="flex flex-col sm:flex-row gap-2 items-end rounded-md border p-3">
+              <div className="space-y-1.5 flex-1 w-full min-w-0">
+                <Label htmlFor={"cc-entry-" + index}>{t("financial.costCenter")}</Label>
+                <Select
+                  value={split.costCenterId}
+                  onValueChange={(value) => change(index, { costCenterId: value })}
+                  disabled={!canEdit}
+                >
+                  <SelectTrigger id={"cc-entry-" + index}>
+                    <SelectValue placeholder={t("financial.chooseCostCenter")} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(catalog?.costCenters || [])
+                      .filter((c) => c.active || String(c.id) === split.costCenterId)
+                      .map((c) => (
+                        <SelectItem key={c.id} value={String(c.id)} disabled={!c.active}>
+                          {c.code} — {c.name}
+                          {!c.active ? ` ${t("financial.archived")}` : ""}
+                        </SelectItem>
+                      ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5 w-full sm:w-36">
+                <Label htmlFor={"cc-amount-" + index}>{tNode("financial.amount", { currency: entry.currency })}</Label>
+                <Input
+                  id={"cc-amount-" + index}
+                  inputMode="decimal"
+                  value={split.amountNative}
+                  onChange={(e) => change(index, { amountNative: e.target.value })}
+                  disabled={!canEdit}
+                  placeholder="0.00"
+                />
+              </div>
+              <div className="space-y-1.5 w-full sm:w-20">
+                <Label htmlFor={"cc-percent-" + index}>%</Label>
+                <Input
+                  id={"cc-percent-" + index}
+                  inputMode="decimal"
+                  disabled={!canEdit}
+                  value={
+                    nativeTotal.gt(0)
+                      ? d(split.amountNative).times(100).div(nativeTotal).toDecimalPlaces(2).toString()
+                      : "0"
+                  }
+                  onChange={(e) =>
+                    change(index, {
+                      amountNative: d(e.target.value).times(nativeTotal).div(100).toDecimalPlaces(6).toString(),
+                    })
+                  }
+                />
+              </div>
+              {canEdit && (
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  aria-label={t("financial.removeAllocation")}
+                  onClick={() => {
+                    setDirty(true);
+                    setDraft((s) => s.filter((_, i) => i !== index));
+                  }}
+                >
+                  <Trash2 className="w-4 h-4" />
+                </Button>
+              )}
+            </div>
+          ))}
+          <AddSplitActions
+            canEdit={canEdit}
+            change={change}
+            draft={draft}
+            nativeTotal={nativeTotal}
+            setDirty={setDirty}
+            setDraft={setDraft}
+          />
+          <div className="rounded-md border p-3 text-sm flex flex-wrap gap-4 justify-between">
+            <span>
+              {tNode("financial.allocated", {
+                money: <strong>{money(usedNative.toString(), entry.currency)}</strong>,
+              })}
+            </span>
+            <span>
+              {tNode("financial.unallocated", {
+                money: (
+                  <strong className={remainder.lt(0) ? "text-destructive" : ""}>
+                    {money(remainder.toString(), entry.currency)}
+                  </strong>
+                ),
+              })}
+            </span>
+          </div>
+          <AllocationWarnings duplicated={duplicated} includesArchived={includesArchived} remainder={remainder} />
+          {canEdit && (
+            <div className="space-y-1.5">
+              <Label htmlFor="cc-reason">{t("financial.reasonChange")}</Label>
+              <Input
+                id="cc-reason"
+                value={reason}
+                maxLength={500}
+                onChange={(e) => setReason(e.target.value)}
+                placeholder={t("financial.accountingAllocation")}
+              />
+            </div>
           )}
-        </Button>
+        </div>
       )}
-    </DialogFooter>
+    </FormDialog>
   );
 }

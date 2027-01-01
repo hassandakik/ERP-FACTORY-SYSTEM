@@ -2,6 +2,7 @@ import { canStageRoleDecision, decisions, matrixActions, readableResource, ruleK
 import type { AccessControlAction, AccessControlResource, AccessDecision } from "@shared/accessControlV2";
 import { describeAction } from "./RolePermissionMatrixFilters";
 import { ErpNativeSelect } from "@/erp-core/ErpNativeSelect";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
 import { EmptyState } from "@/components/ui/page-state";
 import type { useRolePermissionMatrixSave } from "./useRolePermissionMatrixSave";
@@ -115,43 +116,32 @@ export function RolePermissionMatrixTable({ visibleResources, ...props }: Matrix
   if (isPhone) return <ResourceCards visibleResources={visibleResources} {...props} />;
 
   return (
-    <div
-      className="max-h-[70vh] min-w-0 max-w-full overflow-auto rounded-xl border"
-      role="region"
-      aria-label={t("settings-users.rolePermissionsMatrix")}
-      tabIndex={0}
-    >
-      <table data-mobile-matrix className="w-full min-w-max border-separate border-spacing-0 text-sm">
-        <thead className="sticky top-0 z-20 bg-muted">
-          <tr>
-            <th scope="col" className="sticky start-0 z-30 min-w-[12rem] border-b border-e bg-muted p-3 text-start">
-              {t("settings-users.resource")}
-            </th>
-            {matrixActions.map((action) => (
-              <th scope="col" key={action} className="min-w-[7rem] border-b p-3 text-start font-medium">
-                {describeAction(action)}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {visibleResources.map((resource) => (
-            <tr key={resource} className="group hover:bg-muted/30">
-              <th
-                scope="row"
-                className="sticky start-0 z-10 border-b border-e bg-card p-3 text-start group-hover:bg-muted"
-              >
-                <ResourceTitle resource={resource} />
-              </th>
-              {matrixActions.map((action) => (
-                <td key={action} className="border-b p-2 align-top">
-                  <DecisionSelect {...props} resource={resource} action={action} />
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <DataTable
+      mobileLayout="scroll"
+      maxHeight="70vh"
+      stickyFirstColumn
+      className="min-w-max"
+      wrapperClassName="rounded-xl"
+      scrollLabel={t("settings-users.rolePermissionsMatrix")}
+      columns={[
+        {
+          id: "resource",
+          header: t("settings-users.resource"),
+          headerClassName: "min-w-[12rem] p-3 sm:px-3",
+          className: "p-3 text-start",
+          rowHeader: true,
+          cell: (resource) => <ResourceTitle resource={resource} />,
+        },
+        ...matrixActions.map((action): DataTableColumn<AccessControlResource> => ({
+          id: action,
+          header: describeAction(action),
+          headerClassName: "min-w-[7rem] p-3 sm:px-3 font-medium",
+          className: "p-2 align-top",
+          cell: (resource) => <DecisionSelect {...props} resource={resource} action={action} />,
+        })),
+      ]}
+      rows={visibleResources}
+      rowKey={(resource) => resource}
+    />
   );
 }

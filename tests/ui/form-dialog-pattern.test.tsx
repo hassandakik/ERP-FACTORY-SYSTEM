@@ -19,12 +19,23 @@ import { installFakeApi, respond } from "./fakeApi";
 const schema = z.object({ name: requiredText(), qty: numberText({ positive: true }) });
 type Values = z.infer<typeof schema>;
 
-function Harness({ onSubmit, pending = false }: { onSubmit: (values: Values) => unknown; pending?: boolean }) {
+function Harness({
+  onSubmit,
+  pending = false,
+  submitKey,
+}: {
+  onSubmit: (values: Values) => unknown;
+  pending?: boolean;
+  submitKey?: "enter" | "ctrl-enter" | "none";
+}) {
   const [open, setOpen] = useState(true);
   const form = useFormDialogForm(schema, { name: "", qty: "" });
   return (
     <>
       <span data-testid="state">{open ? "open" : "closed"}</span>
+      <button type="button" data-testid="button-open" onClick={() => setOpen(true)}>
+        Open
+      </button>
       <FormDialog
         open={open}
         onOpenChange={setOpen}
@@ -32,16 +43,18 @@ function Harness({ onSubmit, pending = false }: { onSubmit: (values: Values) => 
         title="Add item"
         description="Name and quantity."
         pending={pending}
+        submitKey={submitKey}
         onSubmit={async (values) => {
           await onSubmit(values);
           setOpen(false);
         }}
         contentTestId="dialog-add-item"
-        submitTestId="button-save-item"
-        cancelTestId="button-cancel-item"
+        submit={{ testId: "button-save-item" }}
+        cancel={{ testId: "button-cancel-item" }}
       >
         <FormTextField control={form.control} name="name" label="Name" required testId="input-name" />
         <FormNumberField control={form.control} name="qty" label="Quantity" testId="input-qty" />
+        <button data-testid="button-show-details">Show details</button>
       </FormDialog>
     </>
   );
@@ -61,6 +74,21 @@ afterEach(() => {
 });
 
 describe("FormDialog pattern", () => {
+  it("starts empty again after a save when the same dialog is reopened", async () => {
+    const onSubmit = vi.fn();
+    render(<Harness onSubmit={onSubmit} />);
+    const user = userEvent.setup();
+    await user.type(screen.getByTestId("input-name"), "Shoes");
+    await user.type(screen.getByTestId("input-qty"), "4");
+    await user.click(screen.getByTestId("button-save-item"));
+    await waitFor(() => expect(screen.getByTestId("state").textContent).toBe("closed"));
+    expect(onSubmit).toHaveBeenCalledWith({ name: "Shoes", qty: "4" });
+
+    await user.click(screen.getByTestId("button-open"));
+    expect((screen.getByTestId("input-name") as HTMLInputElement).value).toBe("");
+    expect((screen.getByTestId("input-qty") as HTMLInputElement).value).toBe("");
+  });
+
   it("shows each validation message under its field, labelled and described, and does not submit", async () => {
     const onSubmit = vi.fn();
     render(<Harness onSubmit={onSubmit} />);
@@ -96,6 +124,36 @@ describe("FormDialog pattern", () => {
     expect(screen.getByTestId("state").textContent).toBe("closed");
   });
 
+  it("saves only from its own button, not from another button that stands in the form", async () => {
+    const onSubmit = vi.fn();
+    render(<Harness onSubmit={onSubmit} />);
+    const user = userEvent.setup();
+    await user.type(screen.getByTestId("input-name"), "Shoes");
+    await user.type(screen.getByTestId("input-qty"), "2");
+    await user.click(screen.getByTestId("button-show-details"));
+    expect(screen.getByTestId("state")).toHaveTextContent("open");
+    await user.click(screen.getByTestId("button-save-item"));
+    await waitFor(() => expect(screen.getByTestId("state")).toHaveTextContent("closed"));
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  it("can keep Enter from saving, or ask for Ctrl+Enter", async () => {
+    const onSubmit = vi.fn();
+    const user = userEvent.setup();
+    const { unmount } = render(<Harness onSubmit={onSubmit} submitKey="none" />);
+    await user.type(screen.getByTestId("input-name"), "Shirts");
+    await user.type(screen.getByTestId("input-qty"), "2{Enter}{Control>}{Enter}{/Control}");
+    expect(onSubmit).not.toHaveBeenCalled();
+    unmount();
+
+    render(<Harness onSubmit={onSubmit} submitKey="ctrl-enter" />);
+    await user.type(screen.getByTestId("input-name"), "Shirts");
+    await user.type(screen.getByTestId("input-qty"), "2{Enter}");
+    expect(onSubmit).not.toHaveBeenCalled();
+    await user.keyboard("{Control>}{Enter}{/Control}");
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({ name: "Shirts", qty: "2" }));
+  });
+
   it("lets a form opened with valid values be saved straight away, and submits on Enter after fast typing", async () => {
     const onSubmit = vi.fn();
     function Prefilled() {
@@ -108,7 +166,7 @@ describe("FormDialog pattern", () => {
           title="Edit item"
           resetValues={{ name: "Bolt", qty: "4" }}
           onSubmit={onSubmit}
-          submitTestId="button-save-item"
+          submit={{ testId: "button-save-item" }}
         >
           <FormTextField control={form.control} name="name" label="Name" testId="input-name" />
           <FormNumberField control={form.control} name="qty" label="Quantity" testId="input-qty" />

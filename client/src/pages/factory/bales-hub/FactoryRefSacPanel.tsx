@@ -2,7 +2,6 @@ import { PaginationBar } from "@/components/PaginationBar";
 import { useLoadedPages } from "@/hooks/use-loaded-pages";
 import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { apiRequest } from "@/lib/queryClient";
 import { companyQueryKey } from "@/lib/companyQueryScope";
@@ -23,6 +22,7 @@ import { useRefSacLabelPrinting } from "./useRefSacLabelPrinting";
 import { invalidateRefSacReports } from "./invalidateRefSacReports";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStockCatalog, factoryStockText } from "@/i18n/catalog/factory-stock";
+import { refreshListsAndWait } from "@/lib/refreshGroups";
 
 const endpoint = "/api/factory/master-bales";
 type RefSacRow = RefSacPage["rows"][number];
@@ -42,7 +42,6 @@ export default function FactoryRefSacPanel({ companyId, master, onClose, canMana
   const [latestRefs, setLatestRefs] = useState<string[]>([]);
   const [message, setMessage] = useState("");
   const [messageIsError, setMessageIsError] = useState(false);
-  const queryClient = useQueryClient();
   const url = endpoint + "/" + master.id + "/ref-sacs";
   const printing = useRefSacLabelPrinting(companyId, url);
   const query = useLoadedPages({
@@ -64,8 +63,7 @@ export default function FactoryRefSacPanel({ companyId, master, onClose, canMana
   const refresh = async () => {
     await Promise.all([
       invalidateRefSacReports(),
-      queryClient.invalidateQueries({ queryKey: companyQueryKey(endpoint, companyId) }),
-      queryClient.invalidateQueries({ queryKey: companyQueryKey(url, companyId) }),
+      refreshListsAndWait([companyQueryKey(endpoint, companyId), companyQueryKey(url, companyId)]),
     ]);
   };
   const showError = (error: unknown) => {

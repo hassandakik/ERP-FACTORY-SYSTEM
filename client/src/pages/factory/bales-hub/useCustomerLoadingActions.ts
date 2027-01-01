@@ -1,6 +1,7 @@
 // Extracted from ./useCustomerLoadingState.ts
 import { useRecordChangeMutation } from "@/hooks/useRecordChangeMutation";
 import { apiRequest } from "@/lib/queryClient";
+import { refreshLists } from "@/lib/refreshGroups";
 import type { ColumnKey, CustomerLoadingProduct } from "./customerLoadingTypes";
 import { useCustomerLoadingData } from "./useCustomerLoadingData";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -14,7 +15,6 @@ export function useCustomerLoadingActions({
   loadingQuery,
   proformaDestination,
   proformaName,
-  queryClient,
   selectedProductIds,
   setAvailableNegativeFilter,
   setAvailableZeroFilter,
@@ -42,7 +42,6 @@ export function useCustomerLoadingActions({
   | "loadingQuery"
   | "proformaDestination"
   | "proformaName"
-  | "queryClient"
   | "selectedProductIds"
   | "setAvailableNegativeFilter"
   | "setAvailableZeroFilter"
@@ -78,8 +77,7 @@ export function useCustomerLoadingActions({
       resetSelection();
       setProformaName("");
       setProformaDestination("");
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-proformas"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/v5/stock-allocation"] });
+      refreshLists([["/api/factory/customer-proformas"], ["/api/factory/v5/stock-allocation"]]);
       toast({
         title: t("factory-stock.proformaCreated"),
         description: created?.name

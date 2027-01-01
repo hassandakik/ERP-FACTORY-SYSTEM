@@ -3,14 +3,14 @@
 import { useState } from "react";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { STOCK_ITEMS_PATHS } from "@/lib/api/stockItemsReads";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import type { StockCategory, StockGrade } from "./types";
 import { stockItemsText, stockItemsCatalog } from "@/i18n/catalog/stock-items";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { refreshGroups, refreshLists } from "@/lib/refreshGroups";
 
 function invalidate(key: string, withItemLists = false) {
-  void queryClient.invalidateQueries({ queryKey: [key] });
+  refreshLists([[key]]);
   if (!withItemLists) return;
   refreshLists(refreshGroups.stockItems);
 }

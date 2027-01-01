@@ -1,7 +1,7 @@
 // Extracted from ./usePosImportSubmission.ts
 import { useSaveAction } from "@/hooks/use-save-action";
 import type { ChangeEvent } from "react";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { usePosImportState } from "./usePosImportState";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -112,6 +112,7 @@ export function usePosImportHandlers({
       const res = await apiRequest("POST", "/api/credit-sales-import/import", data);
       return await res.json();
     },
+    invalidate: [[API.vouchers.root.path], [API.customers.list.path], ["/api/customers/for-pos"]],
     onSaved: (data) => {
       toast({
         title: t("pos.usePosImportHandlers.creditSaleImportSuccessful"),
@@ -121,9 +122,6 @@ export function usePosImportHandlers({
           customerName: String(data.customerName),
         }),
       });
-      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.customers.list.path] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/customers/for-pos"] });
 
       const location = locations.find((l) => l.id === parseInt(selectedLocation));
       const customer = customers.find((c) => c.id === parseInt(selectedCustomer));

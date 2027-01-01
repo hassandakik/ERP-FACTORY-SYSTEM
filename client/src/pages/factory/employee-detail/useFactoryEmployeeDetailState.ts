@@ -1,13 +1,13 @@
 import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 // Extracted from ./FactoryEmployeeDetail.tsx to keep that module under the source-size cap.
-import type { ClientErrorLike } from "@/lib/clientError";
-import { useMutation } from "@tanstack/react-query";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { useFactoryEmployeeDetailData } from "./useFactoryEmployeeDetailData";
 import { invalidateFactoryEmployeeWithStatement } from "./factoryEmployeeDetailQueries";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
+import { useSaveAction } from "@/hooks/use-save-action";
+import { serverReasonOnly } from "../employees/serverReasonOnly";
 
 export function useFactoryEmployeeDetailState() {
   const { t } = useModuleTranslation(factoryStaffCatalog);
@@ -18,7 +18,6 @@ export function useFactoryEmployeeDetailState() {
     isDeveloper,
     navigate,
     employeeId,
-    toast,
     selectedCompany,
     recordChanges,
     formatDate,
@@ -44,16 +43,14 @@ export function useFactoryEmployeeDetailState() {
     updateMutation,
   } = factoryEmployeeDetailData;
 
-  const recalcMutation = useMutation({
+  const recalcMutation = useSaveAction({
     mutationFn: createRecalcRequest({ recordChanges, employeeId }),
-    onSuccess: (data) => {
-      invalidateFactoryEmployeeWithStatement(selectedCompany?.id, employeeId);
-      toast({ title: t("factory-staff.balanceRecalculated"), description: formatUsd(data.newBalance, 2) });
-    },
-    onError: (e: ClientErrorLike) => {
-      if (e?._handledGlobally) return;
-      toast({ variant: "destructive", title: e.message });
-    },
+    success: (data) => ({
+      title: t("factory-staff.balanceRecalculated"),
+      description: formatUsd(data.newBalance, 2),
+    }),
+    onSaved: () => invalidateFactoryEmployeeWithStatement(selectedCompany?.id, employeeId),
+    errorTitle: serverReasonOnly,
   });
 
   return {

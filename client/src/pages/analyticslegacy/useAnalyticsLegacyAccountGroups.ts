@@ -1,7 +1,7 @@
 // Extracted from ./useAnalyticsLegacy.tsx to keep that module under the source-size cap.
 import { analyticsLedgerPath } from "./analyticsLedgerPath";
 import { isVisibleAnalyticsAssetAccount } from "./accountMath";
-import { useAccountRenderers } from "./useAccountRenderers";
+import { useAccountLines } from "./useAccountLines";
 import { isInventoryOnlyExpenseAccount } from "./useAnalyticsLegacyWithExpenseParents";
 import { useAnalyticsLegacySalesData } from "./useAnalyticsLegacySalesData";
 
@@ -95,7 +95,7 @@ export function useAnalyticsLegacyAccountGroups({
     window.open(analyticsLedgerPath(appMode, accountId), "_blank");
   };
 
-  const { renderNetProfitAccountsList, renderHierarchicalAccounts } = useAccountRenderers({
+  const { netProfitAccountLines, hierarchicalAccountLines } = useAccountLines({
     expandedAccounts,
     goToStatement,
     toggleAccount,
@@ -110,8 +110,8 @@ export function useAnalyticsLegacyAccountGroups({
     indirectExpenseAccounts,
     liabilityAccounts,
     loansBanksAccounts,
-    renderHierarchicalAccounts,
-    renderNetProfitAccountsList,
+    hierarchicalAccountLines,
+    netProfitAccountLines,
     toggleAccount,
   };
 }

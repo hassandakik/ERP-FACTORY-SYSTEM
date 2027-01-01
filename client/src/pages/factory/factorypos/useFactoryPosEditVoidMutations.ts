@@ -1,8 +1,6 @@
 // Extracted from ./useFactoryPosSaleActions.ts to keep that module under the source-size cap.
-import type { ClientErrorLike } from "@/lib/clientError";
-import { useMutation } from "@tanstack/react-query";
 import { useSaveAction } from "@/hooks/use-save-action";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { isKnownOffline } from "@/lib/offline/connectivityState";
 import { coldStartReadOnlyActive } from "@/lib/offline/coldStartState";
 import { invalidateRefSacReports } from "../bales-hub/invalidateRefSacReports";
@@ -17,31 +15,30 @@ export function useFactoryPosEditSaleMutation({
   editSaleId,
   navigate,
   refSacCheckoutGate,
-  toast,
 }: FactoryPosSaleMutationParams) {
   const { t } = useModuleTranslation(factorySalesCatalog);
-  return useMutation({
-    onSettled: () => refSacCheckoutGate.finishCheckout(),
-    mutationFn: (data: unknown) => apiRequest("PUT", `/api/factory/pos/sales/${editSaleId}`, data),
-    onSuccess: async (res) => {
-      const data = await res.json();
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/pos/sales"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/pos/sales", editSaleId] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/location-inventory"] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
-      toast({
-        title: t("factory-sales.saleUpdated"),
-        description: t("factory-sales.saved", { saleNumber: String(data.saleNumber || editSaleData?.saleNumber) }),
-      });
+  return useSaveAction({
+    mutationFn: async (data: unknown): Promise<{ saleNumber?: string }> => {
+      const res = await apiRequest("PUT", `/api/factory/pos/sales/${editSaleId}`, data);
+      return res.json();
+    },
+    invalidate: [
+      ["/api/factory/pos/sales"],
+      ["/api/factory/pos/sales", editSaleId],
+      ["/api/factory/location-inventory"],
+      [API.factory.daybook.path],
+    ],
+    success: (data) => ({
+      title: t("factory-sales.saleUpdated"),
+      description: t("factory-sales.saved", { saleNumber: String(data.saleNumber || editSaleData?.saleNumber) }),
+    }),
+    onSaved: () => {
       navigate("/factory/daybook");
+      refSacCheckoutGate.finishCheckout();
     },
-    onError: (err: ClientErrorLike) => {
-      toast({
-        title: t("factory-sales.updateFailed"),
-        description: err.message || t("factory-sales.failedToUpdateSale"),
-        variant: "destructive",
-      });
-    },
+    errorTitle: t("factory-sales.updateFailed"),
+    errorFallback: t("factory-sales.failedToUpdateSale"),
+    onFailed: () => refSacCheckoutGate.finishCheckout(),
   });
 }
 

@@ -47,8 +47,8 @@ These have no agreed shared version yet. Each gets one, then a rule.
 
 | Item | Found | Shared version to build |
 |---|---|---|
-| Save actions in the browser | 789 `useMutation` calls in 415 files | Done where the save is a plain one: about 540 saves use `useSaveAction` for the refresh, the message and the failure, and the `save-action` rule stops new copies. 227 plain `useMutation` calls are left in 171 files: saves that change the screen before the server answers, show the failure inside the form, or do several steps after saving. Convert one when you change it anyway |
-| List refresh after a save | 1,475 `invalidateQueries` calls in 470 files | 780 calls in 304 files are left, most of them for one list. Lists refreshed together in several places have a name in `client/src/lib/refreshGroups.ts` (products, mixes and raw stock, factory advances, factory payroll) |
+| Save actions in the browser | 789 `useMutation` calls in 415 files | Done: every save uses `useSaveAction` for the refresh, the message and the failure. 6 are left on purpose, listed [below](#left-on-purpose). The `raw-save` UI ratchet fails on a new one |
+| List refresh after a save | 1,475 `invalidateQueries` calls in 470 files | Done: pages name their lists in the `invalidate` option of `useSaveAction` or use a group from `client/src/lib/refreshGroups.ts`. The calls left are inside the shared refresh, live update and offline code. The `raw-refresh` UI ratchet fails on a new one |
 | Search, filter and page state | 112 files hold their own search state | Typing delay: done, 15 of 16 private timers use `useDebounce` and the `typing-delay` rule stops new ones; waste dispatch keeps its own because it changes page in the same step. Page splitting: 10 more lists use `useClientTablePagination` and the `page-split` rule stops new copies. Filters with a page number: the audit log and the retail sales history now use `usePaginatedFilterState` too, which can remember a list for Back (`viewKey`) without keeping it for the whole session. Left alone: Tickets, whose address changes with each opened ticket, and small lists inside pop-ups |
 | Database locks | 279 mentions in 226 files | Locks used in several places for a whole company: 17 now have a name in `server/lib/companyLocks.ts`, a database test proves each is still the same lock, and the `company-lock` rule stops new copies. Still typed out: files the HMD connector pins, seven files that first need formatting, the raw stock locks 9003 and 9004, and locks used in one place or for one record |
 | PDF documents | 22 files start their own PDF | Done: making, sending, logo and Arabic font, and one table with page breaks, `createPdfTable` in `server/lib/pdfTable.ts`, used by 14 reports. Each keeps its own columns and colours; the `pdf-table` rule stops new copies. Left alone: the sales and Factory invoices, the stock report, the two worker bales reports and the loading report, whose layouts really differ and already break pages correctly, and the file pinned by the HMD connector audit |
@@ -78,9 +78,32 @@ These have no agreed shared version yet. Each gets one, then a rule.
 | Colours written on a page (`bg-blue-600`) | The tokens in `client/src/styles/foundation/index-theme-tokens.css` and `index-brand-tone-tokens.css`: `brand` for the module colour, `success`, `warning`, `destructive`, `ink` for dark panels, `tone-*` where colours only tell things apart | Nothing: the `theme-token-ratchet` baseline is 0 |
 | Colours in the stylesheet of one page | `hsl(var(--shell-hue) ...)`, which follows the module | The stylesheets themselves: 32 hold layout as well as colour. Move one page at a time |
 | Dollar amounts, page titles, tabs, buttons and browser export code | `formatUsd` in `@/lib/format`, `PageHeader` or `PlainPageTitle`, `useHubQueryState`, the sizes of `Button`, `@/lib/exportFile` | Nothing: the UI ratchet is at 0 for all five. Two tab groups inside a pop-up say why they are not in the address |
+| Tables | `DataTable` from `@/components/ui/data-table` | 17, listed [below](#left-on-purpose). The `raw-table` UI ratchet fails on a new one |
+| Pop-up forms | `FormDialog` from `@/components/form-dialog/FormDialog` | 12, listed [below](#left-on-purpose). The `ad-hoc-dialog-form` UI ratchet fails on a new one |
 | Buttons that show a save in progress | `isLoading` on `Button` | 61 files that would grow past the size limit |
 | Role lists | `shared/roleGroups.ts` | `requireRole(...)` on a route, which reads as its own list, and 6 files |
 | Companies named by number | `COMPANY` in `shared/knownCompanies.ts` | 7 files: 5 would grow and 2 hold individually reviewed SQL. The rules themselves stay in code: each is tied to live contracts, accounts or vouchers, so moving one into Settings is an owner decision |
 
 Joining ERP and Factory suppliers, workers, products and containers is separate
 work: see [single-masters.md](single-masters.md).
+
+## Left on purpose
+
+Converting these would change what they do. Each is counted in `config/ratchets.json`, so the
+number can only fall.
+
+| Kind | Where | Why |
+|---|---|---|
+| Table | `FactoryProductionTargetsReportCapture`, `AttendanceReportImage`, `FixedProductionPlannerImage`, `MixBatchWhatsAppPreview` | Turned into a picture that is sent as a report or on WhatsApp |
+| Table | `FactoryPosPrintTemplateParts` (2), `POSDialogs`, `PosImportPrintTemplate`, `vouchers/PrintTemplate`, `TabTruckLocationPrintTable` | Printed receipts and sheets with their own layout |
+| Table | `FactoryStatusBuilder`, `VoucherEntriesTableSection`, `location-inventory/InventoryTable` | Typing grids, used like a spreadsheet |
+| Table | `AccountTransactionRows`, `git-containers/ContainerTable` | Draw only the rows in view, for thousands of rows |
+| Table | `ChatMessageBubble`, `report-builder/EditorGrid` | A table the assistant writes, and a sketch of a report layout |
+| Pop-up form | `LabelPrintSettings`, `StockTransferOrderHeader`, `ProductionRawStockHelpers`, `FactoryMonthlyProductionMatrixDialogSection`, `StockItemDetailsDialogView` | Each change or tab is saved by itself; there is no single Save |
+| Pop-up form | `RemoteSupportWatchDialog`, `SupplierDetailDialog`, `SalesSectionPanel`, `RetailReceiptFilterFields`, `DateJumpDialog` | Nothing to save: a viewer, a list, a filter or a date to jump to |
+| Pop-up form | `SmartTransferGeneratorDialog`, `FixedProductionPlannerDialog` | A full working screen, not a form |
+| Save | `useAccountDisplayOrder`, `useAgentCardPrepaid` | The screen changes before the server answers and goes back if it refuses |
+| Save | `useRecordChangeMutation` | Itself a shared version: it checks the right to change an existing record before saving |
+| Save | `ApplicationLanguageContext` | Changes the language of the whole app |
+| Save | `useExcelAppearanceSettingsTabState` | A save that ends after switching company must touch only the first company's design |
+| Save | `useFactoryWorkerAttendanceReportData` | Attendance ticks must be saved strictly one after another |

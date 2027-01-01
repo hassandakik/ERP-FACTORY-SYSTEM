@@ -1,7 +1,7 @@
 // Extracted from ./useRetailInventoryState.tsx to keep that module under the source-size cap.
 import { confirmAction } from "@/components/ConfirmHost";
 import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import type { RetailVariantAction } from "./RetailCatalogList";
 import type { RetailLabelRequestItem } from "./retailLabels";
 import { deleteVariantWithSupplierCredit, refreshRetailCatalog } from "./retailInventoryActions";
@@ -9,6 +9,7 @@ import type { RetailInventoryToast } from "./retailInventoryLabelSelection";
 import type { RetailProduct, RetailVariant } from "./retailInventoryTypes";
 import type { RetailInventoryViewState } from "./useRetailInventoryViewState";
 import { retailText } from "@/i18n/catalog/retail";
+import { refreshListsAndWait } from "@/lib/refreshGroups";
 
 export interface RetailRecordActionsContext {
   recordChanges: ExistingRecordChangeAccess;
@@ -45,7 +46,7 @@ async function deleteRetailVariant(ctx: RetailRecordActionsContext, product: Ret
       return next;
     });
     await refreshRetailCatalog();
-    await queryClient.invalidateQueries();
+    await refreshListsAndWait([{}]);
     toast({
       title: retailText("retail.retailInventoryRecordActions.itemDeleted"),
       description: retailText("retail.supplierBalanceReducedByCredit", {

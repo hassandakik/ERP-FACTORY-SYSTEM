@@ -48,9 +48,8 @@ export function FactoryEmployeeAdvancesTabDialog({
       resetValues={() => ({ ...addForm })}
       onSubmit={(values) => addMutation.mutateAsync(values)}
       pending={addMutation.isPending}
-      submitLabel={t("factory-payroll.saveAdvance")}
+      submit={{ label: t("factory-payroll.saveAdvance"), testId: "button-confirm-add-advance" }}
       otherErrors="caller"
-      submitTestId="button-confirm-add-advance"
     >
       <FormSelectField
         control={form.control}

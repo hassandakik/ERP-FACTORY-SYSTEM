@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { ArrowLeftRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -24,6 +24,7 @@ import {
 } from "./refTransferShared";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStockCatalog, factoryStockText } from "@/i18n/catalog/factory-stock";
+import { refreshListsAndWait } from "@/lib/refreshGroups";
 
 const lostHelp = () => factoryStockText("factory-stock.markMissingPhysicalBalesAs");
 const transferHelp = () => factoryStockText("factory-stock.movePhysicalBalesBetweenLocations");
@@ -40,7 +41,6 @@ export function useRefTransferOptions(companyId: number) {
 
 export default function FactoryRefStockTransfer({ companyId, options }: { companyId: number; options: Options }) {
   const { t } = useModuleTranslation(factoryStockCatalog);
-  const queryClient = useQueryClient();
   const [markLost, setMarkLost] = useState(false);
   const [postedLost, setPostedLost] = useState<FactoryLostBatchReceipt | null>(null);
   const [source, setSource] = useState("");
@@ -87,7 +87,7 @@ export default function FactoryRefStockTransfer({ companyId, options }: { compan
       setPreview(null);
       setText("");
       setNotes("");
-      await queryClient.invalidateQueries();
+      await refreshListsAndWait([{}]);
     });
   }
   async function reverseTransfer(receipt: FactoryTransferReceipt) {
@@ -96,7 +96,7 @@ export default function FactoryRefStockTransfer({ companyId, options }: { compan
     await run(async () => {
       setPosted(await requests.reverseRefTransfer(companyId, receipt.voucherNumber));
       setPreview(null);
-      await queryClient.invalidateQueries();
+      await refreshListsAndWait([{}]);
     });
   }
   const importFile = (file: File) => {

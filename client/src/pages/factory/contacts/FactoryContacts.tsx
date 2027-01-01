@@ -1,16 +1,15 @@
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
-import { FormSubmitButton } from "@/components/FormSubmitButton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Plus, X } from "lucide-react";
 import { useFactoryContactsState } from "./useFactoryContactsState";
 import { FactoryContactsSection } from "./FactoryContactsSection";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { FormTextField, FormTextareaField } from "@/components/form-dialog/FormDialogFields";
+import { useLinkedDialogForm } from "@/components/form-dialog/useFormDialogForm";
 
 export default function FactoryContacts() {
   const { t, tNode } = useModuleTranslation(factoryStaffCatalog);
@@ -25,7 +24,6 @@ export default function FactoryContacts() {
     editingContact,
     filtered,
     form,
-    formId,
     handleSubmit,
     isLoading,
     openEdit,
@@ -34,7 +32,6 @@ export default function FactoryContacts() {
     pageSize,
     pages,
     prefs,
-    queryClient,
     recordChanges,
     removeNumber,
     safePage,
@@ -57,6 +54,7 @@ export default function FactoryContacts() {
     refetch,
   } = useFactoryContactsState();
 
+  const dialogForm = useLinkedDialogForm(form);
   const contactFilters = { contactFilter, search, setContactFilter, setSearch };
   return (
     <div className="relative flex h-full min-h-0 flex-col overflow-hidden bg-background text-foreground">
@@ -75,7 +73,6 @@ export default function FactoryContacts() {
         pageSize={pageSize}
         pages={pages}
         prefs={prefs}
-        queryClient={queryClient}
         recordChanges={recordChanges}
         safePage={safePage}
         setDeleteTarget={setDeleteTarget}
@@ -88,106 +85,83 @@ export default function FactoryContacts() {
       />
 
       {/* Add / Edit Dialog */}
-      <Dialog
+      <FormDialog
         open={dialogOpen}
-        onOpenChange={(nextOpen) => {
-          if (saveMutation.isPending || saving) return;
-          setDialogOpen(nextOpen);
+        onOpenChange={setDialogOpen}
+        form={dialogForm}
+        title={editingContact ? t("factory-staff.editContact") : t("factory-staff.addContact")}
+        onSubmit={handleSubmit}
+        pending={saveMutation.isPending || saving}
+        submit={{
+          label: editingContact ? t("factory-staff.saveChanges") : t("factory-staff.addContact"),
+          pendingLabel: t("factory-staff.saving"),
         }}
+        cancel={{ label: t("factory-staff.cancel") }}
+        otherErrors="caller"
+        contentClassName="max-w-md"
       >
-        <DialogContent className="max-w-md" aria-busy={saveMutation.isPending || saving}>
-          <DialogHeader>
-            <DialogTitle>{editingContact ? t("factory-staff.editContact") : t("factory-staff.addContact")}</DialogTitle>
-          </DialogHeader>
+        <FormTextField
+          control={dialogForm.control}
+          name="name"
+          label={t("factory-staff.name2")}
+          onValueChange={(name) => setForm((f) => ({ ...f, name }))}
+          inputProps={{ placeholder: t("factory-staff.eGAhmedKarimi") }}
+        />
+        <FormTextField
+          control={dialogForm.control}
+          name="role"
+          label={t("factory-staff.rolePurpose")}
+          onValueChange={(role) => setForm((f) => ({ ...f, role }))}
+          inputProps={{ placeholder: t("factory-staff.eGElectricianPlumber") }}
+        />
 
-          <div className="space-y-4 py-2">
-            <div className="space-y-1.5">
-              <Label htmlFor={`${formId}-name`}>{t("factory-staff.name2")}</Label>
+        <div className="space-y-2" role="group" aria-label={t("factory-staff.phoneNumbers")}>
+          <PhoneNumbersHeader addNumber={addNumber} />
+          {form.numbers.map((n, i) => (
+            <div key={i} className="flex items-center gap-2">
               <Input
-                id={`${formId}-name`}
-                placeholder={t("factory-staff.eGAhmedKarimi")}
-                value={form.name}
-                onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+                aria-label={t("factory-staff.phoneLabel", { value: String(i + 1) })}
+                placeholder={t("factory-staff.labelEGMobile")}
+                value={n.label}
+                onChange={(e) => setNumber(i, "label", e.target.value)}
+                className="w-28 shrink-0 text-sm"
               />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor={`${formId}-role`}>{t("factory-staff.rolePurpose")}</Label>
               <Input
-                id={`${formId}-role`}
-                placeholder={t("factory-staff.eGElectricianPlumber")}
-                value={form.role}
-                onChange={(e) => setForm((f) => ({ ...f, role: e.target.value }))}
+                aria-label={t("factory-staff.phoneNumber", { value: String(i + 1) })}
+                placeholder={t("factory-staff.number")}
+                value={n.number}
+                onChange={(e) => setNumber(i, "number", e.target.value)}
+                className="font-mono text-sm"
               />
+              {form.numbers.length > 1 && (
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className="shrink-0 h-8 w-8 text-muted-foreground"
+                  onClick={() => removeNumber(i)}
+                  aria-label={t("factory-staff.removePhone", { value: String(i + 1) })}
+                  type="button"
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              )}
             </div>
+          ))}
+        </div>
 
-            <div className="space-y-2" role="group" aria-label={t("factory-staff.phoneNumbers")}>
-              <PhoneNumbersHeader addNumber={addNumber} />
-              {form.numbers.map((n, i) => (
-                <div key={i} className="flex items-center gap-2">
-                  <Input
-                    aria-label={t("factory-staff.phoneLabel", { value: String(i + 1) })}
-                    placeholder={t("factory-staff.labelEGMobile")}
-                    value={n.label}
-                    onChange={(e) => setNumber(i, "label", e.target.value)}
-                    className="w-28 shrink-0 text-sm"
-                  />
-                  <Input
-                    aria-label={t("factory-staff.phoneNumber", { value: String(i + 1) })}
-                    placeholder={t("factory-staff.number")}
-                    value={n.number}
-                    onChange={(e) => setNumber(i, "number", e.target.value)}
-                    className="font-mono text-sm"
-                  />
-                  {form.numbers.length > 1 && (
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      className="shrink-0 h-8 w-8 text-muted-foreground"
-                      onClick={() => removeNumber(i)}
-                      aria-label={t("factory-staff.removePhone", { value: String(i + 1) })}
-                      type="button"
-                    >
-                      <X className="h-4 w-4" />
-                    </Button>
-                  )}
-                </div>
-              ))}
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor={`${formId}-notes`}>{t("factory-staff.notes")}</Label>
-              <Textarea
-                id={`${formId}-notes`}
-                placeholder={t("factory-staff.anythingExtraHoursLocation")}
-                value={form.notes}
-                onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
-                rows={3}
-              />
-            </div>
-          </div>
-
-          {saveMutation.isError && (
-            <ErrorText role="alert" className="text-sm text-destructive">
-              {t("factory-staff.contactCouldNotBe")}
-            </ErrorText>
-          )}
-
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setDialogOpen(false)} disabled={saveMutation.isPending || saving}>
-              {t("factory-staff.cancel")}
-            </Button>
-            <FormSubmitButton
-              type="button"
-              onClick={handleSubmit}
-              pending={saveMutation.isPending || saving}
-              pendingLabel={t("factory-staff.saving")}
-            >
-              {editingContact ? t("factory-staff.saveChanges") : t("factory-staff.addContact")}
-            </FormSubmitButton>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        <FormTextareaField
+          control={dialogForm.control}
+          name="notes"
+          label={t("factory-staff.notes")}
+          onValueChange={(notes) => setForm((f) => ({ ...f, notes }))}
+          textareaProps={{ placeholder: t("factory-staff.anythingExtraHoursLocation"), rows: 3 }}
+        />
+        {saveMutation.isError && (
+          <ErrorText role="alert" className="text-sm text-destructive">
+            {t("factory-staff.contactCouldNotBe")}
+          </ErrorText>
+        )}
+      </FormDialog>
 
       <ConfirmDialog
         open={!!deleteTarget}

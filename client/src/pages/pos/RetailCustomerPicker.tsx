@@ -15,22 +15,23 @@ import { SearchField } from "@/components/ui/search-field";
 import { Label } from "@/components/ui/label";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useCompany } from "@/contexts/CompanyContext";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { money } from "./retailPosTypes";
 import { createRetailCustomer, searchRetailCustomers } from "./retailApi";
 import type { RetailCustomerSummary as Customer } from "./retailTypes";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";
+import { refreshListsAndWait } from "@/lib/refreshGroups";
 
 function invalidateRetailCustomerQueries(companyId: number | undefined) {
-  return Promise.all([
-    queryClient.invalidateQueries({ queryKey: ["/api/customers/stats", companyId] }),
-    queryClient.invalidateQueries({ queryKey: [API.customers.list.path, companyId] }),
-    queryClient.invalidateQueries({ queryKey: [API.ledgerAccounts.list.path, companyId] }),
-    queryClient.invalidateQueries({ queryKey: [API.accounts.all.path, companyId] }),
-    queryClient.invalidateQueries({ queryKey: ["/api/pos/customers"] }),
-    queryClient.invalidateQueries({ queryKey: ["retail-pos-customers", companyId] }),
+  return refreshListsAndWait([
+    ["/api/customers/stats", companyId],
+    [API.customers.list.path, companyId],
+    [API.ledgerAccounts.list.path, companyId],
+    [API.accounts.all.path, companyId],
+    ["/api/pos/customers"],
+    ["retail-pos-customers", companyId],
   ]);
 }
 

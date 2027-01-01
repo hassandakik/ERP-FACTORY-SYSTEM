@@ -1,3 +1,4 @@
+import { FormTextField } from "@/components/form-dialog/FormDialogFields";
 import { SalaryCurrencySelector } from "./SalaryCurrencySelector";
 // Extracted from ./WorkerDialogs.tsx
 import { FormDialog } from "@/components/form-dialog/FormDialog";
@@ -38,14 +39,16 @@ export function EditWorkerDialog({
       })}
       onSubmit={(data) => (selectedWorkerForEdit ? updateWorkerMutation.mutateAsync(data) : undefined)}
       pending={updateWorkerMutation.isPending}
-      hideSubmit={!recordChanges.allowed}
-      submitLabel={t("payroll.updateWorker")}
-      pendingLabel={t("payroll.updating")}
+      submit={{
+        hidden: !recordChanges.allowed,
+        label: t("payroll.updateWorker"),
+        pendingLabel: t("payroll.updating"),
+        testId: "button-submit-edit-worker",
+      }}
       otherErrors="caller"
       confirmDiscard={false}
       contentTestId="dialog-edit-worker"
-      submitTestId="button-submit-edit-worker"
-      cancelTestId="button-cancel-edit-worker"
+      cancel={{ testId: "button-cancel-edit-worker" }}
     >
       <EditWorkerNameFields editWorkerForm={editWorkerForm} />
 
@@ -89,18 +92,11 @@ export function EditWorkerDialog({
         )}
       />
 
-      <FormField
+      <FormTextField
         control={editWorkerForm.control}
         name="department"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel>{t("payroll.departmentOptional")}</FormLabel>
-            <FormControl>
-              <Input {...field} data-testid="input-edit-worker-department" />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        )}
+        label={t("payroll.departmentOptional")}
+        testId="input-edit-worker-department"
       />
 
       <FormField

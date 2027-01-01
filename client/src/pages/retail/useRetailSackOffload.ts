@@ -1,13 +1,16 @@
 import { useRef, useState } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useSackOperatorAccess } from "./useSackOperatorAccess";
 import { useSackReviewApproval } from "./useSackReviewGuard";
-import { apiRequest, queryClient } from "@/lib/queryClient";
-import { invalidateCompanyApiFamily } from "@/lib/frontendDataArchitecture";
+import { apiRequest } from "@/lib/queryClient";
 import { getJson, type Location } from "./retailInventoryTypes";
 import { offloadSelection, type Preview, type Choice, type Payload, type Result } from "./retailSackOffloadSelection";
 import { API } from "@/lib/api/endpoints";
 import { retailText } from "@/i18n/catalog/retail";
+import { useSaveAction, shownOnScreen } from "@/hooks/use-save-action";
+import { companyApiFamily } from "@/lib/frontendDataArchitecture";
+import { useFormDialogForm, useFormDialogValue } from "@/components/form-dialog/useFormDialogForm";
+import { z } from "zod";
 const path = "/api/retail/sack-offload";
 export type OffloadProps = {
   companyId: number;
@@ -16,10 +19,14 @@ export type OffloadProps = {
   onClose: () => void;
   onComplete?: () => void;
 };
+/** The chosen destination, and what to move from each sack (by sack id). */
+const offloadSchema = z.object({ destination: z.string(), choices: z.custom<Record<number, Choice>>() });
+
 export function useRetailSackOffload({ companyId, sackIds, locations, onClose, onComplete }: OffloadProps) {
   const { intake: active, offload: canOffload } = useSackOperatorAccess(companyId);
-  const [destination, setDestination] = useState("");
-  const [choices, setChoices] = useState<Record<number, Choice>>({});
+  const form = useFormDialogForm(offloadSchema, { destination: "", choices: {} });
+  const destination = form.watch("destination");
+  const [choices, setChoices] = useFormDialogValue(form, "choices");
   const [error, setError] = useState("");
   const [result, setResult] = useState<Result | null>(null);
   const [retryPayload, setRetryPayload] = useState<Payload | null>(null);
@@ -60,6 +67,7 @@ export function useRetailSackOffload({ companyId, sackIds, locations, onClose, o
     onClose();
   };
   return {
+    form,
     companyId,
     locations,
     active,
@@ -76,7 +84,6 @@ export function useRetailSackOffload({ companyId, sackIds, locations, onClose, o
     save,
     data,
     selectedDestination,
-    setDestination,
     locationName,
     total,
     valid,
@@ -95,36 +102,35 @@ function useOffloadSave(
   canOffload: boolean,
   events: { onSuccess: (data: Result) => void; onError: (message: string) => void; onSettled: () => void }
 ) {
-  return useMutation<Result, Error, Payload>({
+  return useSaveAction<Result, Payload>({
     mutationFn: async (payload) => {
       if (!canOffload || payload.companyId !== companyId) throw Error(retailText("retail.companyChangedReopenSack2"));
       return (await apiRequest("POST", path, payload)).json();
     },
-    onSuccess: async (data) => {
-      events.onSuccess(data);
-      await refreshOffload(companyId);
+    onAccepted: (data) => events.onSuccess(data),
+    invalidate: [
+      ["retail-sack-offload-history", companyId],
+      ["retail-sack-offload-preview", companyId],
+      ["retail-sack-intakes", companyId],
+      ["retail-sack-intake-detail", companyId],
+      ["retail-sack-location-inventory", companyId],
+      ["retail-sack-location-options", companyId],
+      ["retail-products"],
+      ["retail-catalog-navigation"],
+      ["retail-catalog-facets"],
+      ["retail-pos-items"],
+      companyApiFamily(API.daybook.root.path, companyId),
+      companyApiFamily(API.vouchers.root.path, companyId),
+    ],
+    waitForRefresh: true,
+    onSaved: events.onSettled,
+    errorTitle: shownOnScreen,
+    onFailed: (e) => {
+      events.onError(e.message ?? "");
+      events.onSettled();
     },
-    onError: (e) => events.onError(e.message),
-    onSettled: events.onSettled,
   });
 }
-async function refreshOffload(companyId: number) {
-  await Promise.all([
-    queryClient.invalidateQueries({ queryKey: ["retail-sack-offload-history", companyId] }),
-    queryClient.invalidateQueries({ queryKey: ["retail-sack-offload-preview", companyId] }),
-    queryClient.invalidateQueries({ queryKey: ["retail-sack-intakes", companyId] }),
-    queryClient.invalidateQueries({ queryKey: ["retail-sack-intake-detail", companyId] }),
-    queryClient.invalidateQueries({ queryKey: ["retail-sack-location-inventory", companyId] }),
-    queryClient.invalidateQueries({ queryKey: ["retail-sack-location-options", companyId] }),
-    queryClient.invalidateQueries({ queryKey: ["retail-products"] }),
-    queryClient.invalidateQueries({ queryKey: ["retail-catalog-navigation"] }),
-    queryClient.invalidateQueries({ queryKey: ["retail-catalog-facets"] }),
-    queryClient.invalidateQueries({ queryKey: ["retail-pos-items"] }),
-    invalidateCompanyApiFamily(queryClient, API.daybook.root.path, companyId),
-    invalidateCompanyApiFamily(queryClient, API.vouchers.root.path, companyId),
-  ]);
-}
-
 function useOffloadPreview(companyId: number, ids: number[], canOffload: boolean) {
   const idList = ids.join(",");
   return useQuery<Preview>({

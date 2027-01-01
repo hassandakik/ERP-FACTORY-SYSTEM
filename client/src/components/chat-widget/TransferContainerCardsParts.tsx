@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { StockTransferDraft, VerifyContainerDraft, DataQueryResult } from "./chatWidgetTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { chatCatalog, chatText } from "@/i18n/catalog/chat";
+import { DataTable } from "@/components/ui/data-table";
 
 type OtwDetail = NonNullable<StockTransferDraft["items"][number]["otwDetails"]>[number];
 // ── Compact OTW (on-the-way) line for the AI stock transfer confirmation card ──
@@ -154,30 +155,21 @@ export function DataQueryResultCard({ result, onDismiss }: { result: DataQueryRe
           </div>
         )}
         {result.table && result.table.rows.length > 0 && (
-          <div className="overflow-auto max-h-52 rounded-md border border-border/50">
-            <table className="w-full text-xs min-w-max">
-              <thead>
-                <tr className="bg-muted/40 border-b border-border">
-                  {result.table.headers.map((h, i) => (
-                    <th key={i} className="text-start py-1.5 px-2 font-medium text-muted-foreground whitespace-nowrap">
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {result.table.rows.map((row, i) => (
-                  <tr key={i} className="border-b border-border/40 last:border-0 hover-elevate">
-                    {row.map((cell, j) => (
-                      <td key={j} className="py-1.5 px-2 whitespace-nowrap">
-                        {cell}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <DataTable
+            rows={result.table.rows}
+            rowKey={(_row, index) => index}
+            mobileLayout="scroll"
+            density="compact"
+            maxHeight="13rem"
+            className="w-full text-xs min-w-max"
+            wrapperClassName="rounded-md border border-border/50"
+            columns={result.table.headers.map((header, index) => ({
+              id: String(index),
+              header,
+              className: "whitespace-nowrap",
+              cell: (row: string[]) => row[index],
+            }))}
+          />
         )}
         {result.table && result.table.rows.length === 0 && !result.noData && !result.summary && (
           <p className="text-sm text-muted-foreground">{t("chat.noRecordsFound")}</p>

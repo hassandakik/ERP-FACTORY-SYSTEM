@@ -1,12 +1,10 @@
 import { shopPaymentState } from "./shopPayment";
-import type { ClientErrorLike } from "@/lib/clientError";
 /**
  * PaymentForm — extracted sub-component.
  *
  * Extracted from PropertyRentalPage.tsx during the Phase 4 god-file split.
  */
 import { useState, useMemo, useRef, useEffect } from "react";
-import { useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
 import { isKnownOffline } from "@/lib/offline/connectivityState";
@@ -16,7 +14,6 @@ import { useConnectivity } from "@/contexts/ConnectivityContext";
 import { API } from "@/lib/api/endpoints";
 import { Button } from "@/components/ui/button";
 import { DialogFooter } from "@/components/ui/dialog";
-import { useToast } from "@/hooks/use-toast";
 import type { CashAccount, Contract } from "../types";
 import { buildPaymentAllocations } from "../utils";
 import { useApiBase } from "../shared";
@@ -30,6 +27,7 @@ import {
 import { getAppDate } from "@/lib/queryClientGetAppDate";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { propertyRentalCatalog, propertyRentalText } from "@/i18n/catalog/property-rental";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 function queueableLease(
   apiBase: string,
@@ -92,7 +90,6 @@ export function PaymentForm({
   const { isOnline } = useConnectivity();
   const offline = OFFLINE_MODE_ENABLED && !isOnline;
   const cashAccounts = useRentalPaymentAccounts(apiBase, fallbackAccounts);
-  const { toast } = useToast();
   const [form, setForm] = useState<PaymentFormValues>({
     cashAccountId: "" as string,
     amount: "",
@@ -123,67 +120,68 @@ export function PaymentForm({
     cashAccounts,
   });
 
-  const pay = useMutation({
-    networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
-    mutationFn: () => {
-      const payload = {
-        contractId: contract.id,
-        cashAccountId: form.cashAccountId ? parseInt(form.cashAccountId) : null,
-        amount: form.amount,
-        paymentDate: form.paymentDate,
-        notes: form.notes,
-        currency: form.currency,
-        exchangeRate: form.exchangeRate,
-        scheduleFuturePayment,
-      };
-      const fingerprint = JSON.stringify(payload);
-      const id = paymentRequest.current?.fingerprint === fingerprint ? paymentRequest.current.id : crypto.randomUUID();
-      if (OFFLINE_MODE_ENABLED && isKnownOffline()) {
-        if (paymentRequest.current?.onlineAttempted)
-          throw new Error(propertyRentalText("property-rental.aLivePaymentWas"));
-        if (!canQueue || !contract.companyId || !contract.offlineReceiptFingerprint) {
-          throw new Error(propertyRentalText("property-rental.prepareThisOrdinaryProperties"));
+  const sendPayment = () => {
+    const payload = {
+      contractId: contract.id,
+      cashAccountId: form.cashAccountId ? parseInt(form.cashAccountId) : null,
+      amount: form.amount,
+      paymentDate: form.paymentDate,
+      notes: form.notes,
+      currency: form.currency,
+      exchangeRate: form.exchangeRate,
+      scheduleFuturePayment,
+    };
+    const fingerprint = JSON.stringify(payload);
+    const id = paymentRequest.current?.fingerprint === fingerprint ? paymentRequest.current.id : crypto.randomUUID();
+    if (OFFLINE_MODE_ENABLED && isKnownOffline()) {
+      if (paymentRequest.current?.onlineAttempted)
+        throw new Error(propertyRentalText("property-rental.aLivePaymentWas"));
+      if (!canQueue || !contract.companyId || !contract.offlineReceiptFingerprint) {
+        throw new Error(propertyRentalText("property-rental.prepareThisOrdinaryProperties"));
+      }
+      paymentRequest.current = { fingerprint, id, onlineAttempted: false };
+      return captureOfflineWriteForSignedInUser(
+        queryClient.getQueryData([API.auth.me.path]),
+        "POST",
+        API.offlineQueue.propertiesRentReceipt.path,
+        {
+          companyId: contract.companyId,
+          contractId: contract.id,
+          unitId,
+          cashAccountId: Number(form.cashAccountId),
+          amount: form.amount,
+          paymentDate: form.paymentDate,
+          currency: "USD",
+          notes: form.notes,
+          contractFingerprint: contract.offlineReceiptFingerprint,
+          clientRequestId: id,
         }
-        paymentRequest.current = { fingerprint, id, onlineAttempted: false };
-        return captureOfflineWriteForSignedInUser(
-          queryClient.getQueryData([API.auth.me.path]),
-          "POST",
-          API.offlineQueue.propertiesRentReceipt.path,
-          {
-            companyId: contract.companyId,
-            contractId: contract.id,
-            unitId,
-            cashAccountId: Number(form.cashAccountId),
-            amount: form.amount,
-            paymentDate: form.paymentDate,
-            currency: "USD",
-            notes: form.notes,
-            contractFingerprint: contract.offlineReceiptFingerprint,
-            clientRequestId: id,
-          }
-        );
-      }
-      paymentRequest.current = { fingerprint, id, onlineAttempted: true };
-      return apiRequest("POST", apiBase + "/payments", { ...payload, clientRequestId: id });
-    },
-    onSuccess: async (res) => {
+      );
+    }
+    paymentRequest.current = { fingerprint, id, onlineAttempted: true };
+    return apiRequest("POST", apiBase + "/payments", { ...payload, clientRequestId: id });
+  };
+  const pay = useSaveAction({
+    networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
+    mutationFn: async () => {
+      const res = await sendPayment();
       paymentRequest.current = null;
-      const data = (await res.json()) as { scheduled?: boolean };
-      toast(paymentSavedToast(data?.scheduled, form));
-      void queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
-      void queryClient.invalidateQueries({ queryKey: [apiBase + "/units", unitId, "detail"] });
-      void queryClient.invalidateQueries({ queryKey: [apiBase + "/payments/scheduled"] });
-      await queryClient.invalidateQueries({ queryKey: [apiBase + "/payments"] });
-      setForm((f) => ({ ...f, amount: "", notes: "" }));
+      return (await res.json()) as { scheduled?: boolean };
     },
-    onError: (e: ClientErrorLike) => {
-      if ((e as { name?: string }).name === "OfflineQueued") {
-        paymentRequest.current = null;
-        setForm((f) => ({ ...f, amount: "", notes: "" }));
-        return;
-      }
-      if (e._handledGlobally) return;
-      toast({ title: t("property-rental.saveFailed"), description: e.message, variant: "destructive" });
+    invalidate: [
+      [apiBase + "/units"],
+      [apiBase + "/units", unitId, "detail"],
+      [apiBase + "/payments/scheduled"],
+      [apiBase + "/payments"],
+    ],
+    waitForRefresh: true,
+    success: (data) => paymentSavedToast(data?.scheduled, form),
+    onSaved: () => setForm((f) => ({ ...f, amount: "", notes: "" })),
+    errorTitle: t("property-rental.saveFailed"),
+    onFailed: (error) => {
+      if (error.name !== "OfflineQueued") return;
+      paymentRequest.current = null;
+      setForm((f) => ({ ...f, amount: "", notes: "" }));
     },
   });
 

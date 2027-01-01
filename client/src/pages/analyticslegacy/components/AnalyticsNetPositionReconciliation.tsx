@@ -2,7 +2,6 @@ import { useQuery } from "@tanstack/react-query";
 import Decimal from "decimal.js";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { apiRequest } from "@/lib/queryClient";
 import { calculateErpOperatingBridge, differenceErpReconciliation } from "@shared/erpNetPositionReconciliation";
@@ -11,6 +10,7 @@ import { formatSignedSmartCurrency } from "../accountMath";
 import { AnalyticsNetPositionReconciliationNotes } from "./AnalyticsNetPositionReconciliationNotes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { analyticsCatalog, analyticsText } from "@/i18n/catalog/analytics";
+import { DataTable } from "@/components/ui/data-table";
 
 type ReconciliationRow = { label: string; value: number | null; total?: boolean };
 const money = (value: Decimal.Value) => new Decimal(value).toDecimalPlaces(2).toNumber();
@@ -144,21 +144,31 @@ export function AnalyticsNetPositionReconciliation({
 }
 
 function ReconciliationTable({ rows }: { rows: ReconciliationRow[] }) {
+  const { t } = useModuleTranslation(analyticsCatalog);
   return (
-    <Table mobileLayout="cards">
-      <TableBody>
-        {rows.map((row) => (
-          <TableRow key={row.label} className={row.total ? "font-semibold bg-muted/40" : undefined}>
-            <TableCell className="text-sm">{row.label}</TableCell>
-            <TableCell
-              className={`text-end font-mono tabular-nums ${row.value != null && row.value < 0 ? "text-destructive" : ""}`}
-            >
-              {row.value == null ? "—" : formatSignedSmartCurrency(row.value)}
-            </TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+    <DataTable
+      rows={rows}
+      rowKey={(row) => row.label}
+      className="[&_thead]:sr-only"
+      rowProps={(row) => ({ className: row.total ? "font-semibold bg-muted/40" : undefined })}
+      columns={[
+        {
+          id: "component",
+          header: "",
+          label: t("analytics.component"),
+          className: "text-sm",
+          cell: (row) => row.label,
+        },
+        {
+          id: "amount",
+          header: "",
+          label: t("analytics.amount"),
+          numeric: true,
+          className: (row) => `font-mono ${row.value != null && row.value < 0 ? "text-destructive" : ""}`,
+          cell: (row) => (row.value == null ? "—" : formatSignedSmartCurrency(row.value)),
+        },
+      ]}
+    />
   );
 }
 

@@ -1,3 +1,4 @@
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { ErrorState } from "@/components/ui/page-state";
 import { ArrowLeft, Save, Trash2, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -9,14 +10,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/PageHeader";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatNumber, formatUsd } from "@/lib/format";
 import { useFactoryOpeningBalanceEditState } from "./useFactoryOpeningBalanceEditState";
@@ -221,47 +214,26 @@ export default function FactoryOpeningBalanceEdit() {
         </div>
       </div>
 
-      <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5 text-destructive" />
-              {t("factory-containers.deleteOpeningBalance")}
-            </DialogTitle>
-            <DialogDescription>
-              {tNode("factory-containers.thisWillPermanentlyRemove", {
-                containerNumber: <span className="font-semibold">{record.containerNumber}</span>,
-              })}
-            </DialogDescription>
-          </DialogHeader>
-          <DeletionConsequences />
-          <DialogFooter className="gap-2 flex-wrap">
-            <Button variant="outline" onClick={() => setDeleteDialogOpen(false)} data-testid="button-delete-cancel">
-              {t("factory-containers.cancel")}
-            </Button>
-            <DeletingButton deleteMutation={deleteMutation} />
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDialog
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        tone="destructive"
+        title={t("factory-containers.deleteOpeningBalance")}
+        description={tNode("factory-containers.thisWillPermanentlyRemove", {
+          containerNumber: <span className="font-semibold">{record.containerNumber}</span>,
+        })}
+        confirmText={t("factory-containers.yesDelete")}
+        cancelText={t("factory-containers.cancel")}
+        confirmButtonTestId="button-delete-confirm"
+        cancelButtonTestId="button-delete-cancel"
+        loading={deleteMutation.isPending}
+        onConfirm={async () => {
+          await deleteMutation.mutateAsync();
+        }}
+      >
+        <DeletionConsequences />
+      </ConfirmDialog>
     </div>
-  );
-}
-
-function DeletingButton({
-  deleteMutation,
-}: {
-  deleteMutation: ReturnType<typeof useFactoryOpeningBalanceEditState>["deleteMutation"];
-}) {
-  const { t } = useModuleTranslation(factoryContainersCatalog);
-  return (
-    <Button
-      variant="destructive"
-      onClick={() => deleteMutation.mutate()}
-      isLoading={deleteMutation.isPending && t("factory-containers.deleting")}
-      data-testid="button-delete-confirm"
-    >
-      {t("factory-containers.yesDelete")}
-    </Button>
   );
 }
 

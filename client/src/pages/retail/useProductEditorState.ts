@@ -95,6 +95,27 @@ function useSaveProductMutation({
   });
 }
 
+/** Puts new variants without a stock location into the main one. */
+function fillMainLocation(mainLocationId: number) {
+  return (current: DraftState["draft"]) => {
+    let changed = false;
+    const variants = current.variants.map((variant) => {
+      if (
+        variant.id !== undefined ||
+        variant.stocks[0]?.locationId !== "" ||
+        variant.stocks.some((stock) => stock.locationId === mainLocationId)
+      )
+        return variant;
+      changed = true;
+      return {
+        ...variant,
+        stocks: variant.stocks.map((stock, index) => (index === 0 ? { ...stock, locationId: mainLocationId } : stock)),
+      };
+    });
+    return changed ? { ...current, variants } : current;
+  };
+}
+
 export function useProductEditorState({
   open,
   onOpenChange,
@@ -110,6 +131,7 @@ export function useProductEditorState({
 }) {
   const draftState = useProductEditorDraft(product, open);
   const {
+    form,
     isCreateOnly,
     hideInitialStock,
     draft,
@@ -129,26 +151,11 @@ export function useProductEditorState({
   // Only initialize new variants; do not rewrite persisted stock or a chosen location.
   useEffect(() => {
     if (!open || hideInitialStock || mainLocationId === "") return;
-    setDraft((current) => {
-      let changed = false;
-      const variants = current.variants.map((variant) => {
-        if (
-          variant.id !== undefined ||
-          variant.stocks[0]?.locationId !== "" ||
-          variant.stocks.some((stock) => stock.locationId === mainLocationId)
-        )
-          return variant;
-        changed = true;
-        return {
-          ...variant,
-          stocks: variant.stocks.map((stock, index) =>
-            index === 0 ? { ...stock, locationId: mainLocationId } : stock
-          ),
-        };
-      });
-      return changed ? { ...current, variants } : current;
-    });
-  }, [open, product, hideInitialStock, mainLocationId, setDraft]);
+    const fill = fillMainLocation(mainLocationId);
+    // A location filled in for the user is not an unsaved change of theirs.
+    if (form.formState.isDirty) setDraft(fill);
+    else form.reset({ draft: fill(form.getValues("draft")) });
+  }, [open, product, hideInitialStock, mainLocationId, setDraft, form]);
 
   const uploadVariantImages = variantImageUploader(draftState);
 
@@ -171,6 +178,7 @@ export function useProductEditorState({
     brands: brandOptions,
     createBrandMutation,
     draft,
+    form,
     hideInitialStock,
     isCreateOnly,
     locations,

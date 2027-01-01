@@ -1,6 +1,8 @@
 // Owns the Location WhatsApp stock-report dialog: the location, the group list read,
 // the chosen group, the enabled switch and the save/test requests.
-import { type SetStateAction, type Dispatch, useEffect, useMemo, useState } from "react";
+import { useFormDialogForm, useFormDialogValue } from "@/components/form-dialog/useFormDialogForm";
+import { z } from "zod";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { type ExistingRecordChangeAccess, useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { apiRequest } from "@/lib/queryClient";
@@ -78,6 +80,20 @@ function whatsappSavedToast(
   };
 }
 
+const groupSchema = z.object({
+  selectedId: z.string(),
+  enabled: z.boolean(),
+});
+
+async function sendTestMessage(
+  recordChanges: ExistingRecordChangeAccess,
+  { id, whatsappGroupChatId }: WhatsappTestVariables
+) {
+  if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
+  const res = await apiRequest("POST", PATHS.whatsappTest(id), { whatsappGroupChatId });
+  return res.json();
+}
+
 export function useWhatsappGroupDialog(
   canManageWhatsapp: boolean,
   onLocationUpdated: (loc: InventoryLocation) => void
@@ -86,20 +102,15 @@ export function useWhatsappGroupDialog(
   const [open, setOpen] = useState(false);
   const [location, setLocation] = useState<InventoryLocation | null>(null);
   const [search, setSearch] = useState("");
-  const [selectedId, setSelectedId] = useState<string>("");
-  const [enabled, setEnabled] = useState(false);
+  const form = useFormDialogForm(groupSchema, { selectedId: "", enabled: false });
+  const [selectedId, setSelectedId] = useFormDialogValue(form, "selectedId");
+  const [enabled, setEnabled] = useFormDialogValue(form, "enabled");
   const chats = useWhatsappGroupChats(open && canManageWhatsapp, search);
 
-  useEffect(() => {
-    if (!open) return;
-    setEnabled(Boolean(location?.whatsappStockReportsEnabled ?? location?.whatsappGroupChatId));
-  }, [open, location]);
-
   const saveMutation = useSaveAction({
-    mutationFn: async ({ id, whatsappGroupChatId, enabled: reportsEnabled }: WhatsappGroupVariables) =>
-      saveGroupLink(recordChanges, id, whatsappGroupChatId, reportsEnabled),
+    mutationFn: (link: WhatsappGroupVariables) => saveGroupLink(recordChanges, link),
     invalidate: [[API.locations.list.path]],
-    success: (updated) => whatsappSavedToast(updated),
+    success: (updated: InventoryLocation) => whatsappSavedToast(updated),
     onSaved: (updated) => {
       onLocationUpdated(updated);
       setOpen(false);
@@ -108,17 +119,20 @@ export function useWhatsappGroupDialog(
   });
 
   const testMutation = useSaveAction({
-    mutationFn: async ({ id, whatsappGroupChatId }: WhatsappTestVariables) => {
-      if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      const res = await apiRequest("POST", PATHS.whatsappTest(id), { whatsappGroupChatId });
-      return res.json();
-    },
+    mutationFn: (variables: WhatsappTestVariables) => sendTestMessage(recordChanges, variables),
     success: (result) => doneToast(locationInventoryText("location-inventory.whatsappTestSent"), result.message),
     errorTitle: locationInventoryText("location-inventory.whatsappTestFailed"),
   });
 
   const openFor: OpenLocationDialog = (loc, e) => {
-    fillGroupForm({ e, setLocation, loc, setSelectedId, setSearch, setOpen });
+    e?.stopPropagation();
+    setLocation(loc);
+    setSearch("");
+    form.reset({
+      selectedId: loc.whatsappGroupChatId ?? "",
+      enabled: Boolean(loc.whatsappStockReportsEnabled ?? loc.whatsappGroupChatId),
+    });
+    setOpen(true);
   };
 
   const selectedName =
@@ -131,6 +145,7 @@ export function useWhatsappGroupDialog(
   return {
     open: openFor,
     dialogProps: {
+      form,
       open,
       onOpenChange: setOpen,
       locationName: location?.name,
@@ -145,8 +160,9 @@ export function useWhatsappGroupDialog(
       onTest: () => {
         if (location) testMutation.mutate({ id: location.id, whatsappGroupChatId: chatId });
       },
-      onSave: () => {
-        if (location) saveMutation.mutate({ id: location.id, whatsappGroupChatId: chatId, enabled: linkedEnabled });
+      onSave: async () => {
+        if (location)
+          await saveMutation.mutateAsync({ id: location.id, whatsappGroupChatId: chatId, enabled: linkedEnabled });
       },
       testPending: testMutation.isPending,
       savePending: saveMutation.isPending,
@@ -156,38 +172,14 @@ export function useWhatsappGroupDialog(
 
 export type WhatsappGroupDialogProps = ReturnType<typeof useWhatsappGroupDialog>["dialogProps"];
 
-function fillGroupForm({
-  e,
-  setLocation,
-  loc,
-  setSelectedId,
-  setSearch,
-  setOpen,
-}: {
-  e: { stopPropagation: () => void } | undefined;
-  setLocation: Dispatch<SetStateAction<InventoryLocation | null>>;
-  loc: InventoryLocation;
-  setSelectedId: Dispatch<SetStateAction<string>>;
-  setSearch: Dispatch<SetStateAction<string>>;
-  setOpen: Dispatch<SetStateAction<boolean>>;
-}) {
-  e?.stopPropagation();
-  setLocation(loc);
-  setSelectedId(loc.whatsappGroupChatId ?? "");
-  setSearch("");
-  setOpen(true);
-}
-
 async function saveGroupLink(
   recordChanges: ExistingRecordChangeAccess,
-  id: number,
-  whatsappGroupChatId: string | null,
-  reportsEnabled: boolean
+  { id, whatsappGroupChatId, enabled }: WhatsappGroupVariables
 ) {
   if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
   const res = await apiRequest("PUT", PATHS.whatsappSettings(id), {
     whatsappGroupChatId,
-    enabled: reportsEnabled,
+    enabled,
   });
   return res.json();
 }

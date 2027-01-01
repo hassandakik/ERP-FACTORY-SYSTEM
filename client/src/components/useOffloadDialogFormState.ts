@@ -1,10 +1,10 @@
 // Extracted from ./OffloadDialogModel.ts
-import { useState, useEffect } from "react";
+import { useFormDialogForm, useFormDialogValue } from "@/components/form-dialog/useFormDialogForm";
+import { z } from "zod";
+import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getAppDate } from "@/lib/queryClient";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import { useLocation } from "wouter";
-import { useToast } from "@/hooks/use-toast";
 import type { Location } from "@shared/schema";
 import { useCompany } from "@/contexts/CompanyContext";
 import type {
@@ -16,6 +16,44 @@ import type {
 } from "./offloadDialogTypes";
 import type { OffloadDialogProps } from "./OffloadDialog";
 import { API } from "@/lib/api/endpoints";
+
+const offloadSchema = z.object({
+  locationId: z.number().nullable(),
+  offloadDate: z.string(),
+  duties: z.string(),
+  dutiesAccountId: z.string(),
+  transportFees: z.string(),
+  transportAccountId: z.string(),
+  additionalCharges: z.custom<AdditionalCharge[]>(),
+  spDutiesAmount: z.string(),
+  spDutiesMethod: z.enum(["prepaid_expenses", "parent_agent"]),
+  spDutiesAgentId: z.string(),
+  spTransportAmount: z.string(),
+  spTransportMethod: z.enum(["prepaid_expenses", "parent_agent"]),
+  spTransportAgentId: z.string(),
+  correctionAction: z.enum(["replace", "reverse"]),
+  localChargeEvidence: z.string(),
+  confirmedLocalChargeCorrection: z.boolean(),
+});
+
+const emptyOffload = (): z.input<typeof offloadSchema> => ({
+  locationId: null,
+  offloadDate: getAppDate(),
+  duties: "0",
+  dutiesAccountId: "",
+  transportFees: "0",
+  transportAccountId: "",
+  additionalCharges: [],
+  spDutiesAmount: "",
+  spDutiesMethod: "prepaid_expenses",
+  spDutiesAgentId: "",
+  spTransportAmount: "",
+  spTransportMethod: "prepaid_expenses",
+  spTransportAgentId: "",
+  correctionAction: "replace",
+  localChargeEvidence: "",
+  confirmedLocalChargeCorrection: false,
+});
 
 export function useOffloadDialogFormState(
   open: {
@@ -35,49 +73,34 @@ export function useOffloadDialogFormState(
 ) {
   // Offloading posts against an existing container; read-only roles never do it.
   const recordChanges = useExistingRecordChangeAccess();
-  const [, setLocation] = useLocation();
-  const { toast } = useToast();
   const { selectedCompany } = useCompany();
   const isSpCompany = selectedCompany?.companyType === "supplier_partner";
 
   // ── Shared state ──────────────────────────────────────────────────────────
-  const [locationId, setLocationId] = useState<number | null>(null);
-  const [offloadDate, setOffloadDate] = useState(getAppDate());
+  const form = useFormDialogForm(offloadSchema, emptyOffload());
+  const [locationId, setLocationId] = useFormDialogValue(form, "locationId");
+  const [offloadDate, setOffloadDate] = useFormDialogValue(form, "offloadDate");
 
   // ── ERP-only state ────────────────────────────────────────────────────────
-  const [duties, setDuties] = useState("0");
-  const [dutiesAccountId, setDutiesAccountId] = useState("");
-  const [transportFees, setTransportFees] = useState("0");
-  const [transportAccountId, setTransportAccountId] = useState("");
-  const [additionalCharges, setAdditionalCharges] = useState<AdditionalCharge[]>([]);
+  const [duties, setDuties] = useFormDialogValue(form, "duties");
+  const [dutiesAccountId, setDutiesAccountId] = useFormDialogValue(form, "dutiesAccountId");
+  const [transportFees, setTransportFees] = useFormDialogValue(form, "transportFees");
+  const [transportAccountId, setTransportAccountId] = useFormDialogValue(form, "transportAccountId");
+  const [additionalCharges, setAdditionalCharges] = useFormDialogValue(form, "additionalCharges");
 
   // ── SP-mode state ─────────────────────────────────────────────────────────
-  const [spDutiesAmount, setSpDutiesAmount] = useState("");
-  const [spDutiesMethod, setSpDutiesMethod] = useState<"prepaid_expenses" | "parent_agent">("prepaid_expenses");
-  const [spDutiesAgentId, setSpDutiesAgentId] = useState("");
-  const [spTransportAmount, setSpTransportAmount] = useState("");
-  const [spTransportMethod, setSpTransportMethod] = useState<"prepaid_expenses" | "parent_agent">("prepaid_expenses");
-  const [spTransportAgentId, setSpTransportAgentId] = useState("");
+  const [spDutiesAmount, setSpDutiesAmount] = useFormDialogValue(form, "spDutiesAmount");
+  const [spDutiesMethod, setSpDutiesMethod] = useFormDialogValue(form, "spDutiesMethod");
+  const [spDutiesAgentId, setSpDutiesAgentId] = useFormDialogValue(form, "spDutiesAgentId");
+  const [spTransportAmount, setSpTransportAmount] = useFormDialogValue(form, "spTransportAmount");
+  const [spTransportMethod, setSpTransportMethod] = useFormDialogValue(form, "spTransportMethod");
+  const [spTransportAgentId, setSpTransportAgentId] = useFormDialogValue(form, "spTransportAgentId");
 
   // Reset all form state whenever the dialog opens or targets a new container
   useEffect(() => {
     if (!open) return;
-    setLocationId(null);
-    setOffloadDate(getAppDate());
-    // ERP fields
-    setDuties("0");
-    setDutiesAccountId("");
-    setTransportFees("0");
-    setTransportAccountId("");
-    setAdditionalCharges([]);
-    // SP fields
-    setSpDutiesAmount("");
-    setSpDutiesMethod("prepaid_expenses");
-    setSpDutiesAgentId("");
-    setSpTransportAmount("");
-    setSpTransportMethod("prepaid_expenses");
-    setSpTransportAgentId("");
-  }, [open, containerId]);
+    form.reset(emptyOffload());
+  }, [open, containerId, form]);
 
   // ── Queries ───────────────────────────────────────────────────────────────
   const { data: locations = [] } = useQuery<Location[]>({
@@ -104,9 +127,8 @@ export function useOffloadDialogFormState(
     enabled: open && !!containerId,
   });
   return {
+    form,
     recordChanges,
-    setLocation,
-    toast,
     isSpCompany,
     locationId,
     setLocationId,

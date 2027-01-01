@@ -11,7 +11,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { DataTable } from "@/components/ui/data-table";
-import { TableCell } from "@/components/ui/table";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import Papa from "papaparse";
 
@@ -180,51 +179,49 @@ export function SupplierImport() {
       onSubmit={() => importMutation.mutate(rows.filter((r) => r.name))}
       isPending={importMutation.isPending}
       onBack={() => setMode("choose")}
-      renderRow={(row, i, onChange) => (
-        <>
-          <TableCell>
-            <Input
-              value={row.name}
-              onChange={(e) => onChange(i, "name", e.target.value)}
-              placeholder={t("factory-containers.supplierName")}
-              data-testid={`input-supplier-name-${i}`}
-            />
-          </TableCell>
-          <TableCell>
-            <NumericInput
-              value={row.openingBalance}
-              onChange={(e) => onChange(i, "openingBalance", e.target.value)}
-              placeholder="0"
-              step="0.01"
-              data-testid={`input-supplier-balance-${i}`}
-            />
-          </TableCell>
-          <TableCell>
-            <Input
-              value={row.contactPerson}
-              onChange={(e) => onChange(i, "contactPerson", e.target.value)}
-              placeholder={t("factory-containers.contactPerson")}
-              data-testid={`input-supplier-contact-${i}`}
-            />
-          </TableCell>
-          <TableCell>
-            <Input
-              value={row.phone}
-              onChange={(e) => onChange(i, "phone", e.target.value)}
-              placeholder={t("factory-containers.phone")}
-              data-testid={`input-supplier-phone-${i}`}
-            />
-          </TableCell>
-          <TableCell>
-            <Input
-              value={row.email}
-              onChange={(e) => onChange(i, "email", e.target.value)}
-              placeholder={t("factory-containers.email")}
-              data-testid={`input-supplier-email-${i}`}
-            />
-          </TableCell>
-        </>
-      )}
+      cells={[
+        (row, i, onChange) => (
+          <Input
+            value={row.name}
+            onChange={(e) => onChange(i, "name", e.target.value)}
+            placeholder={t("factory-containers.supplierName")}
+            data-testid={`input-supplier-name-${i}`}
+          />
+        ),
+        (row, i, onChange) => (
+          <NumericInput
+            value={row.openingBalance}
+            onChange={(e) => onChange(i, "openingBalance", e.target.value)}
+            placeholder="0"
+            step="0.01"
+            data-testid={`input-supplier-balance-${i}`}
+          />
+        ),
+        (row, i, onChange) => (
+          <Input
+            value={row.contactPerson}
+            onChange={(e) => onChange(i, "contactPerson", e.target.value)}
+            placeholder={t("factory-containers.contactPerson")}
+            data-testid={`input-supplier-contact-${i}`}
+          />
+        ),
+        (row, i, onChange) => (
+          <Input
+            value={row.phone}
+            onChange={(e) => onChange(i, "phone", e.target.value)}
+            placeholder={t("factory-containers.phone")}
+            data-testid={`input-supplier-phone-${i}`}
+          />
+        ),
+        (row, i, onChange) => (
+          <Input
+            value={row.email}
+            onChange={(e) => onChange(i, "email", e.target.value)}
+            placeholder={t("factory-containers.email")}
+            data-testid={`input-supplier-email-${i}`}
+          />
+        ),
+      ]}
     />
   );
 }

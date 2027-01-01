@@ -1,11 +1,12 @@
 // Extracted from ./POSCustomers.tsx to keep that module under the source-size cap.
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { drCrClass } from "@/lib/balanceSide";
 import { format } from "date-fns";
+import type { ReactNode } from "react";
 import { usePOSCustomersState } from "./usePOSCustomersState";
 import { EmptyState } from "@/components/ui/page-state";
 import { PhoneFilterRow } from "@/components/ui/phone-filter-row";
@@ -32,6 +33,96 @@ const statementColumns = defineLoadedTableColumns(
     description: (row: StatementDisplayRow) => row.description,
   }
 );
+
+/** The balance brought forward, listed above the movements. */
+const OPENING_ROW = { opening: true } as const;
+type StatementRow = StatementDisplayRow | typeof OPENING_ROW;
+const isOpening = (row: StatementRow): row is typeof OPENING_ROW => "opening" in row;
+
+function StatementBalance({ amount, tone, side }: { amount: string; tone: string; side: string }) {
+  return (
+    <>
+      {amount}
+      <span className={`text-xs font-semibold ms-1 ${drCrClass(tone)}`}>{side}</span>
+    </>
+  );
+}
+
+function statementTableColumns({
+  formatAmount,
+  openingBalance,
+  renderMenu,
+  totals,
+}: {
+  formatAmount: ReturnType<typeof usePOSCustomersState>["formatAmount"];
+  openingBalance: number;
+  renderMenu: (field: "date" | "description") => ReactNode;
+  totals: { totalDr: number; totalCr: number; closingBalance: number; closingSide: string | undefined };
+}): DataTableColumn<StatementRow>[] {
+  const amount = (value: string | null | undefined) => {
+    const parsed = parseFloat(value || "0");
+    return parsed > 0 ? formatAmount(parsed) : "";
+  };
+  const amountCell = {
+    align: "end",
+    className: "font-mono text-sm",
+    footerClassName: "font-mono text-foreground",
+  } as const;
+  return [
+    {
+      id: "date",
+      header: posText("pos.pOSCustomersDialogSection.date"),
+      headerMenu: renderMenu("date"),
+      className: "font-mono text-sm whitespace-nowrap",
+      cell: (row) => (isOpening(row) || !row.voucherDate ? "—" : format(new Date(row.voucherDate), "yyyy-MM-dd")),
+      footer: posText("pos.pOSCustomersDialogSection.total"),
+    },
+    {
+      id: "description",
+      header: posText("pos.pOSCustomersDialogSection.description"),
+      headerMenu: renderMenu("description"),
+      className: (row) => (isOpening(row) ? "italic" : "text-sm text-muted-foreground max-w-[200px] truncate"),
+      cell: (row) => (isOpening(row) ? posText("pos.pOSCustomersDialogSection.openingBalance") : row.description),
+    },
+    {
+      id: "debit",
+      header: posText("pos.pOSCustomersDialogSection.debit"),
+      cell: (row) => (isOpening(row) ? "" : amount(row.debitAmount)),
+      footer: formatAmount(totals.totalDr),
+      ...amountCell,
+    },
+    {
+      id: "credit",
+      header: posText("pos.pOSCustomersDialogSection.credit"),
+      cell: (row) => (isOpening(row) ? "" : amount(row.creditAmount)),
+      footer: formatAmount(totals.totalCr),
+      ...amountCell,
+    },
+    {
+      id: "balance",
+      header: posText("pos.pOSCustomersDialogSection.balance2"),
+      ...amountCell,
+      className: (row) => (isOpening(row) ? "font-mono" : "font-mono text-sm font-medium"),
+      cell: (row) =>
+        isOpening(row) ? (
+          formatAmount(Math.abs(openingBalance))
+        ) : (
+          <StatementBalance
+            amount={formatAmount(Math.abs(row.runningBalance))}
+            tone={row.runningBalance >= 0 ? "Dr" : "Cr"}
+            side={posText(row.runningBalance >= 0 ? "pos.dr" : "pos.cr")}
+          />
+        ),
+      footer: (
+        <StatementBalance
+          amount={formatAmount(Math.abs(totals.closingBalance))}
+          tone={totals.closingSide || "Dr"}
+          side={totals.closingSide || posText("pos.dr")}
+        />
+      ),
+    },
+  ];
+}
 
 export function POSCustomersDialogSection({
   closingBalance,
@@ -78,6 +169,12 @@ export function POSCustomersDialogSection({
     `pos-customer-statement:${statementCustomer?.id ?? "none"}`,
     "pos-customer-statement"
   );
+  const columns = statementTableColumns({
+    formatAmount,
+    openingBalance,
+    renderMenu: (field) => statementHeaders.render(field, "desktop"),
+    totals: { totalDr, totalCr, closingBalance, closingSide: statementCustomer?.balanceSide },
+  });
   return (
     <Dialog open={!!statementCustomer} onOpenChange={(open) => !open && setStatementCustomer(null)}>
       <DialogContent className="max-w-3xl w-[95vw] max-h-[85vh] overflow-hidden flex flex-col">
@@ -139,80 +236,21 @@ export function POSCustomersDialogSection({
               >
                 {statementColumns.fields.map((field) => statementHeaders.render(field, "mobile"))}
               </PhoneFilterRow>
-              <Table mobileLayout="cards">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>
-                      <span className="sm:hidden">{mt("pos.pOSCustomersDialogSection.date")}</span>
-                      <span className="hidden sm:inline">{statementHeaders.render("date", "desktop")}</span>
-                    </TableHead>
-                    <TableHead>
-                      <span className="sm:hidden">{mt("pos.pOSCustomersDialogSection.description")}</span>
-                      <span className="hidden sm:inline">{statementHeaders.render("description", "desktop")}</span>
-                    </TableHead>
-                    <TableHead className="text-end">{mt("pos.pOSCustomersDialogSection.debit")}</TableHead>
-                    <TableHead className="text-end">{mt("pos.pOSCustomersDialogSection.credit")}</TableHead>
-                    <TableHead className="text-end">{mt("pos.pOSCustomersDialogSection.balance2")}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {openingBalance !== 0 && (
-                    <TableRow className="text-muted-foreground text-sm">
-                      <TableCell>—</TableCell>
-                      <TableCell className="italic">{mt("pos.pOSCustomersDialogSection.openingBalance")}</TableCell>
-                      <TableCell />
-                      <TableCell />
-                      <TableCell className="text-end font-mono">{formatAmount(Math.abs(openingBalance))}</TableCell>
-                    </TableRow>
-                  )}
-                  {statementHeaders.filteredRows.map((t, i) => {
-                    const dr = parseFloat(t.debitAmount || "0");
-                    const cr = parseFloat(t.creditAmount || "0");
-                    return (
-                      <TableRow key={t.entryId ?? i}>
-                        <TableCell className="font-mono text-sm whitespace-nowrap">
-                          {t.voucherDate ? format(new Date(t.voucherDate), "yyyy-MM-dd") : "—"}
-                        </TableCell>
-                        <TableCell className="text-sm text-muted-foreground max-w-[200px] truncate">
-                          {t.description}
-                        </TableCell>
-                        <TableCell className="text-end font-mono text-sm">{dr > 0 ? formatAmount(dr) : ""}</TableCell>
-                        <TableCell className="text-end font-mono text-sm">{cr > 0 ? formatAmount(cr) : ""}</TableCell>
-                        <TableCell className="text-end font-mono text-sm font-medium">
-                          {formatAmount(Math.abs(t.runningBalance))}
-                          <span
-                            className={`text-xs font-semibold ms-1 ${drCrClass(t.runningBalance >= 0 ? "Dr" : "Cr")}`}
-                          >
-                            {t.runningBalance >= 0 ? mt("pos.dr") : mt("pos.cr")}
-                          </span>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                  {statementHeaders.filteredRows.length === 0 && (
-                    <TableRow>
-                      <TableCell colSpan={5} className="py-6 text-center text-sm text-muted-foreground">
-                        {mt("pos.pOSCustomersDialogSection.noTransactionsMatchTheseColumnRules")}
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-                <TableHeader className="border-t-2">
-                  <TableRow className="font-semibold">
-                    <TableHead colSpan={2}>{mt("pos.pOSCustomersDialogSection.total")}</TableHead>
-                    <TableHead className="text-end font-mono text-foreground">{formatAmount(totalDr)}</TableHead>
-                    <TableHead className="text-end font-mono text-foreground">{formatAmount(totalCr)}</TableHead>
-                    <TableHead className="text-end font-mono text-foreground">
-                      {formatAmount(Math.abs(closingBalance))}
-                      <span
-                        className={`text-xs font-semibold ms-1 ${drCrClass(statementCustomer?.balanceSide || "Dr")}`}
-                      >
-                        {statementCustomer?.balanceSide || mt("pos.dr")}
-                      </span>
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-              </Table>
+              <DataTable
+                columns={columns}
+                rows={[...(openingBalance !== 0 ? [OPENING_ROW] : []), ...statementHeaders.filteredRows]}
+                rowKey={(row, index) => (isOpening(row) ? "opening" : (row.entryId ?? index))}
+                rowProps={(row) => ({ className: isOpening(row) ? "text-muted-foreground text-sm" : undefined })}
+                renderRowDetail={(row) =>
+                  isOpening(row) && statementHeaders.filteredRows.length === 0 ? (
+                    <p className="py-6 text-center text-sm text-muted-foreground">
+                      {mt("pos.pOSCustomersDialogSection.noTransactionsMatchTheseColumnRules")}
+                    </p>
+                  ) : null
+                }
+                emptyMessage={mt("pos.pOSCustomersDialogSection.noTransactionsMatchTheseColumnRules")}
+                footerWhenEmpty
+              />
             </>
           )}
         </div>

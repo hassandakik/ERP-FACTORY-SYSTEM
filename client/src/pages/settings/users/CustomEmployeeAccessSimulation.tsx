@@ -1,6 +1,6 @@
 import { API } from "@/lib/api/endpoints";
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useSaveAction, shownOnScreen } from "@/hooks/use-save-action";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { apiRequest } from "@/lib/queryClient";
@@ -48,7 +48,7 @@ export function CustomEmployeeAccessSimulation({ companyId, userId }: { companyI
   const { t } = useModuleTranslation(settingsUsersCatalog);
   const [method, setMethod] = useState<SimulationMethod>("GET");
   const [path, setPath] = useState<string>(API.stockItems.list.path);
-  const simulation = useMutation({
+  const simulation = useSaveAction({
     mutationFn: async (input: { method: SimulationMethod; path: string }) => {
       const params = new URLSearchParams({ view: "customSimulation", companyId: String(companyId), ...input });
       const response = await apiRequest(
@@ -65,6 +65,8 @@ export function CustomEmployeeAccessSimulation({ companyId, userId }: { companyI
         throw new Error(settingsUsersText("settings-users.companyEmployeeOrRequest"));
       return result;
     },
+    // The simulation panel shows the failure itself.
+    errorTitle: shownOnScreen,
   });
   const result = simulation.data?.method === method && simulation.data.path === path ? simulation.data : null;
   return (

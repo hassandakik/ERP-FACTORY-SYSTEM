@@ -35,13 +35,15 @@ export function FactoryPendingInvoiceVerifyDialog5({ model }: { model: Model }) 
       resetValues={() => ({ proformaId: selectedProformaId })}
       onSubmit={(values) => applyProformaMutation.mutateAsync(parseInt(values.proformaId))}
       pending={applyProformaMutation.isPending}
-      submitLabel={t("factory-sales.applyPrices")}
-      pendingLabel={t("factory-sales.applying")}
-      hideSubmit={proformas.length === 0}
+      submit={{
+        label: t("factory-sales.applyPrices"),
+        pendingLabel: t("factory-sales.applying"),
+        hidden: proformas.length === 0,
+        testId: "button-confirm-proforma",
+      }}
       contentClassName="max-w-md"
       otherErrors="caller"
-      submitTestId="button-confirm-proforma"
-      cancelTestId="button-cancel-proforma"
+      cancel={{ testId: "button-cancel-proforma" }}
     >
       <p className="text-sm text-muted-foreground">{t("factory-sales.selectAProformaTo2")}</p>
       {proformas.length === 0 ? (

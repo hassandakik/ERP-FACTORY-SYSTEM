@@ -8,7 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { DataTable } from "@/components/ui/data-table";
 
-import { today, useFactoryWorkerBonusesTabState } from "./useFactoryWorkerBonusesTabState";
+import { useFactoryWorkerBonusesTabState } from "./useFactoryWorkerBonusesTabState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStaffCatalog, FactoryStaffMessage, factoryStaffText } from "@/i18n/catalog/factory-staff";
 import { sumRows } from "@/lib/sumRows";
@@ -66,11 +66,10 @@ export function FactoryWorkerBonusesTabContent({
   bonuses,
   recordChanges,
   setDeleteConfirm,
-  setPayForm,
   setPayOpen,
 }: Pick<
   ReturnType<typeof useFactoryWorkerBonusesTabState>,
-  "bonuses" | "recordChanges" | "setDeleteConfirm" | "setPayForm" | "setPayOpen"
+  "bonuses" | "recordChanges" | "setDeleteConfirm" | "setPayOpen"
 >) {
   const { t } = useModuleTranslation(factoryStaffCatalog);
   return (
@@ -94,7 +93,6 @@ export function FactoryWorkerBonusesTabContent({
                           variant="outline"
                           onClick={() => {
                             setPayOpen(b);
-                            setPayForm({ cashAccountId: "", paidDate: today() });
                           }}
                           data-testid={`button-pay-bonus-${b.id}`}
                         >
@@ -151,7 +149,6 @@ export function FactoryWorkerBonusesTabContent({
                       className="flex-1"
                       onClick={() => {
                         setPayOpen(b);
-                        setPayForm({ cashAccountId: "", paidDate: today() });
                       }}
                     >
                       <Banknote className="h-3 w-3 me-1" /> {t("factory-staff.markPaid")}

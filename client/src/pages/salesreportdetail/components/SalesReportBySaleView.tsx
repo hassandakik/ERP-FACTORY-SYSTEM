@@ -1,5 +1,3 @@
-import { usePartnerTexts } from "@/hooks/usePartnerName";
-import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 /**
  * "By Sale" view of the Sales Report Detail page: one expandable row (or
  * mobile card) per sales voucher with its line items underneath.
@@ -8,18 +6,16 @@ import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
  * presentational — grouping and P/L filtering live in useSalesReportDetailModel.
  */
 
-import { StockQueryItemName } from "./StockQueryItemName";
 import { useSaleStock } from "../useSaleStock";
-import { Fragment } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ExpandHeadCell } from "./ExpandHeadCell";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { formatNumber } from "@/lib/format";
 import { formatNumericValue, profitColor } from "../utils";
+import { SaleVouchersTable } from "./SaleVouchersTable";
+import { StockQueryItemName } from "./StockQueryItemName";
 import type { SalesReportBySaleViewProps } from "./SalesReportBySaleViewTypes";
-import { renderTableFooter } from "./salesReportTotals";
+import { usePartnerTexts } from "@/hooks/usePartnerName";
 import { PartnerProfit } from "./PartnerProfit";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { salesReportCatalog } from "@/i18n/catalog/sales-report";
@@ -41,149 +37,18 @@ export function SalesReportBySaleView({
     <Card>
       <CardContent className="p-0">
         <div className="hidden md:block">
-          <Table mobileLayout="cards">
-            <TableHeader className="sticky top-0 z-30 bg-background">
-              <TableRow>
-                <ExpandHeadCell />
-                <TableHead className="text-end whitespace-nowrap">{t("sales-report.qtyInStock")}</TableHead>
-                <TableHead>{uiLabel("location")}</TableHead>
-                {col("qty") && <TableHead className="text-end">{uiLabel("qty")}</TableHead>}
-                {col("costPrice") && <TableHead className="text-end">{uiLabel("costPrice")}</TableHead>}
-                {col("pricePerBale") && <TableHead className="text-end">{t("sales-report.priceBale")}</TableHead>}
-                {col("costProfitBale") && (
-                  <TableHead className="text-end">{t("sales-report.costProfitBale")}</TableHead>
-                )}
-                {col("hassanPrice") && (
-                  <TableHead className="text-end">{t("sales-report.hassanSPrice", partner)}</TableHead>
-                )}
-                {col("hassanProfitBale") && (
-                  <TableHead className="text-end">{t("sales-report.hassanSProfitBale", partner)}</TableHead>
-                )}
-                {col("hassanProfitTotal") && (
-                  <TableHead className="text-end">{t("sales-report.hassanSProfit", partner)}</TableHead>
-                )}
-                {col("costProfitTotal") && <TableHead className="text-end">{t("sales-report.costProfit")}</TableHead>}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {voucherGroups.map((vg) => {
-                const isExpanded = expandedVouchers.has(vg.voucherId);
-                const groupPricePerBale = vg.totalQty > 0 ? vg.totalSales / vg.totalQty : 0;
-                const groupCostProfitBale = vg.totalQty > 0 ? vg.costProfit / vg.totalQty : 0;
-                const groupHassanProfitBale = vg.totalQty > 0 ? vg.configuredProfit / vg.totalQty : 0;
-                return (
-                  <Fragment key={vg.voucherId}>
-                    <TableRow
-                      key={`vr-${vg.voucherId}`}
-                      data-testid={`row-voucher-${vg.voucherId}`}
-                      className="cursor-pointer bg-muted/30 hover-elevate font-medium"
-                      onClick={() => toggleVoucher(vg.voucherId)}
-                    >
-                      <TableCell className="py-2 pe-0 w-6">
-                        {isExpanded ? (
-                          <ChevronDown className="h-4 w-4 text-muted-foreground" />
-                        ) : (
-                          <ChevronRight className="h-4 w-4 text-muted-foreground rtl:-scale-x-100" />
-                        )}
-                      </TableCell>
-                      <TableCell />
-                      <TableCell className="py-2 text-sm text-muted-foreground">{vg.locationName}</TableCell>
-                      {col("qty") && (
-                        <TableCell className="text-end font-mono py-2">{formatNumber(vg.totalQty)}</TableCell>
-                      )}
-                      {col("costPrice") && (
-                        <TableCell className="text-end font-mono py-2 text-muted-foreground">—</TableCell>
-                      )}
-                      {col("pricePerBale") && (
-                        <TableCell className="text-end font-mono py-2 text-muted-foreground">
-                          {formatAmount(groupPricePerBale)}
-                        </TableCell>
-                      )}
-                      {col("costProfitBale") && (
-                        <TableCell className={`text-end font-mono py-2 ${profitColor(groupCostProfitBale)}`}>
-                          {formatAmount(Math.abs(groupCostProfitBale))}
-                        </TableCell>
-                      )}
-                      {col("hassanPrice") && (
-                        <TableCell className="text-end font-mono py-2 text-muted-foreground">—</TableCell>
-                      )}
-                      {col("hassanProfitBale") && (
-                        <TableCell className={`text-end font-mono py-2 ${profitColor(groupHassanProfitBale)}`}>
-                          {formatAmount(Math.abs(groupHassanProfitBale))}
-                        </TableCell>
-                      )}
-                      {col("hassanProfitTotal") && (
-                        <TableCell className={`text-end font-mono py-2 ${profitColor(vg.configuredProfit)}`}>
-                          {formatAmount(Math.abs(vg.configuredProfit))}
-                        </TableCell>
-                      )}
-                      {col("costProfitTotal") && (
-                        <TableCell className={`text-end font-mono py-2 ${profitColor(vg.costProfit)}`}>
-                          {formatAmount(Math.abs(vg.costProfit))}
-                        </TableCell>
-                      )}
-                    </TableRow>
-                    {isExpanded &&
-                      vg.items.map((item) => {
-                        const qty = parseFloat(item.quantity) || 0;
-                        const itemSales = parseFloat(String(item.totalSales)) || 0;
-                        const pricePerBale = qty > 0 ? itemSales / qty : 0;
-                        const itemCostProfit = parseFloat(item.costProfit) || 0;
-                        const itemCostProfitBale = qty > 0 ? itemCostProfit / qty : 0;
-                        const itemHassanProfitBale = qty > 0 ? item.configuredProfit / qty : 0;
-                        const href = stockQueryHref(item);
-                        return (
-                          <TableRow key={item.id} data-testid={`row-vitem-${item.id}`} className="text-xs bg-muted/10">
-                            <TableCell className="py-1 w-6"></TableCell>
-                            <TableCell className="text-end font-mono py-1">{stockFor(item)}</TableCell>
-                            <TableCell className="py-1 ps-6 text-muted-foreground">
-                              <StockQueryItemName href={href} name={item.stockItemName} />
-                            </TableCell>
-                            {col("qty") && (
-                              <TableCell className="text-end font-mono py-1">
-                                {formatNumericValue(item.quantity)}
-                              </TableCell>
-                            )}
-                            {col("costPrice") && (
-                              <TableCell className="text-end font-mono py-1">{formatAmount(item.costPrice)}</TableCell>
-                            )}
-                            {col("pricePerBale") && (
-                              <TableCell className="text-end font-mono py-1">{formatAmount(pricePerBale)}</TableCell>
-                            )}
-                            {col("costProfitBale") && (
-                              <TableCell className={`text-end font-mono py-1 ${profitColor(itemCostProfitBale)}`}>
-                                {formatAmount(Math.abs(itemCostProfitBale))}
-                              </TableCell>
-                            )}
-                            {col("hassanPrice") && (
-                              <TableCell className="text-end font-mono py-1">
-                                {formatAmount(item.configuredSellingPrice)}
-                              </TableCell>
-                            )}
-                            {col("hassanProfitBale") && (
-                              <TableCell className={`text-end font-mono py-1 ${profitColor(itemHassanProfitBale)}`}>
-                                {formatAmount(Math.abs(itemHassanProfitBale))}
-                              </TableCell>
-                            )}
-                            {col("hassanProfitTotal") && (
-                              <TableCell className={`text-end font-mono py-1 ${profitColor(item.configuredProfit)}`}>
-                                {formatAmount(Math.abs(item.configuredProfit))}
-                              </TableCell>
-                            )}
-                            {col("costProfitTotal") && (
-                              <TableCell className={`text-end font-mono py-1 ${profitColor(itemCostProfit)}`}>
-                                {formatAmount(Math.abs(itemCostProfit))}
-                              </TableCell>
-                            )}
-                          </TableRow>
-                        );
-                      })}
-                  </Fragment>
-                );
-              })}
-            </TableBody>
-            {renderTableFooter(voucherGroups, plFilter, col, formatAmount)}
-          </Table>
+          <SaleVouchersTable
+            {...{
+              voucherGroups,
+              expandedVouchers,
+              toggleVoucher,
+              stockFor,
+              stockQueryHref,
+              col,
+              plFilter,
+              formatAmount,
+            }}
+          />
         </div>
 
         {/* Mobile: by-sale cards */}

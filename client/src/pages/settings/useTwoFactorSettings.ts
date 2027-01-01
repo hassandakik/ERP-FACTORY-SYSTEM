@@ -1,9 +1,10 @@
 import { useCallback, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { getErrorDetails } from "@shared/errorUtils";
 import { apiRequest } from "@/lib/queryClient";
 import { API } from "@/lib/api/endpoints";
 import type { TwoFactorSettingsTextKey } from "@/i18n/twoFactorSettingsTranslations";
+import { refreshListsAndWait } from "@/lib/refreshGroups";
 
 /** GET /api/auth/2fa/status. */
 export interface TwoFactorStatus {
@@ -80,7 +81,6 @@ function useTwoFactorRunner(requestPassword: (retry: () => void) => void) {
 
 /** The open panel, the typed code, the setup being confirmed and the codes being shown. */
 function useTwoFactorPanel(setMessage: (message: TwoFactorSettingsTextKey | null) => void) {
-  const queryClient = useQueryClient();
   const [panel, setPanel] = useState<TwoFactorPanel>("idle");
   const [setup, setSetup] = useState<TwoFactorSetupDetails | null>(null);
   const [recoveryCodes, setRecoveryCodes] = useState<string[]>([]);
@@ -94,10 +94,7 @@ function useTwoFactorPanel(setMessage: (message: TwoFactorSettingsTextKey | null
     },
     [setMessage]
   );
-  const refresh = useCallback(
-    () => queryClient.invalidateQueries({ queryKey: [API.auth.twoFactorStatus.path] }),
-    [queryClient]
-  );
+  const refresh = useCallback(() => refreshListsAndWait([[API.auth.twoFactorStatus.path]]), []);
   const showCodes = useCallback(
     async (res: Response) => {
       setRecoveryCodes(readRecoveryCodes(await res.json()));

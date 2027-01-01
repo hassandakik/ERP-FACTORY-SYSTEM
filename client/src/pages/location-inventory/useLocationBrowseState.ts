@@ -3,22 +3,22 @@ import { useCallback, useEffect, useState } from "react";
 import { scopedHistoryViewState } from "@/hooks/use-history-view-state";
 import { useUpdateEffect } from "@/hooks/use-update-effect";
 import { useLocation } from "@/contexts/LocationContext";
-import { queryClient } from "@/lib/queryClient";
 import { API } from "@/lib/api/endpoints";
 import { LOCATION_INVENTORY_PATHS as PATHS } from "@/lib/api/locationInventoryReads";
 import type { InventoryLocation, StockGroupSummary } from "./locationInventoryTypes";
 import type { LocationPeriod, LocationSelection, LocationStockFilters } from "./locationInventoryFeatureTypes";
+import { refreshLists } from "@/lib/refreshGroups";
 
 /** History-visit browsing state shared by every Location Inventory hook and view. */
 export const useLocationInventoryView = scopedHistoryViewState("erp-location-inventory");
 
 function invalidateLocationCatalog(): void {
-  void queryClient.invalidateQueries({ queryKey: [API.locations.list.path] });
+  refreshLists([[API.locations.list.path]]);
   // The full inventory query key already includes companyId — React Query
   // uses a different cache entry automatically when the company changes,
   // so no manual invalidation is needed here (it would only cause a
   // redundant 1.2 MB refetch for every company switch).
-  void queryClient.invalidateQueries({ queryKey: [PATHS.stockCategories] });
+  refreshLists([[PATHS.stockCategories]]);
 }
 
 export function useLocationStockFilters(): LocationStockFilters {

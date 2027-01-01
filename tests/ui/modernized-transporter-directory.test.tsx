@@ -45,7 +45,8 @@ describe("modernized transporter directory", () => {
     expect(row).toHaveTextContent("$400.00");
     expect(row).toHaveTextContent("$800.00");
     if (phone) {
-      expect(within(row).getByText("$800.00")).toHaveAttribute("data-label", "Outstanding (USD)");
+      // The card names each amount beside it.
+      expect(row).toHaveTextContent("Outstanding (USD)$800.00");
     }
     await page.user.click(row);
     expect(onSelect).toHaveBeenCalledWith(5);

@@ -14,9 +14,10 @@ import { getApiRequest } from "@/lib/factoryApi";
 import { useLocation } from "wouter";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { invalidateCustomerBalances, keyStartsWith, queryClient } from "@/lib/queryClient";
+import { refreshLists } from "@/lib/refreshGroups";
 import type { Customer, CustomerOrder } from "./types";
 import type { AuthMe, FactoryMyAccess } from "@shared/apiTypes";
-import type { EditableShippingField, InvoiceColumnKey } from "./InvoiceOrderRow";
+import type { EditableShippingField, InvoiceColumnKey } from "./InvoiceOrderRowParts";
 import { downloadFromUrl } from "@/lib/exportFile";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -282,14 +283,13 @@ export function useFactoryInvoicesData() {
         if (cached && typeof cached === "object" && "id" in cached) return applyEdit(cached as CustomerOrder);
         return cached;
       });
-      for (const prefix of [
+      const prefixes = [
         API.factory.customerOrders.path,
         "/api/factory/shipping-container",
         "/api/factory/invoice-container-tracking",
         "/api/factory/invoices",
-      ]) {
-        void queryClient.invalidateQueries({ predicate: keyStartsWith(prefix) });
-      }
+      ];
+      refreshLists(prefixes.map((prefix) => ({ predicate: keyStartsWith(prefix) })));
     },
     errorTitle: t("factory-sales.couldNotSaveContainer"),
   });

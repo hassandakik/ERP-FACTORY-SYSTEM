@@ -1,7 +1,6 @@
 // Extracted from ./SpreadsheetEditor.tsx to keep that module under the source-size cap.
-import type { ClientErrorLike } from "@/lib/clientError";
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import type { Sheet as FortuneSheet } from "@fortune-sheet/core";
 import type { WorkbookInstance } from "@fortune-sheet/react";
 import type { SpreadsheetListItem } from "./spreadsheetEditorModel";
@@ -122,22 +121,19 @@ export function useSpreadsheetEditorData() {
     enabled: openSheetId !== null,
   });
 
-  const createMutation = useMutation({
+  const createMutation = useSaveAction({
     mutationFn: async (payload: { name: string; data: unknown }) => {
       const res = await apiRequest("POST", "/api/spreadsheets", payload);
       return res.json();
     },
-    onSuccess: (sheet) => {
+    invalidate: [{ queryKey: ["/api/spreadsheets"], exact: true }],
+    onSaved: (sheet) => {
       queryClient.setQueryData(["/api/spreadsheets", sheet.id], sheet);
-      void queryClient.invalidateQueries({ queryKey: ["/api/spreadsheets"], exact: true });
       setOpenSheetId(sheet.id);
       setSheetName(sheet.name);
       setSaveStatus("saved");
     },
-    onError: (e: ClientErrorLike) => {
-      if (e?._handledGlobally) return;
-      toast({ title: t("spreadsheet-editor.errorCreating"), variant: "destructive" });
-    },
+    errorTitle: () => ({ title: t("spreadsheet-editor.errorCreating"), variant: "destructive" }),
   });
 
   const updateMutation = useSaveAction({

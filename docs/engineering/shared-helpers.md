@@ -81,15 +81,21 @@ offline, another company opened).
 | `errorText` | The server's reason needs other words |
 | `onFailed` | Something must close or reload after a failure. It also runs for a failure the app already explained, so check `isHandledGlobally(error)` when the form should stay as it is then |
 | `networkMode` | The save must also be tried without a connection |
+| `onStart` | Something must change as the save starts: the old error goes, the screen locks |
+| `onAccepted` | With `waitForRefresh`, a step that must not wait until the lists are loaded |
+| `errorTitle: () => undefined` | The screen shows the reason itself, from `onFailed` or `save.error` |
 
 `errorTitle` is required, so a refused save never looks like a button that does
-nothing. Use plain `useMutation` only when the screen changes before the server
-answers (`onMutate`), or shows the failure itself. Name its type with
+nothing. It may be a function: return a whole message for a failure that needs
+other words, or nothing when the screen itself shows that failure. Use plain `useMutation` only when the screen shows the new value before
+the server answers and takes it back after a failure. Name its type with
 `SaveActionResult<Reply, Values>` when you pass a save to another component.
 
 Lists that always go out of date together have a name in
 `client/src/lib/refreshGroups.ts`: `invalidate: refreshGroups.stockItems`, or
-`refreshLists(refreshGroups.stockItems)` outside a save. Add a group when a third
+`refreshLists(refreshGroups.stockItems)` outside a save (`await
+refreshListsAndWait(...)` when the next step needs the new rows). For every query
+of one company under an API path, list `companyApiFamily(path, companyId)`. Add a group when a third
 place needs the same lists.
 
 ### Showing a total bar

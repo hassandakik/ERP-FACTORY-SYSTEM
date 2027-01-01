@@ -1,18 +1,14 @@
 import type { Dispatch, SetStateAction } from "react";
-import { errorToast } from "@/lib/errorToast";
-import type { ClientErrorLike } from "@/lib/clientError";
 /**
  * GuaranteeForm — extracted sub-component.
  *
  * Extracted from PropertyRentalPage.tsx during the Phase 4 god-file split.
  */
 import { useState, useEffect } from "react";
-import { useMutation } from "@tanstack/react-query";
 import { useSaveAction } from "@/hooks/use-save-action";
-import { queryClient, apiRequest } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { useToast } from "@/hooks/use-toast";
 import type { CashAccount, Contract, Payment } from "../types";
 import { useApiBase } from "../shared";
 import { GuaranteeSummary } from "./GuaranteeSummary";
@@ -24,11 +20,17 @@ import { API } from "@/lib/api/endpoints";
 import { getAppDate } from "@/lib/queryClientGetAppDate";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { propertiesCatalog, propertiesText as t } from "@/i18n/catalog/properties";
+import { refreshLists } from "@/lib/refreshGroups";
 
-export // ──────────────────────────────────────────────────────────
+// ──────────────────────────────────────────────────────────
 // TAB 3: GUARANTEE TO STATEMENT
 // ──────────────────────────────────────────────────────────
-function GuaranteeForm({
+async function undoGuarantee(contractUrl: string) {
+  const res = await apiRequest("POST", `${contractUrl}/undo-guarantee-as-rent`, {});
+  return (await res.json()) as { reversed?: number };
+}
+
+export function GuaranteeForm({
   contract,
   cashAccounts,
   testIdPrefix,
@@ -43,7 +45,6 @@ function GuaranteeForm({
 }) {
   const { t, tNode } = useModuleTranslation(propertiesCatalog);
   const apiBase = useApiBase();
-  const { toast } = useToast();
   const tenantPays = apiBase.includes("/erp/") || apiBase.includes("/factory/");
 
   // Computed balances
@@ -91,13 +92,15 @@ function GuaranteeForm({
   const rentAmountNum = parseFloat(rentAmount || "0");
 
   const invalidate = () => {
-    void queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
-    void queryClient.invalidateQueries({ queryKey: [apiBase + "/units", unitId, "detail"] });
-    void queryClient.invalidateQueries({ queryKey: [apiBase + "/payments"] });
-    if (propertiesBase) void queryClient.invalidateQueries({ queryKey: [API.accounts.ledger.path] });
+    refreshLists([
+      [apiBase + "/units"],
+      [apiBase + "/units", unitId, "detail"],
+      [apiBase + "/payments"],
+      ...(propertiesBase ? [[API.accounts.ledger.path]] : []),
+    ]);
   };
 
-  const resetGuarantee = useResetGuarantee(apiBase, contract, toast, invalidate);
+  const resetGuarantee = useResetGuarantee(apiBase, contract, invalidate);
 
   const post = useSaveAction({
     mutationFn: () =>
@@ -137,21 +140,18 @@ function GuaranteeForm({
     errorTitle: t("properties.applyFailed"),
   });
 
-  const undoGuaranteeAsRent = useMutation({
-    mutationFn: () => apiRequest("POST", `${apiBase}/contracts/${contract.id}/undo-guarantee-as-rent`, {}),
-    onSuccess: async (res) => {
-      const data = (await res.json()) as { reversed?: number };
+  const undoGuaranteeAsRent = useSaveAction({
+    mutationFn: () => undoGuarantee(`${apiBase}/contracts/${contract.id}`),
+    success: (data) => ({
+      title: t("properties.guaranteeReversed"),
+      description: t("properties.paymentSRemovedRent", { reversed: String(data.reversed) }),
+    }),
+    onSaved: () => {
       setUndoConfirm(false);
-      toast({
-        title: t("properties.guaranteeReversed"),
-        description: t("properties.paymentSRemovedRent", { reversed: String(data.reversed) }),
-      });
       invalidate();
     },
-    onError: (e: ClientErrorLike) => {
-      setUndoConfirm(false);
-      toast(errorToast(t("properties.undoFailed"), e.message));
-    },
+    errorTitle: t("properties.undoFailed"),
+    onFailed: () => setUndoConfirm(false),
   });
 
   return (
@@ -294,12 +294,7 @@ function UndoGuaranteeRentButton({
   );
 }
 
-function useResetGuarantee(
-  apiBase: string,
-  contract: Contract,
-  toast: ReturnType<typeof useToast>["toast"],
-  invalidate: () => void
-) {
+function useResetGuarantee(apiBase: string, contract: Contract, invalidate: () => void) {
   return useSaveAction({
     mutationFn: () => apiRequest("DELETE", `${apiBase}/contracts/${contract.id}/guarantee-to-statement`, {}),
     success: t("properties.guaranteeStatusReset"),

@@ -13,14 +13,6 @@ import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DataTable } from "@/components/ui/data-table";
 
@@ -30,6 +22,8 @@ import { type DeductionState, AddDeductionDialog } from "./DeductionFormFields";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryPayrollCatalog, FactoryPayrollMessage, factoryPayrollText } from "@/i18n/catalog/factory-payroll";
 import { sumRows } from "@/lib/sumRows";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { useLinkedDialogForm } from "@/components/form-dialog/useFormDialogForm";
 
 const WORKER_COLUMN: DataTableColumn<DeductionRecord> = {
   id: "worker",
@@ -248,32 +242,34 @@ function DeleteDeductionDialog({
   deleteMutation,
 }: Pick<DeductionState, "deleteTarget" | "setDeleteTarget" | "deleteMutation">) {
   const { t, tNode } = useModuleTranslation(factoryPayrollCatalog);
+  const form = useLinkedDialogForm({ id: deleteTarget?.id ?? null });
   return (
-    <Dialog open={!!deleteTarget} onOpenChange={(o) => !o && setDeleteTarget(null)}>
-      <DialogContent data-testid="dialog-confirm-delete-deduction">
-        <DialogHeader>
-          <DialogTitle>{t("factory-payroll.deleteDeduction")}</DialogTitle>
-          <DialogDescription>
-            {t("factory-payroll.deleteThe")} <ViewUsd value={deleteTarget?.amount} />{" "}
-            {tNode("factory-payroll.deductionForThisCannot", { workerName: deleteTarget?.workerName })}
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => setDeleteTarget(null)}>
-            {uiLabel("cancel")}
-          </Button>
-          <Button
-            variant="destructive"
-            onClick={() =>
-              deleteTarget && deleteMutation.mutate({ workerId: deleteTarget.workerId, id: deleteTarget.id })
-            }
-            isLoading={deleteMutation.isPending && t("factory-payroll.delete")}
-            data-testid="button-confirm-delete-deduction"
-          >
-            {t("factory-payroll.delete")}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      open={!!deleteTarget}
+      onOpenChange={(open) => !open && setDeleteTarget(null)}
+      form={form}
+      title={t("factory-payroll.deleteDeduction")}
+      description={
+        <>
+          {t("factory-payroll.deleteThe")} <ViewUsd value={deleteTarget?.amount} />{" "}
+          {tNode("factory-payroll.deductionForThisCannot", { workerName: deleteTarget?.workerName })}
+        </>
+      }
+      onSubmit={() => {
+        if (deleteTarget) deleteMutation.mutate({ workerId: deleteTarget.workerId, id: deleteTarget.id });
+      }}
+      pending={deleteMutation.isPending}
+      submit={{
+        variant: "destructive",
+        label: t("factory-payroll.delete"),
+        pendingLabel: t("factory-payroll.delete"),
+        testId: "button-confirm-delete-deduction",
+      }}
+      cancel={{ label: t("factory-payroll.cancel") }}
+      otherErrors="caller"
+      contentTestId="dialog-confirm-delete-deduction"
+    >
+      {null}
+    </FormDialog>
   );
 }

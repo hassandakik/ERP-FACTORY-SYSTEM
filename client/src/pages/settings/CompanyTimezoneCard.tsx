@@ -3,7 +3,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useQuery } from "@tanstack/react-query";
 import { SectionSaveBar } from "@/components/SectionSaveBar";
 import { useSectionSave } from "@/hooks/use-section-save";
-import { queryClient } from "@/lib/queryClient";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { getApiRequest } from "@/lib/factoryApi";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -11,6 +10,7 @@ import { DEFAULT_COMPANY_TIME_ZONE } from "@shared/companyTimeZone";
 import { Clock } from "lucide-react";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { settingsSystemCatalog } from "@/i18n/catalog/settings-system";
+import { refreshLists } from "@/lib/refreshGroups";
 
 const TIMEZONE_OPTIONS = [
   { value: "UTC", label: "UTC — Coordinated Universal Time (UTC+0)" },
@@ -57,11 +57,9 @@ export function CompanyTimezoneCard() {
         companyId: selectedCompany?.id,
         timezone,
       });
-      void queryClient.invalidateQueries({ queryKey: ["/api/company-settings"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/company-settings", selectedCompany?.id] });
+      refreshLists([["/api/company-settings"], ["/api/company-settings", selectedCompany?.id]]);
       // A timezone change can change today's business date immediately.
-      void queryClient.invalidateQueries({ queryKey: ["/api/exchange-rates/check-today", selectedCompany?.id] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/exchange-rates/latest"] });
+      refreshLists([["/api/exchange-rates/check-today", selectedCompany?.id], ["/api/exchange-rates/latest"]]);
     },
     successTitle: "Timezone saved",
   });

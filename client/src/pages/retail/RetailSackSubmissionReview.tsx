@@ -3,11 +3,10 @@ import { PaginationBar } from "@/components/PaginationBar";
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { useSackReviewApproval } from "./useSackReviewGuard";
 import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
-import { apiRequest, queryClient } from "@/lib/queryClient";
-import { invalidateCompanyApiFamily } from "@/lib/frontendDataArchitecture";
+import { apiRequest } from "@/lib/queryClient";
 import { confirmAction } from "@/components/ConfirmHost";
 import { useCompany } from "@/contexts/CompanyContext";
 import { getJson } from "./retailInventoryTypes";
@@ -16,6 +15,8 @@ import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { retailCatalog } from "@/i18n/catalog/retail";
 import { voidAsync } from "@/lib/voidAsync";
+import { useSaveAction, shownOnScreen } from "@/hooks/use-save-action";
+import { companyApiFamily } from "@/lib/frontendDataArchitecture";
 
 type AllocationLine = {
   rowNumber: number;
@@ -97,7 +98,7 @@ function useSubmission({ companyId, record, canPost, disabled, onBusyChange }: S
     enabled: active && open && record.status === "pending",
     retry: false,
   });
-  const submit = useMutation({
+  const submit = useSaveAction({
     mutationFn: async (plan: Plan) => {
       if (
         !active ||
@@ -115,23 +116,26 @@ function useSubmission({ companyId, record, canPost, disabled, onBusyChange }: S
         })
       ).json();
     },
-    onMutate: () => {
+    onStart: () => {
       onBusyChange(true);
       setError("");
     },
-    onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["retail-sack-intakes", companyId] }),
-        queryClient.invalidateQueries({ queryKey: ["retail-sack-intake-detail", companyId, record.operationId] }),
-        queryClient.invalidateQueries({ queryKey: ["retail-products"] }),
-        queryClient.invalidateQueries({ queryKey: ["retail-catalog-facets"] }),
-        queryClient.invalidateQueries({ queryKey: ["retail-catalog-navigation"] }),
-        invalidateCompanyApiFamily(queryClient, API.daybook.root.path, companyId),
-        invalidateCompanyApiFamily(queryClient, API.vouchers.root.path, companyId),
-      ]);
+    invalidate: [
+      ["retail-sack-intakes", companyId],
+      ["retail-sack-intake-detail", companyId, record.operationId],
+      ["retail-products"],
+      ["retail-catalog-facets"],
+      ["retail-catalog-navigation"],
+      companyApiFamily(API.daybook.root.path, companyId),
+      companyApiFamily(API.vouchers.root.path, companyId),
+    ],
+    waitForRefresh: true,
+    onSaved: () => onBusyChange(false),
+    errorTitle: shownOnScreen,
+    onFailed: (e) => {
+      setError(e.message ?? "");
+      onBusyChange(false);
     },
-    onError: (e) => setError(e.message),
-    onSettled: () => onBusyChange(false),
   });
   const plan = preview.data;
   const reviewIsCurrent = useSackReviewApproval(

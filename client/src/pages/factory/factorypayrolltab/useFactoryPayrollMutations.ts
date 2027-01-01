@@ -1,15 +1,13 @@
 // Extracted from ./useFactoryPayroll.tsx
 import { useSaveAction } from "@/hooks/use-save-action";
-import { useMutation } from "@tanstack/react-query";
-import { queryClient, apiRequest } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import type { PayrollGroup } from "./types";
 import { useFactoryPayrollDataModel } from "./useFactoryPayrollDataModel";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryPayrollCatalog, factoryPayrollText } from "@/i18n/catalog/factory-payroll";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { isHandledGlobally } from "@/lib/saveErrorToast";
-import { refreshGroups } from "@/lib/refreshGroups";
+import { refreshGroups, refreshLists } from "@/lib/refreshGroups";
 
 export function useFactoryPayrollMutations() {
   const { t } = useModuleTranslation(factoryPayrollCatalog);
@@ -83,32 +81,32 @@ export function useFactoryPayrollMutations() {
     errorTitle: t("factory-payroll.payrollDeletionIncomplete"),
     errorText: (err) => t("factory-payroll.reloadThePayrollTo", { message: String(err.message) }),
     onFailed: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/payrolls"] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+      refreshLists([["/api/factory/payrolls"], [API.factory.daybook.path], [API.vouchers.root.path]]);
     },
   });
 
-  const undoMutation = useMutation({
+  const undoMutation = useSaveAction({
     mutationFn: async (id: number) => {
       if (!hs.recordChanges.allowed) throw new Error(hs.recordChanges.reason ?? "");
       const res = await apiRequest("POST", `/api/factory/payroll/${id}/undo`);
       return res.json();
     },
-    onSuccess: (data) => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/payrolls"] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/advances"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/advances/unvouchered"] });
-      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
-      const msg =
+    invalidate: [
+      ["/api/factory/payrolls"],
+      [API.factory.daybook.path],
+      ["/api/factory/advances"],
+      ["/api/factory/advances/unvouchered"],
+      [API.vouchers.root.path],
+    ],
+    success: (data) => ({
+      title: t("factory-payroll.undoSuccessful"),
+      description:
         data.previousStatus === "PAID"
           ? factoryPayrollText("factory-payroll.payrollRevertedToDraftPayment")
-          : factoryPayrollText("factory-payroll.payrollDeletedAndAdvancesRestored");
-      hs.toast({ title: t("factory-payroll.undoSuccessful"), description: msg });
-      hs.setUndoTargetId(null);
-    },
-    onError: saveErrorToast(hs.toast, { title: t("factory-payroll.undoFailed") }),
+          : factoryPayrollText("factory-payroll.payrollDeletedAndAdvancesRestored"),
+    }),
+    onSaved: () => hs.setUndoTargetId(null),
+    errorTitle: t("factory-payroll.undoFailed"),
   });
 
   const batchDeleteMutation = useSaveAction({
@@ -125,9 +123,7 @@ export function useFactoryPayrollMutations() {
     errorText: (err) => t("factory-payroll.someRecordsMayAlready", { message: String(err.message) }),
     onFailed: (err) => {
       if (isHandledGlobally(err)) return;
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/payrolls"] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
-      void queryClient.invalidateQueries({ queryKey: [API.vouchers.root.path] });
+      refreshLists([["/api/factory/payrolls"], [API.factory.daybook.path], [API.vouchers.root.path]]);
     },
   });
   return { hs, markPaidMutation, bulkMarkPaidMutation, deleteMutation, undoMutation, batchDeleteMutation };

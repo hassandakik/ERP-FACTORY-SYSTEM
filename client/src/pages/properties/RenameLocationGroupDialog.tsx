@@ -38,11 +38,13 @@ export function RenameLocationGroupDialog({
         await renameLocationGroup.mutateAsync({ unitId: renameGroup.unitId, locationGroup: values.name });
       }}
       pending={renameLocationGroup.isPending}
-      submitDisabled={name.trim().toUpperCase() === renameGroup.name.toUpperCase()}
-      submitLabel={t("properties.renameUnits", { count: String(renameGroup.count) })}
+      submit={{
+        disabled: name.trim().toUpperCase() === renameGroup.name.toUpperCase(),
+        label: t("properties.renameUnits", { count: String(renameGroup.count) }),
+        testId: `button-${testIdPrefix}-save-group`,
+      }}
       otherErrors="caller"
       contentTestId={`dialog-${testIdPrefix}-rename-group`}
-      submitTestId={`button-${testIdPrefix}-save-group`}
     >
       <FormTextField
         control={form.control}

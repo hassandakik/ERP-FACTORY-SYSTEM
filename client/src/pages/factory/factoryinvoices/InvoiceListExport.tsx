@@ -9,7 +9,7 @@ import {
   getOverloadedBales,
   getRemainingBales,
 } from "./invoiceCalculations";
-import type { InvoiceColumnKey } from "./InvoiceOrderRow";
+import type { InvoiceColumnKey } from "./InvoiceOrderRowParts";
 import type { CustomerOrder } from "./types";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySalesCatalog, factorySalesText } from "@/i18n/catalog/factory-sales";

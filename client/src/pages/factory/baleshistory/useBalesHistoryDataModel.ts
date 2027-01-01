@@ -1,23 +1,23 @@
 import type { RequestDelegate } from "@/lib/factoryApiHelpers";
 import type { BaleRow } from "@/pages/factory/baleshistory/useBalesHistoryModelTypes";
 // Extracted from ./useBalesHistoryModel.tsx to keep that module under the source-size cap.
-import type { ClientErrorLike } from "@/lib/clientError";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useSaveAction } from "@/hooks/use-save-action";
-import { queryClient } from "@/lib/queryClient";
+import { refreshLists } from "@/lib/refreshGroups";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useBalesHistoryUiState } from "./useBalesHistoryUiState";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
+import { isHandledGlobally } from "@/lib/saveErrorToast";
 
 /** Bale list and loading-list queries that change whenever a bale's status changes. */
 function invalidateBaleStatusQueries() {
-  void queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
-  void queryClient.invalidateQueries({
-    queryKey: ["/api/factory/customer-orders/loading-list/priority-scan-configs"],
-  });
-  void queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-orders/loading-list"] });
+  refreshLists([
+    [API.factory.bales.path],
+    ["/api/factory/customer-orders/loading-list/priority-scan-configs"],
+    ["/api/factory/customer-orders/loading-list"],
+  ]);
 }
 
 export function useBalesHistoryDataModel() {
@@ -33,7 +33,6 @@ export function useBalesHistoryDataModel() {
     setDeleteConfirm,
     setEditingNameId,
     setSelectedIds,
-    toast,
   } = balesHistoryUiState;
 
   // Extract flat items + pagination metadata from the paginated response.
@@ -41,22 +40,20 @@ export function useBalesHistoryDataModel() {
   const serverTotalPages = balesResponse?.totalPages ?? 1;
   const serverTotal = balesResponse?.total ?? 0;
 
-  const deleteBale = useMutation({
+  const deleteBale = useSaveAction({
     mutationFn: async (id: number) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       return await modeApiRequest("DELETE", `/api/factory/bales/${id}`, {});
     },
-    onSuccess: () => {
+    invalidate: [["/api/factory/location-inventory"], [API.factory.daybook.path]],
+    success: t("factory-stock.baleDeleted"),
+    onSaved: () => {
       invalidateBaleStatusQueries();
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/location-inventory"] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
-      toast({ title: t("factory-stock.baleDeleted") });
       setDeleteConfirm(null);
     },
-    onError: (error: ClientErrorLike) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: t("factory-stock.errorDeletingBale"), description: error.message, variant: "destructive" });
-      setDeleteConfirm(null);
+    errorTitle: t("factory-stock.errorDeletingBale"),
+    onFailed: (error) => {
+      if (!isHandledGlobally(error)) setDeleteConfirm(null);
     },
   });
 

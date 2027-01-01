@@ -1,4 +1,6 @@
 // Extracted from ./DisplayAccountGroups.tsx
+import { useFormDialogForm, useFormDialogValue } from "@/components/form-dialog/useFormDialogForm";
+import { z } from "zod";
 import { defined } from "@shared/defined";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -41,6 +43,18 @@ async function loadDisplayLayout(layoutUrl: string): Promise<AccountDisplayLayou
   return body as AccountDisplayLayout;
 }
 
+const renameSchema = z.object({
+  renameDraft: z.string(),
+});
+
+/** Removing a group keeps its accounts, moved to the top level. */
+function withoutGroup(nodes: AccountDisplayNode[], key: string) {
+  const kept = nodes
+    .filter((node) => node.key !== key)
+    .map((node) => (node.parentKey === key ? { ...node, parentKey: null } : node));
+  return kept.map((node, index) => ({ ...node, order: node.parentKey ? node.order : index }));
+}
+
 export function useDisplayAccountGroupsState() {
   const { selectedCompany } = useCompany();
   const layoutUrl = useAppMode() === "factory" ? "/api/factory/account-display-layout" : "/api/accounts/display-layout";
@@ -49,7 +63,8 @@ export function useDisplayAccountGroupsState() {
   const [nodes, setNodes] = useState<AccountDisplayNode[]>([]);
   const [newName, setNewName] = useState("");
   const [renameKey, setRenameKey] = useState<string | null>(null);
-  const [renameDraft, setRenameDraft] = useState("");
+  const renameForm = useFormDialogForm(renameSchema, { renameDraft: "" });
+  const [renameDraft, setRenameDraft] = useFormDialogValue(renameForm, "renameDraft");
   const [removeKey, setRemoveKey] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [draggedKey, setDraggedKey] = useState<string | null>(null);
@@ -149,11 +164,7 @@ export function useDisplayAccountGroupsState() {
   };
   const applyDelete = () => {
     if (!removeKey) return;
-    let next = nodes
-      .filter((node) => node.key !== removeKey)
-      .map((node) => (node.parentKey === removeKey ? { ...node, parentKey: null } : node));
-    next = next.map((node, index) => ({ ...node, order: node.parentKey ? node.order : index }));
-    mutate(next);
+    mutate(withoutGroup(nodes, removeKey));
     setRemoveKey(null);
   };
   const reorderOne = (key: string, direction: -1 | 1) => {
@@ -194,8 +205,8 @@ export function useDisplayAccountGroupsState() {
     setNewName,
     renameKey,
     setRenameKey,
+    renameForm,
     renameDraft,
-    setRenameDraft,
     removeKey,
     setRemoveKey,
     search,

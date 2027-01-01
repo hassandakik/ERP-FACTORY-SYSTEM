@@ -45,6 +45,8 @@ const formSchema = z.object({
 
 type FormData = z.infer<typeof formSchema>;
 
+const NEW_CUSTOMER: FormData = { legalName: "", phone: "", openingBalance: "0", openingBalanceSide: "Dr" };
+
 /** Whether the signed-in user is a POS cashier and may create POS customers. */
 function usePosCustomerAccess() {
   const { data: authUser } = useQuery<{
@@ -109,12 +111,9 @@ export function usePOSCustomersState() {
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
-    defaultValues: {
-      legalName: "",
-      phone: "",
-      openingBalance: "0",
-      openingBalanceSide: "Dr",
-    },
+    // Save waits for a valid form, so the reason shows as a field is left.
+    mode: "onTouched",
+    defaultValues: NEW_CUSTOMER,
   });
 
   const createMutation = useSaveAction({
@@ -128,7 +127,7 @@ export function usePOSCustomersState() {
     },
     onSaved: () => {
       setIsCreateOpen(false);
-      form.reset({ legalName: "", phone: "", openingBalance: "0", openingBalanceSide: "Dr" });
+      form.reset(NEW_CUSTOMER);
     },
     errorTitle: mt("pos.usePOSCustomersState.saveFailed"),
   });

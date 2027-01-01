@@ -1,3 +1,6 @@
+import type { ReactNode } from "react";
+import { useForm } from "react-hook-form";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -59,69 +62,74 @@ export function StockImportDialog({ locationId, openRequest }: StockImportDialog
     reset();
   };
 
+  const form = useForm();
+
   return (
-    <Dialog open={stockImportOpen} onOpenChange={handleStockDialogClose}>
-      <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>{t("settings-data-tools.importStockFromExcel")}</DialogTitle>
-          <DialogDescription>{t("settings-data-tools.uploadAnExcelFile")}</DialogDescription>
-        </DialogHeader>
-        <div className="space-y-4">
-          <Button
-            variant="outline"
-            onClick={voidAsync(downloadStockTemplate)}
-            size="sm"
-            data-testid="button-download-stock-template"
-          >
-            <Download className="h-4 w-4 me-2" />
-            {t("settings-data-tools.downloadTemplate")}
-          </Button>
-          <div className="space-y-2">
-            <Label htmlFor="stock-file">{t("settings-data-tools.selectExcelFile")}</Label>
-            <Input
-              id="stock-file"
-              type="file"
-              accept=".xlsx,.xls"
-              onChange={voidAsync(handleStockFileChange)}
-              disabled={isImportingStock || stockImportComplete}
-              data-testid="input-stock-file"
-            />
-            {stockFile && (
-              <p className="text-sm text-muted-foreground">
-                {tNode("settings-data-tools.selected", { name: stockFile.name })}
-              </p>
-            )}
-          </div>
-          {stockErrors.length > 0 && <StockImportErrors stockErrors={stockErrors} />}
-          {stockPreview.length > 0 && stockErrors.length === 0 && (
-            <Alert>
-              <Package className="h-4 w-4" />
-              <AlertDescription>
-                {tNode("settings-data-tools.recordsReadyToImport", { count: stockPreview.length })}
-              </AlertDescription>
-            </Alert>
-          )}
-          {stockImportComplete && (
-            <Alert>
-              <Package className="h-4 w-4" />
-              <AlertDescription>{t("settings-data-tools.stockImportedSuccessfully")}</AlertDescription>
-            </Alert>
-          )}
-          <div className="flex gap-2 justify-end">
-            <Button variant="outline" onClick={handleStockDialogClose} disabled={isImportingStock}>
-              {t("settings-data-tools.close")}
-            </Button>
-            <Button
-              onClick={voidAsync(handleStockImport)}
-              disabled={stockPreview.length === 0 || stockErrors.length > 0 || isImportingStock || stockImportComplete}
-              data-testid="button-submit-stock-import"
-            >
-              {isImportingStock ? t("settings-data-tools.importing") : t("settings-data-tools.importStock")}
-            </Button>
-          </div>
-        </div>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      open={stockImportOpen}
+      onOpenChange={handleStockDialogClose}
+      form={form}
+      confirmDiscard={false}
+      onSubmit={handleStockImport}
+      pending={isImportingStock}
+      submit={{
+        disabled: stockPreview.length === 0 || stockErrors.length > 0 || stockImportComplete,
+        label: t("settings-data-tools.importStock"),
+        pendingLabel: t("settings-data-tools.importing"),
+        testId: "button-submit-stock-import",
+      }}
+      title={t("settings-data-tools.importStockFromExcel")}
+      description={t("settings-data-tools.uploadAnExcelFile")}
+      contentClassName="max-w-2xl max-h-[80vh] overflow-y-auto"
+      cancel={{ label: t("settings-data-tools.close") }}
+    >
+      <div>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={voidAsync(downloadStockTemplate)}
+          size="sm"
+          data-testid="button-download-stock-template"
+        >
+          <Download className="h-4 w-4 me-2" />
+          {t("settings-data-tools.downloadTemplate")}
+        </Button>
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="stock-file">{t("settings-data-tools.selectExcelFile")}</Label>
+        <Input
+          id="stock-file"
+          type="file"
+          accept=".xlsx,.xls"
+          onChange={voidAsync(handleStockFileChange)}
+          disabled={isImportingStock || stockImportComplete}
+          data-testid="input-stock-file"
+        />
+        {stockFile && (
+          <p className="text-sm text-muted-foreground">
+            {tNode("settings-data-tools.selected", { name: stockFile.name })}
+          </p>
+        )}
+      </div>
+      {stockErrors.length > 0 && <StockImportErrors stockErrors={stockErrors} />}
+      {stockPreview.length > 0 && stockErrors.length === 0 && (
+        <StockImportNotice>
+          {tNode("settings-data-tools.recordsReadyToImport", { count: stockPreview.length })}
+        </StockImportNotice>
+      )}
+      {stockImportComplete && (
+        <StockImportNotice>{t("settings-data-tools.stockImportedSuccessfully")}</StockImportNotice>
+      )}
+    </FormDialog>
+  );
+}
+
+function StockImportNotice({ children }: { children: ReactNode }) {
+  return (
+    <Alert>
+      <Package className="h-4 w-4" />
+      <AlertDescription>{children}</AlertDescription>
+    </Alert>
   );
 }
 

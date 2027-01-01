@@ -1,14 +1,13 @@
 // Extracted from ./WipersReEntry.tsx to keep that module under the source-size cap.
-import { Minus, Package, Plus, Trash2 } from "lucide-react";
+import { Package } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { MobileBarcodeScanner } from "@/components/MobileBarcodeScanner";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatLabelNum } from "@/lib/labelHtml";
 import { productMatchesSearch } from "@shared/factoryProductSearch";
 import { useWipersReEntryState } from "./useWipersReEntryState";
+import { WipersCartTable } from "./WipersCartTable";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryRawCatalog, factoryRawText } from "@/i18n/catalog/factory-raw";
 
@@ -122,95 +121,11 @@ export function WipersReEntryCardSection({
 
         {/* Cart table */}
         {cart.length > 0 ? (
-          <div className="table-responsive">
-            <Table mobileLayout="cards">
-              <CartTableHeader />
-              <TableBody>
-                {cart.map((item) => (
-                  <TableRow key={item.productId} data-testid={`row-cart-${item.productId}`}>
-                    <TableCell className="font-medium">{item.product.name}</TableCell>
-                    <TableCell className="text-muted-foreground text-sm">
-                      {item.product.articleCode || item.product.code}
-                    </TableCell>
-                    <TableCell className="text-end">
-                      <div className="flex items-center justify-end gap-1">
-                        <Button
-                          aria-label={t("factory-raw.decrease")}
-                          size="icon"
-                          variant="ghost"
-                          onClick={() => updateQty(item.productId, -1)}
-                          data-testid={`button-qty-minus-${item.productId}`}
-                        >
-                          <Minus className="h-3 w-3" />
-                        </Button>
-                        <Input
-                          className="w-14 text-center font-mono"
-                          value={item.qty}
-                          onChange={(e) => setQtyDirect(item.productId, e.target.value)}
-                          aria-label={t("factory-raw.qty")}
-                          data-testid={`input-qty-${item.productId}`}
-                        />
-                        <Button
-                          aria-label={t("factory-raw.add")}
-                          size="icon"
-                          variant="ghost"
-                          onClick={() => updateQty(item.productId, 1)}
-                          data-testid={`button-qty-plus-${item.productId}`}
-                        >
-                          <Plus className="h-3 w-3" />
-                        </Button>
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-end">
-                      <Input
-                        className="w-24 text-end font-mono ms-auto"
-                        defaultValue={item.weightPerBaleKg}
-                        onBlur={(e) => updateWeight(item.productId, e.target.value)}
-                        aria-label={t("factory-raw.weightBaleKg")}
-                        data-testid={`input-weight-${item.productId}`}
-                      />
-                    </TableCell>
-                    <TableCell className="text-end font-mono">
-                      {tNode("factory-raw.kg22", { value: formatLabelNum(item.qty * item.weightPerBaleKg) })}
-                    </TableCell>
-                    <TableCell>
-                      <Select
-                        value={item.finalizedBy?.toString() || "none"}
-                        onValueChange={(v) => assignWorker(item.productId, v === "none" ? null : parseInt(v))}
-                      >
-                        <SelectTrigger
-                          className="h-8 w-28"
-                          aria-label={t("factory-raw.worker")}
-                          data-testid={`select-worker-${item.productId}`}
-                        >
-                          <SelectValue placeholder={t("factory-raw.none")} />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="none">{t("factory-raw.none")}</SelectItem>
-                          {workers.map((w) => (
-                            <SelectItem key={w.id} value={w.id.toString()}>
-                              {w.fullName || w.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </TableCell>
-                    <TableCell>
-                      <Button
-                        aria-label={t("factory-raw.remove")}
-                        size="icon"
-                        variant="ghost"
-                        onClick={() => removeItem(item.productId)}
-                        data-testid={`button-remove-${item.productId}`}
-                      >
-                        <Trash2 className="h-4 w-4 text-destructive" />
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+          <WipersCartTable
+            cart={cart}
+            workers={workers}
+            {...{ updateQty, setQtyDirect, updateWeight, assignWorker, removeItem }}
+          />
         ) : (
           <div className="py-8 text-center text-muted-foreground text-sm">{t("factory-raw.searchAndAddWipers")}</div>
         )}
@@ -258,25 +173,6 @@ export function WipersReEntryCardSection({
         )}
       </CardContent>
     </Card>
-  );
-}
-
-function CartTableHeader() {
-  const { t } = useModuleTranslation(factoryRawCatalog);
-  return (
-    <TableHeader className="sticky top-0 z-30 bg-background">
-      <TableRow>
-        <TableHead>{t("factory-raw.product")}</TableHead>
-        <TableHead>{t("factory-raw.articleCode")}</TableHead>
-        <TableHead className="w-32 text-end">{t("factory-raw.qty")}</TableHead>
-        <TableHead className="w-32 text-end">{t("factory-raw.weightBaleKg")}</TableHead>
-        <TableHead className="text-end">{t("factory-raw.totalWeight")}</TableHead>
-        <TableHead>{t("factory-raw.worker")}</TableHead>
-        <TableHead className="w-10">
-          <span className="sr-only">{t("factory-raw.actions")}</span>
-        </TableHead>
-      </TableRow>
-    </TableHeader>
   );
 }
 

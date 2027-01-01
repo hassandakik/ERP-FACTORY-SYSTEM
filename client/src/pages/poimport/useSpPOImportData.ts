@@ -1,9 +1,8 @@
 // Extracted from ./SpPOImport.tsx
 import { useSaveAction } from "@/hooks/use-save-action";
 import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
-import { useToast } from "@/hooks/use-toast";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
@@ -14,10 +13,8 @@ import { requestId, spImportWords, spPost, type ParsedFile, type Validation } fr
 
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 export function useSpPOImportData() {
   const [, navigate] = useLocation();
-  const { toast } = useToast();
   const { selectedCompany } = useCompany();
   const { language } = useApplicationLanguage();
   const copy = spImportWords[language];
@@ -80,7 +77,7 @@ export function useSpPOImportData() {
     };
   }
 
-  const parseMutation = useMutation({
+  const parseMutation = useSaveAction({
     mutationFn: async () => {
       if (!file) throw new Error(copy.chooseFile);
       const form = new FormData();
@@ -95,34 +92,35 @@ export function useSpPOImportData() {
       if (!response.ok) throw new Error(data.message || data.errors?.join("; ") || copy.excelReadError);
       return data as ParsedFile;
     },
-    onSuccess: (data) => {
-      if (!data.containers.length) {
-        toast({ title: copy.emptyFile, variant: "destructive" });
-        return;
-      }
+    success: (data) =>
+      data.containers.length
+        ? { title: copy.fileParsed, description: copy.parsedHint }
+        : { title: copy.emptyFile, variant: "destructive" },
+    onSaved: (data) => {
+      if (!data.containers.length) return;
       setParsed(data);
       setParsedCompanyId(selectedCompany?.id ?? null);
       selectContainer(0, data.containers);
-      toast({ title: copy.fileParsed, description: copy.parsedHint });
     },
-    onError: saveErrorToast(toast, { title: copy.excelParseFailed }),
+    errorTitle: copy.excelParseFailed,
   });
 
-  const validateMutation = useMutation({
-    mutationFn: async (request: ReturnType<typeof payload>) => {
-      return spPost<Validation>("/api/sp/containers/import-excel/validate", request, requestId());
+  const validateMutation = useSaveAction({
+    mutationFn: (request: ReturnType<typeof payload>) =>
+      spPost<Validation>("/api/sp/containers/import-excel/validate", request, requestId()),
+    // An older response must not validate changed supplier, date, or amounts.
+    success: (data, request) =>
+      JSON.stringify(request) === JSON.stringify(payload())
+        ? {
+            title: data.errors.length ? copy.validationFailed : copy.validationPassedToast,
+            description: data.errors.length ? data.errors.join("; ") : copy.ready,
+            variant: data.errors.length ? "destructive" : "default",
+          }
+        : undefined,
+    onSaved: (data, request) => {
+      if (JSON.stringify(request) === JSON.stringify(payload())) setValidation(data);
     },
-    onSuccess: (data, request) => {
-      // An older response must not validate changed supplier, date, or amounts.
-      if (JSON.stringify(request) !== JSON.stringify(payload())) return;
-      setValidation(data);
-      toast({
-        title: data.errors.length ? copy.validationFailed : copy.validationPassedToast,
-        description: data.errors.length ? data.errors.join("; ") : copy.ready,
-        variant: data.errors.length ? "destructive" : "default",
-      });
-    },
-    onError: saveErrorToast(toast, { title: copy.validationFailed }),
+    errorTitle: copy.validationFailed,
   });
   const importMutation = useSaveAction({
     mutationFn: async () => {

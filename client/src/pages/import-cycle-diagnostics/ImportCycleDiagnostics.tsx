@@ -3,12 +3,12 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/PageHeader";
-import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
-import { CheckCircle2, AlertCircle, TrendingUp, TrendingDown, Minus, RefreshCw, RotateCcw } from "lucide-react";
+import { CheckCircle2, AlertCircle, RefreshCw, RotateCcw } from "lucide-react";
 import { componentConfig, CATEGORY_META } from "./importCycleDiagnosticsTypes";
 import type { ImportCycleData } from "./importCycleDiagnosticsTypes";
 import { useImportCycleDiagnosticsModel } from "./ImportCycleDiagnosticsModel";
 import { ImportCycleContainerAuditCard } from "./ImportCycleContainerAuditCard";
+import { ImportCycleComponentsTable } from "./ImportCycleComponentsTable";
 import { ImportCycleReconciliationCard } from "./ImportCycleReconciliationCard";
 import { ImportCycleDiagnosticsIssuesCard } from "./ImportCycleDiagnosticsIssuesCard";
 import { formatDateTime } from "@/lib/format";
@@ -206,32 +206,12 @@ export default function ImportCycleDiagnostics() {
                     {m.formatAmount(catTotal)}
                   </span>
                 </div>
-                <Table mobileLayout="cards">
-                  <TableBody>
-                    {rows.map((config) => {
-                      const value = components[config.key as keyof typeof components] || 0;
-                      return (
-                        <TableRow
-                          key={config.key}
-                          data-testid={`component-row-${config.key}`}
-                          className="hover:bg-muted/30"
-                        >
-                          <TableCell className="w-6 ps-4">
-                            {config.sign === "+" ? (
-                              <TrendingUp className="h-3.5 w-3.5 text-success-soft-foreground" />
-                            ) : (
-                              <TrendingDown className="h-3.5 w-3.5 text-destructive-soft-foreground" />
-                            )}
-                          </TableCell>
-                          <TableCell className="text-sm">{config.label}</TableCell>
-                          <TableCell className={`text-end font-mono text-sm pe-4 ${meta.colorClass}`}>
-                            {m.formatAmount(value)}
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
+                <ImportCycleComponentsTable
+                  rows={rows}
+                  components={components}
+                  amountClass={meta.colorClass}
+                  formatAmount={m.formatAmount}
+                />
               </div>
             );
           })}
@@ -255,24 +235,13 @@ export default function ImportCycleDiagnostics() {
         <Card data-testid="card-excluded">
           {renderCardHeader()}
           <CardContent className="p-0">
-            <Table mobileLayout="cards">
-              <TableBody>
-                {excludedComponents.map((config) => {
-                  const value = components[config.key as keyof typeof components] || 0;
-                  return (
-                    <TableRow key={config.key} className="opacity-60" data-testid={`excluded-row-${config.key}`}>
-                      <TableCell className="w-6 ps-4">
-                        <Minus className="h-3.5 w-3.5 text-muted-foreground" />
-                      </TableCell>
-                      <TableCell className="text-sm">{config.label}</TableCell>
-                      <TableCell className="text-end font-mono text-sm text-muted-foreground pe-4">
-                        {m.formatAmount(value)}
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
+            <ImportCycleComponentsTable
+              excluded
+              rows={excludedComponents}
+              components={components}
+              amountClass="text-muted-foreground"
+              formatAmount={m.formatAmount}
+            />
           </CardContent>
         </Card>
       )}

@@ -59,9 +59,7 @@ export function MemberFormDialog({
     mutationFn: createSaveRequest({ existing, recordChanges }),
     invalidate: [["/api/insurance/members"]],
     success: existing ? t("factory-staff.memberUpdated") : t("factory-staff.memberAdded"),
-    onSaved: () => {
-      onClose();
-    },
+    onSaved: onClose,
     errorTitle: t("factory-staff.saveFailed"),
   });
 
@@ -85,12 +83,14 @@ export function MemberFormDialog({
         })
       }
       pending={saveMutation.isPending}
-      hideSubmit={!canSave}
-      submitLabel={existing ? t("factory-staff.save") : t("factory-staff.addMember")}
+      submit={{
+        hidden: !canSave,
+        label: existing ? t("factory-staff.save") : t("factory-staff.addMember"),
+        testId: "button-save-member",
+      }}
       otherErrors="caller"
       contentClassName="max-w-md"
-      submitTestId="button-save-member"
-      cancelTestId="button-cancel-member"
+      cancel={{ testId: "button-cancel-member" }}
     >
       <FormTextField
         control={form.control}

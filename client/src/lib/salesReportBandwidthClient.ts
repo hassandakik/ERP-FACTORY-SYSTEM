@@ -1,7 +1,7 @@
 import type { DailySummary, SalesReportItem } from "@/pages/salesreportlegacy/types";
-import { queryClient } from "./queryClient";
 import { forcedRefreshRequestInit, forcedRefreshRequestInput } from "./forcedApiRefresh";
 import { panelsText } from "@/i18n/catalog/panels";
+import { refreshLists } from "@/lib/refreshGroups";
 
 export interface SalesReportSummaryTotals {
   itemCount: number;
@@ -64,12 +64,14 @@ export async function fetchSalesReportRows(url: string): Promise<SalesReportItem
  * invalidation of only `/api/sales-report` would leave compact summaries stale.
  */
 export function invalidateSalesReportQueries(): void {
-  void queryClient.invalidateQueries({
-    predicate: (query) => {
-      const key = query.queryKey[0];
-      if (typeof key !== "string") return false;
-      return key.startsWith("/api/sales-report") || key.startsWith("/api/dashboard/sales-report");
+  refreshLists([
+    {
+      predicate: (query) => {
+        const key = query.queryKey[0];
+        if (typeof key !== "string") return false;
+        return key.startsWith("/api/sales-report") || key.startsWith("/api/dashboard/sales-report");
+      },
+      refetchType: "active",
     },
-    refetchType: "active",
-  });
+  ]);
 }

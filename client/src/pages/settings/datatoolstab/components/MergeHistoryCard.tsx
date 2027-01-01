@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery } from "@tanstack/react-query";
-import { queryClient, apiRequest } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { Loader2, AlertTriangle, RotateCcw } from "lucide-react";
 import type { MergeLogEntry } from "../types";
 import { MergeHistoryTable } from "./MergeHistoryTable";
@@ -154,7 +154,7 @@ export function MergeHistoryCard({ embedded }: { embedded?: boolean }) {
       if (!res.ok) throw new Error(data.message || settingsDataToolsText("settings-data-tools.unmergeFailed"));
       toast({ title: t("settings-data-tools.unmergeComplete"), description: data.message });
       setUnmergeTarget(null);
-      void queryClient.invalidateQueries({ queryKey: ["/api/stock-items/merge-logs"] });
+      refreshLists([["/api/stock-items/merge-logs"]]);
       refreshLists(refreshGroups.stockItems);
     } catch (err) {
       toast({
@@ -179,7 +179,7 @@ export function MergeHistoryCard({ embedded }: { embedded?: boolean }) {
       if (!res.ok) throw new Error(data.message || settingsDataToolsText("settings-data-tools.restoreFailed"));
       toast({ title: t("settings-data-tools.itemRestored"), description: data.message });
       setHistoricalRestoreTarget(null);
-      void queryClient.invalidateQueries({ queryKey: ["/api/stock-items/merge-logs/historical"] });
+      refreshLists([["/api/stock-items/merge-logs/historical"]]);
       refreshLists(refreshGroups.stockItems);
     } catch (err) {
       toast({

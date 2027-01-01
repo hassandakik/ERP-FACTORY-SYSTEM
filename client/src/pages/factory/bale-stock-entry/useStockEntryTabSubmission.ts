@@ -3,8 +3,6 @@ import { balePrefix } from "@shared/baleArticleCodes";
 import { useCompany } from "@/contexts/CompanyContext";
 // Extracted from ./StockEntryTab.tsx to keep that module under the source-size cap.
 import { useRef } from "react";
-import { useMutation } from "@tanstack/react-query";
-import { queryClient } from "@/lib/queryClient";
 import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
 import { isKnownOffline } from "@/lib/offline/connectivityState";
 import { printLabels } from "./StockEntryPrinting";
@@ -12,6 +10,7 @@ import { eligibleProductionPositions } from "./StockEntryProductionPositions";
 import { MAX_ITEMS_PER_ENTRY, useStockEntryTabFormState } from "./useStockEntryTabFormState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryProductionCatalog, factoryProductionText } from "@/i18n/catalog/factory-production";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 type UseStockEntryTabSubmissionOptions = Pick<
   Awaited<ReturnType<typeof useStockEntryTabFormState>>,
@@ -32,6 +31,14 @@ type UseStockEntryTabSubmissionOptions = Pick<
   | "toast"
   | "tr"
 >;
+
+const STOCK_ENTRY_LISTS = [["/api/factory/stock-entry/in-stock"], ["/api/factory/bales/daily-summary"]];
+/** Also change when received bales went straight into customer loadings. */
+const PRIORITY_SCAN_LISTS = [
+  ["/api/factory/customer-orders/loading-list/priority-scan-configs"],
+  ["/api/factory/customer-orders/loading-list/priority-scan-route"],
+  ["/api/factory/customer-orders/loading-list"],
+];
 
 export function useStockEntryTabSubmission({
   baleProducts,
@@ -70,7 +77,7 @@ export function useStockEntryTabSubmission({
 
   const preOpenedWindowsRef = useRef<{ a4: Window | null; sticker: Window | null } | null>(null);
 
-  const stockEntryMutation = useMutation({
+  const stockEntryMutation = useSaveAction({
     networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
     mutationFn: async () => {
       if (OFFLINE_MODE_ENABLED && isKnownOffline()) throw new Error(t("factory-production.saveAnOfflineDraft"));
@@ -99,12 +106,14 @@ export function useStockEntryTabSubmission({
         defaultLogo: balePrefix(selectedCompany?.name) === "H&M" ? ("H&M" as const) : undefined,
       };
     },
-    onSuccess: ({ data, defaultLogo }) => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/stock-entry/in-stock"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/bales/daily-summary"] });
+    invalidate: ({ data }) =>
+      data.automaticPriorityModeEnabled && Number(data.autoPrioritySummary?.allocated ?? 0) > 0
+        ? [...STOCK_ENTRY_LISTS, ...PRIORITY_SCAN_LISTS]
+        : STOCK_ENTRY_LISTS,
+    success: ({ data }) => {
       const allocated = Number(data.autoPrioritySummary?.allocated ?? 0);
       const leftInStock = Number(data.autoPrioritySummary?.leftInStock ?? data.bales.length - allocated);
-      toast({
+      return {
         title: t("factory-production.stockEntryRecorded"),
         description:
           allocated > 0
@@ -114,16 +123,9 @@ export function useStockEntryTabSubmission({
                 leftInStock: String(leftInStock),
               })
             : t("factory-production.baleSReceivedInto", { count: String(data.bales.length) }),
-      });
-      if (data.automaticPriorityModeEnabled && allocated > 0) {
-        void queryClient.invalidateQueries({
-          queryKey: ["/api/factory/customer-orders/loading-list/priority-scan-configs"],
-        });
-        void queryClient.invalidateQueries({
-          queryKey: ["/api/factory/customer-orders/loading-list/priority-scan-route"],
-        });
-        void queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-orders/loading-list"] });
-      }
+      };
+    },
+    onSaved: ({ data, defaultLogo }) => {
       void printLabels(
         data.bales,
         cart,
@@ -141,19 +143,15 @@ export function useStockEntryTabSubmission({
       setConfirmDialogOpen(false);
       void reviewDraft.clearAfterPosting();
     },
-    onError: (error: Error) => {
+    onFailed: () => {
       // Printing windows were opened before the asynchronous Stock Entry request.
       // Close them on failure instead of leaving two permanent about:blank tabs.
       const preOpened = preOpenedWindowsRef.current;
       preOpenedWindowsRef.current = null;
       if (preOpened?.a4 && !preOpened.a4.closed) preOpened.a4.close();
       if (preOpened?.sticker && !preOpened.sticker.closed) preOpened.sticker.close();
-      toast({
-        title: t("factory-production.stockEntryFailedLabels"),
-        description: error.message,
-        variant: "destructive",
-      });
     },
+    errorTitle: t("factory-production.stockEntryFailedLabels"),
   });
   return {
     handleConfirmClick,

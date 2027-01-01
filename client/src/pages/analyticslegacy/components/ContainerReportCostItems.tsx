@@ -3,55 +3,16 @@
 // each so the summary itself stays a layout shell.
 import { CostBreakdownButton } from "./ContainerCostBreakdown";
 import { Card, CardContent } from "@/components/ui/card";
-import { TableCell, TableRow } from "@/components/ui/table";
 import type { ReportContainer } from "../types";
 import type { AnalyticsLegacyState } from "../useAnalyticsLegacy";
-import type { CostCard, CostRow } from "./ContainerReportCostSummary";
+import type { CostCard } from "./ContainerReportCostSummary";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { analyticsCatalog } from "@/i18n/catalog/analytics";
 
 interface CostItemProps {
   isAllCompanies: boolean;
-  colSpan: 8 | 7;
   getDate: (c: ReportContainer) => string;
   formatAmount: AnalyticsLegacyState["formatAmount"];
-}
-
-export function ContainerCostTableRow({
-  item,
-  isAllCompanies,
-  colSpan,
-  getDate,
-  formatAmount,
-}: CostItemProps & { item: CostRow }) {
-  const { tNode } = useModuleTranslation(analyticsCatalog);
-  return item.kind === "container" ? (
-    <TableRow key={item.container.id}>
-      <TableCell className="font-mono text-sm">{item.container.containerNumber}</TableCell>
-      <TableCell className="text-sm">{item.container.supplierName}</TableCell>
-      {isAllCompanies && <TableCell className="text-sm">{item.container.companyName}</TableCell>}
-      <TableCell className="text-sm">{item.container.status}</TableCell>
-      <TableCell className="text-sm">{getDate(item.container)}</TableCell>
-      <TableCell className="text-end font-mono text-sm">
-        {formatAmount(parseFloat(item.container.grandTotal || "0"))}
-      </TableCell>
-      <TableCell className="text-end font-mono text-sm">
-        {formatAmount(parseFloat(item.container.offloadingCharges || "0"))}
-      </TableCell>
-      <TableCell className="text-end font-mono text-sm">
-        <CostBreakdownButton container={item.container} formatAmount={formatAmount} />
-      </TableCell>
-    </TableRow>
-  ) : (
-    <TableRow key={"subtotal-" + item.group.supplierId} className="bg-muted/40 font-semibold">
-      <TableCell colSpan={colSpan - 3} className="text-sm">
-        {tNode("analytics.containers", { count: item.group.containers.length, supplierName: item.group.supplierName })}
-      </TableCell>
-      <TableCell className="text-end font-mono text-sm">{formatAmount(item.group.grandTotal)}</TableCell>
-      <TableCell className="text-end font-mono text-sm">{formatAmount(item.group.offloadingCharges)}</TableCell>
-      <TableCell className="text-end font-mono text-sm">{formatAmount(item.group.totalContainerCost)}</TableCell>
-    </TableRow>
-  );
 }
 
 export function ContainerCostCardItem({

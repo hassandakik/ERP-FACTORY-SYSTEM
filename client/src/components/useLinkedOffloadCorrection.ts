@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
+import { useFormDialogValue } from "@/components/form-dialog/useFormDialogForm";
 import { apiRequest } from "@/lib/queryClient";
 import type { OffloadDialogProps } from "./OffloadDialog";
 import type { useOffloadDialogFormState } from "./useOffloadDialogFormState";
@@ -106,19 +107,15 @@ function useReceiptDefaults(
   open: boolean,
   linkedTrade: Trade,
   correcting: boolean,
-  form: ReturnType<typeof useOffloadDialogFormState>
+  offload: ReturnType<typeof useOffloadDialogFormState>
 ) {
-  const {
-    setLocationId,
-    setDuties,
-    setDutiesAccountId,
-    setTransportFees,
-    setTransportAccountId,
-    setAdditionalCharges,
-  } = form;
-  const [correctionAction, setCorrectionAction] = useState<"replace" | "reverse">("replace");
-  const [localChargeEvidence, setLocalChargeEvidence] = useState("");
-  const [confirmedLocalChargeCorrection, setConfirmedLocalChargeCorrection] = useState(false);
+  const { form } = offload;
+  const [correctionAction, setCorrectionAction] = useFormDialogValue(form, "correctionAction");
+  const [localChargeEvidence, setLocalChargeEvidence] = useFormDialogValue(form, "localChargeEvidence");
+  const [confirmedLocalChargeCorrection, setConfirmedLocalChargeCorrection] = useFormDialogValue(
+    form,
+    "confirmedLocalChargeCorrection"
+  );
   const receipt = linkedTrade?.received;
   const receiptId = receipt?.id;
   const initialized = useRef<number | null>(null);
@@ -129,39 +126,29 @@ function useReceiptDefaults(
     }
     if (!correcting || !receipt || initialized.current === receipt.id) return;
     initialized.current = receipt.id;
-    setCorrectionAction("replace");
-    setLocalChargeEvidence("");
-    setConfirmedLocalChargeCorrection(false);
-    setLocationId(receipt.locationId);
     const charges = receipt.localCharges ?? [];
     const duties = charges.find((c) => c.kind === "duties"),
       transport = charges.find((c) => c.kind === "transport");
-    setDuties(duties?.amount ?? "0");
-    setDutiesAccountId(duties ? String(duties.creditAccountId) : "");
-    setTransportFees(transport?.amount ?? "0");
-    setTransportAccountId(transport ? String(transport.creditAccountId) : "");
-    setAdditionalCharges(
-      charges
+    form.reset({
+      ...form.getValues(),
+      correctionAction: "replace",
+      localChargeEvidence: "",
+      confirmedLocalChargeCorrection: false,
+      locationId: receipt.locationId,
+      duties: duties?.amount ?? "0",
+      dutiesAccountId: duties ? String(duties.creditAccountId) : "",
+      transportFees: transport?.amount ?? "0",
+      transportAccountId: transport ? String(transport.creditAccountId) : "",
+      additionalCharges: charges
         .filter((c) => c.kind === "additional")
         .map((c, i) => ({
           id: "existing-" + i,
           description: c.description,
           amount: c.amount,
           ledgerAccountId: String(c.creditAccountId),
-        }))
-    );
-  }, [
-    open,
-    correcting,
-    receipt,
-    receiptId,
-    setLocationId,
-    setDuties,
-    setDutiesAccountId,
-    setTransportFees,
-    setTransportAccountId,
-    setAdditionalCharges,
-  ]);
+        })),
+    });
+  }, [open, correcting, receipt, receiptId, form]);
   return {
     correctionAction,
     setCorrectionAction,

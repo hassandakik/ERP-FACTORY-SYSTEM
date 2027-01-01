@@ -1,5 +1,4 @@
 // Extracted from ./useChatActions.ts
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import {
   ChatResponse,
@@ -16,6 +15,7 @@ import {
   DataQueryResult,
 } from "./chatWidgetTypes";
 import { applyChatResponse, confirmStockTransferDraft, confirmVoucherDraft } from "./chatResponseDrafts";
+import { useSaveAction, shownOnScreen } from "@/hooks/use-save-action";
 
 export interface ChatActionsState {
   sessionId: string;
@@ -44,7 +44,6 @@ export interface ChatActionsState {
 }
 
 export function useChatSendAndConfirmActions(state: ChatActionsState) {
-  const queryClient = useQueryClient();
   const {
     sessionId,
     location,
@@ -60,7 +59,7 @@ export function useChatSendAndConfirmActions(state: ChatActionsState) {
     appliedPatchFiles,
   } = state;
 
-  const sendMutation = useMutation({
+  const sendMutation = useSaveAction({
     mutationFn: async (msg: string) => {
       const response = await apiRequest(
         "POST",
@@ -76,7 +75,10 @@ export function useChatSendAndConfirmActions(state: ChatActionsState) {
       );
       return response.json() as Promise<ChatResponse>;
     },
-    onSuccess: (data) => applyChatResponse(data, state),
+    onSaved: (data) => {
+      applyChatResponse(data, state);
+    },
+    errorTitle: shownOnScreen,
   });
 
   const send = (message: string) => sendMutation.mutate(message);
@@ -86,7 +88,6 @@ export function useChatSendAndConfirmActions(state: ChatActionsState) {
     confirmStockTransferDraft(resolved, sessionId, setPendingStockTransfer, send);
 
   return {
-    queryClient,
     setPendingStockAdj,
     setPendingStockItem,
     setPendingPriceUpdate,

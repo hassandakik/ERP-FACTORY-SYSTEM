@@ -48,8 +48,8 @@ export function ProductionBonusRateDialog({
       resetValues={() => ({ rate: newRate })}
       onSubmit={(values) => saveRate.mutateAsync(values.rate)}
       pending={saveRate.isPending}
-      submitLabel={t("saveRate")}
-      cancelLabel={t("cancel")}
+      submit={{ label: t("saveRate") }}
+      cancel={{ label: t("cancel") }}
       otherErrors="caller"
     >
       <FormNumberField

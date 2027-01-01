@@ -1,6 +1,5 @@
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { apiRequest } from "@/lib/queryClient";
 import { API } from "./PropertiesIntercompanyPOImportTypes";
@@ -10,6 +9,7 @@ import { ParentCutoverPlanDetails } from "./ParentCutoverPlanDetails";
 import type { ChildDecision, CutoverCompany, CutoverLedger, ParentCutoverPlan } from "./parentCutoverTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { poimportCatalog, poimportText } from "@/i18n/catalog/poimport";
+import { useSaveAction, shownOnScreen } from "@/hooks/use-save-action";
 
 const NO_DECISION: ChildDecision = { action: "", evidence: "", receivableId: "", creditEvidence: "" };
 
@@ -69,6 +69,16 @@ const reviewOf = (
   },
 });
 
+/** Refuses a plan of another baseline, or one that claims to change anything. */
+function assertPreviewOnly({ data }: ParentCutoverPlan, baselineDigest: string) {
+  if (
+    data.baselineDigest !== baselineDigest ||
+    data.productionActivationAuthorized !== false ||
+    data.financialPostingAuthorized !== false
+  )
+    throw new Error(poimportText("poimport.unexpectedOrStaleCutover"));
+}
+
 export function PropertiesParentCutoverPreviewPanel({
   baselineDigest,
   asOf,
@@ -102,7 +112,7 @@ export function PropertiesParentCutoverPreviewPanel({
     (a) => a.companyId === formerParentId && a.active && !a.deletedAt && /asset|intercompany/i.test(a.accountType)
   );
   const complete = everyChildDecided(children, decisions, oldCredit);
-  const preview = useMutation({
+  const preview = useSaveAction({
     mutationFn: async () => {
       const request = parentCutoverRequest(baselineDigest, children, decisions, oldCredit);
       const response = await apiRequest("POST", API + "/parent-cutover-preview", {
@@ -111,22 +121,18 @@ export function PropertiesParentCutoverPreviewPanel({
         ...request,
       });
       const result = (await response.json()) as ParentCutoverPlan;
-      if (
-        result.data.baselineDigest !== baselineDigest ||
-        result.data.productionActivationAuthorized !== false ||
-        result.data.financialPostingAuthorized !== false
-      )
-        throw new Error(poimportText("poimport.unexpectedOrStaleCutover"));
+      assertPreviewOnly(result, baselineDigest);
       return reviewOf(result, baselineDigest, request);
     },
-    onMutate: () => {
+    onStart: () => {
       setPlan(null);
       onTestReview?.(null);
     },
-    onSuccess: ({ result, review }) => {
+    onSaved: ({ result, review }) => {
       setPlan(result);
       onTestReview?.(review);
     },
+    errorTitle: shownOnScreen,
   });
   const name = (id: number) => topology.find((c) => c.id === id)?.name ?? String(id);
   return (

@@ -1,6 +1,5 @@
 import { getErrorDetails } from "@shared/errorUtils";
 import { useEffect, useState } from "react";
-import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -10,6 +9,7 @@ import { AlertPanel } from "@/components/AlertPanel";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { panelsCatalog } from "@/i18n/catalog/panels";
+import { useSaveAction, shownOnScreen } from "@/hooks/use-save-action";
 
 interface AdminOverrideDialogProps {
   open: boolean;
@@ -23,6 +23,12 @@ interface AdminOverrideDialogProps {
  * `/api/factory/admin-verify` before invoking `onSuccess`. Built on top of
  * the canonical {@link ConfirmDialog} primitive.
  */
+/** The server says whether these are an administrator's sign-in details. */
+async function verifyAdministrator(username: string, password: string) {
+  const res = await apiRequest("POST", "/api/factory/admin-verify", { username, password });
+  return res.json();
+}
+
 export function AdminOverrideDialog({ open, actionLabel, onSuccess, onCancel }: AdminOverrideDialogProps) {
   const { t } = useModuleTranslation(panelsCatalog);
   const [username, setUsername] = useState("");
@@ -39,15 +45,12 @@ export function AdminOverrideDialog({ open, actionLabel, onSuccess, onCancel }: 
     }
   }, [open]);
 
-  const verifyMutation = useMutation({
+  const verifyMutation = useSaveAction({
     mutationFn: async () => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      const res = await apiRequest("POST", "/api/factory/admin-verify", {
-        username: username.trim(),
-        password,
-      });
-      return res.json();
+      return verifyAdministrator(username.trim(), password);
     },
+    errorTitle: shownOnScreen,
   });
 
   const handleConfirm = async () => {

@@ -1,6 +1,6 @@
 // Extracted from ./OffloadDialogModel.ts: request builders for the offload mutation.
 import type { MutableRefObject } from "react";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { API } from "@/lib/api/endpoints";
 import type { LinkedContainerTrade } from "@/pages/containers/types";
@@ -255,22 +255,24 @@ function isPathOrBelow(key: string, base: string) {
 }
 
 export function invalidateOffloadQueries(containerId: number) {
-  void queryClient.invalidateQueries({ queryKey: [API.containers.list.path] });
-  void queryClient.invalidateQueries({ queryKey: [API.containers.active.path] });
-  void queryClient.invalidateQueries({ queryKey: [API.containers.otwItems.path] });
-  void queryClient.invalidateQueries({ queryKey: [API.intercompanyContainerTrading.lifecycle.path] });
-  void queryClient.invalidateQueries({ queryKey: [`${API.containers.list.path}/${containerId}`] });
-  refreshLists(refreshGroups.stockItems);
-  void queryClient.invalidateQueries({
-    predicate: (query) => {
-      const key = query.queryKey[0];
-      return (
-        typeof key === "string" &&
-        (key.startsWith(`${API.stockItems.list.path}/`) ||
-          isPathOrBelow(key, API.vouchers.root.path) ||
-          isPathOrBelow(key, API.daybook.root.path))
-      );
+  refreshLists([
+    [API.containers.list.path],
+    [API.containers.active.path],
+    [API.containers.otwItems.path],
+    [API.intercompanyContainerTrading.lifecycle.path],
+    [`${API.containers.list.path}/${containerId}`],
+    ...refreshGroups.stockItems,
+    {
+      predicate: (query) => {
+        const key = query.queryKey[0];
+        return (
+          typeof key === "string" &&
+          (key.startsWith(`${API.stockItems.list.path}/`) ||
+            isPathOrBelow(key, API.vouchers.root.path) ||
+            isPathOrBelow(key, API.daybook.root.path))
+        );
+      },
     },
-  });
-  void queryClient.invalidateQueries({ queryKey: [API.stats.netProfit.path] });
+    [API.stats.netProfit.path],
+  ]);
 }

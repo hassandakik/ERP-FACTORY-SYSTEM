@@ -3,10 +3,9 @@ import { requiresColorLabelPrinting } from "@/lib/labelPrintBranding";
 import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { needsFactoryBaleBannerPicker, withGermanGoodsBaleBrand } from "@/lib/germanGoodsBaleLabels";
 // Extracted from ./useBalesHistoryModel.tsx to keep that module under the source-size cap.
-import type { ClientErrorLike } from "@/lib/clientError";
 import { getErrorDetails } from "@shared/errorUtils";
-import { useMutation } from "@tanstack/react-query";
-import { keyStartsWith, queryClient } from "@/lib/queryClient";
+import { keyStartsWith } from "@/lib/queryClient";
+import { refreshLists } from "@/lib/refreshGroups";
 import { isZebraMode, printRawZpl } from "@/lib/zebraPrint";
 import { buildZplBatch } from "@/lib/zplBuilder";
 import { getPaperFormat } from "@/components/LabelPrintSettings";
@@ -18,7 +17,8 @@ import { useBalesHistoryBulkMutations } from "./useBalesHistoryBulkMutations";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { isHandledGlobally } from "@/lib/saveErrorToast";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 export function useBalesHistoryRowActions({
   editingNameValue,
@@ -63,43 +63,44 @@ export function useBalesHistoryRowActions({
   | "wrapAdminAction"
 >) {
   const { t } = useModuleTranslation(factoryStockCatalog);
-  const returnToStockMutation = useMutation({
+  const returnToStockMutation = useSaveAction({
     mutationFn: async (baleId: number) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       const res = await modeApiRequest("POST", `/api/factory/bales/${baleId}/return-to-stock`, {});
       return res.json();
     },
-    onSuccess: (data) => {
-      void queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
-      void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/customer-balances"] });
-      void queryClient.invalidateQueries({ queryKey: [API.factory.daybook.path] });
-      setReturnToStockBale(null);
+    invalidate: () => [
+      [API.factory.bales.path],
+      { predicate: keyStartsWith(API.factory.customerOrders.path) },
+      ["/api/factory/customer-balances"],
+      [API.factory.daybook.path],
+    ],
+    success: (data) => {
       const invoiceMsg = data.invoiceNumber
         ? ` ${t("factory-stock.invoiceUpdatedTo", { invoice: data.invoiceNumber, total: `${formatUsd(parseFloat(data.newGrandTotal || "0"))}` })}`
         : "";
-      toast({
+      return {
         title: t("factory-stock.baleReturnedToStock"),
         description: t("factory-stock.baleRemovedFromOrder", { invoiceMsg: String(invoiceMsg) }),
-      });
+      };
     },
-    onError: saveErrorToast(toast, { title: t("factory-stock.removeFailed") }),
+    onSaved: () => setReturnToStockBale(null),
+    errorTitle: t("factory-stock.removeFailed"),
   });
 
-  const repackBale = useMutation({
+  const repackBale = useSaveAction({
     mutationFn: async (id: number) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
-      return await modeApiRequest("POST", `/api/factory/bales/${id}/repack`, {});
+      const response = await modeApiRequest("POST", `/api/factory/bales/${id}/repack`, {});
+      return response.json();
     },
-    onSuccess: async (response) => {
-      void queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
+    invalidate: [[API.factory.bales.path]],
+    success: (data) => ({
+      title: t("factory-stock.baleRepacked"),
+      description: t("factory-stock.newReference", { newRefNum: String(data.newRefNum) }),
+    }),
+    onSaved: (data) => {
       setRepackConfirm(null);
-      const data = await response.json();
-      toast({
-        title: t("factory-stock.baleRepacked"),
-        description: t("factory-stock.newReference", { newRefNum: String(data.newRefNum) }),
-      });
-
       const label: LabelData = {
         referenceNumber: data.newBale.referenceNumber || data.newRefNum,
         articleCode: data.newBale.articleCode || data.newBale.category || "",
@@ -109,10 +110,9 @@ export function useBalesHistoryRowActions({
       };
       openBrowserReprint([label]);
     },
-    onError: (error: ClientErrorLike) => {
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: t("factory-stock.errorRepackingBale"), description: error.message, variant: "destructive" });
-      setRepackConfirm(null);
+    errorTitle: t("factory-stock.errorRepackingBale"),
+    onFailed: (error) => {
+      if (!isHandledGlobally(error)) setRepackConfirm(null);
     },
   });
 
@@ -124,7 +124,6 @@ export function useBalesHistoryRowActions({
     setReimporting,
     setRemoveDialogOpen,
     setSelectedIds,
-    toast,
   });
 
   const startEditName = (baleId: number, currentName: string) => {
@@ -180,7 +179,7 @@ export function useBalesHistoryRowActions({
         label.priorityOrderId = result.priorityAllocation.orderId;
         label.priorityNumber = result.priorityAllocation.priority;
       }
-      void queryClient.invalidateQueries({ queryKey: [API.factory.bales.path] });
+      refreshLists([[API.factory.bales.path]]);
     } catch (error) {
       toast({
         title: t("factory-stock.reprintPreparationFailed"),

@@ -1,7 +1,7 @@
 import type { RequestDelegate } from "@/lib/factoryApiHelpers";
 // Extracted from ./useFactoryInvoiceDetailModel.tsx to keep that module under the source-size cap.
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useToast } from "@/hooks/use-toast";
@@ -13,14 +13,22 @@ import type { FactoryMyAccess } from "@shared/apiTypes";
 import { getApiRequest } from "@/lib/factoryApi";
 import { useLocation, useRoute } from "wouter";
 import { useEscapeToParent } from "@/hooks/use-escape-to-parent";
-import { invalidateCustomerBalances, keyStartsWith, queryClient } from "@/lib/queryClient";
+import { invalidateCustomerBalances, keyStartsWith } from "@/lib/queryClient";
+import { refreshLists } from "@/lib/refreshGroups";
 import { useRef, useState } from "react";
 import type { OrderDetail } from "./types";
 import { useFactoryInvoiceDetailLookups } from "./useFactoryInvoiceDetailLookups";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { factorySalesCatalog, factorySalesText } from "@/i18n/catalog/factory-sales";
+
+/** A charge can be saved while its ledger entry was not; the warning says so. */
+function chargeAddedMessage(warning: string | undefined, t: typeof factorySalesText) {
+  if (warning) {
+    return { title: t("factory-sales.chargeAddedLedgerEntry"), description: warning, variant: "destructive" as const };
+  }
+  return { title: t("factory-sales.chargeAdded"), description: t("factory-sales.accountingVoucherPosted") };
+}
 
 export function useFactoryInvoiceDetailState() {
   const { t } = useModuleTranslation(factorySalesCatalog);
@@ -73,8 +81,10 @@ export function useFactoryInvoiceDetailState() {
   const { data: ledgerAccounts = [] } = useInvoiceDetails(selectedCompany);
 
   const invalidateChargeQueries = () => {
-    void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.customerOrders.path) });
-    void queryClient.invalidateQueries({ predicate: keyStartsWith(API.factory.daybook.path) });
+    refreshLists([
+      { predicate: keyStartsWith(API.factory.customerOrders.path) },
+      { predicate: keyStartsWith(API.factory.daybook.path) },
+    ]);
     invalidateCustomerBalances(order?.customerId);
   };
 
@@ -107,7 +117,7 @@ export function useFactoryInvoiceDetailState() {
     errorTitle: t("factory-sales.updateFailed"),
   });
 
-  const addChargeMutation = useMutation({
+  const addChargeMutation = useSaveAction({
     mutationFn: async ({
       name,
       amount,
@@ -128,20 +138,16 @@ export function useFactoryInvoiceDetailState() {
       });
       return res.json();
     },
-    onSuccess: (data) => {
+    success: (data) => chargeAddedMessage(data?.warning, t),
+    onSaved: () => {
       invalidateChargeQueries();
       setShowAddCharge(false);
       setNewChargeName("");
       setNewChargeAmount("");
       setNewChargeType("FREIGHT");
       setNewChargeLedgerId("");
-      if (data?.warning) {
-        toast({ title: t("factory-sales.chargeAddedLedgerEntry"), description: data.warning, variant: "destructive" });
-      } else {
-        toast({ title: t("factory-sales.chargeAdded"), description: t("factory-sales.accountingVoucherPosted") });
-      }
     },
-    onError: saveErrorToast(toast, { title: t("factory-sales.saveFailed") }),
+    errorTitle: t("factory-sales.saveFailed"),
   });
 
   const relinkVouchersMutation = useSaveAction({

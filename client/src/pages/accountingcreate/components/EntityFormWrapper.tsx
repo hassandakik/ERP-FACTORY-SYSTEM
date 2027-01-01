@@ -1,5 +1,3 @@
-import { errorToast } from "@/lib/errorToast";
-import type { ClientErrorLike } from "@/lib/clientError";
 /**
  * EntityFormWrapper — extracted sub-component.
  *
@@ -8,8 +6,6 @@ import type { ClientErrorLike } from "@/lib/clientError";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@/lib/form-resolver";
 import { useToast } from "@/hooks/use-toast";
-import { useMutation } from "@tanstack/react-query";
-import { queryClient } from "@/lib/queryClient";
 import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { getApiRequest } from "@/lib/factoryApi";
@@ -24,15 +20,10 @@ import { StockGroupForm } from "./StockGroupForm";
 import { StockItemForm } from "./StockItemForm";
 import { accountingcreateText as t, accountingcreateCatalog } from "@/i18n/catalog/accountingcreate";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { isHandledGlobally } from "@/lib/saveErrorToast";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
+import { useSaveAction } from "@/hooks/use-save-action";
 
 /** Says why the record was not created, unless the app already told the user. */
-function reportCreateFailure(toast: ReturnType<typeof useToast>["toast"], error: ClientErrorLike) {
-  if (isHandledGlobally(error)) return;
-  toast(errorToast(t("accountingcreate.saveFailed"), error.message || t("accountingcreate.failedCreateRecord")));
-}
-
 export // Wrapper component to properly recreate form when entity changes
 function EntityFormWrapper({
   entityType,
@@ -58,7 +49,7 @@ function EntityFormWrapper({
     defaultValues,
   });
 
-  const createMutation = useMutation({
+  const createMutation = useSaveAction({
     networkMode: OFFLINE_MODE_ENABLED ? "always" : "online",
     mutationFn: async (data: AccountingFormValues) => {
       if (!selectedCompany?.id) throw new Error(mt("accountingcreate.noCompanySelected"));
@@ -69,7 +60,9 @@ function EntityFormWrapper({
       const res = await modeApiRequest("POST", config.endpoint, payload);
       return await res.json();
     },
-    onSuccess: (data) => {
+    // Matches every list of this endpoint, whichever company its key names.
+    invalidate: [[config.endpoint]],
+    onSaved: (data) => {
       toast({
         title: t("accountingcreate.created", { label: config.label }),
         description: t("accountingcreate.readyUse", {
@@ -78,18 +71,15 @@ function EntityFormWrapper({
         duration: 3500,
         className: "max-w-sm rounded-xl border-primary/20 px-4 py-3 pe-8 shadow-lg",
       });
-      // Matches every list of this endpoint, whichever company its key names.
-      void queryClient.invalidateQueries({ queryKey: [config.endpoint] });
       form.reset(getDefaultValues(entityType));
       onSaved?.(data);
     },
-    onError: (error: ClientErrorLike) => {
-      if ((error as { name?: string }).name === "OfflineQueued") {
-        form.reset(getDefaultValues(entityType));
-        onSaved?.(null);
-        return;
-      }
-      reportCreateFailure(toast, error);
+    errorTitle: t("accountingcreate.saveFailed"),
+    errorFallback: t("accountingcreate.failedCreateRecord"),
+    onFailed: (error) => {
+      if (error.name !== "OfflineQueued") return;
+      form.reset(getDefaultValues(entityType));
+      onSaved?.(null);
     },
   });
 

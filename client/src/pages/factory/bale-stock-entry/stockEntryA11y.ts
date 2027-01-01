@@ -54,10 +54,6 @@ export const CUSTOMER_LOGO_TRIGGER = {
 
 // Quick Create Product: the dialog's labels already point at these ids.
 export const QUICK_CREATE_GRADE_TRIGGER = { id: "quick-create-grade", "data-testid": "select-quick-create-grade" };
-export const QUICK_CREATE_CATEGORY_TRIGGER = {
-  id: "quick-create-category",
-  "data-testid": "select-quick-create-category",
-};
 export const LOGO_CUSTOMER_TRIGGER = {
   className: "text-sm",
   get "aria-label"() {

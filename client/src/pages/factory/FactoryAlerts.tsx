@@ -1,8 +1,7 @@
 import { formatDateTime } from "@/lib/format";
 import { ErrorText } from "@/components/error-help/ErrorText";
 import type { DataTableColumn } from "@/components/ui/data-table";
-import { useQuery, useMutation } from "@tanstack/react-query";
-import { queryClient } from "@/lib/queryClient";
+import { useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { factoryApiRequest } from "@/lib/factoryApi";
@@ -17,6 +16,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySetupCatalog, FactorySetupMessage } from "@/i18n/catalog/factory-setup";
+import { useSaveAction, shownOnScreen } from "@/hooks/use-save-action";
 
 interface Alert {
   id: number;
@@ -89,23 +89,22 @@ export default function FactoryAlerts() {
     refetchInterval: 300_000,
   });
 
-  const generateMutation = useMutation({
+  // A failure shows as a line above the list.
+  const generateMutation = useSaveAction({
     mutationFn: async () => {
       await factoryApiRequest("POST", "/api/factory/alerts/generate");
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/alerts"] });
-    },
+    invalidate: [["/api/factory/alerts"]],
+    errorTitle: shownOnScreen,
   });
 
-  const markReadMutation = useMutation({
+  const markReadMutation = useSaveAction({
     mutationFn: async (id: number) => {
       if (!recordChanges.allowed) throw new Error(recordChanges.reason ?? "");
       await factoryApiRequest("POST", `/api/factory/alerts/${id}/read`);
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/alerts"] });
-    },
+    invalidate: [["/api/factory/alerts"]],
+    errorTitle: shownOnScreen,
   });
 
   const alerts = alertsQuery.data ?? [];

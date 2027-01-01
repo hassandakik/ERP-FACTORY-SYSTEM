@@ -1,7 +1,6 @@
 import { Banknote } from "lucide-react";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
+import { requiredText } from "@/components/form-dialog/formSchemas";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
 import {
   AlertDialog,
@@ -13,14 +12,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { exportWeeklyBonusPaymentsExcel } from "./weeklyBonusPaymentsExcel";
 import {
   usd,
@@ -29,6 +20,10 @@ import {
 import { ProductionTargetWeeklyBonusPaymentsForm } from "./ProductionTargetWeeklyBonusPaymentsForm";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryProductionCatalog } from "@/i18n/catalog/factory-production";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
+import { FormTextField } from "@/components/form-dialog/FormDialogFields";
+import { useFormDialogForm } from "@/components/form-dialog/useFormDialogForm";
+import { z } from "zod";
 
 /** Phase 15 financial surface: one immutable approved worker/week per cash payment. */
 export function ProductionTargetWeeklyBonusPaymentsPanel(props: { initialDate: string }) {
@@ -182,40 +177,58 @@ export function ProductionTargetWeeklyBonusPaymentsPanel(props: { initialDate: s
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-      <Dialog
-        open={reverseRow !== null}
-        onOpenChange={(open) => {
-          if (!open) setReverseRow(null);
-        }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t("factory-production.reverseWeeklyBonusPayment")}</DialogTitle>
-            <DialogDescription>{t("factory-production.createsAReversingReceipt")}</DialogDescription>
-          </DialogHeader>
-          <p className="text-sm">
-            {reverseRow?.workerName} · {reverseRow?.weekStart} · {usd(reverseRow?.approvedAmount ?? "0")}
-          </p>
-          <label className="space-y-1 text-sm">
-            {t("factory-production.reversalDate")}
-            <Input type="date" value={reversalDate} onChange={(e) => setReversalDate(e.target.value)} />
-          </label>
-          <DialogFooter>
-            <Button type="button" variant="outline" disabled={reversal.isPending} onClick={() => setReverseRow(null)}>
-              {t("factory-production.cancel")}
-            </Button>
-            <Button
-              type="button"
-              variant="destructive"
-              disabled={reversal.isPending || !reverseRow || !reversalDate}
-              onClick={() => reversal.mutate()}
-            >
-              {reversal.isPending ? t("factory-production.reversing") : t("factory-production.confirmReversal2")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <WeeklyBonusReversalDialog
+        reverseRow={reverseRow}
+        setReverseRow={setReverseRow}
+        reversal={reversal}
+        reversalDate={reversalDate}
+      />
     </Card>
+  );
+}
+
+const reversalSchema = z.object({ reversalDate: requiredText() });
+
+/** Opening the row's "reverse" sets the date to today. */
+function WeeklyBonusReversalDialog({
+  reverseRow,
+  setReverseRow,
+  reversal,
+  reversalDate,
+}: Pick<
+  ReturnType<typeof useProductionTargetWeeklyBonusPaymentsPanelState>,
+  "reverseRow" | "setReverseRow" | "reversal" | "reversalDate"
+>) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
+  const form = useFormDialogForm(reversalSchema, { reversalDate });
+  return (
+    <FormDialog
+      open={reverseRow !== null}
+      onOpenChange={(open) => !open && setReverseRow(null)}
+      form={form}
+      title={t("factory-production.reverseWeeklyBonusPayment")}
+      description={t("factory-production.createsAReversingReceipt")}
+      resetValues={{ reversalDate }}
+      onSubmit={(values) => reversal.mutateAsync(values.reversalDate)}
+      pending={reversal.isPending}
+      submit={{
+        variant: "destructive",
+        label: t("factory-production.confirmReversal2"),
+        pendingLabel: t("factory-production.reversing"),
+      }}
+      cancel={{ label: t("factory-production.cancel") }}
+      otherErrors="caller"
+    >
+      <p className="text-sm">
+        {reverseRow?.workerName} · {reverseRow?.weekStart} · {usd(reverseRow?.approvedAmount ?? "0")}
+      </p>
+      <FormTextField
+        control={form.control}
+        name="reversalDate"
+        label={t("factory-production.reversalDate")}
+        inputProps={{ type: "date" }}
+      />
+    </FormDialog>
   );
 }
 

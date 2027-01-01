@@ -9,6 +9,7 @@ import type { UseMutationResult } from "@tanstack/react-query";
 import type { Customer } from "@/pages/factory/factorylocationinventory/types";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
+import type { ClientErrorLike } from "@/lib/clientError";
 
 export function FinalizeProformaCustomerPicker({
   showCreateCustomer,
@@ -25,7 +26,7 @@ export function FinalizeProformaCustomerPicker({
   showCreateCustomer: boolean;
   newCustomerName: string;
   setNewCustomerName: Dispatch<SetStateAction<string>>;
-  createCustomerMutation: UseMutationResult<Pick<Customer, "id">, Error, { legalName: string }, unknown>;
+  createCustomerMutation: UseMutationResult<Pick<Customer, "id">, ClientErrorLike, { legalName: string }, unknown>;
   setShowCreateCustomer: Dispatch<SetStateAction<boolean>>;
   customerSearch: string;
   setCustomerSearch: Dispatch<SetStateAction<string>>;
@@ -86,6 +87,7 @@ function NewButton({ setShowCreateCustomer }: { setShowCreateCustomer: Dispatch<
   const { t } = useModuleTranslation(factoryStockCatalog);
   return (
     <Button
+      type="button"
       variant="outline"
       size="sm"
       onClick={() => setShowCreateCustomer(true)}
@@ -104,7 +106,7 @@ function FinalizeProformaNewCustomerForm({
 }: {
   newCustomerName: string;
   setNewCustomerName: Dispatch<SetStateAction<string>>;
-  createCustomerMutation: UseMutationResult<Pick<Customer, "id">, Error, { legalName: string }, unknown>;
+  createCustomerMutation: UseMutationResult<Pick<Customer, "id">, ClientErrorLike, { legalName: string }, unknown>;
   setShowCreateCustomer: Dispatch<SetStateAction<boolean>>;
 }) {
   const { t } = useModuleTranslation(factoryStockCatalog);
@@ -118,6 +120,7 @@ function FinalizeProformaNewCustomerForm({
         data-testid="input-new-customer-name"
       />
       <Button
+        type="button"
         size="sm"
         onClick={() => {
           if (newCustomerName.trim()) createCustomerMutation.mutate({ legalName: newCustomerName.trim() });
@@ -128,6 +131,7 @@ function FinalizeProformaNewCustomerForm({
         <Check className="h-4 w-4 me-1" /> {t("factory-stock.save")}
       </Button>
       <Button
+        type="button"
         variant="outline"
         size="sm"
         onClick={() => {

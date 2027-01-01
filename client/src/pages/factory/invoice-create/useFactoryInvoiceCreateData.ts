@@ -1,8 +1,7 @@
 // Extracted from ./useFactoryInvoiceCreateState.ts
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { useToast } from "@/hooks/use-toast";
-import { queryClient } from "@/lib/queryClient";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { getApiRequest } from "@/lib/factoryApi";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -15,6 +14,7 @@ import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySalesCatalog, factorySalesText } from "@/i18n/catalog/factory-sales";
+import { isHandledGlobally } from "@/lib/saveErrorToast";
 // The draft's own record (bales and charges): the list URL in the cache key would load every order.
 async function fetchOrderDetail(orderId: number | null): Promise<OrderDetail> {
   const response = await fetch(`/api/factory/customer-orders/${orderId}`, { credentials: "include" });
@@ -143,26 +143,25 @@ export function useFactoryInvoiceCreateData() {
     errorTitle: t("factory-sales.saveFailed"),
   });
 
-  const addBaleMutation = useMutation({
+  const addBaleMutation = useSaveAction({
     mutationFn: async (data: { scanCode: string; locationId: number }) => {
       const res = await modeApiRequest("POST", `/api/factory/customer-orders/${orderId}/bales`, data);
       return await res.json();
     },
-    onSuccess: () => {
+    invalidate: [orderQueryKey],
+    onSaved: () => {
       setScanFlash("success");
       setTimeout(() => setScanFlash(null), 500);
-      void queryClient.invalidateQueries({ queryKey: orderQueryKey });
       setScanCode("");
       scannerRef.current?.focus();
     },
-    onError: (error: Error) => {
-      if (error?._handledGlobally) return;
+    errorTitle: t("factory-sales.scanError"),
+    onFailed: (error) => {
+      if (isHandledGlobally(error)) return;
       setScanFlash("error");
       setTimeout(() => setScanFlash(null), 500);
       setScanCode("");
       scannerRef.current?.focus();
-      if ((error as { _handledGlobally?: boolean })?._handledGlobally) return;
-      toast({ title: t("factory-sales.scanError"), description: error.message, variant: "destructive" });
     },
   });
 

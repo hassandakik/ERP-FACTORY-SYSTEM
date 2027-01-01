@@ -1,7 +1,6 @@
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { DataTable } from "@/components/ui/data-table";
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { apiRequest } from "@/lib/queryClient";
 import { API } from "./PropertiesIntercompanyPOImportTypes";
@@ -10,6 +9,7 @@ import type { TestOtwReview } from "./PropertiesTestCutoverPanel";
 import { downloadJson } from "@/lib/downloadBlob";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { poimportCatalog, poimportText } from "@/i18n/catalog/poimport";
+import { useSaveAction, shownOnScreen } from "@/hooks/use-save-action";
 
 type Mapping = {
   sourceSupplierId: number;
@@ -68,6 +68,18 @@ const legsText = (legs: readonly TransferLeg[]) =>
     )
     .join("; ") || poimportText("poimport.noJournal");
 
+/** Refuses a plan of other companies or another baseline, or one that claims to post. */
+function assertPlanMatches({ data }: Plan, asked: { companyId: number; erpCompanyId: number; baselineDigest: string }) {
+  if (
+    data.baselineDigest !== asked.baselineDigest ||
+    data.propertiesCompanyId !== asked.companyId ||
+    data.erpCompanyId !== asked.erpCompanyId ||
+    data.postingAuthorized !== false
+  ) {
+    throw new Error(poimportText("poimport.transferPreviewDoesNot"));
+  }
+}
+
 export function SupplierTransferPreviewPanel(props: {
   companyId: number;
   erpCompanyId: number;
@@ -81,7 +93,7 @@ export function SupplierTransferPreviewPanel(props: {
   const [reason, setReason] = useState("");
   const [plan, setPlan] = useState<Plan | null>(null);
   const [error, setError] = useState("");
-  const run = useMutation({
+  const run = useSaveAction({
     mutationFn: async () => {
       const res = await apiRequest("POST", API + "/supplier-transfer-preview", {
         erpCompanyId: props.erpCompanyId,
@@ -92,23 +104,17 @@ export function SupplierTransferPreviewPanel(props: {
         reason,
       });
       const result = (await res.json()) as Plan;
-      if (
-        result.data.baselineDigest !== props.baselineDigest ||
-        result.data.propertiesCompanyId !== props.companyId ||
-        result.data.erpCompanyId !== props.erpCompanyId ||
-        result.data.postingAuthorized !== false
-      ) {
-        throw new Error(poimportText("poimport.transferPreviewDoesNot"));
-      }
+      assertPlanMatches(result, props);
       return result;
     },
-    onMutate: () => {
+    onStart: () => {
       setPlan(null);
       props.onTestReview?.(null);
       setError("");
     },
-    onSuccess: setPlan,
-    onError: (err: Error) => setError(err.message),
+    onSaved: (result) => setPlan(result),
+    errorTitle: shownOnScreen,
+    onFailed: (err) => setError(err.message ?? ""),
   });
   const download = () => {
     if (!plan) return;

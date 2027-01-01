@@ -237,6 +237,8 @@ describe("Stock item vouchers for a month", () => {
     const totals = screen.getAllByText("Totals")[0].closest("tr") as HTMLElement;
     expect(cells(totals)).toEqual([
       "Totals",
+      "",
+      "",
       "1,200",
       "$ 2.50",
       "$ 3,000",

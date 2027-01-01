@@ -1,11 +1,9 @@
 import { labelSet } from "@/i18n/labelSet";
 // Extracted from ./FactoryEmployees.tsx
-import { Skeleton } from "@/components/ui/skeleton";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ErrorState } from "@/components/ui/page-state";
 import {
   PEOPLE_TABLE_HEAD_CLASS,
-  PeopleEmptyRow,
+  PeopleEmptyMessage,
   PeopleRowActions,
   PersonNameCell,
   PersonStatusBadge,
@@ -20,8 +18,8 @@ import type { Dispatch } from "react";
 import type { SetStateAction } from "react";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStaffCatalog, factoryStaffText } from "@/i18n/catalog/factory-staff";
-import { TableTotals } from "@/components/ui/table-totals";
 import { sumRows } from "@/lib/sumRows";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 
 // The legacy response is bounded; only enable this allowlist when the server says no rows were omitted.
 const employeeColumns = defineLoadedTableColumns(
@@ -83,194 +81,178 @@ export function FactoryEmployeesTable({
     t("factory-staff.employeeColumnFilters")
   );
   const shown = canFilter ? rules.filteredRows : filtered;
-  function renderDirectoryRows() {
-    if (isLoading) return <DirectorySkeletonRows />;
-    if (isError && !employeesData)
-      return (
-        <TableRow>
-          <TableCell colSpan={8}>
-            <ErrorState
-              onAction={() => void refetch()}
-              actionLabel={t("factory-staff.tryAgain")}
-              className="border-0"
-            />
-          </TableCell>
-        </TableRow>
-      );
-    if (!shown.length)
-      return (
-        <PeopleEmptyRow
-          colSpan={8}
-          title={rules.noMatches ? t("factory-staff.noEmployeesMatchThe") : t("factory-staff.noEmployeesFound")}
-          hint={
-            rules.noMatches || search || statusFilter !== "All" || activeFilterCount > 0
-              ? t("factory-staff.tryAdjustingYourSearch")
-              : t("factory-staff.addYourFirstEmployee")
-          }
-        />
-      );
-    return shown.map((emp, idx) => (
-      <EmployeeDirectoryRow
-        key={emp.id}
-        {...{ emp, idx, navigate, recordChanges, openEdit, setEndingContractEmployee, reactivateMutation }}
-      />
-    ));
-  }
+  const fmt = useDisplayUsdFormatter();
   return (
     <>
-      {canFilter ? (
-        rules.controls
-      ) : !isLoading && !isError && employeesData?.length ? (
-        <p className="text-xs text-muted-foreground" data-testid="factory-employee-directory-incomplete">
-          {t("factory-staff.columnFiltersAreUnavailable")}
-        </p>
-      ) : null}
-      <div
-        data-horizontal-scroll="true"
-        className="overflow-x-auto rounded-xl border border-border/70 bg-card/70 shadow-sm"
-      >
-        <Table mobileLayout="cards" wrapperClassName="overflow-visible" className="w-full md:min-w-[52rem]">
-          <EmployeeTableHeader />
-          <TableBody>{renderDirectoryRows()}</TableBody>
-          <EmployeeTotals employees={rules.filteredRows} />
-        </Table>
-      </div>
+      {canFilter ? rules.controls : !isLoading && !isError && <IncompleteDirectoryNote employees={employeesData} />}
+      <DataTable
+        columns={[
+          ...identityColumns(t),
+          ...balanceColumns(t, fmt),
+          recordColumn({ t, recordChanges, openEdit, setEndingContractEmployee, reactivateMutation }),
+        ]}
+        rows={shown}
+        rowKey={(emp) => emp.id}
+        onRowClick={(emp) => navigate(`/factory/employees/${emp.id}`)}
+        rowProps={(emp) => ({
+          className: "group transition-colors hover:bg-primary/5",
+          "data-testid": `row-employee-${emp.id}`,
+        })}
+        loading={isLoading}
+        loadingMessage={t("factory-staff.loading")}
+        error={isError && !employeesData}
+        errorMessage={
+          <ErrorState onAction={() => void refetch()} actionLabel={t("factory-staff.tryAgain")} className="border-0" />
+        }
+        emptyMessage={
+          <NoEmployees
+            noMatches={rules.noMatches}
+            searching={[search, statusFilter !== "All", activeFilterCount].some(Boolean)}
+          />
+        }
+        // An incomplete directory never shows a partial total.
+        totalRows={canFilter ? shown : null}
+        className="w-full md:min-w-[52rem]"
+        wrapperClassName="rounded-xl border-border/70 bg-card/70 shadow-sm"
+      />
     </>
   );
 }
 
-function DirectorySkeletonRows() {
-  return [...Array(6)].map((_, i) => (
-    <TableRow key={i}>
-      <TableCell className="ps-3 pe-1">
-        <Skeleton className="mx-auto h-4 w-5" />
-      </TableCell>
-      <TableCell>
-        <div className="flex items-center gap-3">
-          <Skeleton className="h-8 w-8 rounded-full" />
-          <Skeleton className="h-4 w-36" />
-        </div>
-      </TableCell>
-      <TableCell>
-        <Skeleton className="h-4 w-20" />
-      </TableCell>
-      <TableCell>
-        <Skeleton className="h-4 w-20" />
-      </TableCell>
-      <TableCell>
-        <Skeleton className="ms-auto h-4 w-20" />
-      </TableCell>
-      <TableCell>
-        <Skeleton className="ms-auto h-4 w-20" />
-      </TableCell>
-      <TableCell>
-        <Skeleton className="h-5 w-16 rounded-full" />
-      </TableCell>
-      <TableCell></TableCell>
-    </TableRow>
-  ));
+function IncompleteDirectoryNote({ employees }: { employees: Employee[] | undefined }) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
+  if (!employees?.length) return null;
+  return (
+    <p className="text-xs text-muted-foreground" data-testid="factory-employee-directory-incomplete">
+      {t("factory-staff.columnFiltersAreUnavailable")}
+    </p>
+  );
 }
 
-/** An incomplete directory passes no rows here, so it never shows a partial total. */
-function EmployeeTotals({ employees }: { employees: readonly Employee[] }) {
-  const fmt = useDisplayUsdFormatter();
-  if (employees.length === 0) return null;
+function NoEmployees({ noMatches, searching }: { noMatches: boolean; searching: boolean }) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
   return (
-    <TableTotals
-      labelSpan={4}
-      totals={[
-        fmt(sumRows(employees, (employee) => employee.monthlySalary)),
-        fmt(sumRows(employees, (employee) => employee.currentBalance)),
-      ]}
-      trailing={2}
+    <PeopleEmptyMessage
+      title={noMatches ? t("factory-staff.noEmployeesMatchThe") : t("factory-staff.noEmployeesFound")}
+      hint={
+        noMatches || searching ? t("factory-staff.tryAdjustingYourSearch") : t("factory-staff.addYourFirstEmployee")
+      }
     />
   );
 }
 
-function EmployeeTableHeader() {
-  const { t } = useModuleTranslation(factoryStaffCatalog);
-  return (
-    <TableHeader className="sticky top-0 z-30">
-      <TableRow className="border-b border-border/70 bg-muted/65 hover:bg-muted/65">
-        <TableHead className={`w-10 ps-3 pe-1 text-center ${PEOPLE_TABLE_HEAD_CLASS}`}>#</TableHead>
-        <TableHead className={PEOPLE_TABLE_HEAD_CLASS}>{t("factory-staff.employee")}</TableHead>
-        <TableHead className={PEOPLE_TABLE_HEAD_CLASS}>{t("factory-staff.department")}</TableHead>
-        <TableHead className={PEOPLE_TABLE_HEAD_CLASS}>{t("factory-staff.phone")}</TableHead>
-        <TableHead className={`text-end ${PEOPLE_TABLE_HEAD_CLASS}`}>{t("factory-staff.monthlySalary")}</TableHead>
-        <TableHead className={`text-end ${PEOPLE_TABLE_HEAD_CLASS}`}>{t("factory-staff.balance")}</TableHead>
-        <TableHead className={`w-[96px] ${PEOPLE_TABLE_HEAD_CLASS}`}>{t("factory-staff.status")}</TableHead>
-        <TableHead className="w-[104px] py-2">
-          <span className="sr-only">{t("factory-staff.employeeActions")}</span>
-        </TableHead>
-      </TableRow>
-    </TableHeader>
-  );
+type Translate = typeof factoryStaffText;
+type RowActions = Pick<
+  Parameters<typeof FactoryEmployeesTable>[0],
+  "recordChanges" | "openEdit" | "setEndingContractEmployee" | "reactivateMutation"
+>;
+
+function identityColumns(t: Translate): DataTableColumn<Employee>[] {
+  const missing = <span className="text-muted-foreground/40">—</span>;
+  return [
+    {
+      id: "number",
+      header: "#",
+      width: "2.5rem",
+      align: "center",
+      phone: "hidden",
+      headerClassName: `ps-3 pe-1 ${PEOPLE_TABLE_HEAD_CLASS}`,
+      className: "py-3 ps-3 pe-1 font-mono text-xs tabular-nums text-muted-foreground",
+      cell: (_emp, idx) => idx + 1,
+    },
+    {
+      id: "employee",
+      header: t("factory-staff.employee"),
+      phone: "title",
+      headerClassName: PEOPLE_TABLE_HEAD_CLASS,
+      className: "py-3",
+      cell: (emp) => (
+        <PersonNameCell name={`${emp.firstName} ${emp.lastName}`} code={emp.code} testIdSuffix={`employee-${emp.id}`} />
+      ),
+    },
+    {
+      id: "department",
+      header: t("factory-staff.department"),
+      headerClassName: PEOPLE_TABLE_HEAD_CLASS,
+      className: "py-3 text-sm text-muted-foreground",
+      cell: (emp) => emp.department || missing,
+    },
+    {
+      id: "phone",
+      header: t("factory-staff.phone"),
+      headerClassName: PEOPLE_TABLE_HEAD_CLASS,
+      className: "py-3 text-sm text-muted-foreground",
+      cell: (emp) => emp.phone || missing,
+    },
+  ];
 }
 
-function EmployeeDirectoryRow({
-  emp,
-  idx,
-  navigate,
-  recordChanges,
-  openEdit,
-  setEndingContractEmployee,
-  reactivateMutation,
-}: Pick<
-  Parameters<typeof FactoryEmployeesTable>[0],
-  "navigate" | "recordChanges" | "openEdit" | "setEndingContractEmployee" | "reactivateMutation"
-> & { emp: Employee; idx: number }) {
-  const fmt = useDisplayUsdFormatter();
-  const fullName = `${emp.firstName} ${emp.lastName}`;
-  const balance = parseFloat(emp.currentBalance || "0");
-  return (
-    <TableRow
-      className="group cursor-pointer transition-colors hover:bg-primary/5"
-      onClick={() => navigate(`/factory/employees/${emp.id}`)}
-      data-testid={`row-employee-${emp.id}`}
-    >
-      <TableCell className="py-3 ps-3 pe-1 text-center font-mono text-xs tabular-nums text-muted-foreground">
-        {idx + 1}
-      </TableCell>
-      <TableCell className="py-3">
-        <PersonNameCell name={fullName} code={emp.code} testIdSuffix={`employee-${emp.id}`} />
-      </TableCell>
-      <TableCell className="py-3 text-sm text-muted-foreground">
-        {emp.department || <span className="text-muted-foreground/40">—</span>}
-      </TableCell>
-      <TableCell className="py-3 text-sm text-muted-foreground">
-        {emp.phone || <span className="text-muted-foreground/40">—</span>}
-      </TableCell>
-      <TableCell className="py-3 text-end font-mono text-sm tabular-nums text-muted-foreground">
-        {fmt(emp.monthlySalary)}
-      </TableCell>
-      <TableCell className="py-3 text-end">
+function balanceColumns(t: Translate, fmt: ReturnType<typeof useDisplayUsdFormatter>): DataTableColumn<Employee>[] {
+  return [
+    {
+      id: "monthlySalary",
+      header: t("factory-staff.monthlySalary"),
+      numeric: true,
+      headerClassName: PEOPLE_TABLE_HEAD_CLASS,
+      className: "py-3 font-mono text-sm text-muted-foreground",
+      cell: (emp) => fmt(emp.monthlySalary),
+      total: (rows) => fmt(sumRows(rows, (employee) => employee.monthlySalary)),
+    },
+    {
+      id: "balance",
+      header: t("factory-staff.balance"),
+      numeric: true,
+      headerClassName: PEOPLE_TABLE_HEAD_CLASS,
+      className: "py-3",
+      cell: (emp) => (
         <span
           className={`font-mono text-sm font-semibold tabular-nums ${
-            balance < 0 ? "text-destructive" : "text-success-soft-foreground"
+            parseFloat(emp.currentBalance || "0") < 0 ? "text-destructive" : "text-success-soft-foreground"
           }`}
         >
           {fmt(emp.currentBalance)}
         </span>
-      </TableCell>
-      <TableCell className="py-3">
-        <PersonStatusBadge active={emp.active} data-testid={`badge-status-employee-${emp.id}`} />
-      </TableCell>
-      <TableCell className="py-3">
-        {recordChanges.allowed && (
-          <PeopleRowActions
-            active={emp.active}
-            onEdit={() => openEdit(emp)}
-            onEndContract={() => setEndingContractEmployee(emp)}
-            onReactivate={() => reactivateMutation.mutate(emp.id)}
-            reactivating={reactivateMutation.isPending}
-            testIdSuffix={{
-              edit: `button-edit-employee-${emp.id}`,
-              end: `button-end-contract-${emp.id}`,
-              reactivate: `button-reactivate-${emp.id}`,
-            }}
-          />
-        )}
-      </TableCell>
-    </TableRow>
-  );
+      ),
+      total: (rows) => fmt(sumRows(rows, (employee) => employee.currentBalance)),
+    },
+    {
+      id: "status",
+      header: t("factory-staff.status"),
+      headerClassName: `w-[96px] ${PEOPLE_TABLE_HEAD_CLASS}`,
+      className: "py-3",
+      cell: (emp) => <PersonStatusBadge active={emp.active} data-testid={`badge-status-employee-${emp.id}`} />,
+    },
+  ];
+}
+
+function recordColumn({
+  t,
+  recordChanges,
+  openEdit,
+  setEndingContractEmployee,
+  reactivateMutation,
+}: RowActions & { t: Translate }): DataTableColumn<Employee> {
+  return {
+    id: "actions",
+    header: "",
+    label: t("factory-staff.employeeActions"),
+    phone: "actions",
+    headerClassName: "w-[104px] py-2",
+    className: "py-3",
+    cell: (emp) =>
+      recordChanges.allowed && (
+        <PeopleRowActions
+          active={emp.active}
+          onEdit={() => openEdit(emp)}
+          onEndContract={() => setEndingContractEmployee(emp)}
+          onReactivate={() => reactivateMutation.mutate(emp.id)}
+          reactivating={reactivateMutation.isPending}
+          testIdSuffix={{
+            edit: `button-edit-employee-${emp.id}`,
+            end: `button-end-contract-${emp.id}`,
+            reactivate: `button-reactivate-${emp.id}`,
+          }}
+        />
+      ),
+  };
 }

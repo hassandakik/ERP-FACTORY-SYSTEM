@@ -1,18 +1,19 @@
 import { Plus } from "lucide-react";
-import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { CreateLocationDialog, useCreateLocationDialog } from "@/pages/location-inventory/CreateLocationDialog";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { locationInventoryCatalog } from "@/i18n/catalog/location-inventory";
+import { refreshLists } from "@/lib/refreshGroups";
 
 /** Retail has its own inventory page, so its locations are created here instead of on Inventory. */
 export function AddRetailLocationButton({ companyId }: { companyId: number | undefined }) {
   const { t } = useModuleTranslation(locationInventoryCatalog);
-  const queryClient = useQueryClient();
   const createLocation = useCreateLocationDialog(() => {
-    void queryClient.invalidateQueries({ queryKey: ["retail-locations", companyId] });
-    void queryClient.invalidateQueries({ queryKey: ["retail-transfer-options"] });
-    void queryClient.invalidateQueries({ queryKey: ["retail-sack-location-options", companyId] });
+    refreshLists([
+      ["retail-locations", companyId],
+      ["retail-transfer-options"],
+      ["retail-sack-location-options", companyId],
+    ]);
   });
   return (
     <>

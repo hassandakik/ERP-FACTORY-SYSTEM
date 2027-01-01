@@ -4,11 +4,11 @@
  * The request id, money and error text, readiness banner and cache invalidation
  * the monthly close uses.
  */
-import { useQueryClient } from "@tanstack/react-query";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { AlertTriangle, CheckCircle2, Loader2 } from "lucide-react";
 import { SpMessage, spText } from "@/i18n/catalog/sp";
 import { apiRequest } from "@/lib/queryClient";
+import { refreshLists } from "@/lib/refreshGroups";
 
 export function makeRequestId(prefix: string): string {
   const randomPart =
@@ -40,12 +40,13 @@ export async function readJson<T>(url: string): Promise<T> {
  * recomputed on the client.
  */
 export function useReadinessInvalidation(): () => void {
-  const queryClient = useQueryClient();
   return () => {
-    void queryClient.invalidateQueries({
-      predicate: (query) => String(query.queryKey[0] ?? "").startsWith("/api/sp/golden-coast/"),
-    });
-    void queryClient.invalidateQueries({ queryKey: ["/api/sp/sales"] });
+    refreshLists([
+      {
+        predicate: (query) => String(query.queryKey[0] ?? "").startsWith("/api/sp/golden-coast/"),
+      },
+      ["/api/sp/sales"],
+    ]);
   };
 }
 

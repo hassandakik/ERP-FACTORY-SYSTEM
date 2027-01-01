@@ -36,7 +36,8 @@ export function useCompaniesTabModel() {
         type: "manual",
         message: t("settings-system.chooseAParentCompany"),
       });
-      return;
+      // Refusing the submit keeps the message on the field.
+      throw new Error(t("settings-system.chooseAParentCompany"));
     }
     createCompanyMutation.mutate(data);
   }

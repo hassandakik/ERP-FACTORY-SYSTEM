@@ -1,10 +1,7 @@
 import { ErrorText } from "@/components/error-help/ErrorText";
-import { RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import type { PeriodFilterValue } from "@/components/ui/period-filter";
 import { PhoneFilterRow } from "@/components/ui/phone-filter-row";
 import {
@@ -15,13 +12,12 @@ import {
 } from "./fxEurStatementUrl";
 import { FxAgentEurStatementToolbar } from "./FxAgentEurStatementToolbar";
 import { useFxAgentEurStatementModel } from "./useFxAgentEurStatementModel";
-import { FxAgentEurStatementTableHeader } from "./FxAgentEurStatementTableHeader";
-import { FxAgentEurOpeningBalanceRow } from "./FxAgentEurOpeningBalanceRow";
+import { FxAgentEurOperationsTable } from "./FxAgentEurOperationsTable";
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import type { EurOperation } from "./fxEurStatementUrlTypes";
 import { MobileEurOperations } from "./MobileEurOperations";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { accountsCatalog, AccountsMessage, accountsText } from "@/i18n/catalog/accounts";
+import { accountsCatalog, accountsText } from "@/i18n/catalog/accounts";
 export { fxEurStatementUrl } from "./fxEurStatementUrl";
 
 const eurStatementColumns = defineLoadedTableColumns(
@@ -74,14 +70,12 @@ export function FxAgentEurStatement(props: {
     recordChanges,
     reverseId,
     reverseMutation,
-    selectedIds,
     selectedPayments,
     setConfirmDelete,
     setReverseId,
     setSelectedIds,
     setShowDeleted,
     showDeleted,
-    toggle,
     walletId,
   } = statementState;
 
@@ -108,7 +102,6 @@ export function FxAgentEurStatement(props: {
   const visibleSelectable = operations.filter(
     (op) => recordChanges.allowed && op.kind === "EUR_SETTLEMENT" && !op.deleted && op.voucherId != null
   );
-  const visibleAllSelected = visibleSelectable.length > 0 && visibleSelectable.every((op) => selectedIds.has(op.id));
   const exportUrl = (extension: string) => fxEurStatementUrl(walletId, periodFilter, extension, showDeleted);
 
   return (
@@ -161,98 +154,14 @@ export function FxAgentEurStatement(props: {
         className="rounded-xl border overflow-auto max-h-(--workspace-table-max-height) hidden md:block"
         data-testid="fx-agent-eur-scroll-region"
       >
-        <Table mobileLayout="cards">
-          <FxAgentEurStatementTableHeader
-            recordChanges={recordChanges}
-            allSelected={visibleAllSelected}
-            selectable={visibleSelectable}
-            setSelectedIds={setSelectedIds}
-            hideBalances={hideBalances}
-            renderHeader={headers.render}
-          />
-          <TableBody>
-            <FxAgentEurOpeningBalanceRow hideBalances={hideBalances} format={format} data={data} />
-            {operations.map((op) => {
-              const canDelete =
-                recordChanges.allowed && op.kind === "EUR_SETTLEMENT" && !op.deleted && op.voucherId != null;
-              const canReverse = recordChanges.allowed && op.kind === "USD_TO_EUR" && !op.voucherId && !op.deleted;
-              function renderOperationDescription() {
-                return (
-                  <TableCell className={"font-medium text-sm " + (op.deleted ? "line-through" : "")}>
-                    {op.description}
-                    <p className="text-xs text-muted-foreground">{operationKindLabel(op.kind)}</p>
-                    {canReverse && (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="h-7 px-2 text-xs"
-                        onClick={() => {
-                          setReverseId(op.id);
-                        }}
-                        data-testid={"fx-agent-eur-reverse-" + op.id}
-                      >
-                        <RotateCcw className="w-3 h-3 me-1" /> {t("accounts.reverseConversion")}
-                      </Button>
-                    )}
-                  </TableCell>
-                );
-              }
-              return (
-                <TableRow
-                  key={op.id}
-                  className={op.deleted ? "opacity-55" : undefined}
-                  data-testid={"fx-agent-eur-operation-" + op.id}
-                >
-                  <TableCell>
-                    {canDelete && (
-                      <Checkbox
-                        checked={selectedIds.has(op.id)}
-                        onCheckedChange={() => toggle(op.id)}
-                        aria-label={accountsText("accounts.selectEurPaymentId", { id: op.id })}
-                      />
-                    )}
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap font-mono text-xs">{op.date}</TableCell>
-                  {renderOperationDescription()}
-                  {renderExchangeRateDetails({ op })}
-                  {!hideBalances && (
-                    <TableCell className="text-end font-mono whitespace-nowrap">
-                      {Number(op.eurIn) > 0 ? format(op.eurIn) : "—"}
-                    </TableCell>
-                  )}
-                  {!hideBalances && (
-                    <TableCell className="text-end font-mono whitespace-nowrap">
-                      {Number(op.eurOut) > 0 ? format(op.eurOut) : "—"}
-                    </TableCell>
-                  )}
-                  {!hideBalances && (
-                    <TableCell className="text-end font-mono font-semibold whitespace-nowrap">
-                      {op.deleted ? "—" : format(op.balance)}
-                    </TableCell>
-                  )}
-                </TableRow>
-              );
-            })}
-            {operations.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={hideBalances ? 4 : 7} className="text-center py-6 text-sm text-muted-foreground">
-                  {t("accounts.noEurTransactions")}
-                </TableCell>
-              </TableRow>
-            )}
-            <TableRow className="bg-muted/50 font-semibold">
-              <TableCell />
-              <TableCell colSpan={3}>{t("accounts.closingBalance")}</TableCell>
-              {!hideBalances && (
-                <>
-                  <TableCell className="text-end font-mono">{format(data.totalEurIn)}</TableCell>
-                  <TableCell className="text-end font-mono">{format(data.totalEurOut)}</TableCell>
-                  <TableCell className="text-end font-mono">{format(data.closingEur)}</TableCell>
-                </>
-              )}
-            </TableRow>
-          </TableBody>
-        </Table>
+        <FxAgentEurOperationsTable
+          state={statementState}
+          data={data}
+          operations={operations}
+          selectable={visibleSelectable}
+          format={format}
+          renderHeader={headers.render}
+        />
       </div>
 
       <MobileEurOperations state={statementState} operations={operations} format={format} opening={data.openingEur} />
@@ -271,30 +180,5 @@ export function FxAgentEurStatement(props: {
         setReverseId={setReverseId}
       />
     </section>
-  );
-}
-
-function operationKindLabel(kind: string) {
-  return kind === "EUR_SETTLEMENT"
-    ? accountsText("accounts.payment")
-    : kind === "USD_TO_EUR"
-      ? accountsText("accounts.conversion")
-      : accountsText("accounts.reversal");
-}
-
-function renderExchangeRateDetails({ op }: { op: EurOperation }) {
-  return (
-    <TableCell className="text-xs text-muted-foreground">
-      {op.detail && <div className="max-w-[380px] break-words">{op.detail}</div>}
-      <div>
-        USD/EUR {Number(op.rateUsdPerEur).toFixed(4)}
-        {op.voucherId ? accountsText("accounts.voucherVoucherid", { voucherId: op.voucherId }) : ""}
-      </div>
-      {op.deleted && (
-        <span className="font-semibold">
-          <AccountsMessage k="accounts.deletedExcluded" />
-        </span>
-      )}
-    </TableCell>
   );
 }

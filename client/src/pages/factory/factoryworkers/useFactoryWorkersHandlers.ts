@@ -1,7 +1,7 @@
 // Extracted from ./useFactoryWorkersModel.tsx
 import { normalizeSearchText } from "@shared/searchNormalization";
 import { useMemo } from "react";
-import { queryClient } from "@/lib/queryClient";
+import { refreshLists } from "@/lib/refreshGroups";
 import { factoryApiRequest } from "@/lib/factoryApi";
 import type { FactoryWorker } from "@shared/schema";
 import { useFactoryWorkersRosterModel } from "./useFactoryWorkersRosterModel";
@@ -89,8 +89,7 @@ export function useFactoryWorkersHandlers() {
         cashAccountId: payNow ? r.endCashAccountId : undefined,
       });
       const data = await res.json();
-      void queryClient.invalidateQueries({ queryKey: [API.factory.workers.path] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/factory/worker-categories"] });
+      refreshLists([[API.factory.workers.path], ["/api/factory/worker-categories"]]);
       r.toast({
         title: t("factory-staff.contractEnded"),
         description: payNow

@@ -64,11 +64,9 @@ function WeightEditForm({ bale, onClose, onSuccess }: WeightEditProps) {
       title={t("baleproducts.correctBaleWeight")}
       onSubmit={(values) => mutation.mutateAsync({ target: bale, newWeight: values.weightKg })}
       pending={mutation.isPending}
-      submitLabel={t("baleproducts.saveWeight")}
-      hideSubmit={!recordChanges.allowed}
+      submit={{ label: t("baleproducts.saveWeight"), hidden: !recordChanges.allowed, testId: "button-confirm-weight" }}
       otherErrors="caller"
       contentClassName="max-w-sm"
-      submitTestId="button-confirm-weight"
     >
       <div className="rounded-md bg-muted/50 px-3 py-2 text-sm space-y-1">
         <div className="text-muted-foreground">{t("baleproducts.reference")}</div>

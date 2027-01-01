@@ -4,8 +4,8 @@ import { formatDate } from "@/lib/format";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useQuery } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import { buildPayRows, printHistoricalEvidence, printLedgerRows } from "./rentalStatementPrintRows";
@@ -21,7 +21,6 @@ import { printDocument } from "@/lib/printDocument";
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { propertyRentalCatalog, propertyRentalText } from "@/i18n/catalog/property-rental";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 
 /** What reversing the accrual did. */
 const accrualReversedMessage = () => ({
@@ -75,21 +74,19 @@ export function useLedgerViewState({
     errorTitle: t("property-rental.failedToSaveNote"),
   });
 
-  const fixAllocation = useMutation({
+  const fixAllocation = useSaveAction({
     mutationFn: async () => {
       if (formerStatement) throw new Error(propertyRentalText("property-rental.historicalStatementsAreRead"));
-      return apiRequest("POST", `/api/properties/repair/reallocate-payments/${contract.id}`, {});
+      const res = await apiRequest("POST", `/api/properties/repair/reallocate-payments/${contract.id}`, {});
+      return (await res.json()) as { message?: string; fixed?: number };
     },
-    onSuccess: async (res) => {
-      const data = (await res.json()) as { message?: string; fixed?: number };
-      toast({
-        title: t("property-rental.allocationFixed"),
-        description: data?.message ?? t("property-rental.paymentSReallocatedTo", { fixed: String(data?.fixed ?? 0) }),
-      });
-      void queryClient.invalidateQueries({ queryKey: [apiBase + "/units"] });
-      onNoteUpdated?.();
-    },
-    onError: saveErrorToast(toast, { title: t("property-rental.fixFailed") }),
+    invalidate: [[apiBase + "/units"]],
+    success: (data) => ({
+      title: t("property-rental.allocationFixed"),
+      description: data?.message ?? t("property-rental.paymentSReallocatedTo", { fixed: String(data?.fixed ?? 0) }),
+    }),
+    onSaved: () => onNoteUpdated?.(),
+    errorTitle: t("property-rental.fixFailed"),
   });
 
   const reverseAccrual = useSaveAction({

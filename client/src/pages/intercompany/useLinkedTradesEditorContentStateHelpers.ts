@@ -1,7 +1,7 @@
 import { companyQueryKey } from "@/lib/companyQueryScope";
-import { queryClient } from "@/lib/queryClient";
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { intercompanyText } from "@/i18n/catalog/intercompany";
+import { refreshLists } from "@/lib/refreshGroups";
 // Extracted from ./useLinkedTradesEditorContentState.ts
 
 export const BASE = "/api/intercompany-container-trading";
@@ -83,6 +83,5 @@ export const toCents = (value: string) => Math.round(Number(value || 0) * 100);
 
 /** Every open list of linked purchases, here and in the lifecycle page, reads its rows again. */
 export function invalidateLinkedTradeLists(companyId: number) {
-  void queryClient.invalidateQueries({ queryKey: companyQueryKey(BASE + "/linked-trades", companyId) });
-  void queryClient.invalidateQueries({ queryKey: companyQueryKey(BASE + "/lifecycle", companyId) });
+  refreshLists([companyQueryKey(BASE + "/linked-trades", companyId), companyQueryKey(BASE + "/lifecycle", companyId)]);
 }

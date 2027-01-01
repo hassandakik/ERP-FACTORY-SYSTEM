@@ -1,60 +1,62 @@
+import { useFormDialogValue } from "@/components/form-dialog/useFormDialogForm";
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { confirmAction } from "@/components/ConfirmHost";
 import { initial, type Preview, type Payload, type Result } from "./retailSackOffloadSelection";
 import { useRetailSackOffload, type OffloadProps, type OffloadView } from "./useRetailSackOffload";
 import { SackOffloadSelection } from "./RetailSackOffloadQuantities";
 import { OffloadHistory } from "./RetailSackOffloadHistory";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { retailCatalog } from "@/i18n/catalog/retail";
+import { retailCatalog, retailText } from "@/i18n/catalog/retail";
 import { voidAsync } from "@/lib/voidAsync";
+import { FormDialog } from "@/components/form-dialog/FormDialog";
 const fieldClass = "h-10 w-full rounded-md border border-input bg-background px-3 text-sm";
 
 export function RetailSackOffloadDialog(props: OffloadProps) {
-  const { t } = useModuleTranslation(retailCatalog);
+  const { t, tNode } = useModuleTranslation(retailCatalog);
 
   const view = useRetailSackOffload(props);
-  const { canOffload, active, close, ids, companyId, locations, save, error, result } = view;
+  const { canOffload, active, close, ids, companyId, locations, save, error, result, total } = view;
   return (
-    <Dialog
+    <FormDialog
       open
       onOpenChange={(open) => {
         if (!open) close();
       }}
+      form={view.form}
+      title={sackDialogTitle(canOffload, ids.length)}
+      description={canOffload ? t("retail.reviewCountedPiecesBefore") : t("retail.reviewRecordedMovementsFor")}
+      onSubmit={() => confirmOffload(view)}
+      submitKey="none"
+      // A recorded offload can be closed while the lists refresh.
+      pending={save.isPending && !result}
+      cancel={{ hidden: true }}
+      // Once sent, the request is retried as it was; without a preview there is nothing to send.
+      submit={{
+        hidden: !active || !offloadable(view),
+        disabled: offloadBlocked(view),
+        label: tNode("retail.retailSackOffloadDialog.offloadPieces", { total: total.toLocaleString() }),
+      }}
+      contentClassName="max-w-4xl"
     >
-      <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>
-            {!canOffload
-              ? t("retail.sackMovementHistory")
-              : ids.length === 1
-                ? t("retail.offloadSack")
-                : t("retail.bulkSackOffload")}
-          </DialogTitle>
-          <DialogDescription>
-            {canOffload ? t("retail.reviewCountedPiecesBefore") : t("retail.reviewRecordedMovementsFor")}
-          </DialogDescription>
-        </DialogHeader>
-        {!active ? (
-          <p role="alert">{t("retail.retailSackOffloadDialog.verifyingActiveCompany")}</p>
-        ) : (
-          <>
-            <OffloadReview view={view} />
-            {save.isPending && <p role="status">{t("retail.retailSackOffloadDialog.offloadingSelectedSacks")}</p>}
-            {error && (
-              <ErrorText role="alert" className="text-sm text-destructive">
-                {error}
-              </ErrorText>
-            )}
-            {result && <OffloadResult result={result} view={view} />}
-            {ids.length === 1 && (
-              <OffloadHistory companyId={companyId} sackId={ids[0]} locations={locations} active={active} />
-            )}
-          </>
-        )}
-      </DialogContent>
-    </Dialog>
+      {!active ? (
+        <p role="alert">{t("retail.retailSackOffloadDialog.verifyingActiveCompany")}</p>
+      ) : (
+        <>
+          <OffloadReview view={view} />
+          {save.isPending && <p role="status">{t("retail.retailSackOffloadDialog.offloadingSelectedSacks")}</p>}
+          {error && (
+            <ErrorText role="alert" className="text-sm text-destructive">
+              {error}
+            </ErrorText>
+          )}
+          {result && <OffloadResult result={result} view={view} />}
+          {ids.length === 1 && (
+            <OffloadHistory companyId={companyId} sackId={ids[0]} locations={locations} active={active} />
+          )}
+        </>
+      )}
+    </FormDialog>
   );
 }
 
@@ -95,7 +97,6 @@ function OffloadReview({ view }: { view: OffloadView }) {
                   {t("retail.retailSackOffloadDialog.offloadingIsDisabledPendingFullStock")}
                 </p>
               )}
-              <OffloadSubmit view={view} data={data} />
               <RequestRetry view={view} data={data} />{" "}
             </>
           )
@@ -104,59 +105,51 @@ function OffloadReview({ view }: { view: OffloadView }) {
   );
 }
 
-function OffloadSubmit({ view, data }: { view: OffloadView; data: Preview }) {
-  const { tNode, t } = useModuleTranslation(retailCatalog);
+function sackDialogTitle(canOffload: boolean, sackCount: number) {
+  if (!canOffload) return retailText("retail.sackMovementHistory");
+  return sackCount === 1 ? retailText("retail.offloadSack") : retailText("retail.bulkSackOffload");
+}
 
-  const {
-    result,
-    retryPayload,
-    editable,
-    busy,
-    valid,
-    total,
-    selectedDestination,
-    companyId,
-    selections,
-    locationName,
-    reviewIsCurrent,
-    perform,
-  } = view;
+/** The counted pieces are on screen and nothing has been sent yet. */
+function offloadable({ canOffload, preview, data, result, retryPayload }: OffloadView) {
+  return canOffload && !preview.isError && !preview.isLoading && Boolean(data) && !result && !retryPayload;
+}
+
+function offloadBlocked({ data, editable, busy, valid, total, selectedDestination }: OffloadView) {
   return (
-    !result &&
-    !retryPayload && (
-      <Button
-        disabled={
-          !editable ||
-          busy ||
-          !valid ||
-          !total ||
-          !Number.isSafeInteger(total) ||
-          !data.offloadAvailable ||
-          !data.destinations.some((l) => String(l.id) === selectedDestination)
-        }
-        onClick={voidAsync(async () => {
-          const payload: Payload = {
-            companyId,
-            idempotencyKey: crypto.randomUUID(),
-            toLocationId: Number(selectedDestination),
-            sacks: selections,
-          };
-          if (
-            (await confirmAction({
-              title: t("retail.offloadSelectedSackStock"),
-              description: t("retail.movePiecesToAll", { total, locationName: locationName(payload.toLocationId) }),
-              confirmText: t("retail.offloadStock"),
-              tone: "warning",
-            })) &&
-            (await reviewIsCurrent())
-          )
-            perform(payload);
-        })}
-      >
-        {tNode("retail.retailSackOffloadDialog.offloadPieces", { total: total.toLocaleString() })}
-      </Button>
-    )
+    !editable ||
+    busy ||
+    !valid ||
+    !total ||
+    !Number.isSafeInteger(total) ||
+    !data?.offloadAvailable ||
+    !data.destinations.some((l) => String(l.id) === selectedDestination)
   );
+}
+
+/** Asks first, checks that the reviewed stock is still current, then sends. */
+async function confirmOffload({
+  companyId,
+  selectedDestination,
+  selections,
+  total,
+  locationName,
+  reviewIsCurrent,
+  perform,
+}: OffloadView) {
+  const payload: Payload = {
+    companyId,
+    idempotencyKey: crypto.randomUUID(),
+    toLocationId: Number(selectedDestination),
+    sacks: selections,
+  };
+  const confirmed = await confirmAction({
+    title: retailText("retail.offloadSelectedSackStock"),
+    description: retailText("retail.movePiecesToAll", { total, locationName: locationName(payload.toLocationId) }),
+    confirmText: retailText("retail.offloadStock"),
+    tone: "warning",
+  });
+  if (confirmed && (await reviewIsCurrent())) perform(payload);
 }
 
 function RequestRetry({ view, data }: { view: OffloadView; data: Preview }) {
@@ -170,10 +163,11 @@ function RequestRetry({ view, data }: { view: OffloadView; data: Preview }) {
       <div className="space-y-2 rounded border p-3">
         <p className="text-sm">{t("retail.retailSackOffloadDialog.thePreviousRequestDidNotReturn")}</p>
         <div className="flex gap-2">
-          <Button disabled={busy || !data.offloadAvailable} onClick={() => perform(retryPayload)}>
+          <Button type="button" disabled={busy || !data.offloadAvailable} onClick={() => perform(retryPayload)}>
             {t("retail.retailSackOffloadDialog.retrySameRequest")}
           </Button>
           <Button
+            type="button"
             variant="outline"
             disabled={busy}
             onClick={voidAsync(async () => {
@@ -219,7 +213,9 @@ function OffloadResult({ result, view }: { result: Result; view: OffloadView }) 
           {s.voucherId ? t("retail.voucher2", { voucherId: s.voucherId }) : t("retail.noSeparateJournal")}
         </p>
       ))}
-      <Button onClick={close}>{t("retail.retailSackOffloadDialog.done")}</Button>
+      <Button type="button" onClick={close}>
+        {t("retail.retailSackOffloadDialog.done")}
+      </Button>
     </section>
   );
 }
@@ -227,7 +223,8 @@ function OffloadResult({ result, view }: { result: Result; view: OffloadView }) 
 function DestinationField({ view, data }: { view: OffloadView; data: Preview }) {
   const { t } = useModuleTranslation(retailCatalog);
 
-  const { editable, selectedDestination, setDestination } = view;
+  const { editable, selectedDestination, form } = view;
+  const [, setDestination] = useFormDialogValue(form, "destination");
   return (
     <>
       {" "}

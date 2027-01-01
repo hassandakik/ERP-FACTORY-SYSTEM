@@ -516,5 +516,6 @@
   "poimport.eligibleForRehearsal": "Éligible à l’essai",
   "poimport.heldContainers": "Retenu",
   "poimport.totalLandedCostUsd": "Coût de revient total USD",
-  "poimport.markup2": "Marge ajoutée"
+  "poimport.markup2": "Marge ajoutée",
+  "poimport.suppliers": "fournisseurs"
 }

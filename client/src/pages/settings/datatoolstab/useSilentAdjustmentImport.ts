@@ -3,11 +3,12 @@ import { formatDate } from "@/lib/format";
 import { useRef, useState, type RefObject } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { createPdfExportDocument, exportFileName, loadPdfTable } from "@/lib/exportFile";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { parseNumericText } from "@/components/ui/numeric-input-value";
 import type { DataToolsLocation, DataToolsStockItem, LocationInventoryRow, SilentImportRow } from "./types";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { settingsDataToolsCatalog, settingsDataToolsText } from "@/i18n/catalog/settings-data-tools";
+import { refreshLists } from "@/lib/refreshGroups";
 
 export interface SilentAdjustmentImportInput {
   locationId: string;
@@ -122,8 +123,7 @@ export function useSilentAdjustmentImport({
       }
       onApplied(totalApplied);
       setPreview([]);
-      void queryClient.invalidateQueries({ queryKey: ["/api/inventory-by-location"] });
-      void queryClient.invalidateQueries({ queryKey: ["/api/location-summary"] });
+      refreshLists([["/api/inventory-by-location"], ["/api/location-summary"]]);
     } catch (error: unknown) {
       toast({
         title: t("settings-data-tools.importFailed"),

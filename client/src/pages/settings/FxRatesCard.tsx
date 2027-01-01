@@ -3,7 +3,7 @@ import type { DataTableColumn } from "@/components/ui/data-table";
 
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { queryClient, apiRequest } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -20,6 +20,7 @@ import { API } from "@/lib/api/endpoints";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { settingsPreferencesCatalog, settingsPreferencesText } from "@/i18n/catalog/settings-preferences";
+import { refreshLists } from "@/lib/refreshGroups";
 
 type FxRatesRow = {
   id: number;
@@ -30,24 +31,26 @@ type FxRatesRow = {
 
 /** A saved or removed rate can post or replace wallet revaluation journals. */
 function invalidateFxRateDependents() {
-  void queryClient.invalidateQueries({ queryKey: ["/api/factory/fx-rates"] });
-  void queryClient.invalidateQueries({ queryKey: ["/api/factory/suppliers/with-balances"] });
-  void queryClient.invalidateQueries({ queryKey: ["/api/factory/net-position"] });
-  void queryClient.invalidateQueries({ queryKey: ["/api/factory/fx-agent-wallets"] });
-  void queryClient.invalidateQueries({
-    predicate: ({ queryKey }) => {
-      const path = queryKey[0];
-      return (
-        typeof path === "string" &&
-        (path.startsWith("/api/accounts") ||
-          path.startsWith("/api/factory/accounts") ||
-          path.startsWith(API.vouchers.root.path) ||
-          path.startsWith("/api/factory/vouchers") ||
-          path.startsWith(API.daybook.root.path) ||
-          path.startsWith(API.factory.daybook.path))
-      );
+  refreshLists([
+    ["/api/factory/fx-rates"],
+    ["/api/factory/suppliers/with-balances"],
+    ["/api/factory/net-position"],
+    ["/api/factory/fx-agent-wallets"],
+    {
+      predicate: ({ queryKey }) => {
+        const path = queryKey[0];
+        return (
+          typeof path === "string" &&
+          (path.startsWith("/api/accounts") ||
+            path.startsWith("/api/factory/accounts") ||
+            path.startsWith(API.vouchers.root.path) ||
+            path.startsWith("/api/factory/vouchers") ||
+            path.startsWith(API.daybook.root.path) ||
+            path.startsWith(API.factory.daybook.path))
+        );
+      },
     },
-  });
+  ]);
 }
 
 const CURRENCY_TO_LAST_UPDATED_COLUMNS: DataTableColumn<FxRatesRow>[] = [

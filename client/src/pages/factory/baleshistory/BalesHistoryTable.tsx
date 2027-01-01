@@ -1,8 +1,5 @@
 // Extracted from ./BalesHistory.tsx
 import type { ClientErrorLike } from "@/lib/clientError";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Table, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { BalesHistoryTableBodySection } from "./BalesHistoryTableBodySection";
 import type { BaleRow } from "@/pages/factory/baleshistory/useBalesHistoryModelTypes";
 import type { useBalesHistoryState } from "./useBalesHistoryState";
 import type { FactoryMyAccess } from "@shared/apiTypes";
@@ -13,34 +10,11 @@ import type { WeightEditBale } from "@/components/BaleWeightEditDialog";
 import type { UseMutationResult } from "@tanstack/react-query";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStockCatalog } from "@/i18n/catalog/factory-stock";
+import { DataTable } from "@/components/ui/data-table";
+import { useMemo } from "react";
+import { balesHistoryColumns, type BalesHistoryRow } from "./balesHistoryColumns";
 
-export function BalesHistoryTable({
-  filtered,
-  selectedIds,
-  toggleSelectAll,
-  canChangeExistingRecords,
-  editingNameId,
-  editingNameValue,
-  expandedGroups,
-  groupedFiltered,
-  handleReprint,
-  mhd,
-  myAccess,
-  nameInputRef,
-  saveEditName,
-  setDeleteConfirm,
-  setEditingNameId,
-  setEditingNameValue,
-  setRepackConfirm,
-  setReturnToStockBale,
-  setSelectedIds,
-  setWeightEditBale,
-  startEditName,
-  toggleGroup,
-  toggleSelect,
-  updateStatus,
-  wrapAdminAction,
-}: {
+export interface BalesHistoryTableProps {
   filtered: BaleRow[];
   selectedIds: Set<number>;
   toggleSelectAll: (filteredItems: BaleRow[]) => void;
@@ -74,88 +48,31 @@ export function BalesHistoryTable({
   toggleSelect: (id: number) => void;
   updateStatus: UseMutationResult<Response, ClientErrorLike, { id: number; status: string }, unknown>;
   wrapAdminAction: (fn: () => void, label?: string) => void;
-}) {
-  const { t } = useModuleTranslation(factoryStockCatalog);
-  return (
-    <div>
-      <Table mobileLayout="cards">
-        <TableHeader className="sticky top-0 z-30 border-b border-border/60">
-          <TableRow>
-            <TableHead className="w-10">
-              <SelectAllSection filtered={filtered} selectedIds={selectedIds} toggleSelectAll={toggleSelectAll} />
-            </TableHead>
-            <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-              {t("factory-stock.ref")}
-            </TableHead>
-            <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-              {t("factory-stock.product")}
-            </TableHead>
-            <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-              {t("factory-stock.article")}
-            </TableHead>
-            <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-              {t("factory-stock.qty")}
-            </TableHead>
-            <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-              {t("factory-stock.weightKg")}
-            </TableHead>
-            <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-              {t("factory-stock.status")}
-            </TableHead>
-            <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-              {t("factory-stock.lastPrinted")}
-            </TableHead>
-            <TableHead className="text-end text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-              {t("factory-stock.actions")}
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-        <BalesHistoryTableBodySection
-          canChangeExistingRecords={canChangeExistingRecords}
-          editingNameId={editingNameId}
-          editingNameValue={editingNameValue}
-          expandedGroups={expandedGroups}
-          groupedFiltered={groupedFiltered}
-          handleReprint={handleReprint}
-          mhd={mhd}
-          myAccess={myAccess}
-          nameInputRef={nameInputRef}
-          saveEditName={saveEditName}
-          selectedIds={selectedIds}
-          setDeleteConfirm={setDeleteConfirm}
-          setEditingNameId={setEditingNameId}
-          setEditingNameValue={setEditingNameValue}
-          setRepackConfirm={setRepackConfirm}
-          setReturnToStockBale={setReturnToStockBale}
-          setSelectedIds={setSelectedIds}
-          setWeightEditBale={setWeightEditBale}
-          startEditName={startEditName}
-          toggleGroup={toggleGroup}
-          toggleSelect={toggleSelect}
-          updateStatus={updateStatus}
-          wrapAdminAction={wrapAdminAction}
-        />
-      </Table>
-    </div>
-  );
 }
 
-function SelectAllSection({
-  filtered,
-  selectedIds,
-  toggleSelectAll,
-}: {
-  filtered: BaleRow[];
-  selectedIds: Set<number>;
-  toggleSelectAll: (filteredItems: BaleRow[]) => void;
-}) {
+export function BalesHistoryTable(props: BalesHistoryTableProps) {
   const { t } = useModuleTranslation(factoryStockCatalog);
+  const { expandedGroups, groupedFiltered, mhd } = props;
+  const orderedGroups = useMemo(
+    () => mhd.sortRows(groupedFiltered, (group) => group.articleCode),
+    [groupedFiltered, mhd]
+  );
+  // Each product header stays adjacent to its expanded bale rows.
+  const rows = orderedGroups.flatMap((group): BalesHistoryRow[] => [
+    { kind: "group", group },
+    ...(expandedGroups.has(group.key) ? group.rows.map((row): BalesHistoryRow => ({ kind: "bale", row })) : []),
+  ]);
   return (
-    <Checkbox
-      checked={filtered.length > 0 && filtered.every((r) => selectedIds.has(r.bale.id))}
-      onCheckedChange={() => toggleSelectAll(filtered)}
-      aria-label={t("factory-stock.selectAll")}
-      data-testid="checkbox-select-all"
+    <DataTable
+      columns={balesHistoryColumns(props, t)}
+      rows={rows}
+      rowKey={(row) => (row.kind === "group" ? `group-${row.group.key}` : row.row.bale.id)}
+      rowProps={(row) =>
+        row.kind === "group"
+          ? { "data-testid": `row-group-${row.group.key}` }
+          : { className: "bg-background", "data-testid": `row-bale-${row.row.bale.id}` }
+      }
+      wrapperClassName="rounded-none border-0"
     />
   );
 }

@@ -3,16 +3,16 @@ import { formatTimeAgo } from "@/lib/format/namedDates";
 import { apiGet } from "@/lib/api/request";
 import { approveJobAction, createJob, TASKS, workOnJob } from "./agentJob";
 import { useEffect, useRef, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useSaveAction } from "@/hooks/use-save-action";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Ban, CheckCheck, ListTodo, Loader2, ShieldCheck, XCircle } from "lucide-react";
 import type { TaskStatus, AgentTask, AgentTaskDetail } from "./ApprovalCard";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { aiCommandCenterCatalog, aiCommandCenterText } from "@/i18n/catalog/ai-command-center";
 import { doneToast, errorToast } from "@/lib/errorToast";
-import { saveErrorToast } from "@/lib/saveErrorToast";
+import { refreshLists } from "@/lib/refreshGroups";
 
 export { ApprovalCard } from "./ApprovalCard";
 export { StepRow } from "./StepRow";
@@ -72,7 +72,14 @@ export function timeAgo(iso: string) {
 }
 
 /** The list and every opened task share the key's first part. */
-const refreshTasks = () => void queryClient.invalidateQueries({ queryKey: [TASKS] });
+const refreshTasks = () => refreshLists([[TASKS]]);
+
+/** The ERP may still refuse what was approved, so the message depends on the answer. */
+function approvalToast(outcome: Awaited<ReturnType<typeof approveJobAction>>) {
+  return outcome.success
+    ? doneToast(aiCommandCenterText("ai-command-center.approved"), aiCommandCenterText("ai-command-center.actionDone"))
+    : errorToast(aiCommandCenterText("ai-command-center.actionNotDone"), outcome.message ?? undefined);
+}
 
 export function useAICommandCenterState() {
   const { t: mt } = useModuleTranslation(aiCommandCenterCatalog);
@@ -87,10 +94,11 @@ export function useAICommandCenterState() {
   // ── Queries ─────────────────────────────────────────────────────────────
   const tasksQuery = useQuery<AgentTask[]>({ queryKey: [TASKS] });
 
-  const runTask = useMutation({
+  const runTask = useSaveAction({
     mutationFn: ({ taskId, message }: { taskId: number; message?: string }) => workOnJob(taskId, message, refreshTasks),
-    onSettled: refreshTasks,
-    onError: saveErrorToast(toast, { title: mt("ai-command-center.runFailed") }),
+    onSaved: refreshTasks,
+    errorTitle: mt("ai-command-center.runFailed"),
+    onFailed: refreshTasks,
   });
 
   const taskDetailQuery = useQuery<AgentTaskDetail>({
@@ -133,12 +141,10 @@ export function useAICommandCenterState() {
 
   const approveAction = useSaveAction({
     mutationFn: approveJobAction,
-    // The ERP may still refuse what was approved, so the message depends on the answer.
     onSaved: (outcome, { taskId }) => {
       setTab("task");
       refreshTasks();
-      if (outcome.success) toast(doneToast(mt("ai-command-center.approved"), mt("ai-command-center.actionDone")));
-      else toast(errorToast(mt("ai-command-center.actionNotDone"), outcome.message ?? undefined));
+      toast(approvalToast(outcome));
       if (outcome.taskStatus === "planned") runTask.mutate({ taskId });
     },
     errorTitle: mt("ai-command-center.approvalFailed"),

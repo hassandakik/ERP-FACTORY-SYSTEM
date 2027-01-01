@@ -1,10 +1,11 @@
+import type { UseFormReturn } from "react-hook-form";
+import { useFormDialogForm, useFormDialogValue } from "@/components/form-dialog/useFormDialogForm";
+import { z } from "zod";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { escapeHtml } from "@shared/escapeHtml";
 import { PRINT, reportPrintCss } from "@shared/printStyles";
 import { errorToast } from "@/lib/errorToast";
 import { useState, type Dispatch, type SetStateAction } from "react";
-import { useMutation } from "@tanstack/react-query";
-import { queryClient } from "@/lib/queryClient";
 import { toIsoLocalDate } from "@/lib/format/dates";
 import { API } from "@/lib/api/endpoints";
 import { POPUP_BLOCKED_TOAST } from "@/lib/popupBlockedToast";
@@ -13,6 +14,7 @@ import type { PayrollActionEnv, PayrollEmployee, PayrollMutation, PendingBonusMa
 import { getThisMonthRange } from "./payrollSchemas";
 import { decodeLocationOption } from "./payrollUtils";
 import type { PendingBonuses } from "./useEmployeeBonusDialog";
+import { usePayrollSaveAction } from "./usePayrollSaveAction";
 import { payrollText } from "@/i18n/catalog/payroll";
 
 type BonusPeriod = "thisMonth" | "custom";
@@ -37,6 +39,7 @@ export interface BulkBonusController {
   setBulkBonusDialogOpen: (open: boolean) => void;
   bulkBonusStep: "edit" | "preview";
   setBulkBonusStep: (step: "edit" | "preview") => void;
+  bulkBonusForm: UseFormReturn<BulkBonusForm>;
   bulkBonusDate: string;
   setBulkBonusDate: (date: string) => void;
   bulkBonusNotes: string;
@@ -171,6 +174,22 @@ const bonusSavedMessage = (count: number) => ({
   description: payrollText("payroll.bonusDeposited", { count: String(count) }),
 });
 
+const bulkBonusSchema = z.object({
+  bulkBonusDate: z.string(),
+  bulkBonusNotes: z.string(),
+  bulkBonusAmounts: z.custom<Record<number, string>>(),
+});
+
+type BulkBonusForm = z.input<typeof bulkBonusSchema>;
+
+async function sendBulkBonus(env: PayrollActionEnv, amounts: Record<number, string>, date: string, notes: string) {
+  env.assertCanChangeRecords();
+  const bonuses = Object.entries(amounts)
+    .filter(([, amt]) => parseFloat(amt) > 0)
+    .map(([empId, amount]) => ({ employeeId: parseInt(empId), amount }));
+  return env.apiRequest("POST", "/api/payroll/bulk-bonus-employees", { bonuses, date, notes: notes || "" });
+}
+
 export function useBulkBonus(
   env: PayrollActionEnv,
   employeeStaff: PayrollEmployee[],
@@ -179,9 +198,14 @@ export function useBulkBonus(
   const { pendingBonuses } = pending;
   const [bulkBonusDialogOpen, setBulkBonusDialogOpen] = useState(false);
   const [bulkBonusStep, setBulkBonusStep] = useState<"edit" | "preview">("edit");
-  const [bulkBonusDate, setBulkBonusDate] = useState(toIsoLocalDate(new Date()));
-  const [bulkBonusNotes, setBulkBonusNotes] = useState("");
-  const [bulkBonusAmounts, setBulkBonusAmounts] = useState<Record<number, string>>({});
+  const bulkBonusForm = useFormDialogForm(bulkBonusSchema, {
+    bulkBonusDate: toIsoLocalDate(new Date()),
+    bulkBonusNotes: "",
+    bulkBonusAmounts: {},
+  });
+  const [bulkBonusDate, setBulkBonusDate] = useFormDialogValue(bulkBonusForm, "bulkBonusDate");
+  const [bulkBonusNotes, setBulkBonusNotes] = useFormDialogValue(bulkBonusForm, "bulkBonusNotes");
+  const [bulkBonusAmounts, setBulkBonusAmounts] = useFormDialogValue(bulkBonusForm, "bulkBonusAmounts");
   const [bulkBonusBreakdowns, setBulkBonusBreakdowns] = useState<Record<number, string[]>>({});
   const auto = useBulkBonusAutoCalc(env, {
     bulkBonusAmounts,
@@ -193,29 +217,18 @@ export function useBulkBonus(
   const handlePrintBulkBonus = () =>
     printBulkBonus(employeeStaff, pendingBonuses, bulkBonusAmounts, bulkBonusDate, bulkBonusNotes, env);
 
-  const bulkBonusMutation = useMutation({
-    mutationFn: async () => {
-      env.assertCanChangeRecords();
-      const bonuses = Object.entries(bulkBonusAmounts)
-        .filter(([, amt]) => parseFloat(amt) > 0)
-        .map(([empId, amount]) => ({ employeeId: parseInt(empId), amount }));
-      return env.apiRequest("POST", "/api/payroll/bulk-bonus-employees", {
-        bonuses,
-        date: bulkBonusDate,
-        notes: bulkBonusNotes || "",
-      });
-    },
-    onSuccess: () => {
-      const count = Object.values(bulkBonusAmounts).filter((amt) => parseFloat(amt) > 0).length;
-      env.toast(bonusSavedMessage(count));
-      void queryClient.invalidateQueries({ queryKey: [API.employees.list.path, env.companyId] });
+  const bulkBonusMutation = usePayrollSaveAction({
+    mutationFn: () => sendBulkBonus(env, bulkBonusAmounts, bulkBonusDate, bulkBonusNotes),
+    invalidate: [[API.employees.list.path, env.companyId]],
+    success: () => bonusSavedMessage(Object.values(bulkBonusAmounts).filter((amt) => parseFloat(amt) > 0).length),
+    onSaved: () => {
       setBulkBonusDialogOpen(false);
       setBulkBonusAmounts({});
       setBulkBonusBreakdowns({});
       pending.clearPendingBonuses();
       setBulkBonusStep("edit");
     },
-    onError: env.showError(payrollText("payroll.saveFailed")),
+    errorTitle: payrollText("payroll.saveFailed"),
   });
 
   return {
@@ -225,11 +238,12 @@ export function useBulkBonus(
       for (const [empId, pendingBonus] of Object.entries(pendingBonuses)) {
         fromPending[parseInt(empId)] = pendingBonus.amount.toFixed(2);
       }
-      setBulkBonusAmounts(fromPending);
+      bulkBonusForm.reset({ ...bulkBonusForm.getValues(), bulkBonusAmounts: fromPending });
       setBulkBonusStep("edit");
       setBulkBonusDialogOpen(true);
     },
     controller: {
+      bulkBonusForm,
       bulkBonusDialogOpen,
       setBulkBonusDialogOpen,
       bulkBonusStep,

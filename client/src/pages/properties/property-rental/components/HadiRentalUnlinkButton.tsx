@@ -11,12 +11,13 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { propertyRentalCatalog } from "@/i18n/catalog/property-rental";
 import { useSaveAction } from "@/hooks/use-save-action";
+import { refreshLists } from "@/lib/refreshGroups";
 
 type Rental = {
   contractId: number;
@@ -58,7 +59,7 @@ export function HadiRentalUnlinkButton({ onComplete }: { onComplete: () => void 
     onSaved: () => {
       onComplete();
       setOpen(false);
-      void queryClient.invalidateQueries();
+      refreshLists([{}]);
     },
     errorTitle: t("property-rental.unlinkNotConfirmed"),
     onFailed: () => void preview.refetch(),

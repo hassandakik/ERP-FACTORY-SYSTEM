@@ -1,9 +1,6 @@
 // Extracted from ./ProductionTargetsEditorDialog.tsx
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { useEffect, useMemo, useState } from "react";
-import { useMutation } from "@tanstack/react-query";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
-import { useToast } from "@/hooks/use-toast";
 import {
   translateFactoryStaffTrackingText,
   type FactoryStaffTrackingTranslationKey,
@@ -11,6 +8,9 @@ import {
 import { factoryApiRequest } from "@/lib/factoryApi";
 import { queryClient } from "@/lib/queryClient";
 import type { PeriodType, ProductionRow } from "../factoryProductionTargetsModel";
+import { useSaveAction } from "@/hooks/use-save-action";
+import { useFormDialogForm, useFormDialogValue } from "@/components/form-dialog/useFormDialogForm";
+import { z } from "zod";
 
 export interface ProductionTargetsEditorDialogProps {
   open: boolean;
@@ -21,6 +21,8 @@ export interface ProductionTargetsEditorDialogProps {
   periodEnd: string;
   finalized: boolean;
 }
+
+const editorSchema = z.object({ rows: z.custom<ProductionRow[]>() });
 
 export function useProductionTargetsEditorDialogState({
   open,
@@ -34,19 +36,19 @@ export function useProductionTargetsEditorDialogState({
   ProductionTargetsEditorDialogProps,
   "open" | "onOpenChange" | "rows" | "periodType" | "periodStart" | "periodEnd" | "finalized"
 >) {
-  const { toast } = useToast();
   const { language } = useApplicationLanguage();
   const tr = (key: FactoryStaffTrackingTranslationKey) => translateFactoryStaffTrackingText(key, language);
-  const [draftRows, setDraftRows] = useState<ProductionRow[]>([]);
+  const form = useFormDialogForm(editorSchema, { rows: [] });
+  const [draftRows, setDraftRows] = useFormDialogValue(form, "rows");
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("__all__");
 
   useEffect(() => {
     if (!open) return;
-    setDraftRows(rows.map((row) => ({ ...row })));
+    form.reset({ rows: rows.map((row) => ({ ...row })) });
     setSearch("");
     setCategoryFilter("__all__");
-  }, [open, rows]);
+  }, [open, rows, form]);
 
   const originalById = useMemo(() => new Map(rows.map((row) => [row.personId, row])), [rows]);
 
@@ -127,7 +129,7 @@ export function useProductionTargetsEditorDialogState({
     return (row.targetBales ?? null) !== (original.defaultTargetBales ?? null);
   };
 
-  const saveMutation = useMutation({
+  const saveMutation = useSaveAction({
     mutationFn: async () => {
       const response = await factoryApiRequest("POST", "/api/factory/staff-tracking/bulk", {
         page: "production",
@@ -149,7 +151,7 @@ export function useProductionTargetsEditorDialogState({
       });
       return response.json();
     },
-    onSuccess: () => {
+    onAccepted: () => {
       queryClient.setQueryData(
         ["/api/factory/staff-tracking", "production", periodType, periodStart, periodEnd],
         (current: unknown) =>
@@ -165,20 +167,18 @@ export function useProductionTargetsEditorDialogState({
               }
             : current
       );
-      void queryClient.invalidateQueries({
-        queryKey: ["/api/factory/staff-tracking"],
-        refetchType: "active",
-      });
-      toast({ title: tr("productionSaved") });
-      onOpenChange(false);
     },
-    onError: saveErrorToast(toast, { title: tr("saveFailed") }),
+    invalidate: [{ queryKey: ["/api/factory/staff-tracking"], refetchType: "active" }],
+    success: tr("productionSaved"),
+    onSaved: () => onOpenChange(false),
+    errorTitle: tr("saveFailed"),
   });
 
   const busy = saveMutation.isPending;
   const canManageLinks = periodType === "daily" && !finalized && changedCount === 0;
   return {
     tr,
+    form,
     draftRows,
     search,
     setSearch,

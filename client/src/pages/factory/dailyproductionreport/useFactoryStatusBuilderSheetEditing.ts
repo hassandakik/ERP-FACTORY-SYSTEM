@@ -1,10 +1,8 @@
 import type { ExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
 // Extracted from ./FactoryStatusBuilder.tsx to keep that module under the source-size cap.
-import type { ClientErrorLike } from "@/lib/clientError";
 import { useCallback, useEffect } from "react";
-import { useMutation } from "@tanstack/react-query";
 import { useSaveAction } from "@/hooks/use-save-action";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { downloadFromUrl, exportFileName } from "@/lib/exportFile";
 import type { ApiSheet, StatusBuilderSheet } from "../factorystatusbuilder/types";
 import { fromApiSheet, makeId, parseCellValue } from "../factorystatusbuilder/utils";
@@ -31,6 +29,13 @@ function saveSheet(s: StatusBuilderSheet) {
       cells: r.cells.map((c) => (c.link ? { value: c.value, link: c.link } : c.value)),
     })),
   });
+}
+
+/** An automatic save stays quiet. */
+function savedMessage(silent: boolean, t: typeof factoryProductionText) {
+  return silent
+    ? undefined
+    : { title: t("factory-production.saved"), description: t("factory-production.allPagesSaved") };
 }
 
 export function useFactoryStatusBuilderSheetEditing({
@@ -66,22 +71,21 @@ export function useFactoryStatusBuilderSheetEditing({
   | "updateSheet"
 >) {
   const { t } = useModuleTranslation(factoryProductionCatalog);
-  const saveMutation = useMutation({
+  const saveMutation = useSaveAction({
     mutationFn: createSaveRequest({ recordChanges }),
-    onSuccess: (saved) => {
+    invalidate: (saved) => (saved.length ? [["/api/factory/status-builder/sheets"]] : []),
+    success: () => savedMessage(silentSaveRef.current, t),
+    onSaved: (saved) => {
       if (saved.length) {
         // A newer edit replaces the sheet object and must remain dirty.
         setLocalSheets((prev) => prev.map((s) => (saved.includes(s) ? { ...s, dirty: false } : s)));
-        void queryClient.invalidateQueries({ queryKey: ["/api/factory/status-builder/sheets"] });
         setSavedAt(new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
       }
-      if (!silentSaveRef.current)
-        toast({ title: t("factory-production.saved"), description: t("factory-production.allPagesSaved") });
       silentSaveRef.current = false;
     },
-    onError: (e: ClientErrorLike) => {
+    errorTitle: t("factory-production.saveFailed"),
+    onFailed: () => {
       silentSaveRef.current = false;
-      toast({ title: t("factory-production.saveFailed"), description: e.message, variant: "destructive" });
     },
   });
 

@@ -1,7 +1,5 @@
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
-import { apiRequest, queryClient } from "@/lib/queryClient";
-import { invalidateCompanyApiFamily } from "@/lib/frontendDataArchitecture";
+import { apiRequest } from "@/lib/queryClient";
 import { API } from "@/lib/api/endpoints";
 import { useCompany } from "@/contexts/CompanyContext";
 import { useSackReviewApproval } from "./useSackReviewGuard";
@@ -11,6 +9,8 @@ import { base, useSackIntakeQueries } from "./useSackIntakeQueries";
 import { useSackIntakePosting } from "./useSackIntakePosting";
 import { validSackInvoiceBatch, type SackInvoiceBatch } from "./retailSackCommercialInvoice";
 import { retailText } from "@/i18n/catalog/retail";
+import { useSaveAction, shownOnScreen } from "@/hooks/use-save-action";
+import { companyApiFamily } from "@/lib/frontendDataArchitecture";
 type Access = ReturnType<typeof useSackOperatorAccess>;
 type Queries = ReturnType<typeof useSackIntakeQueries>;
 const freshKey = () => `sack-intake-${crypto.randomUUID()}`;
@@ -26,7 +26,7 @@ function useSackDraft(
   const [key, setKey] = useState(freshKey);
   const [invoiceBatch, setInvoiceBatch] = useState<SackInvoiceBatch | null>(null);
   const [importNotice, setImportNotice] = useState("");
-  const save = useMutation<{ operationId: number; count?: number }>({
+  const save = useSaveAction<{ operationId: number; count?: number }>({
     mutationFn: async () => {
       if (!active) throw new Error(retailText("retail.companyChangedReopenSack"));
       if (source !== "external") throw new Error(retailText("retail.invoiceImport.factoryScope"));
@@ -46,23 +46,26 @@ function useSackDraft(
         : external.payload(key);
       return (await apiRequest("POST", base, payload)).json();
     },
-    onSuccess: (result) => {
+    invalidate: (result) => [
+      ["retail-sack-intakes", companyId],
+      ...(result.count
+        ? [
+            [API.suppliers.list.path],
+            companyApiFamily(API.daybook.root.path, companyId),
+            companyApiFamily(API.vouchers.root.path, companyId),
+          ]
+        : []),
+    ],
+    onSaved: (result) => {
       setError("");
-      if (result.count) {
-        setImportNotice(retailText("retail.sacksSavedNewInvoice", { count: String(result.count) }));
-        void queryClient.invalidateQueries({ queryKey: [API.suppliers.list.path] });
-        void invalidateCompanyApiFamily(queryClient, API.daybook.root.path, companyId);
-        void invalidateCompanyApiFamily(queryClient, API.vouchers.root.path, companyId);
-      } else {
-        setImportNotice("");
-      }
+      setImportNotice(result.count ? retailText("retail.sacksSavedNewInvoice", { count: String(result.count) }) : "");
       setInvoiceBatch(null);
       saved(result.operationId);
       setKey(freshKey());
       external.saved();
-      void queryClient.invalidateQueries({ queryKey: ["retail-sack-intakes", companyId] });
     },
-    onError: (e) => setError(e.message),
+    errorTitle: shownOnScreen,
+    onFailed: (e) => setError(e.message ?? ""),
   });
 
   return {

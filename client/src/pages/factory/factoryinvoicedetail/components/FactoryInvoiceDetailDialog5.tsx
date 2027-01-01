@@ -38,18 +38,20 @@ export function FactoryInvoiceDetailDialog5({ model }: { model: Model }) {
         });
       }}
       pending={exchangeMutation.isPending}
-      submitLabel={
-        <>
-          <ArrowLeftRight className="me-2 h-4 w-4" />
-          {t("factory-sales.exchange")}
-        </>
-      }
-      pendingLabel={t("factory-sales.exchanging")}
+      submit={{
+        label: (
+          <>
+            <ArrowLeftRight className="me-2 h-4 w-4" />
+            {t("factory-sales.exchange")}
+          </>
+        ),
+        pendingLabel: t("factory-sales.exchanging"),
+        testId: "button-confirm-exchange",
+      }}
       otherErrors="caller"
       confirmDiscard={false}
       contentClassName="max-w-sm"
-      cancelTestId="button-cancel-exchange"
-      submitTestId="button-confirm-exchange"
+      cancel={{ testId: "button-cancel-exchange" }}
     >
       <div className="rounded-md border bg-muted/30 px-3 py-2 text-sm">
         <span className="text-muted-foreground">{t("factory-sales.removing2")} </span>

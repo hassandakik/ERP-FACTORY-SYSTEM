@@ -11,6 +11,7 @@ import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryRawCatalog } from "@/i18n/catalog/factory-raw";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { isHandledGlobally } from "@/lib/saveErrorToast";
+import { refreshLists } from "@/lib/refreshGroups";
 
 export const DETAIL_STALE_MS = 5 * 60_000;
 
@@ -34,10 +35,12 @@ const groupBalesQuery = (companyId: number | undefined, productId: number, searc
 });
 
 const invalidateWasteReads = () => {
-  void queryClient.invalidateQueries({ queryKey: ["/api/factory/waste-dispatch/summary"] });
-  void queryClient.invalidateQueries({ queryKey: ["/api/factory/waste-dispatch/group-bales"] });
-  void queryClient.invalidateQueries({ queryKey: ["/api/factory/waste-dispatch/history-summary"] });
-  void queryClient.invalidateQueries({ queryKey: ["/api/factory/waste-dispatch/history-bales"] });
+  refreshLists([
+    ["/api/factory/waste-dispatch/summary"],
+    ["/api/factory/waste-dispatch/group-bales"],
+    ["/api/factory/waste-dispatch/history-summary"],
+    ["/api/factory/waste-dispatch/history-bales"],
+  ]);
 };
 
 export function useWasteDispatchSelection({

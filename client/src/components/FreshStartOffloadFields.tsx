@@ -7,12 +7,8 @@ import { ViewUsdText } from "@/components/ViewUsd";
 import { Plus, X } from "lucide-react";
 import { AccountCombobox, LocationCombobox } from "./OffloadDialogComboboxes";
 import { OffloadCalculationSummary } from "./OffloadCalculationSummary";
-import {
-  chargePaymentAccountKey,
-  withChargePaymentAccount,
-  type SpOffloadDialogModel,
-  type SpOffloadDialogView,
-} from "./SpOffloadDialogModel";
+import type { SpOffloadDialogModel, SpOffloadDialogView } from "./SpOffloadDialogModel";
+import { chargePaymentAccountKey, withChargePaymentAccount } from "./spOffloadPosting";
 import type { ChargeLine } from "./spOffloadDialogTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { offloadCatalog } from "@/i18n/catalog/offload";

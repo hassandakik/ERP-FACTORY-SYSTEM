@@ -67,7 +67,7 @@ describe("Transporters", () => {
     fireEvent.change(screen.getByLabelText("Date"), { target: { value: "2026-02-01" } });
     fireEvent.change(screen.getByLabelText("Description"), { target: { value: "BL 9" } });
     expect(screen.getByTestId("button-save-charge")).toBeDisabled();
-    await pickAccount(page, /expense account/, ["Freight"]);
+    await pickAccount(page, /expense account/i, ["Freight"]);
     await page.user.click(screen.getByTestId("button-save-charge"));
     expect(await screen.findByText("Period is closed")).toBeInTheDocument();
     answer = {};
@@ -86,7 +86,7 @@ describe("Transporters", () => {
     fireEvent.change(await screen.findByLabelText("Amount ($)"), { target: { value: "20" } });
     fireEvent.change(screen.getByLabelText("Date"), { target: { value: "2026-02-03" } });
     fireEvent.change(screen.getByLabelText("Description"), { target: { value: "January" } });
-    await pickAccount(page, /cash account/, ["Main Cash"]);
+    await pickAccount(page, /bank account/i, ["Main Cash"]);
     await page.user.click(screen.getByTestId("button-save-payment"));
     expect(await screen.findByText("Not enough cash")).toBeInTheDocument();
     answer = {};

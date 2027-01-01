@@ -1,10 +1,12 @@
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { useEffect, useEffectEvent, useRef, useState, type ChangeEvent, type FormEvent } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useSaveAction, shownOnScreen } from "@/hooks/use-save-action";
+import type { ClientErrorLike } from "@/lib/clientError";
 import { apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { readJson, uploadFile, type Conversation, type Detail } from "./TicketConversationApi";
+import { readJson, refreshTicket, uploadFile, type Conversation, type Detail } from "./TicketConversationApi";
 import { TicketAttachmentList, TicketCaseHistory, TicketCommentList } from "./TicketConversationPanels";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { ticketsCatalog, ticketsText } from "@/i18n/catalog/tickets";
@@ -27,8 +29,6 @@ export default function TicketConversation({
   onChanged: () => void;
 }) {
   const { t, tNode } = useModuleTranslation(ticketsCatalog);
-
-  const qc = useQueryClient();
   const [body, setBody] = useState("");
   const [resolutionNote, setResolutionNote] = useState("");
   const [reopenReason, setReopenReason] = useState("");
@@ -44,46 +44,47 @@ export default function TicketConversation({
     queryFn: () => readJson<Conversation>(`/api/tickets/${ticketId}/conversation`),
   });
   const refresh = async () => {
-    await Promise.all([
-      qc.invalidateQueries({ queryKey: ["ticket-detail", companyId, ticketId] }),
-      qc.invalidateQueries({ queryKey: ["ticket-conversation", companyId, ticketId] }),
-      qc.invalidateQueries({ queryKey: ["tickets", companyId] }),
-    ]);
+    await refreshTicket(companyId, ticketId);
     onChanged();
   };
-  const action = useMutation({
+  // The page shows why a change was refused.
+  const shownOnPage = {
+    onFailed: (e: ClientErrorLike) => setError(e.message ?? ""),
+    errorTitle: shownOnScreen,
+  };
+  const action = useSaveAction({
     mutationFn: async ({ kind, note }: { kind: "seen" | "start" | "finalize" | "reopen"; note?: string }) => {
       const data = kind === "finalize" ? { resolutionNote: note } : kind === "reopen" ? { reason: note } : {};
       const response = await apiRequest("POST", `/api/tickets/${ticketId}/${kind}`, data);
       return response.json();
     },
-    onSuccess: () => {
+    onSaved: () => {
       setError("");
       setResolutionNote("");
       setReopenReason("");
       void refresh();
     },
-    onError: (e: Error) => setError(e.message),
+    ...shownOnPage,
   });
-  const comment = useMutation({
+  const comment = useSaveAction({
     mutationFn: async () => {
       const response = await apiRequest("POST", `/api/tickets/${ticketId}/comments`, { body: body.trim() });
       return response.json();
     },
-    onSuccess: () => {
+    onSaved: () => {
       setBody("");
       setError("");
       void refresh();
     },
-    onError: (e: Error) => setError(e.message),
+    ...shownOnPage,
   });
-  const upload = useMutation({
+  const upload = useSaveAction({
     mutationFn: (file: File) => uploadFile(ticketId, file),
-    onSuccess: () => {
+    onSaved: () => {
       setError("");
       void refresh();
     },
-    onError: (e: Error) => setError(e.message),
+    ...shownOnPage,
   });
   const current = detail.data;
   // Seen receipt only when the assigned employee opens an Open ticket.

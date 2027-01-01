@@ -15,7 +15,6 @@ export function useRawStockRecalculateData() {
   const { t } = useModuleTranslation(factoryRawCatalog);
   const rawStockRecalculateState = useRawStockRecalculateState();
   const {
-    toast,
     wrapAdminAction,
     AdminDialog,
     modeApiRequest,
@@ -190,7 +189,6 @@ export function useRawStockRecalculateData() {
     showReplayConfirmDialog,
     sourceMismatchLoading,
     sourceMismatches,
-    toast,
     unchangedCount,
     undoLog,
     undoLogLoading,

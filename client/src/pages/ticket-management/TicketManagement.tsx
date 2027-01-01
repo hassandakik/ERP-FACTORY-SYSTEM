@@ -4,7 +4,7 @@ import { useLoadedPages } from "@/hooks/use-loaded-pages";
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/PageHeader";
@@ -15,6 +15,7 @@ import { fetchJson, ticketKey, type Ticket, type User } from "./useTicketFormSta
 import { TicketForm } from "./TicketManagementTicketForm";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { ticketsCatalog } from "@/i18n/catalog/tickets";
+import { refreshLists } from "@/lib/refreshGroups";
 type TicketPage = { tickets: Ticket[]; hasMore: boolean };
 const ticketsOf = (response: TicketPage) => response.tickets;
 const ticketRowKey = (ticket: Ticket) => ticket.id;
@@ -26,7 +27,6 @@ export default function TicketManagement({ sourceMode = "erp" }: { sourceMode?: 
   const { t: mt } = useModuleTranslation(ticketsCatalog);
   const { selectedCompany } = useCompany();
   const [location, navigate] = useLocation();
-  const queryClient = useQueryClient();
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(1);
@@ -159,7 +159,7 @@ export default function TicketManagement({ sourceMode = "erp" }: { sourceMode?: 
               navigate(sourceMode === "factory" ? "/factory/tickets" : "/tickets");
             }}
             onChanged={() => {
-              void queryClient.invalidateQueries({ queryKey: ticketKey(selectedCompany?.id) });
+              refreshLists([ticketKey(selectedCompany?.id)]);
             }}
           />
         </>

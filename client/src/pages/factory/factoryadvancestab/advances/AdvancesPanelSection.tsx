@@ -3,17 +3,15 @@ import { Banknote, RotateCcw, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ErrorState } from "@/components/ui/page-state";
-import { Skeleton } from "@/components/ui/skeleton";
 import type { AdvanceRecord } from "../types";
 import { ViewUsd } from "@/components/ViewUsd";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { useAdvancesPanelState } from "./useAdvancesPanelState";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { factoryPayrollCatalog } from "@/i18n/catalog/factory-payroll";
-import { TableTotals } from "@/components/ui/table-totals";
+import { factoryPayrollCatalog, factoryPayrollText } from "@/i18n/catalog/factory-payroll";
 import { sumRows } from "@/lib/sumRows";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 
 export function AdvancesPanelSection({
   canChangeExistingRecords,
@@ -45,207 +43,218 @@ export function AdvancesPanelSection({
   | "setSelectedIds"
 > & { onRepay: (advance: AdvanceRecord) => void }) {
   const { t: mt } = useModuleTranslation(factoryPayrollCatalog);
+  const { t } = useApplicationLanguage();
   return (
-    <div className="border rounded-xl overflow-x-auto">
-      <Table mobileLayout="cards">
-        <AdvancesTableHeader filtered={filtered} selectedIds={selectedIds} setSelectedIds={setSelectedIds} />
-        <TableBody>
-          {isLoading ? (
-            <AdvanceSkeletonRows />
-          ) : filtered.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={9}>
-                {advancesFailed ? (
-                  <ErrorState onAction={() => void refetchAdvances()} actionLabel={mt("factory-payroll.tryAgain")} />
-                ) : (
-                  <NoAdvances isFiltered={filterWorker !== "all" || filterStatus !== "all"} />
-                )}
-              </TableCell>
-            </TableRow>
-          ) : (
-            filtered.map((adv) => (
-              <TableRow
-                key={adv.id}
-                className={`hover:bg-muted/40 ${selectedIds.has(adv.id) ? "bg-muted/30" : ""}`}
-                data-testid={`row-advance-${adv.id}`}
-              >
-                <TableCell className="py-3">
-                  <Checkbox
-                    checked={selectedIds.has(adv.id)}
-                    onCheckedChange={(checked) => {
-                      setSelectedIds((prev) => {
-                        const next = new Set(prev);
-                        if (checked) next.add(adv.id);
-                        else next.delete(adv.id);
-                        return next;
-                      });
-                    }}
-                    data-testid={`checkbox-advance-${adv.id}`}
-                    aria-label={mt("factory-payroll.selectAdvanceFor", { workerName: String(adv.workerName) })}
-                  />
-                </TableCell>
-                <TableCell className="font-medium py-3" data-testid={`text-advance-worker-${adv.id}`}>
-                  {adv.workerName}
-                </TableCell>
-                <TableCell className="py-3 text-sm text-muted-foreground" data-testid={`text-advance-date-${adv.id}`}>
-                  {formatDate(adv.advanceDate)}
-                </TableCell>
-                <TableCell className="py-3 text-end font-mono text-sm" data-testid={`text-advance-amount-${adv.id}`}>
-                  <ViewUsd value={adv.amount} />
-                </TableCell>
-                <TableCell className="py-3 text-end font-mono text-sm" data-testid={`text-advance-remaining-${adv.id}`}>
-                  <ViewUsd value={adv.remainingBalance} />
-                </TableCell>
-                <TableCell className="py-3">
-                  <Badge
-                    variant="secondary"
-                    className={`text-xs no-default-active-elevate ${
-                      adv.repaymentType === "manual_repayment"
-                        ? "border-transparent bg-info-soft text-info-soft-foreground"
-                        : "bg-muted text-muted-foreground"
-                    }`}
-                    data-testid={`badge-advance-type-${adv.id}`}
-                  >
-                    {adv.repaymentType === "manual_repayment"
-                      ? mt("factory-payroll.loan")
-                      : mt("factory-payroll.salaryDed")}
-                  </Badge>
-                </TableCell>
-                <TableCell className="py-3">
-                  <PaidSection adv={adv} />
-                </TableCell>
-                <TableCell className="py-3 text-sm text-muted-foreground max-w-[200px] truncate">
-                  {adv.notes || "\u2014"}
-                </TableCell>
-                <TableCell className="py-3">
-                  {canChangeExistingRecords && (
-                    <div className="flex items-center gap-1">
-                      {!adv.fullyPaid && Number(adv.remainingBalance) > 0 && (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => onRepay(adv)}
-                          data-testid={`button-receive-repayment-${adv.id}`}
-                        >
-                          {mt("factory-payroll.receiveRepayment")}
-                        </Button>
-                      )}
-                      {adv.fullyPaid ? (
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => setReverseTarget(adv)}
-                          title={mt("factory-payroll.reverseThisAdvance")}
-                          data-testid={`button-reverse-advance-${adv.id}`}
-                        >
-                          <RotateCcw className="h-4 w-4 text-warning-soft-foreground" />
-                        </Button>
-                      ) : (
-                        <Button
-                          aria-label={mt("factory-payroll.delete")}
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => setDeleteTarget(adv)}
-                          data-testid={`button-delete-advance-${adv.id}`}
-                        >
-                          <Trash2 className="h-4 w-4 text-destructive" />
-                        </Button>
-                      )}
-                    </div>
-                  )}
-                </TableCell>
-              </TableRow>
-            ))
-          )}
-        </TableBody>
-        <AdvanceTotals advances={filtered} />
-      </Table>
-    </div>
-  );
-}
-
-function AdvanceSkeletonRows() {
-  return [...Array(5)].map((_, i) => (
-    <TableRow key={i}>
-      <TableCell>
-        <Skeleton className="h-4 w-4" />
-      </TableCell>
-      <TableCell>
-        <Skeleton className="h-4 w-28" />
-      </TableCell>
-      <TableCell>
-        <Skeleton className="h-4 w-20" />
-      </TableCell>
-      <TableCell>
-        <Skeleton className="h-4 w-16 ms-auto" />
-      </TableCell>
-      <TableCell>
-        <Skeleton className="h-4 w-16 ms-auto" />
-      </TableCell>
-      <TableCell>
-        <Skeleton className="h-5 w-20 rounded-full" />
-      </TableCell>
-      <TableCell>
-        <Skeleton className="h-5 w-20 rounded-full" />
-      </TableCell>
-      <TableCell>
-        <Skeleton className="h-4 w-24" />
-      </TableCell>
-      <TableCell></TableCell>
-    </TableRow>
-  ));
-}
-
-function AdvanceTotals({ advances }: { advances: readonly AdvanceRecord[] }) {
-  if (advances.length === 0) return null;
-  return (
-    <TableTotals
-      labelSpan={3}
-      totals={[
-        <ViewUsd key="amount" value={sumRows(advances, (advance) => advance.amount)} />,
-        <ViewUsd key="remaining" value={sumRows(advances, (advance) => advance.remainingBalance)} />,
+    <DataTable
+      columns={[
+        selectColumn({ mt, filtered, selectedIds, setSelectedIds }),
+        ...advanceColumns(mt, formatDate),
+        ...detailColumns(mt),
+        {
+          id: "actions",
+          header: "",
+          label: t("common.actions"),
+          width: "3rem",
+          phone: "actions",
+          className: "py-3",
+          cell: (adv) =>
+            canChangeExistingRecords && (
+              <AdvanceActions
+                adv={adv}
+                onRepay={onRepay}
+                setReverseTarget={setReverseTarget}
+                setDeleteTarget={setDeleteTarget}
+              />
+            ),
+        },
       ]}
-      trailing={4}
+      rows={filtered}
+      rowKey={(adv) => adv.id}
+      rowProps={(adv) => ({
+        className: `hover:bg-muted/40 ${selectedIds.has(adv.id) ? "bg-muted/30" : ""}`,
+        "data-testid": `row-advance-${adv.id}`,
+      })}
+      loading={isLoading}
+      loadingMessage={mt("factory-payroll.loading")}
+      emptyMessage={
+        advancesFailed ? (
+          <ErrorState onAction={() => void refetchAdvances()} actionLabel={mt("factory-payroll.tryAgain")} />
+        ) : (
+          <NoAdvances isFiltered={filterWorker !== "all" || filterStatus !== "all"} />
+        )
+      }
     />
   );
 }
 
-function AdvancesTableHeader({
+type Translate = typeof factoryPayrollText;
+
+function selectColumn({
+  mt,
   filtered,
   selectedIds,
   setSelectedIds,
-}: Pick<ReturnType<typeof useAdvancesPanelState>, "filtered" | "selectedIds" | "setSelectedIds">) {
+}: { mt: Translate } & Pick<
+  ReturnType<typeof useAdvancesPanelState>,
+  "filtered" | "selectedIds" | "setSelectedIds"
+>): DataTableColumn<AdvanceRecord> {
+  return {
+    id: "select",
+    header: (
+      <Checkbox
+        checked={filtered.length > 0 && filtered.every((a) => selectedIds.has(a.id))}
+        onCheckedChange={(checked) => {
+          if (checked) {
+            setSelectedIds(new Set(filtered.map((a) => a.id)));
+          } else {
+            setSelectedIds(new Set());
+          }
+        }}
+        data-testid="checkbox-select-all"
+        aria-label={mt("factory-payroll.selectAll2")}
+      />
+    ),
+    width: "2.5rem",
+    phone: "actions",
+    className: "py-3",
+    cell: (adv) => (
+      <Checkbox
+        checked={selectedIds.has(adv.id)}
+        onCheckedChange={(checked) => {
+          setSelectedIds((prev) => {
+            const next = new Set(prev);
+            if (checked) next.add(adv.id);
+            else next.delete(adv.id);
+            return next;
+          });
+        }}
+        data-testid={`checkbox-advance-${adv.id}`}
+        aria-label={mt("factory-payroll.selectAdvanceFor", { workerName: String(adv.workerName) })}
+      />
+    ),
+  };
+}
+
+function advanceColumns(
+  mt: Translate,
+  formatDate: ReturnType<typeof useAdvancesPanelState>["formatDate"]
+): DataTableColumn<AdvanceRecord>[] {
+  return [
+    {
+      id: "worker",
+      header: mt("factory-payroll.worker"),
+      phone: "title",
+      className: "py-3 font-medium",
+      cellProps: (adv) => ({ "data-testid": `text-advance-worker-${adv.id}` }),
+      cell: (adv) => adv.workerName,
+    },
+    {
+      id: "date",
+      header: mt("factory-payroll.date"),
+      className: "py-3 text-sm text-muted-foreground",
+      cellProps: (adv) => ({ "data-testid": `text-advance-date-${adv.id}` }),
+      cell: (adv) => formatDate(adv.advanceDate),
+    },
+    {
+      id: "amount",
+      header: mt("factory-payroll.amount"),
+      numeric: true,
+      className: "py-3 font-mono text-sm",
+      cellProps: (adv) => ({ "data-testid": `text-advance-amount-${adv.id}` }),
+      cell: (adv) => <ViewUsd value={adv.amount} />,
+      total: (advances) => <ViewUsd value={sumRows(advances, (advance) => advance.amount)} />,
+    },
+    {
+      id: "remaining",
+      header: mt("factory-payroll.remaining2"),
+      numeric: true,
+      className: "py-3 font-mono text-sm",
+      cellProps: (adv) => ({ "data-testid": `text-advance-remaining-${adv.id}` }),
+      cell: (adv) => <ViewUsd value={adv.remainingBalance} />,
+      total: (advances) => <ViewUsd value={sumRows(advances, (advance) => advance.remainingBalance)} />,
+    },
+  ];
+}
+
+function detailColumns(mt: Translate): DataTableColumn<AdvanceRecord>[] {
+  return [
+    {
+      id: "type",
+      header: mt("factory-payroll.type"),
+      className: "py-3",
+      cell: (adv) => (
+        <Badge
+          variant="secondary"
+          className={`text-xs no-default-active-elevate ${
+            adv.repaymentType === "manual_repayment"
+              ? "border-transparent bg-info-soft text-info-soft-foreground"
+              : "bg-muted text-muted-foreground"
+          }`}
+          data-testid={`badge-advance-type-${adv.id}`}
+        >
+          {adv.repaymentType === "manual_repayment" ? mt("factory-payroll.loan") : mt("factory-payroll.salaryDed")}
+        </Badge>
+      ),
+    },
+    {
+      id: "status",
+      header: mt("factory-payroll.status"),
+      className: "py-3",
+      cell: (adv) => <PaidSection adv={adv} />,
+    },
+    {
+      id: "notes",
+      header: mt("factory-payroll.notes"),
+      className: "max-w-[200px] truncate py-3 text-sm text-muted-foreground",
+      cell: (adv) => adv.notes || "—",
+    },
+  ];
+}
+
+function AdvanceActions({
+  adv,
+  onRepay,
+  setReverseTarget,
+  setDeleteTarget,
+}: {
+  adv: AdvanceRecord;
+  onRepay: (advance: AdvanceRecord) => void;
+} & Pick<ReturnType<typeof useAdvancesPanelState>, "setReverseTarget" | "setDeleteTarget">) {
   const { t: mt } = useModuleTranslation(factoryPayrollCatalog);
-  const { t } = useApplicationLanguage();
   return (
-    <TableHeader>
-      <TableRow className="bg-muted/40 hover:bg-muted/40">
-        <TableHead className="w-10 h-9">
-          <Checkbox
-            checked={filtered.length > 0 && filtered.every((a) => selectedIds.has(a.id))}
-            onCheckedChange={(checked) => {
-              if (checked) {
-                setSelectedIds(new Set(filtered.map((a) => a.id)));
-              } else {
-                setSelectedIds(new Set());
-              }
-            }}
-            data-testid="checkbox-select-all"
-            aria-label={mt("factory-payroll.selectAll2")}
-          />
-        </TableHead>
-        <TableHead className="text-xs h-9 font-semibold">{mt("factory-payroll.worker")}</TableHead>
-        <TableHead className="text-xs h-9 font-semibold">{mt("factory-payroll.date")}</TableHead>
-        <TableHead className="text-xs h-9 font-semibold text-end">{mt("factory-payroll.amount")}</TableHead>
-        <TableHead className="text-xs h-9 font-semibold text-end">{mt("factory-payroll.remaining2")}</TableHead>
-        <TableHead className="text-xs h-9 font-semibold">{mt("factory-payroll.type")}</TableHead>
-        <TableHead className="text-xs h-9 font-semibold">{mt("factory-payroll.status")}</TableHead>
-        <TableHead className="text-xs h-9 font-semibold">{mt("factory-payroll.notes")}</TableHead>
-        <TableHead className="text-xs h-9 w-12">
-          <span className="sr-only">{t("common.actions")}</span>
-        </TableHead>
-      </TableRow>
-    </TableHeader>
+    <div className="flex items-center gap-1">
+      {!adv.fullyPaid && Number(adv.remainingBalance) > 0 && (
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => onRepay(adv)}
+          data-testid={`button-receive-repayment-${adv.id}`}
+        >
+          {mt("factory-payroll.receiveRepayment")}
+        </Button>
+      )}
+      {adv.fullyPaid ? (
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => setReverseTarget(adv)}
+          title={mt("factory-payroll.reverseThisAdvance")}
+          data-testid={`button-reverse-advance-${adv.id}`}
+        >
+          <RotateCcw className="h-4 w-4 text-warning-soft-foreground" />
+        </Button>
+      ) : (
+        <Button
+          aria-label={mt("factory-payroll.delete")}
+          variant="ghost"
+          size="icon"
+          onClick={() => setDeleteTarget(adv)}
+          data-testid={`button-delete-advance-${adv.id}`}
+        >
+          <Trash2 className="h-4 w-4 text-destructive" />
+        </Button>
+      )}
+    </div>
   );
 }
 

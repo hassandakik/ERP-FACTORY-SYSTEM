@@ -3,11 +3,11 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { useSaveAction } from "@/hooks/use-save-action";
+import { shownOnScreen, useSaveAction } from "@/hooks/use-save-action";
 import { useToast } from "@/hooks/use-toast";
 import { applicationEnglishTranslations } from "@/i18n/applicationTranslations";
 import { queryClient } from "@/lib/queryClient";
-import { refreshGroups, refreshLists } from "@/lib/refreshGroups";
+import { refreshGroups, refreshLists, refreshListsAndWait } from "@/lib/refreshGroups";
 import { STALE_DOCUMENT_CODE } from "@/lib/voucherEditVersion";
 
 const wrapper = ({ children }: { children: ReactNode }) => (
@@ -55,6 +55,22 @@ describe("useSaveAction", () => {
     expect(refreshed).not.toHaveBeenCalled();
   });
 
+  it("shows a whole message chosen by the failure, or none when the screen shows it", async () => {
+    const mutationFn = vi.fn().mockRejectedValueOnce(new Error("Approve first")).mockRejectedValueOnce(new Error("x"));
+    const { result } = renderSave({
+      mutationFn,
+      errorTitle: (error) =>
+        error.message === "Approve first" ? { title: "Approval needed", description: "Ask a manager" } : undefined,
+    });
+    act(() => result.current.save.mutate({ name: "Bale" }));
+    await waitFor(() => expect(result.current.message?.title).toBe("Approval needed"));
+    expect(result.current.message).toMatchObject({ description: "Ask a manager" });
+    expect(result.current.message?.variant).toBeUndefined();
+    act(() => result.current.save.mutate({ name: "Bale" }));
+    await waitFor(() => expect(result.current.save.error?.message).toBe("x"));
+    expect(result.current.message?.title).toBe("Approval needed");
+  });
+
   it("says someone else saved the document when the server refuses an old version", async () => {
     const stale = Object.assign(new Error("Version mismatch"), { code: STALE_DOCUMENT_CODE });
     const { result } = renderSave({ mutationFn: () => Promise.reject(stale), errorTitle: "Update failed" });
@@ -73,6 +89,57 @@ describe("useSaveAction", () => {
     await waitFor(() => expect(result.current.save.isError).toBe(true));
     expect(result.current.message?.description).toContain("Sale 12");
     expect(result.current.message?.title).not.toBe("Save failed");
+  });
+
+  it("clears the old error as it starts, and leaves the reason to a screen that shows it", async () => {
+    const steps: string[] = [];
+    const { result } = renderSave({
+      onStart: ({ name }) => steps.push(`start ${name}`),
+      mutationFn: () => {
+        steps.push("send");
+        return Promise.reject(new Error("Name is taken"));
+      },
+      errorTitle: shownOnScreen,
+      onFailed: (error) => steps.push(`failed ${error.message}`),
+    });
+    const before = result.current.message;
+    act(() => result.current.save.mutate({ name: "Bale" }));
+    await waitFor(() => expect(result.current.save.isError).toBe(true));
+    expect(steps).toEqual(["start Bale", "send", "failed Name is taken"]);
+    expect(result.current.message).toBe(before);
+  });
+
+  it("runs onAccepted before the lists are loaded and onSaved after", async () => {
+    let finishRefresh: () => void = () => undefined;
+    refreshed.mockImplementationOnce(() => new Promise<void>((resolve) => (finishRefresh = resolve)));
+    const onAccepted = vi.fn();
+    const onSaved = vi.fn();
+    const { result } = renderSave({
+      mutationFn: async () => ({ id: 1 }),
+      onAccepted,
+      invalidate: [["/api/things"]],
+      waitForRefresh: true,
+      onSaved,
+      errorTitle: "Save failed",
+    });
+    act(() => result.current.save.mutate({ name: "Bale" }));
+    await waitFor(() => expect(onAccepted).toHaveBeenCalledWith({ id: 1 }, { name: "Bale" }));
+    expect(onSaved).not.toHaveBeenCalled();
+    act(() => finishRefresh());
+    await waitFor(() => expect(onSaved).toHaveBeenCalledWith({ id: 1 }, { name: "Bale" }));
+  });
+
+  it("lets a caller wait for the lists", async () => {
+    let finishRefresh: () => void = () => undefined;
+    refreshed.mockImplementationOnce(() => new Promise<void>((resolve) => (finishRefresh = resolve)));
+    const done = vi.fn();
+    const waiting = refreshListsAndWait([["/api/things"], {}]).then(done);
+    expect(refreshed.mock.calls.map(([filters]) => filters)).toEqual([{ queryKey: ["/api/things"] }, {}]);
+    await Promise.resolve();
+    expect(done).not.toHaveBeenCalled();
+    finishRefresh();
+    await waiting;
+    expect(done).toHaveBeenCalled();
   });
 
   it("stays busy until the lists are loaded again when asked to", async () => {

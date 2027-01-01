@@ -1,6 +1,6 @@
 // Extracted from ./OrphanedRecords.tsx: state, queries and handlers for OrphanedRecordsPage.
 import { useSaveAction } from "@/hooks/use-save-action";
-import { useQuery, useMutation, useQueryClient, type Query } from "@tanstack/react-query";
+import { useQuery, useQueryClient, type Query } from "@tanstack/react-query";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useAppMode } from "@/contexts/AppModeContext";
@@ -14,7 +14,6 @@ import { useOptionalCompany } from "@/contexts/CompanyContext";
 import { captureCompanyReadSnapshot, assertCompanyReadSnapshot } from "@/lib/companyCacheScope";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { orphanedRecordsCatalog, orphanedRecordsText } from "@/i18n/catalog/orphaned-records";
-import { saveErrorToast } from "@/lib/saveErrorToast";
 import { refreshGroups } from "@/lib/refreshGroups";
 
 const isOpenArchiveRow = (row: StockGroupArchive | null, companyId: number) =>
@@ -208,6 +207,14 @@ function showsMovedRecords(query: Query<unknown, Error, unknown, readonly unknow
   );
 }
 
+/** The sales reports on screen, on the ERP and the dashboard paths. */
+function isSalesReportQuery(query: Query) {
+  const key = query.queryKey[0];
+  return (
+    typeof key === "string" && (key.startsWith("/api/sales-report") || key.startsWith("/api/dashboard/sales-report"))
+  );
+}
+
 function useReassignMutation(
   modeApiRequest: import("../../lib/factoryApiHelpers").RequestDelegate,
   toast: ReturnType<typeof useToast>["toast"],
@@ -216,33 +223,23 @@ function useReassignMutation(
   setSelectedLocation: React.Dispatch<React.SetStateAction<string>>
 ) {
   const { t } = useModuleTranslation(orphanedRecordsCatalog);
-  return useMutation({
+  return useSaveAction({
     mutationFn: async (data: { voucherIds: number[]; newLocationId: number }) => {
-      return modeApiRequest("POST", "/api/orphaned-records/reassign", data);
+      const res = await modeApiRequest("POST", "/api/orphaned-records/reassign", data);
+      return (await res.json()) as { updated: number; newLocationName: string };
     },
-    onSuccess: async (res) => {
-      const data = (await res.json()) as { updated: number; newLocationName: string };
-      toast({
-        title: t("orphaned-records.updated"),
-        description: t("orphaned-records.recordsReassignedTo", {
-          updated: String(data.updated),
-          newLocationName: String(data.newLocationName),
-        }),
-      });
-      void queryClient.invalidateQueries({ queryKey: ["/api/orphaned-records"] });
-      void queryClient.invalidateQueries({
-        predicate: (query) => {
-          const key = query.queryKey[0];
-          return (
-            typeof key === "string" &&
-            (key.startsWith("/api/sales-report") || key.startsWith("/api/dashboard/sales-report"))
-          );
-        },
-        refetchType: "active",
-      });
+    invalidate: [["/api/orphaned-records"], { predicate: isSalesReportQuery, refetchType: "active" }],
+    success: (data) => ({
+      title: t("orphaned-records.updated"),
+      description: t("orphaned-records.recordsReassignedTo", {
+        updated: String(data.updated),
+        newLocationName: String(data.newLocationName),
+      }),
+    }),
+    onSaved: () => {
       setSelectedVouchers([]);
       setSelectedLocation("");
     },
-    onError: saveErrorToast(toast, { title: t("orphaned-records.reassignFailed") }),
+    errorTitle: t("orphaned-records.reassignFailed"),
   });
 }

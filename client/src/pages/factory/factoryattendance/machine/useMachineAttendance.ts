@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { API } from "@/lib/api/endpoints";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { factoryApiRequest } from "@/lib/factoryApi";
@@ -15,6 +15,7 @@ import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryCatalog } from "@/i18n/catalog/factory";
 import { machineStatus } from "./machineAttendanceExport";
 import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
+import { refreshListsAndWait } from "@/lib/refreshGroups";
 
 export type MachineAttendanceFilters = { from: string; to: string; search: string; status: string; locationId: string };
 type ActionResult = { created?: number; replaced?: number; approved?: number; alreadyApproved?: number };
@@ -106,7 +107,6 @@ export type MachineSelection = ReturnType<typeof useMachineSelection>;
 /** Saves a schedule or an approval and refreshes every attendance and payroll list that shows it. */
 export function useMachineAttendanceSubmit(companyId: number, selection: MachineSelection) {
   const { t } = useModuleTranslation(factoryCatalog);
-  const client = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState({ message: "", failed: false });
 
@@ -128,11 +128,11 @@ export function useMachineAttendanceSubmit(companyId: number, selection: Machine
           : t("factory.machineAttendance.approvalSaved", { approved, alreadyApproved });
       setNotice({ message, failed: false });
       selection.clear();
-      await Promise.all([
-        client.invalidateQueries({ queryKey: companyQueryKey(PATH, companyId) }),
-        client.invalidateQueries({ queryKey: [API.factory.attendance.path] }),
-        client.invalidateQueries({ queryKey: [API.factory.employeeAttendance.path] }),
-        client.invalidateQueries({ queryKey: [API.factory.payrolls.path] }),
+      await refreshListsAndWait([
+        companyQueryKey(PATH, companyId),
+        [API.factory.attendance.path],
+        [API.factory.employeeAttendance.path],
+        [API.factory.payrolls.path],
       ]);
       return true;
     } catch (error) {

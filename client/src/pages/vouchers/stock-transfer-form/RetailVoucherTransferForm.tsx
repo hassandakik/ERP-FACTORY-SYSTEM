@@ -19,6 +19,7 @@ import { RetailTransferLinesCard, availableQty } from "./RetailTransferLinesCard
 import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { vouchersCatalog, vouchersText } from "@/i18n/catalog/vouchers";
+import { refreshListsAndWait } from "@/lib/refreshGroups";
 
 type Toast = ReturnType<typeof useToast>["toast"];
 type ToastInput = Parameters<Toast>[0];
@@ -83,12 +84,14 @@ function refreshRetailTransferQueries(companyId: number | undefined) {
   return Promise.all([
     invalidateCompanyApiFamily(queryClient, API.daybook.root.path, companyId),
     invalidateCompanyApiFamily(queryClient, API.vouchers.root.path, companyId),
-    queryClient.invalidateQueries({ queryKey: ["retail-voucher-transfer-items"] }),
-    queryClient.invalidateQueries({ queryKey: ["retail-pos-items"] }),
-    queryClient.invalidateQueries({ queryKey: ["retail-products"] }),
-    queryClient.invalidateQueries({ queryKey: ["retail-catalog-facets"] }),
-    queryClient.invalidateQueries({ queryKey: ["retail-transfer-options"] }),
-    queryClient.invalidateQueries({ queryKey: ["retail-variant-movements"] }),
+    refreshListsAndWait([
+      ["retail-voucher-transfer-items"],
+      ["retail-pos-items"],
+      ["retail-products"],
+      ["retail-catalog-facets"],
+      ["retail-transfer-options"],
+      ["retail-variant-movements"],
+    ]),
   ]);
 }
 

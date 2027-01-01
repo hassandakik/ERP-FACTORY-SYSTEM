@@ -2,11 +2,12 @@
 import { defined } from "@shared/defined";
 import { useMemo, useRef, useState } from "react";
 import { useLocation } from "wouter";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { apiRequest } from "@/lib/queryClient";
 import type { Domain, Result } from "./accountingOpenItemsTypes";
 import { accountingOpenItemsText as t, accountingOpenItemsText } from "@/i18n/catalog/accounting-open-items";
+import { refreshLists } from "@/lib/refreshGroups";
 
 async function fetchView(url: string): Promise<Result> {
   const response = await fetch(url, { credentials: "include" });
@@ -33,7 +34,6 @@ export function useAccountingOpenItemsData() {
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
   const requestRef = useRef<{ payload: string; key: string } | null>(null);
-  const client = useQueryClient();
   const rentalModule = isProperties ? "PROPERTIES" : isFactory ? "FACTORY" : "ERP";
   const id = Number(partyId);
   const ready = Number.isSafeInteger(id) && id > 0;
@@ -78,7 +78,7 @@ export function useAccountingOpenItemsData() {
     success: t("accounting-open-items.entriesMatched"),
     onSaved: () => {
       requestRef.current = null;
-      void client.invalidateQueries({ queryKey: ["/api/accounting/open-items/view"] });
+      refreshLists([["/api/accounting/open-items/view"]]);
     },
     errorTitle: t("accounting-open-items.matchingRefused"),
   });
@@ -91,7 +91,7 @@ export function useAccountingOpenItemsData() {
     },
     success: t("accounting-open-items.matchCancelled"),
     onSaved: () => {
-      void client.invalidateQueries({ queryKey: ["/api/accounting/open-items/view"] });
+      refreshLists([["/api/accounting/open-items/view"]]);
     },
     errorTitle: t("accounting-open-items.cancellationRefused"),
   });

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
 import { choose, fill, menu, optionsOf } from "../pageControls";
 import { respond, type RenderedPage } from "../pageHarness";
-import { openEmployees } from "./payrollPage";
+import { cancelAndDiscard, openEmployees } from "./payrollPage";
 
 /** Money posts carry an id of their own, so a retried request cannot post twice. */
 const clientRequestId = expect.any(String);
@@ -83,7 +83,7 @@ describe("one employee's withdrawal", () => {
     await choose(page, "select-withdrawal-account", "Till");
     await page.user.click(screen.getByTestId("button-submit-withdrawal"));
     expect(await screen.findByText("Not enough cash")).toBeInTheDocument();
-    await page.user.click(screen.getByTestId("button-cancel-withdrawal"));
+    await cancelAndDiscard(page, "button-cancel-withdrawal");
     expect(screen.queryByTestId("dialog-withdrawal")).toBeNull();
   });
 
@@ -162,7 +162,7 @@ describe("bulk salary deposit", () => {
     await page.user.click(screen.getByTestId("checkbox-select-all-employees"));
     await page.user.click(screen.getByTestId("button-confirm-bulk-deposit"));
     expect(await screen.findByText("Nothing was posted")).toBeInTheDocument();
-    await page.user.click(screen.getByTestId("button-cancel-bulk-deposit"));
+    await cancelAndDiscard(page, "button-cancel-bulk-deposit");
     expect(screen.queryByTestId("dialog-bulk-deposit")).toBeNull();
   });
 });
@@ -367,7 +367,7 @@ describe("automatic bonuses", () => {
         pctSourceCompanyId: null,
       })
     );
-    await page.user.click(screen.getByTestId("button-cancel-bulk-bonus"));
+    await cancelAndDiscard(page, "button-cancel-bulk-bonus");
     expect(screen.queryByTestId("dialog-bulk-bonus")).toBeNull();
   });
 

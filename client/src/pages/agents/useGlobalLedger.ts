@@ -1,4 +1,4 @@
-import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import {
   compareGlobalLedgerNames,
@@ -17,6 +17,7 @@ import { withPartyDisplayBalance, type Account } from "./agentStatementMath";
 import { useGlobalLedgerStatement } from "./useGlobalLedgerStatement";
 import { storedLegacyPins } from "./storedLegacyPins";
 import { agentsText } from "@/i18n/catalog/agents";
+import { useSaveAction, shownOnScreen } from "@/hooks/use-save-action";
 
 type CatalogAccount = Account & { subType?: string | null; parentId?: number | null };
 export interface LedgerCompany {
@@ -112,8 +113,7 @@ function useGlobalLedgerPins(activeCompanyId: number, userId: string) {
 }
 
 function useSharedLedgerMutation() {
-  const queryClient = useQueryClient();
-  return useMutation({
+  return useSaveAction({
     mutationFn: async (change: SharedChange) => {
       const result =
         change.kind === "pin"
@@ -131,9 +131,9 @@ function useSharedLedgerMutation() {
             : await apiSend<{ success: boolean }>("PUT", GROUPS_URL, change.change);
       if (!result?.success) throw new Error(agentsText("agents.theSharedSelectionWas"));
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: [PINS_URL] });
-    },
+    invalidate: [[PINS_URL]],
+    waitForRefresh: true,
+    errorTitle: shownOnScreen,
   });
 }
 

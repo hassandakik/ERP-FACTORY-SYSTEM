@@ -156,7 +156,6 @@ export default function FactoryPendingLoadings({ allowNewLoading = true }: { all
         customerFilter={model.customerFilter}
         setCustomerFilter={model.setCustomerFilter}
         customerNames={model.customerNames}
-        queryClient={model.queryClient}
         groups={model.exportGroups}
         formatDate={model.formatDate}
       />

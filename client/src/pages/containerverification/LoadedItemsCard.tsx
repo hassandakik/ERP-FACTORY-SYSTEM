@@ -10,22 +10,21 @@
  *
  * Extracted from ContainerVerification.tsx during the god-file split.
  */
-import { ActionsHead } from "@/components/ui/actions-head";
 import { useState } from "react";
 import { Plus, RefreshCw, Upload } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 import type { LoadedItem, LoadedItemDraft } from "./types";
-import { LoadedItemDisplayCells, LoadedItemEditCells } from "./LoadedItemRows";
+import { LoadedItemEditButtons, LoadedItemField, LoadedItemRowButtons } from "./LoadedItemRows";
+import { panelsText } from "@/i18n/catalog/panels";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { containerverificationCatalog } from "@/i18n/catalog/containerverification";
-import { TableTotals } from "@/components/ui/table-totals";
+import { containerverificationCatalog, type containerverificationText } from "@/i18n/catalog/containerverification";
 import { formatCount } from "@/lib/format";
 import { sumRows } from "@/lib/sumRows";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 
 const EMPTY_DRAFT: LoadedItemDraft = {
   barcode: "",
@@ -35,6 +34,9 @@ const EMPTY_DRAFT: LoadedItemDraft = {
   pricePerBale: "0",
 };
 
+/** Stands for the row being added; it has no number until the server has taken it. */
+const NEW_ITEM: LoadedItem = { ...EMPTY_DRAFT, id: -1, containerId: 0, qty: 0 };
+
 function draftOf(item: LoadedItem): LoadedItemDraft {
   return {
     barcode: item.barcode,
@@ -43,6 +45,52 @@ function draftOf(item: LoadedItem): LoadedItemDraft {
     weightPerBale: item.weightPerBale || "0",
     pricePerBale: item.pricePerBale || "0",
   };
+}
+
+/** What is loaded, each cell showing its input while the row is being typed into. */
+function loadedItemColumns(
+  t: typeof containerverificationText,
+  items: LoadedItem[],
+  fieldOf: (item: LoadedItem, field: keyof LoadedItemDraft) => React.ReactNode
+): DataTableColumn<LoadedItem>[] {
+  return [
+    {
+      id: "barcode",
+      header: t("containerverification.barcode"),
+      className: "font-mono text-xs",
+      cell: (item) => fieldOf(item, "barcode") ?? item.barcode,
+    },
+    {
+      id: "item",
+      header: t("containerverification.item"),
+      className: "text-xs",
+      cell: (item) => fieldOf(item, "itemName") ?? (item.itemName || "-"),
+    },
+    {
+      id: "quantity",
+      header: t("containerverification.qty"),
+      numeric: true,
+      className: "font-mono text-xs",
+      cell: (item) => fieldOf(item, "qty") ?? item.qty,
+      total: items.length > 0 ? () => formatCount(sumRows(items, (item) => item.qty)) : undefined,
+    },
+    {
+      id: "weight",
+      header: "Wt/Bale",
+      numeric: true,
+      className: "font-mono text-xs",
+      cell: (item) =>
+        fieldOf(item, "weightPerBale") ?? (item.weightPerBale ? parseFloat(item.weightPerBale).toFixed(3) : "-"),
+    },
+    {
+      id: "price",
+      header: "Price/Bale",
+      numeric: true,
+      className: "font-mono text-xs",
+      cell: (item) =>
+        fieldOf(item, "pricePerBale") ?? (item.pricePerBale ? parseFloat(item.pricePerBale).toFixed(2) : "-"),
+    },
+  ];
 }
 
 export function LoadedItemsCard({
@@ -94,6 +142,13 @@ export function LoadedItemsCard({
     setEditItemData(draftOf(item));
   };
 
+  /** The input for a row that is being typed into, or null for a row that is only shown. */
+  const fieldOf = (item: LoadedItem, field: keyof LoadedItemDraft) => {
+    if (item === NEW_ITEM) return <LoadedItemField isNew field={field} draft={newItem} setDraft={setNewItem} />;
+    if (editingItemId !== item.id) return null;
+    return <LoadedItemField isNew={false} field={field} draft={editItemData} setDraft={setEditItemData} />;
+  };
+
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
@@ -123,76 +178,37 @@ export function LoadedItemsCard({
       </CardHeader>
       <CardContent>
         <div className="max-h-80 overflow-y-auto">
-          <Table mobileLayout="cards">
-            <BarcodeTableHeader />
-            <TableBody>
-              {addingItem && (
-                <TableRow>
-                  <LoadedItemEditCells
-                    isNew
-                    draft={newItem}
-                    setDraft={setNewItem}
-                    onSave={voidAsync(submitNew)}
-                    onCancel={() => setAddingItem(false)}
-                  />
-                </TableRow>
-              )}
-              {items.map((item) => (
-                <TableRow key={item.id}>
-                  {editingItemId === item.id ? (
-                    <LoadedItemEditCells
-                      draft={editItemData}
-                      setDraft={setEditItemData}
-                      onSave={voidAsync(() => submitEdit(item.id))}
-                      onCancel={() => setEditingItemId(null)}
-                    />
-                  ) : (
-                    <LoadedItemDisplayCells
-                      item={item}
-                      onEdit={() => startEdit(item)}
-                      onDelete={() => onDelete(item.id)}
-                    />
-                  )}
-                </TableRow>
-              ))}
-              {items.length === 0 && !addingItem && <NoLoadedItemsRow />}
-            </TableBody>
-            <LoadedItemsTotals items={items} />
-          </Table>
+          <DataTable
+            rows={[...(addingItem ? [NEW_ITEM] : []), ...items]}
+            rowKey={(item) => (item === NEW_ITEM ? "new" : item.id)}
+            emptyMessage={t("containerverification.noLoadedItemsAdd")}
+            columns={[
+              ...loadedItemColumns(t, items, fieldOf),
+              {
+                id: "actions",
+                header: "",
+                label: panelsText("panels.actions"),
+                width: "4rem",
+                phone: "actions",
+                cell: (item) => {
+                  if (item === NEW_ITEM)
+                    return (
+                      <LoadedItemEditButtons onSave={voidAsync(submitNew)} onCancel={() => setAddingItem(false)} />
+                    );
+                  if (editingItemId === item.id)
+                    return (
+                      <LoadedItemEditButtons
+                        onSave={voidAsync(() => submitEdit(item.id))}
+                        onCancel={() => setEditingItemId(null)}
+                      />
+                    );
+                  return <LoadedItemRowButtons onEdit={() => startEdit(item)} onDelete={() => onDelete(item.id)} />;
+                },
+              },
+            ]}
+          />
         </div>
       </CardContent>
     </Card>
   );
-}
-
-function NoLoadedItemsRow() {
-  const { t } = useModuleTranslation(containerverificationCatalog);
-  return (
-    <TableRow>
-      <TableCell colSpan={6} className="text-center text-muted-foreground text-sm py-6">
-        {t("containerverification.noLoadedItemsAdd")}
-      </TableCell>
-    </TableRow>
-  );
-}
-
-function BarcodeTableHeader() {
-  const { t } = useModuleTranslation(containerverificationCatalog);
-  return (
-    <TableHeader className="sticky top-0 z-30 bg-background">
-      <TableRow>
-        <TableHead>{t("containerverification.barcode")}</TableHead>
-        <TableHead>{t("containerverification.item")}</TableHead>
-        <TableHead className="text-end">{t("containerverification.qty")}</TableHead>
-        <TableHead className="text-end">Wt/Bale</TableHead>
-        <TableHead className="text-end">Price/Bale</TableHead>
-        <ActionsHead className="w-16" />
-      </TableRow>
-    </TableHeader>
-  );
-}
-
-function LoadedItemsTotals({ items }: { items: readonly LoadedItem[] }) {
-  if (items.length === 0) return null;
-  return <TableTotals labelSpan={2} totals={[formatCount(sumRows(items, (item) => item.qty))]} trailing={3} />;
 }

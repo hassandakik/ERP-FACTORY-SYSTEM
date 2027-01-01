@@ -1,8 +1,9 @@
 import { formatDate } from "@/lib/format";
+import { refreshLists } from "@/lib/refreshGroups";
 import { labelSet } from "@/i18n/labelSet";
 import { useState } from "react";
 import { useFactoryMhdView } from "@/hooks/use-factory-mhd-view";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useCompany } from "@/contexts/CompanyContext";
 import { companyQueryKey } from "@/lib/companyQueryScope";
 import { useLocation, useSearch } from "wouter";
@@ -119,7 +120,6 @@ export default function FactoryStockBaleList() {
   const queryParams = new URLSearchParams({ articleCode });
   if (locationId) queryParams.set("locationId", locationId);
 
-  const queryClient = useQueryClient();
   const [weightEditBale, setWeightEditBale] = useState<WeightEditBale | null>(null);
 
   const { data: bales = [], isLoading } = useQuery<StockBale[]>({
@@ -250,7 +250,7 @@ export default function FactoryStockBaleList() {
         bale={weightEditBale}
         onClose={() => setWeightEditBale(null)}
         onSuccess={() => {
-          void queryClient.invalidateQueries({ queryKey: ["/api/factory/bale-stock-list"] });
+          refreshLists([["/api/factory/bale-stock-list"]]);
           setWeightEditBale(null);
         }}
       />
