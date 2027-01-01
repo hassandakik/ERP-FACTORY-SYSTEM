@@ -1,4 +1,4 @@
-import { isHiddenPage } from "@shared/hiddenPages";
+import { supportTicketPath } from "./supportTicketPath";
 import { statusPillClass } from "@/lib/statusColors";
 import { formatUsd } from "@/lib/moneyDisplay";
 import type { NotificationItem, TabId } from "./useNotificationsCenterStateTypes";
@@ -331,10 +331,7 @@ const notificationRoutes = new Map<string, string>([
   ["INVOICE_FINALIZED", "/factory/invoicing"],
 ]);
 export function getNavPath(item: NotificationItem, isFactory: boolean): string | null {
-  if (hasSupportTicketTarget(item)) {
-    if (isHiddenPage("/tickets")) return null;
-    return `${isFactory ? "/factory/tickets" : "/tickets"}?ticketId=${item.entityId}`;
-  }
+  if (hasSupportTicketTarget(item)) return supportTicketPath(item.entityId, isFactory);
   if (item.eventType === "FACTORY_IGNORE_PROFORMA_APPROVAL") {
     return item.entityId ? `/factory/sales/loading/new?orderId=${item.entityId}` : "/factory/sales/loadings";
   }

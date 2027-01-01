@@ -124,7 +124,10 @@ export function canEnterErpGuardedRoute(url: string, role: string | null | undef
 }
 
 export function isErpRouteRoleAllowed(url: string, role: string | null | undefined): boolean {
-  if (isHiddenPage(url)) return false;
+  return !isHiddenPage(url) && roleMayOpenErpRoute(url, role);
+}
+
+function roleMayOpenErpRoute(url: string, role: string | null | undefined): boolean {
   const path = canonicalErpAccessPath(url);
   const isDeveloper = role === "Developer";
   const isAdmin = role === "Admin";

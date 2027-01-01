@@ -1,3 +1,4 @@
+import { isHiddenPage } from "@shared/hiddenPages";
 /**
  * Unified Accounting Phase 12 — read-only view into the existing Cost Centers
  * reporting service. This is an analytical dimension, NEVER a second GL/P&L.
@@ -63,6 +64,16 @@ function Metric({ label, value }: { label: string; value: string }) {
   );
 }
 
+function OpenCostCentersButton({ onOpen }: { onOpen: () => void }) {
+  const { t } = useModuleTranslation(financialCatalog);
+  if (isHiddenPage("/cost-centers")) return null;
+  return (
+    <Button variant="outline" onClick={onOpen}>
+      {t("financial.openCostCenters")}
+    </Button>
+  );
+}
+
 export function UnifiedAccountingBudgetBridge({
   companyId,
   fromDate,
@@ -74,8 +85,7 @@ export function UnifiedAccountingBudgetBridge({
   fromDate: string;
   asOfDate: string;
   mode: CostCenterMode;
-  /** Left out while the Cost Centers page is hidden. */
-  onOpenCostCenters?: () => void;
+  onOpenCostCenters: () => void;
 }) {
   const { t, tNode } = useModuleTranslation(financialCatalog);
   const supported = mode !== "properties";
@@ -112,11 +122,7 @@ export function UnifiedAccountingBudgetBridge({
         ) : (
           <>
             <div className="flex flex-wrap gap-2">
-              {onOpenCostCenters && (
-                <Button variant="outline" onClick={onOpenCostCenters}>
-                  {t("financial.openCostCenters")}
-                </Button>
-              )}
+              <OpenCostCentersButton onOpen={onOpenCostCenters} />
               <Button variant="outline" onClick={voidAsync(() => refetch())} disabled={isLoading}>
                 {t("financial.refreshAnalytical")}
               </Button>

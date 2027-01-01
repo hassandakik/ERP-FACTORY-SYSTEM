@@ -54,6 +54,7 @@ import {
   LegacyVoucherEditRedirect,
   Vouchers,
 } from "@/lazyPages";
+import { isHiddenPage } from "@shared/hiddenPages";
 import { erpStockReportAndAdminRoutes } from "./erpStockReportAndAdminRoutes";
 import { renderRoute } from "./posTrackingRedirect";
 const LinkedTradesEditor = lazy(() => import("@/pages/intercompany/LinkedTradesEditor"));
@@ -72,6 +73,10 @@ interface ErpRoutesProps {
 
 function LegacyIntercompanyPaymentRedirect() {
   return <Redirect replace to={legacyErpIntercompanyPaymentDestination()} />;
+}
+
+function ErpTickets() {
+  return isHiddenPage("/tickets") ? <Redirect replace to="/tracking" /> : <TicketManagement sourceMode="erp" />;
 }
 
 export function ErpRoutes({ user }: ErpRoutesProps) {
@@ -113,11 +118,8 @@ export function ErpRoutes({ user }: ErpRoutesProps) {
     );
   return (
     <Switch>
-      {["/tickets/new", "/tickets"].map((path) => (
-        <Route key={path} path={path}>
-          {() => (roleAllowed(path) ? <TicketManagement sourceMode="erp" /> : <Redirect replace to="/tracking" />)}
-        </Route>
-      ))}
+      <Route path="/tickets/new">{() => <ErpTickets />}</Route>
+      <Route path="/tickets">{() => <ErpTickets />}</Route>
       <Route path="/">{() => (roleAllowed("/") ? <ContainersOTW /> : <Redirect replace to="/tracking" />)}</Route>
       <Route path="/tracking" component={TrackingHub} />
       <Route path="/help-training">{() => <ErpHelpTraining user={user} />}</Route>

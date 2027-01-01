@@ -18,7 +18,6 @@ import { isRetailHiddenErpPath, useErpVisibleSections } from "@/components/AppSi
 import { useCompany } from "@/contexts/CompanyContext";
 import { useFactoryVisibleSections } from "@/components/FactorySidebar";
 import { getPropertiesVisibleNavSections } from "@/components/PropertiesSidebar";
-import { isHiddenPage } from "@shared/hiddenPages";
 import { canNavigateProperties, canUsePropertiesCapability } from "@/properties/config/propertiesNavigation";
 import {
   ERP_ACCOUNTING_CONTEXT_ITEMS,
@@ -174,7 +173,7 @@ export function CommandPalette({
     return buildEntries(factorySections, [
       ...accessibleExtras,
       ...(hasRolePermission(shellRole, "system.developer")
-        ? [...FACTORY_ACCOUNTING_CONTEXT, ...FACTORY_MAINTENANCE_CONTEXT].filter((entry) => !isHiddenPage(entry.path))
+        ? [...FACTORY_ACCOUNTING_CONTEXT, ...FACTORY_MAINTENANCE_CONTEXT]
         : []),
     ]);
   }, [factorySections, factoryIsPinnedVisible, factoryIsHubTabVisible, shellRole]);

@@ -1,4 +1,3 @@
-import { isHiddenPage } from "@shared/hiddenPages";
 import { renderAccountingControls } from "./AccountingControlsTab";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { ErrorState, LoadingState } from "@/components/ui/page-state";
@@ -199,11 +198,7 @@ export default function UnifiedAccountingDashboard() {
                 fromDate={x.fromDate}
                 asOfDate={x.asOfDate}
                 mode={prefix === "/factory" ? "factory" : prefix === "/properties" ? "properties" : "erp"}
-                onOpenCostCenters={
-                  isHiddenPage("/cost-centers")
-                    ? undefined
-                    : () => go(prefix === "/factory" ? "/factory/cost-centers" : "/cost-centers")
-                }
+                onOpenCostCenters={() => go(prefix === "/factory" ? "/factory/cost-centers" : "/cost-centers")}
               />
             </TabsContent>
           )}
