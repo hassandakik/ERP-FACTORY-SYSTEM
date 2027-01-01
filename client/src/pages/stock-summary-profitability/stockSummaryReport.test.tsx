@@ -141,6 +141,16 @@ describe("stock summary report filters", () => {
     expect([query.get("companyIds"), query.get("locationIds"), query.get("search")]).toEqual(["1,7", null, "coat"]);
   });
 
+  it("asks for real dates when the period is all time", () => {
+    const query = reportQuery(
+      { preset: "all_time", fromDate: "", toDate: "" },
+      { companyIds: ["1"], locationIds: [], groups: [] },
+      ""
+    );
+    expect(query.get("startDate")).toBe("2000-01-01");
+    expect(query.get("endDate")).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+
   it("offers the locations of the chosen companies and names the company when there are several", () => {
     const place = (id: number, name: string) => ({ id, name });
     const options = {

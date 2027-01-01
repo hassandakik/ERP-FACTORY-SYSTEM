@@ -27,8 +27,8 @@ const REQUIRED_KEYS = [
   "fld_profit_margin",
 ];
 const HIDDEN_FIELDS = ["stock_rates", "voucher_amounts", "sales_profit_cost", "analytics_financials"];
-/** One set of figures for the whole company: there is no part of it to show to someone tied to a location. */
-const WITHOUT_LOCATIONS = new Set(["factory", "factory_v2", "properties"]);
+/** The report is for ERP companies. Factories, retail, supplier partners and Hassan Trading have their own reports. */
+const REPORTED_COMPANY_TYPE = "erp";
 
 export interface ReadableCompany {
   companyId: number;
@@ -39,7 +39,7 @@ export interface ReadableCompany {
   wholeCompany: boolean;
 }
 
-type CompanyRow = { id: number; name: string; companyType: string | null };
+type CompanyRow = { id: number; name: string };
 type LocationRow = { id: number; name: string; companyId: number };
 
 /** Every figure of the report is financial, so all of these rights are needed, in each company on its own. */
@@ -68,13 +68,10 @@ function readableCompany(
   own: readonly LocationRow[],
   assigned: ReadonlySet<number> | null
 ): ReadableCompany | null {
-  const companyType = company.companyType ?? "erp";
-  const base = { companyId: company.id, name: company.name, companyType };
-  if (WITHOUT_LOCATIONS.has(companyType)) return assigned ? null : { ...base, locations: [], wholeCompany: true };
   const allowed = own.filter((location) => !assigned || assigned.has(location.id));
   if (!allowed.length && assigned) return null;
   return {
-    ...base,
+    ...{ companyId: company.id, name: company.name, companyType: REPORTED_COMPANY_TYPE },
     locations: allowed.map(({ id, name }) => ({ id, name })),
     wholeCompany: allowed.length === own.length,
   };
@@ -83,9 +80,15 @@ function readableCompany(
 async function readScopeRows(userId: string, companyIds: number[]) {
   const roles = await db.select().from(userCompanyRoles).where(eq(userCompanyRoles.userId, userId));
   const active = await db
-    .select({ id: companies.id, name: companies.name, companyType: companies.companyType })
+    .select({ id: companies.id, name: companies.name })
     .from(companies)
-    .where(and(inArray(companies.id, companyIds), eq(companies.active, true)))
+    .where(
+      and(
+        inArray(companies.id, companyIds),
+        eq(companies.active, true),
+        eq(companies.companyType, REPORTED_COMPANY_TYPE)
+      )
+    )
     .orderBy(asc(companies.name));
   const places = await db
     .select({ id: locations.id, name: locations.name, companyId: locations.companyId })

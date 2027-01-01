@@ -1,7 +1,7 @@
 /**
  * The Stock Summary & Profitability routes against PostgreSQL in rolled-back
- * transactions: filters, company and location rights, factory history that is
- * not recorded, and the figures of a small ERP company.
+ * transactions: filters, company and location rights, and the figures of a
+ * small ERP company.
  */
 import { describe, expect, it } from "vitest";
 import type { FactoryWorld } from "./helpers/rolledBackFactoryApp";
@@ -88,29 +88,30 @@ describe("GET /api/reports/stock-summary-profitability", () => {
     });
   });
 
-  it("stops at the company's own today and says when the period has not started", async () => {
+  it("is for ERP companies only", async () => {
     await erpWorld(async (w) => {
-      const factory = await secondCompany(w, "Owner", "factory");
-      const later = await get(w, { endDate: "2099-01-31" });
-      expect(later.body.companies).toMatchObject([{ available: true }]);
-      const ids = `${w.companyId},${factory}`;
-      const future = await get(w, { companyIds: ids, startDate: "2099-01-01", endDate: "2099-01-31" });
-      expect(future.status).toBe(200);
-      expect(future.body.companies).toMatchObject([
-        { unavailableReason: "not-started", source: "erp" },
-        { unavailableReason: "not-started", source: "factory" },
-      ]);
+      const others = [];
+      for (const type of ["factory", "factory_v2", "retail", "supplier_partner", "properties"]) {
+        others.push(await secondCompany(w, "Owner", type));
+      }
+      const options = await w.agent.get(`${REPORT}/options`);
+      expect(options.body.companies).toMatchObject([{ companyId: w.companyId, companyType: "erp" }]);
+      for (const other of others) {
+        expect((await get(w, { companyIds: other })).body.code).toBe("STOCK_REPORT_COMPANY_DENIED");
+      }
     });
   });
 
-  it("says from when a factory can be reported instead of showing zeros", async () => {
+  it("stops at the company's own today and says when the period has not started", async () => {
     await erpWorld(async (w) => {
-      const factory = await secondCompany(w, "Owner", "factory");
-      const res = await get(w, { companyIds: factory, startDate: "2020-01-01" });
-      expect(res.body.companies).toMatchObject([
-        { available: false, unavailableReason: "history-not-recorded", source: "factory" },
-      ]);
-      expect(res.body.status).toBe("incomplete");
+      const second = await secondCompany(w, "Owner");
+      const later = await get(w, { endDate: "2099-01-31" });
+      expect(later.body.companies).toMatchObject([{ available: true }]);
+      const ids = `${w.companyId},${second}`;
+      const future = await get(w, { companyIds: ids, startDate: "2099-01-01", endDate: "2099-01-31" });
+      expect(future.status).toBe(200);
+      const notStarted = { unavailableReason: "not-started", source: "erp" };
+      expect(future.body.companies).toMatchObject([notStarted, notStarted]);
     });
   });
 });

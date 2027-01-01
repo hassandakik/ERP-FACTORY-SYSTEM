@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2027-01-01T21:00:57.642Z",
+  "changes": [
+    "Stock Summary & Profitability covers ERP companies only: factories, Online Retail, GC and Hassan Trading are no longer offered, and the page left the factory menu. Its All time period now works."
+  ]
+}

@@ -5,7 +5,6 @@ const ROUTES = ["/options", "/detail", ""].map((path) => `GET /api/reports/stock
 const PAGE_SOURCES = [
   "client/src/components/FactoryPartiesAndAdminRoutes.tsx",
   "client/src/routes/erpStockReportAndAdminRoutes.tsx",
-  "shared/factoryAccessPagesFinanceOther.ts",
 ];
 
 /** The Stock Summary & Profitability report is a page for people: read-only routes, never a connector tool. */
