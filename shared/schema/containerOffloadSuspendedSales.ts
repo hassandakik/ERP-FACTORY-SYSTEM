@@ -1,8 +1,8 @@
 import { index, integer, pgTable, serial, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
-import { companies, locations } from "../common";
-import { containers } from "../containersCore";
-import { vouchers } from "./vouchers";
+import { companies, locations } from "./common";
+import { containers } from "./containersCore";
+import { vouchers } from "./erp";
 
 /**
  * POS sales made optional because the container that supplied their stock had
