@@ -27,13 +27,14 @@ export type TargetTableRow =
 
 type TargetsState = ReturnType<typeof useFactoryProductionTargetsState>;
 type TargetColumn = DataTableColumn<TargetTableRow>;
+type TargetHeading = Pick<TargetColumn, "id" | "header" | "headerMenu">;
 type ColumnContext = Pick<
   TargetsState,
   "collapsedGroups" | "periodType" | "referenceDate" | "setCollapsedGroups" | "tr"
 > & {
   companyId: number | undefined;
   daily: boolean;
-  heading: (field: ProductionTargetField) => Pick<TargetColumn, "id" | "header" | "headerMenu">;
+  heading: (field: ProductionTargetField) => TargetHeading;
   notes: Map<number, string>;
   notesLocked: boolean;
 };

@@ -109,13 +109,15 @@ function OrderExtras({ order }: { order: CustomerOrder }) {
         ["trips", order.tripChargesTotal],
         ["freight", order.freightAmount],
         ["other", order.otherChargesTotal],
-      ].map(([label, amount]) =>
-        Number(amount) ? (
-          <span key={label} className="text-muted-foreground text-xs whitespace-nowrap">
-            {formatUsd(Number(amount), 0, 2)} {label}
-          </span>
-        ) : null
-      )}
+      ].map(([label, amount]) => {
+        if (Number(amount))
+          return (
+            <span key={label} className="text-muted-foreground text-xs whitespace-nowrap">
+              {formatUsd(Number(amount), 0, 2)} {label}
+            </span>
+          );
+        return null;
+      })}
     </div>
   );
 }

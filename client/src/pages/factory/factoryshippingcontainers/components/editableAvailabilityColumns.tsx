@@ -62,10 +62,10 @@ export function editableAvailabilityColumns(
         setNewRow(EMPTY_DRAFT);
       },
     },
-    actions: (row) =>
-      recordChanges.allowed && (
-        <AvailabilityRowActions row={row} archiveMutation={archiveMutation} deleteMutation={deleteMutation} />
-      ),
+    actions: (row) => {
+      if (!recordChanges.allowed) return null;
+      return <AvailabilityRowActions row={row} archiveMutation={archiveMutation} deleteMutation={deleteMutation} />;
+    },
   });
 }
 

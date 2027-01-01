@@ -72,12 +72,10 @@ export function FactoryPriceListTable({
       phone: "hidden",
       headerClassName: wideOnly,
       className: wideOnly,
-      cell: (product) =>
-        product.categoryId ? (
-          <Badge variant="outline">{categoryMap.get(product.categoryId) || "—"}</Badge>
-        ) : (
-          <span className="text-muted-foreground text-sm">—</span>
-        ),
+      cell: (product) => {
+        if (product.categoryId) return <Badge variant="outline">{categoryMap.get(product.categoryId) || "—"}</Badge>;
+        return <span className="text-muted-foreground text-sm">—</span>;
+      },
     },
     {
       id: "kgPerBale",

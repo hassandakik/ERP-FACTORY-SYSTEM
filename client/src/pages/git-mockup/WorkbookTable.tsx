@@ -74,12 +74,10 @@ function trackingColumns(t: typeof gitMockupText): WorkbookColumn[] {
       id: "docs",
       header: t("git-mockup.docsRcvd"),
       width: 96,
-      cell: (r) =>
-        r.docReceived ? (
-          <CheckCircle2 className="h-3.5 w-3.5 text-success-soft-foreground mx-auto" />
-        ) : (
-          <XCircle className="h-3.5 w-3.5 text-destructive-soft-foreground mx-auto" />
-        ),
+      cell: (r) => {
+        if (r.docReceived) return <CheckCircle2 className="h-3.5 w-3.5 text-success-soft-foreground mx-auto" />;
+        return <XCircle className="h-3.5 w-3.5 text-destructive-soft-foreground mx-auto" />;
+      },
     },
     {
       id: "transporter",

@@ -38,19 +38,21 @@ export function CurrencyPools({
       {!collapsedStmtSections.has("currencyPools") && (
         <div>
           <DataTable
-            columns={poolColumns(t, formatNum, (group) =>
-              canRecordFxTransfer ? (
-                <SettlePoolButton
-                  group={group}
-                  statementData={statementData}
-                  statementSupplierId={statementSupplierId}
-                  today={today}
-                  setFxSourceType={setFxSourceType}
-                  setFxConversionForm={setFxConversionForm}
-                  setFxConversionOpen={setFxConversionOpen}
-                />
-              ) : null
-            )}
+            columns={poolColumns(t, formatNum, (group) => {
+              if (canRecordFxTransfer)
+                return (
+                  <SettlePoolButton
+                    group={group}
+                    statementData={statementData}
+                    statementSupplierId={statementSupplierId}
+                    today={today}
+                    setFxSourceType={setFxSourceType}
+                    setFxConversionForm={setFxConversionForm}
+                    setFxConversionOpen={setFxConversionOpen}
+                  />
+                );
+              return null;
+            })}
             rows={statementData.currencyGroups}
             rowKey={(group) => group.currencyCode}
             wrapperClassName="rounded-none border-0"

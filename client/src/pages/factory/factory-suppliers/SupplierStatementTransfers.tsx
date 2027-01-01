@@ -94,8 +94,9 @@ function fxTransferTableColumns({
       width: "3rem",
       align: "end",
       phone: "actions",
-      cell: (f) =>
-        canChangeExistingRecords && (
+      cell: (f) => {
+        if (!canChangeExistingRecords) return null;
+        return (
           <Button
             aria-label={t("factory-suppliers.delete")}
             variant="ghost"
@@ -108,7 +109,8 @@ function fxTransferTableColumns({
           >
             <Trash2 className="h-3.5 w-3.5" />
           </Button>
-        ),
+        );
+      },
     },
   ];
 }

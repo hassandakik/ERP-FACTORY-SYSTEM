@@ -239,8 +239,9 @@ function recordColumn({
     phone: "actions",
     headerClassName: "w-[104px] py-2",
     className: "py-3",
-    cell: (emp) =>
-      recordChanges.allowed && (
+    cell: (emp) => {
+      if (!recordChanges.allowed) return null;
+      return (
         <PeopleRowActions
           active={emp.active}
           onEdit={() => openEdit(emp)}
@@ -253,6 +254,7 @@ function recordColumn({
             reactivate: `button-reactivate-${emp.id}`,
           }}
         />
-      ),
+      );
+    },
   };
 }

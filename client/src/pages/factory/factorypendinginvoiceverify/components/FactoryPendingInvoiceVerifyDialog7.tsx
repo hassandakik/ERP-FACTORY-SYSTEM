@@ -8,6 +8,9 @@ import { useLinkedDialogForm } from "@/components/form-dialog/useFormDialogForm"
 
 type Model = ReturnType<typeof useFactoryPendingInvoiceVerifyModel>;
 
+/** Shows that references go one per line. */
+const SAMPLE_REFERENCES = "BAL-001\nBAL-002\nBAL-003";
+
 export function FactoryPendingInvoiceVerifyDialog7({ model }: { model: Model }) {
   const { t, tNode } = useModuleTranslation(factorySalesCatalog);
   const {
@@ -89,7 +92,7 @@ export function FactoryPendingInvoiceVerifyDialog7({ model }: { model: Model }) 
             label={<span className="sr-only">{t("factory-sales.manualByReference")}</span>}
             onValueChange={setRecoverInput}
             textareaProps={{
-              placeholder: "BAL-001\nBAL-002\nBAL-003",
+              placeholder: SAMPLE_REFERENCES,
               rows: 8,
               className: "font-mono text-sm",
             }}

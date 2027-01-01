@@ -19,7 +19,7 @@ export function CostCenterDialog({
   const [code, name] = form.watch(["code", "name"]);
   const parents = centers
     .filter((center) => center.active && center.id !== editingId)
-    .map((center) => ({ value: String(center.id), label: `${center.code} — ${center.name}` }));
+    .map((center) => ({ value: String(center.id), label: [center.code, center.name].join(" — ") }));
   return (
     <FormDialog
       open={open}

@@ -158,14 +158,15 @@ function transitColumns({ m, t }: ShippingColumnContext): ShippingColumn[] {
       header: t("factory-production.finalized"),
       headerClassName: "min-w-[90px]",
       className: "whitespace-nowrap",
-      cell: (r) =>
-        r.finalizedDate ? (
-          <span className="shipping-date shipping-date-complete">
-            <CheckCircle2 className="me-1 h-3 w-3" /> {formatTrackingDay(r.finalizedDate)}
-          </span>
-        ) : (
-          <span className="shipping-date shipping-date-pending">{t("factory-production.notFinalized")}</span>
-        ),
+      cell: (r) => {
+        if (r.finalizedDate)
+          return (
+            <span className="shipping-date shipping-date-complete">
+              <CheckCircle2 className="me-1 h-3 w-3" /> {formatTrackingDay(r.finalizedDate)}
+            </span>
+          );
+        return <span className="shipping-date shipping-date-pending">{t("factory-production.notFinalized")}</span>;
+      },
     },
     m.colVis.shippingCo && {
       id: "shippingCo",

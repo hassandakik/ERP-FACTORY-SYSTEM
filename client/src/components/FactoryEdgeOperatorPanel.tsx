@@ -136,6 +136,7 @@ function ScopedFactoryEdgeOperatorPanel() {
 }
 
 type EdgeStream = EdgeOperatorStatus["streams"][number];
+type StreamCount = (stream: EdgeStream) => number;
 
 /** Pending, staged, applied and rejected events of each stream. */
 function EdgeStreamsTable({
@@ -146,7 +147,7 @@ function EdgeStreamsTable({
   t: (key: keyof typeof applicationEnglishTranslations) => string;
 }) {
   // A stream that is not installed says so across its number columns.
-  const count = (id: string, header: string, value: (stream: EdgeStream) => number): DataTableColumn<EdgeStream> => ({
+  const count = (id: string, header: string, value: StreamCount): DataTableColumn<EdgeStream> => ({
     id,
     header,
     rowSpan: (stream) => (stream.installed ? 1 : 0),

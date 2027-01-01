@@ -106,9 +106,10 @@ function MixBatchFooterRows({
   totals,
 }: MixBatchTableProps) {
   const { t, tNode } = useModuleTranslation(factoryRawCatalog);
+  const moreCount = matchingBatches.length - previewCount;
   return (
     <>
-      {matchingBatches.length > previewCount && (
+      {moreCount > 0 && (
         <tr className="bg-background">
           <td colSpan={6} className="py-2 text-center">
             <Button
@@ -122,7 +123,7 @@ function MixBatchFooterRows({
                 ? t("factory-raw.showLess")
                 : t("factory-raw.showAllBatchesHidden", {
                     count: String(matchingBatches.length),
-                    value: String(matchingBatches.length - previewCount),
+                    value: String(moreCount),
                   })}
             </Button>
           </td>

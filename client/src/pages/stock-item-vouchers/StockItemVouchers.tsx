@@ -190,13 +190,15 @@ function VoucherTable({
         className: txn.isOpeningBalance ? "bg-muted/30 font-medium" : "",
       })}
       // Only the opening balance is left: say so under it.
-      renderRowDetail={(txn) =>
-        txn.isOpeningBalance && noMatches ? (
-          <p className="py-6 text-center text-sm text-muted-foreground">
-            <FilterNoMatchesMessage />
-          </p>
-        ) : null
-      }
+      renderRowDetail={(txn) => {
+        if (txn.isOpeningBalance && noMatches)
+          return (
+            <p className="py-6 text-center text-sm text-muted-foreground">
+              <FilterNoMatchesMessage />
+            </p>
+          );
+        return null;
+      }}
       emptyMessage={noMatches ? <FilterNoMatchesMessage /> : t("stock-items.noTransactionsFoundFor")}
       footerWhenEmpty
     />

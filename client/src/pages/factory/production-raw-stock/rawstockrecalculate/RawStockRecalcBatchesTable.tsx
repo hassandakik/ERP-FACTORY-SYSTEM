@@ -36,13 +36,10 @@ function useBatchColumns(
       phone: "hidden",
       headerClassName: "w-6",
       className: "text-muted-foreground",
-      cell: batchOnly((batch) =>
-        expandedBatchSources.has(batch.batchId) ? (
-          <ChevronDown className="h-3.5 w-3.5" />
-        ) : (
-          <ChevronRight className="h-3.5 w-3.5 rtl:-scale-x-100" />
-        )
-      ),
+      cell: batchOnly((batch) => {
+        if (expandedBatchSources.has(batch.batchId)) return <ChevronDown className="h-3.5 w-3.5" />;
+        return <ChevronRight className="h-3.5 w-3.5 rtl:-scale-x-100" />;
+      }),
     },
     {
       id: "batch",
@@ -59,15 +56,15 @@ function useBatchColumns(
                 setDetailBatchId(batch.batchId);
               },
             },
-      cell: ({ batch, source }) =>
-        source ? (
-          <>↳ {source.containerNumber}</>
-        ) : (
+      cell: ({ batch, source }) => {
+        if (source) return <>↳ {source.containerNumber}</>;
+        return (
           <>
             <span className="hover:underline cursor-pointer">{batch.batchCode}</span>
             {batch.name ? <span className="text-muted-foreground"> — {batch.name}</span> : null}
           </>
-        ),
+        );
+      },
     },
     {
       id: "date",

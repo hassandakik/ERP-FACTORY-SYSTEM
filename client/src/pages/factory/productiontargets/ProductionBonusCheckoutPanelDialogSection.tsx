@@ -72,7 +72,7 @@ export function ProductionBonusCheckoutPanelDialogSection({
       pending={pay.isPending}
       submit={{
         disabled: !chosen.length || !isDate(form.watch("paymentDate")) || tooMany,
-        label: `${t("approvePay")} ${usd(total)}`,
+        label: [t("approvePay"), usd(total)].join(" "),
       }}
       cancel={{ label: t("cancel") }}
       otherErrors="caller"

@@ -154,7 +154,7 @@ function periodColumns({
     {
       id: `${id}-a`,
       header: labelA,
-      label: `${group} · ${labelA}`,
+      label: [group, labelA].join(" · "),
       numeric: true,
       className: "px-4 py-2.5 font-semibold text-foreground",
       cell: (row) => format(read(row)[0]),
@@ -163,7 +163,7 @@ function periodColumns({
     {
       id: `${id}-b`,
       header: labelB,
-      label: `${group} · ${labelB}`,
+      label: [group, labelB].join(" · "),
       numeric: true,
       className: "px-4 py-2.5 text-muted-foreground",
       cell: (row) => format(read(row)[1]),
@@ -172,7 +172,7 @@ function periodColumns({
     {
       id: `${id}-diff`,
       header: labelDiff,
-      label: `${group} · ${labelDiff}`,
+      label: [group, labelDiff].join(" · "),
       numeric: true,
       className: "px-4 py-2.5",
       cell: (row) => <DiffCell value={read(row)[0] - read(row)[1]} fmt={formatDiff} />,

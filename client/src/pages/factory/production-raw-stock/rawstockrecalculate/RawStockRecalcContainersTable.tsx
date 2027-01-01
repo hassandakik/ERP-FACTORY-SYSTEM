@@ -62,12 +62,10 @@ function useContainerColumns({
       id: "remaining",
       header: t("factory-raw.remainingKg"),
       ...AMOUNT,
-      cell: (row) =>
-        row.fullyUsed ? (
-          <span className="text-warning-soft-foreground">{t("factory-raw.fullyUsed")}</span>
-        ) : (
-          formatNumber(row.remainingKg)
-        ),
+      cell: (row) => {
+        if (row.fullyUsed) return <span className="text-warning-soft-foreground">{t("factory-raw.fullyUsed")}</span>;
+        return formatNumber(row.remainingKg);
+      },
     },
     {
       id: "current",

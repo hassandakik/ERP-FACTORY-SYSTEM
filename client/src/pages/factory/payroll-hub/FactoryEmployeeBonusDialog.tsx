@@ -53,7 +53,7 @@ export function FactoryEmployeeBonusDialog({
         required
         testId="select-bonus-employee"
         placeholder={t("factory-payroll.selectEmployee")}
-        options={employees.map((e) => ({ value: String(e.id), label: `${e.firstName} ${e.lastName}` }))}
+        options={employees.map((e) => ({ value: String(e.id), label: [e.firstName, e.lastName].join(" ") }))}
       />
       <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
         <FormTextField

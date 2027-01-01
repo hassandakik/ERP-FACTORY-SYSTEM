@@ -38,7 +38,7 @@ const CHARGE = {
   path: "charges",
   accountTypes: ["Expense", "Direct Expense", "Indirect Expense"],
   body: ({ accountId, ...entry }: TransporterEntry) => ({ ...entry, expenseAccountId: parseInt(accountId) }),
-  title: "factory-loading.recordCharge",
+  titleKey: "factory-loading.recordCharge",
   explanation: "factory-loading.drExpenseAccountCr",
   account: "factory-loading.expenseAccount",
   chooseAccount: "factory-loading.selectExpenseAccount",
@@ -51,7 +51,7 @@ const PAYMENT = {
   path: "payments",
   accountTypes: ["Cash", "Bank"],
   body: ({ accountId, ...entry }: TransporterEntry) => ({ ...entry, cashAccountId: parseInt(accountId) }),
-  title: "factory-loading.recordPayment",
+  titleKey: "factory-loading.recordPayment",
   explanation: "factory-loading.drTransporterAccountCr",
   account: "factory-loading.cashBankAccount",
   chooseAccount: "factory-loading.selectCashAccount",
@@ -113,11 +113,11 @@ function TransporterEntryDialog({
         open={open}
         onOpenChange={(next) => !next && onClose()}
         form={form}
-        title={t(kind.title)}
+        title={t(kind.titleKey)}
         resetValues={startValues}
-        onSubmit={(entry) => wrapAdminAction(() => save.mutate(entry), t(kind.title))}
+        onSubmit={(entry) => wrapAdminAction(() => save.mutate(entry), t(kind.titleKey))}
         pending={save.isPending}
-        submit={{ label: t(kind.title), testId: kind.testIds.save }}
+        submit={{ label: t(kind.titleKey), testId: kind.testIds.save }}
         otherErrors="caller"
         contentClassName="max-w-md"
       >

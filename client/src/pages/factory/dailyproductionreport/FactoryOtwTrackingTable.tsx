@@ -102,23 +102,24 @@ function identityColumns(m: FactoryOtwTrackingTabModel, t: Translate): DataTable
       header: t("factory-production.container"),
       phone: "title",
       className: "py-3 font-mono font-semibold text-foreground",
-      cell: (c) =>
-        c.containerNumber ? (
-          <button
-            type="button"
-            className="cursor-pointer rounded-sm hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            title={t("factory-production.copyContainerNumber")}
-            aria-label={t("factory-production.copyContainerNumber2", {
-              containerNumber: String(c.containerNumber),
-            })}
-            data-testid={"button-otw-copy-number-" + c.id}
-            onClick={voidAsync(() => copyContainerNumber(c.containerNumber, m.toast))}
-          >
-            {c.containerNumber}
-          </button>
-        ) : (
-          "—"
-        ),
+      cell: (c) => {
+        if (c.containerNumber)
+          return (
+            <button
+              type="button"
+              className="cursor-pointer rounded-sm hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              title={t("factory-production.copyContainerNumber")}
+              aria-label={t("factory-production.copyContainerNumber2", {
+                containerNumber: String(c.containerNumber),
+              })}
+              data-testid={"button-otw-copy-number-" + c.id}
+              onClick={voidAsync(() => copyContainerNumber(c.containerNumber, m.toast))}
+            >
+              {c.containerNumber}
+            </button>
+          );
+        return "—";
+      },
     },
     {
       id: "supplier",

@@ -137,8 +137,9 @@ function loadedBaleColumns({
       width: "44px",
       phone: "actions",
       className: "py-2.5",
-      cell: (bale) =>
-        canChange && (
+      cell: (bale) => {
+        if (!canChange) return null;
+        return (
           <Button
             variant="ghost"
             size="icon"
@@ -151,7 +152,8 @@ function loadedBaleColumns({
           >
             <Trash2 className="h-3.5 w-3.5" />
           </Button>
-        ),
+        );
+      },
     },
   ];
 }

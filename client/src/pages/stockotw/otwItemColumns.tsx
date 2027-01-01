@@ -59,20 +59,24 @@ function itemLooks({ displayTotal, formatAmount, totalQuantity, uniqueItemCount 
       footer: <StockotwMessage k="stockotw.totalItems3" params={{ uniqueItemCount }} />,
     },
     grade: {
-      cell: (item, index) =>
-        item.gradeName && (
+      cell: (item, index) => {
+        if (!item.gradeName) return null;
+        return (
           <Badge variant="outline" data-testid={`grade-${index}`}>
             {item.gradeName}
           </Badge>
-        ),
+        );
+      },
     },
     category: {
-      cell: (item, index) =>
-        item.categoryName && (
+      cell: (item, index) => {
+        if (!item.categoryName) return null;
+        return (
           <Badge variant="secondary" data-testid={`category-${index}`}>
             {item.categoryName}
           </Badge>
-        ),
+        );
+      },
     },
     qty: {
       align: "end",

@@ -118,6 +118,8 @@ function WorkerDocsDot({ worker, docCount }: { worker: RosterWorker; docCount: n
 
 const missing = <span className="text-muted-foreground/40">—</span>;
 
+type RosterHeading = Pick<DataTableColumn<RosterWorker>, "header" | "headerMenu">;
+
 type RosterColumnContext = Pick<
   PanelState,
   | "amountDue"
@@ -130,7 +132,7 @@ type RosterColumnContext = Pick<
 > & {
   t: typeof factoryStaffText;
   fmt: ReturnType<typeof useDisplayUsdFormatter>;
-  heading: (field: WorkerRosterField) => Pick<DataTableColumn<RosterWorker>, "header" | "headerMenu">;
+  heading: (field: WorkerRosterField) => RosterHeading;
 };
 
 function profileColumns({
@@ -249,8 +251,9 @@ function recordColumns(context: RosterColumnContext): DataTableColumn<RosterWork
       phone: "actions",
       headerClassName: "w-[64px] py-2",
       className: "py-3",
-      cell: (worker) =>
-        canChangeExistingRecords && (
+      cell: (worker) => {
+        if (!canChangeExistingRecords) return null;
+        return (
           <PeopleRowActions
             active={worker.active}
             onEdit={() => openEdit(worker)}
@@ -263,7 +266,8 @@ function recordColumns(context: RosterColumnContext): DataTableColumn<RosterWork
               reactivate: `button-reactivate-${worker.id}`,
             }}
           />
-        ),
+        );
+      },
     },
   ];
 }

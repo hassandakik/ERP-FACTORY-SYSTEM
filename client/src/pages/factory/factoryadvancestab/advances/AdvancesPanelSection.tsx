@@ -57,15 +57,17 @@ export function AdvancesPanelSection({
           width: "3rem",
           phone: "actions",
           className: "py-3",
-          cell: (adv) =>
-            canChangeExistingRecords && (
+          cell: (adv) => {
+            if (!canChangeExistingRecords) return null;
+            return (
               <AdvanceActions
                 adv={adv}
                 onRepay={onRepay}
                 setReverseTarget={setReverseTarget}
                 setDeleteTarget={setDeleteTarget}
               />
-            ),
+            );
+          },
         },
       ]}
       rows={filtered}

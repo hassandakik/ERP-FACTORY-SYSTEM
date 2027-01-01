@@ -81,8 +81,9 @@ export function StockOTWContentContent({
             "aria-label": expandLabel(item, expandedItems.has(item.stockItemName)),
           })}
           onRowClick={(item) => toggleItemExpanded(item.stockItemName)}
-          renderRowDetail={(item, index) =>
-            expandedItems.has(item.stockItemName) && (
+          renderRowDetail={(item, index) => {
+            if (!expandedItems.has(item.stockItemName)) return null;
+            return (
               <OtwContainerDetails
                 item={item}
                 itemIndex={index}
@@ -92,8 +93,8 @@ export function StockOTWContentContent({
                 scope={columnFilterScope}
                 controlledRules={containerRules(item.stockItemName)}
               />
-            )
-          }
+            );
+          }}
           emptyMessage=""
           footerWhenEmpty
         />

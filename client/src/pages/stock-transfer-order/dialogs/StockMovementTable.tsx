@@ -51,7 +51,7 @@ function useStageColumns(
       return {
         id: field,
         header,
-        label: `${label} · ${header}`,
+        label: [label, header].join(" · "),
         numeric: true,
         headerClassName: stage === "closing" ? "text-primary" : STAGE_TONE[stage],
         className: (month) =>

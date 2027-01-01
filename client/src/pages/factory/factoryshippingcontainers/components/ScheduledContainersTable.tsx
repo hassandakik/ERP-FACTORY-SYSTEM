@@ -143,8 +143,9 @@ function scheduledContainerColumns(model: ScheduledModel, t: typeof factoryLoadi
         model.setNewRow(EMPTY_DRAFT);
       },
     },
-    actions: (row) =>
-      model.recordChanges.allowed && (
+    actions: (row) => {
+      if (!model.recordChanges.allowed) return null;
+      return (
         <div className="flex items-center justify-end gap-1">
           <Button
             aria-label={t("factory-loading.delete")}
@@ -160,6 +161,7 @@ function scheduledContainerColumns(model: ScheduledModel, t: typeof factoryLoadi
             <Trash2 className="h-3.5 w-3.5 text-destructive" />
           </Button>
         </div>
-      ),
+      );
+    },
   });
 }

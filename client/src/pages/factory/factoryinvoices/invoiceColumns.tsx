@@ -69,8 +69,9 @@ function customerColumns(t: InvoiceColumnContext["t"]): InvoiceColumn[] {
       className: "w-7 px-1",
       phone: "actions",
       cellProps: () => ({ onClick: (e) => e.stopPropagation() }),
-      cell: (row) =>
-        row.reorder && (
+      cell: (row) => {
+        if (!row.reorder) return null;
+        return (
           <>
             <GripVertical className="h-4 w-4 text-muted-foreground/30 hover:text-muted-foreground cursor-grab active:cursor-grabbing max-sm:hidden pointer-coarse:hidden" />
             <MoveButtons
@@ -81,7 +82,8 @@ function customerColumns(t: InvoiceColumnContext["t"]): InvoiceColumn[] {
               onMoveDown={row.reorder.onMoveDown}
             />
           </>
-        ),
+        );
+      },
     },
     {
       id: "customer",

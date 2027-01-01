@@ -250,10 +250,10 @@ function HiddenProductsTable({
           label: t("baleproducts.actions"),
           width: "100px",
           phone: "actions",
-          cell: (product) =>
-            canChangeExistingRecords && (
-              <UnhideProductButton bulkToggleActiveMutation={bulkToggleActiveMutation} product={product} />
-            ),
+          cell: (product) => {
+            if (!canChangeExistingRecords) return null;
+            return <UnhideProductButton bulkToggleActiveMutation={bulkToggleActiveMutation} product={product} />;
+          },
         },
       ]}
     />

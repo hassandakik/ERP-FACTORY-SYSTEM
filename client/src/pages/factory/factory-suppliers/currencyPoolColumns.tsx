@@ -220,12 +220,10 @@ export function poolColumns(
       header: t("factory-suppliers.grossValue"),
       numeric: true,
       className: "text-sm font-medium",
-      cell: (group) =>
-        isFreightPool(group) ? (
-          <PoolFreight group={group} formatNum={formatNum} />
-        ) : (
-          `${poolState(group).ccPrefix}${formatNum(group.totalValue)}`
-        ),
+      cell: (group) => {
+        if (isFreightPool(group)) return <PoolFreight group={group} formatNum={formatNum} />;
+        return `${poolState(group).ccPrefix}${formatNum(group.totalValue)}`;
+      },
     },
     {
       id: "commission",

@@ -157,8 +157,9 @@ export function BatchRow({
                 phone: "actions",
                 headerClassName: "ps-8",
                 className: "ps-8",
-                cell: (payroll) =>
-                  isPayable(payroll, recordChanges.allowed) && (
+                cell: (payroll) => {
+                  if (!isPayable(payroll, recordChanges.allowed)) return null;
+                  return (
                     <Checkbox
                       checked={selectedIds.has(payroll.id)}
                       onCheckedChange={() =>
@@ -172,7 +173,8 @@ export function BatchRow({
                       aria-label={t("factory-payroll.select")}
                       data-testid={`checkbox-payroll-${payroll.id}`}
                     />
-                  ),
+                  );
+                },
               },
               workerColumn(t),
               ...batchPayrollAmountColumns(t, fmt, setBonusPayrollId),

@@ -73,18 +73,19 @@ function descriptionColumns({
       ...heading(text("stock-items.particulars"), "particulars"),
       headerClassName: "border-e",
       className: (txn) => (txn.isOpeningBalance ? "border-e font-semibold" : "border-e"),
-      cell: (txn) =>
-        getTransactionEditUrl(txn) ? (
-          <button
-            onClick={() => handleParticularsClick(txn)}
-            className="text-start text-primary hover:underline cursor-pointer"
-            data-testid={`link-particulars-${txn.index}`}
-          >
-            {txn.particulars}
-          </button>
-        ) : (
-          txn.particulars
-        ),
+      cell: (txn) => {
+        if (getTransactionEditUrl(txn))
+          return (
+            <button
+              onClick={() => handleParticularsClick(txn)}
+              className="text-start text-primary hover:underline cursor-pointer"
+              data-testid={`link-particulars-${txn.index}`}
+            >
+              {txn.particulars}
+            </button>
+          );
+        return txn.particulars;
+      },
     },
     {
       ...heading(text("stock-items.vchType"), "vchType"),
