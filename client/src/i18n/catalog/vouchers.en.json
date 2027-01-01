@@ -674,7 +674,7 @@
   "vouchers.splitUpfront": "Upfront payment",
   "vouchers.splitCustomRange": "Custom dates",
   "vouchers.splitCustomHelp": "Post on the start-day anniversary each month, ending on the selected date. A shorter final period receives one installment.",
-  "vouchers.splitCoverageHelp": "Monthly postings follow the selected start day. The voucher date is the actual payment date for prepaid expenses.",
+  "vouchers.splitCoverageHelp": "Starting on the 1st posts on the last day of each month. Any other start day posts on that day of each following month. The voucher date is the actual payment date for prepaid expenses.",
   "vouchers.splitDateConflict": "Payment is after the first journal ({date}). Set the voucher date above to the actual payment date, on or before that journal.",
   "vouchers.splitEditorInvalid": "Use one USD expense line and a cash or bank account, with no Optional or effective date. For a journal, enter matching debit and credit amounts. Check your dates and amount."
 }
