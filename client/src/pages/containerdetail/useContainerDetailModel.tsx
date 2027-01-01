@@ -7,7 +7,7 @@ import { API } from "@/lib/api/endpoints";
 import { containerErpTotals } from "./containerErpTotals";
 import { sumLinkedAmounts } from "@shared/linkedPurchaseOrderAmounts";
 import { emptySale, useContainerDetailMutations, saleFormSchema } from "./useContainerDetailMutations";
-import { heldOffloadSalesOf, reversedOffloadDescription } from "./reversedOffloadSalesText";
+import { useReverseOffload } from "./useReverseOffload";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { containersCatalog, containersText } from "@/i18n/catalog/containers";
 
@@ -86,20 +86,7 @@ export function useContainerDetailModel({ id: idProp, forceErp }: { id?: string;
     syncVoucherMutation,
   } = mutations;
 
-  // Reverse Offload mutation
-  const reverseOffloadMutation = useSaveAction({
-    mutationFn: async (id: number) => {
-      if (!d.recordChanges.allowed) throw new Error(d.recordChanges.reason ?? "");
-      const response = await apiRequest("POST", `/api/containers/${id}/reverse-offload`, {});
-      return heldOffloadSalesOf(await response.json());
-    },
-    invalidate: [[`/api/containers/${d.containerId}`], ["/api/containers/active", d.selectedCompany?.id]],
-    onSaved: (held) => {
-      d.toast({ title: t("containers.offloadReversed"), description: reversedOffloadDescription(held) });
-    },
-    errorTitle: t("containers.reverseFailed"),
-    errorFallback: t("containers.failedReverseOffload"),
-  });
+  const reverseOffloadMutation = useReverseOffload(d);
 
   // Sell Container mutation
   const sellContainerMutation = useSaveAction({
