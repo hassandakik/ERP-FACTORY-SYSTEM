@@ -43,7 +43,7 @@ export function FactoryWorkerAdvanceBalances({
         </CardHeader>
         <CardContent className="px-4 pb-3">
           <p
-            className={`text-xl font-bold font-mono ${loanBal > 0 ? "text-blue-600 dark:text-blue-400" : "text-muted-foreground"}`}
+            className={`text-xl font-bold font-mono ${loanBal > 0 ? "text-brand-soft-foreground" : "text-muted-foreground"}`}
             data-testid="kpi-loan-balance"
           >
             {formatDisplayUsd(loanBal, 2)}

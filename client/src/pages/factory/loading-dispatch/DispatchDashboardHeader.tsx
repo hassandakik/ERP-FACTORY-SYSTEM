@@ -21,7 +21,7 @@ export function DispatchDashboardHeader({
   return (
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="flex items-start gap-3">
-        <div className="rounded-xl bg-blue-600/10 p-2.5 text-blue-700 dark:text-blue-300">
+        <div className="rounded-xl bg-brand/10 p-2.5 text-brand-soft-foreground">
           <ClipboardList className="h-5 w-5" />
         </div>
         <div>

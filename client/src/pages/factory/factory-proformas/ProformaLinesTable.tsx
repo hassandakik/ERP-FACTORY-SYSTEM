@@ -110,9 +110,9 @@ export function ProformaLinesTable({
         mobileLayout="cards"
         wrapperClassName="max-h-(--workspace-table-max-height) overflow-auto max-sm:max-h-none max-sm:overflow-visible"
       >
-        <TableHeader className="sticky top-0 z-30 bg-violet-50 dark:bg-[hsl(var(--factory-hue)_37%_17%)]">
-          <TableRow className="border-b border-violet-500/20">
-            <TableHead className="text-[11px] uppercase tracking-wider text-violet-800 dark:text-violet-200 font-bold">
+        <TableHeader className="sticky top-0 z-30 bg-brand-soft dark:bg-[hsl(var(--factory-hue)_37%_17%)]">
+          <TableRow className="border-b border-brand/20">
+            <TableHead className="text-[11px] uppercase tracking-wider text-brand-soft-foreground font-bold">
               {t("factory-sales.articleCode")}
             </TableHead>
             <TableHead className="text-xs uppercase tracking-wide text-muted-foreground font-medium">
@@ -143,7 +143,7 @@ export function ProformaLinesTable({
             return (
               <TableRow
                 key={line.id}
-                className="even:bg-muted/20 hover:bg-violet-500/[0.06] dark:hover:bg-violet-400/[0.08]"
+                className="even:bg-muted/20 hover:bg-brand/[0.06]/[0.08]"
                 data-testid={`row-line-${line.id}`}
               >
                 <TableCell
@@ -239,7 +239,7 @@ export function ProformaLinesTable({
       </Table>
 
       {/* Summary footer */}
-      <div className="flex flex-wrap items-center gap-6 border-t border-violet-500/15 bg-blue-500/[0.07] px-5 py-3.5 text-sm">
+      <div className="flex flex-wrap items-center gap-6 border-t border-brand/15 bg-brand/[0.07] px-5 py-3.5 text-sm">
         <div className="flex items-center gap-1.5">
           <span className="text-xs text-muted-foreground">{t("factory-sales.bales2")}</span>
           <span className="font-semibold font-mono" data-testid={`text-total-qty-${proformaId}`}>

@@ -41,7 +41,7 @@ export function BaleComparisonTable({ m }: { m: ProductionComparisonModel }) {
               >
                 <thead>
                   {/* Group row */}
-                  <tr className="border-b border-border bg-blue-500/[0.055] dark:bg-[hsl(var(--factory-hue)_48%_16%)]">
+                  <tr className="border-b border-border bg-brand/[0.055] dark:bg-[hsl(var(--factory-hue)_48%_16%)]">
                     <th
                       rowSpan={2}
                       className="px-4 py-3 text-start text-xs font-bold uppercase tracking-wider text-muted-foreground min-w-[200px] border-e border-border/50 align-bottom"
@@ -74,13 +74,13 @@ export function BaleComparisonTable({ m }: { m: ProductionComparisonModel }) {
                     </th>
                     <th
                       colSpan={3}
-                      className="px-4 py-2 text-center text-xs font-bold uppercase tracking-widest text-blue-600 dark:text-blue-400 border-b border-border/50 border-e border-border/50"
+                      className="px-4 py-2 text-center text-xs font-bold uppercase tracking-widest text-brand-soft-foreground border-b border-border/50 border-e"
                     >
                       {t("factory-production.quantityBales")}
                     </th>
                     <th
                       colSpan={3}
-                      className="px-4 py-2 text-center text-xs font-bold uppercase tracking-widest text-violet-600 dark:text-violet-400 border-b border-border/50"
+                      className="px-4 py-2 text-center text-xs font-bold uppercase tracking-widest text-brand-soft-foreground border-b border-border/50"
                     >
                       {t("factory-production.weightKg2")}
                     </th>
@@ -203,7 +203,7 @@ function renderComparisonViewButton(m: ProductionComparisonModel) {
 function PeriodHeaderRow({ m }: { m: ProductionComparisonModel }) {
   const { t } = useModuleTranslation(factoryProductionCatalog);
   return (
-    <tr className="border-b border-border bg-violet-500/[0.035] dark:bg-[hsl(var(--factory-hue)_47%_15%)]">
+    <tr className="border-b border-border bg-brand/[0.035] dark:bg-[hsl(var(--factory-hue)_47%_15%)]">
       <th className="px-4 py-2 text-end text-xs font-semibold text-foreground whitespace-nowrap">{m.labelA}</th>
       <th className="px-4 py-2 text-end text-xs font-medium text-muted-foreground whitespace-nowrap">{m.labelB}</th>
       <th className="px-4 py-2 text-end text-xs font-semibold text-foreground border-e border-border/50">

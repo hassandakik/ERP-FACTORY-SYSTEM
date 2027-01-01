@@ -20,14 +20,14 @@ export interface UserItem {
 }
 
 export const GROUP_COLORS: Record<string, string> = {
-  Loading: "text-blue-500",
+  Loading: "text-brand-soft-foreground",
   Invoice: "text-warning-soft-foreground",
-  Intercompany: "text-purple-500",
+  Intercompany: "text-brand-soft-foreground",
   Accounting: "text-success-soft-foreground",
   Inventory: "text-warning-soft-foreground",
-  Purchasing: "text-blue-500",
+  Purchasing: "text-brand-soft-foreground",
   Production: "text-success-soft-foreground",
-  Dispatch: "text-blue-500",
+  Dispatch: "text-brand-soft-foreground",
   Attendance: "text-warning-soft-foreground",
   Payroll: "text-success-soft-foreground",
   Security: "text-destructive",

@@ -8,7 +8,7 @@ type V5Totals = NonNullable<ReturnType<typeof useFactoryStockAllocationV5Model>[
 function freeToPromiseTone(value: number) {
   if (value < 0) return "bg-destructive/10 text-destructive ring-destructive/30";
   if (value === 0) return "bg-muted text-muted-foreground ring-border";
-  return "bg-success-soft text-success-soft-foreground ring-green-500/30";
+  return "bg-success-soft text-success-soft-foreground ring-success/30";
 }
 
 /** The sticky totals row under the V5 allocation table. */
@@ -32,7 +32,7 @@ export function V5TotalsRow({ totals, productCount }: { totals: V5Totals; produc
       <td className="border-e px-2 py-3 text-center font-mono tabular-nums text-warning-soft-foreground">
         {totals.expectedToLoad}
       </td>
-      <td className="border-e px-2 py-3 text-center font-mono tabular-nums text-blue-600 dark:text-blue-400">
+      <td className="border-e px-2 py-3 text-center font-mono tabular-nums text-brand-soft-foreground">
         {totals.totalLoaded > 0 ? totals.totalLoaded : "—"}
       </td>
       <td className="border-e px-2 py-3 text-center">

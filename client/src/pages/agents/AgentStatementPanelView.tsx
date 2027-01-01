@@ -57,7 +57,7 @@ export function AgentStatementPanel({
       className={
         phone
           ? "min-w-0 space-y-4"
-          : "relative isolate min-h-full min-w-0 space-y-6 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-blue-400/20 dark:bg-card lg:p-6 max-md:rounded-none max-md:border-0 max-md:p-3"
+          : "relative isolate min-h-full min-w-0 space-y-6 rounded-2xl border border-border/80 bg-white p-5 shadow-sm dark:bg-card lg:p-6 max-md:rounded-none max-md:border-0 max-md:p-3"
       }
       data-testid="agent-statement-panel"
     >
@@ -164,7 +164,7 @@ function AgentStatementBody({
           <p className="text-xs text-muted-foreground">{t("agents.thisPeriod")}</p>
         </div>
         <div
-          className={`relative space-y-2 overflow-hidden rounded-2xl border p-4 shadow-sm ${closingSide.toLowerCase() === "cr" ? "border-destructive-soft-border bg-red-50/70 dark:bg-red-950/30" : "border-success-soft-border bg-green-50/70 dark:bg-green-950/30"}`}
+          className={`relative space-y-2 overflow-hidden rounded-2xl border p-4 shadow-sm ${closingSide.toLowerCase() === "cr" ? "border-destructive-soft-border bg-destructive-soft/70" : "border-success-soft-border bg-success-soft/70"}`}
         >
           <ClosingTileHeading closingSide={closingSide} />
           <p
@@ -210,7 +210,7 @@ function AgentNativeFxWallet({ fxWallet }: { fxWallet: NonNullable<AgentStatemen
   const { t } = useModuleTranslation(agentsCatalog);
   return (
     <div
-      className="space-y-1 rounded-xl border border-sky-200 bg-sky-50/70 p-4 dark:border-sky-500/30 dark:bg-sky-950/30"
+      className="space-y-1 rounded-xl border border-brand-soft-border bg-brand-soft/70 p-4"
       data-testid="agent-native-fx-wallet"
     >
       <p className="text-sm font-semibold">{t("agents.fxAgentNativeBalance")}</p>
@@ -260,12 +260,10 @@ function AgentOpeningBalance({
 }) {
   const { t } = useModuleTranslation(agentsCatalog);
   return (
-    <div className="relative space-y-2 overflow-hidden rounded-2xl border border-blue-200 bg-blue-50 p-4 shadow-sm dark:border-sky-500/35 dark:bg-card ">
+    <div className="relative space-y-2 overflow-hidden rounded-2xl border border-brand-soft-border bg-brand-soft p-4 shadow-sm dark:bg-card ">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs font-bold uppercase tracking-wider text-sky-700 dark:text-sky-200">
-          {t("agents.opening")}
-        </p>
-        <span className="rounded-xl bg-sky-100 p-2 text-sky-600 dark:bg-sky-500/20 dark:text-sky-300">
+        <p className="text-xs font-bold uppercase tracking-wider text-brand-soft-foreground">{t("agents.opening")}</p>
+        <span className="rounded-xl bg-brand-soft p-2 text-brand-soft-foreground">
           <Layers3 className="h-4 w-4" aria-hidden="true" />
         </span>
       </div>

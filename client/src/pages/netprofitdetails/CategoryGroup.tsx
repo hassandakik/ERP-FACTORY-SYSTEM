@@ -57,14 +57,10 @@ export function CategoryGroup({
     side === "asset"
       ? "text-success-soft-foreground"
       : side === "equity"
-        ? "text-violet-600 dark:text-violet-400"
+        ? "text-brand-soft-foreground"
         : "text-destructive-soft-foreground";
   const headerBg =
-    side === "asset"
-      ? "bg-emerald-50/60 dark:bg-emerald-950/30"
-      : side === "equity"
-        ? "bg-violet-50/60 dark:bg-violet-950/30"
-        : "bg-rose-50/60 dark:bg-rose-950/30";
+    side === "asset" ? "bg-success-soft/60" : side === "equity" ? "bg-brand-soft/60" : "bg-destructive-soft/60";
 
   return (
     <div className="rounded-md overflow-hidden border border-border/60" {...inlineDrag(groupKey || null, actions)}>

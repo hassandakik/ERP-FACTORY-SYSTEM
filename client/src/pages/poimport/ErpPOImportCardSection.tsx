@@ -264,7 +264,7 @@ function SelectedContainerNotice({ selectedContainer }: { selectedContainer: POI
   const { t } = useModuleTranslation(poimportCatalog);
   return (
     <div
-      className="rounded-lg border border-blue-300 bg-blue-50/70 p-4 text-sm dark:border-blue-800 dark:bg-blue-950/20"
+      className="rounded-lg border border-brand-soft-border bg-brand-soft/70 p-4 text-sm"
       data-testid="factory-trip-po-import-notice"
     >
       <p className="font-semibold">{t("poimport.factoryDispatchManualTruck")}</p>

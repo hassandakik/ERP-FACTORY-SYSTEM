@@ -57,9 +57,9 @@ export function StatusCellLinkMenu({
             }
           >
             {isBroken ? (
-              <Link2Off className="h-2.5 w-2.5 text-red-400" />
+              <Link2Off className="h-2.5 w-2.5 text-destructive-soft-foreground" />
             ) : isLinked ? (
-              <Link2 className="h-2.5 w-2.5 text-blue-400" />
+              <Link2 className="h-2.5 w-2.5 text-brand-soft-foreground" />
             ) : (
               <Link2 className="h-2.5 w-2.5 text-muted-foreground" />
             )}

@@ -84,7 +84,7 @@ export default function FactoryLoadingDispatchOverview({ state }: { state: State
             key={label}
             className="flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 shadow-sm"
           >
-            <span className="rounded-xl bg-blue-500/10 p-2.5 text-blue-600 dark:text-blue-300">
+            <span className="rounded-xl bg-brand/10 p-2.5 text-brand-soft-foreground">
               <Icon className="h-5 w-5" />
             </span>
             <div className="min-w-0">
@@ -183,7 +183,7 @@ function OverallScanProgressSection({ completion }: { completion: number }) {
       aria-valuemin={0}
       aria-valuemax={100}
     >
-      <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: completion + "%" }} />
+      <div className="h-full rounded-full bg-success transition-all" style={{ width: completion + "%" }} />
     </div>
   );
 }

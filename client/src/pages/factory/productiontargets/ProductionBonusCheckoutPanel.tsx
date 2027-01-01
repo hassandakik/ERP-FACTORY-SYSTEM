@@ -25,7 +25,7 @@ function NoPayableBonusesNotice({ includesWeeklyBonuses }: { includesWeeklyBonus
   return (
     <div
       role="status"
-      className="rounded-lg border border-warning-soft-border bg-amber-500/[0.07] px-4 py-3 text-sm text-foreground"
+      className="rounded-lg border border-warning-soft-border bg-warning/[0.07] px-4 py-3 text-sm text-foreground"
     >
       <strong>{mt("factory-production.noPayableDailyBonuses")}</strong>{" "}
       {includesWeeklyBonuses
@@ -154,7 +154,7 @@ export function ProductionBonusCheckoutPanel(props: { initialDate: string }) {
             {groups.length} {t("totalWorkers")}
           </span>
           {includesWeeklyBonuses && (
-            <span className="rounded-full border border-indigo-500/25 bg-indigo-500/10 px-3 py-1 text-xs font-medium text-indigo-700 dark:text-indigo-300">
+            <span className="rounded-full border border-brand/25 bg-brand/10 px-3 py-1 text-xs font-medium text-brand-soft-foreground">
               {mtNode("factory-production.weeklyBonusesProjected", {
                 projectedWeeklyWorkers,
                 value: manualMode
@@ -220,13 +220,13 @@ export function ProductionBonusCheckoutPanel(props: { initialDate: string }) {
         )}
         {includesWeeklyBonuses && (
           <details
-            className="hidden overflow-hidden rounded-xl border border-indigo-500/25 bg-card"
+            className="hidden overflow-hidden rounded-xl border border-brand/25 bg-card"
             data-testid="production-bonus-weekly-pay-section"
           >
-            <summary className="cursor-pointer bg-indigo-500/[0.07] px-4 py-3 text-sm font-semibold text-foreground">
+            <summary className="cursor-pointer bg-brand/[0.07] px-4 py-3 text-sm font-semibold text-foreground">
               {mt("factory-production.weeklyBonusReviewPay")}
             </summary>
-            <div className="space-y-4 border-t border-indigo-500/20 p-3 sm:p-4">
+            <div className="space-y-4 border-t border-brand/20 p-3 sm:p-4">
               <p className="text-sm text-muted-foreground">{mt("factory-production.weeklyBonusesShownIn")}</p>
               <ProductionBonusWeeklyMethodPanel initialDate={to} />
               <ProductionBonusWeeklyPreviewPanel initialDate={to} />

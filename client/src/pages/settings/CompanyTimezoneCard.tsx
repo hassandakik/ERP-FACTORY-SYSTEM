@@ -71,8 +71,8 @@ export function CompanyTimezoneCard() {
   return (
     <Card className="p-6">
       <div className="flex items-start gap-4 flex-wrap">
-        <div className="p-3 bg-blue-500/10 rounded-lg shrink-0">
-          <Clock className="h-6 w-6 text-blue-500" />
+        <div className="p-3 bg-brand/10 rounded-lg shrink-0">
+          <Clock className="h-6 w-6 text-brand-soft-foreground" />
         </div>
         <div className="flex-1 min-w-0 space-y-3">
           <div>

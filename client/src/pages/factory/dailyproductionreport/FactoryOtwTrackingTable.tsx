@@ -60,7 +60,7 @@ export function FactoryOtwTrackingTable({
           wrapperClassName="overflow-x-auto"
         >
           <TableHeader className="sticky top-0 z-10">
-            <TableRow className="bg-slate-100/90 hover:bg-slate-100/90 dark:bg-[hsl(var(--factory-hue)_49%_16%)] dark:hover:bg-[hsl(var(--factory-hue)_49%_16%)]">
+            <TableRow className="bg-muted/90 hover:bg-muted/90 dark:bg-[hsl(var(--factory-hue)_49%_16%)] dark:hover:bg-[hsl(var(--factory-hue)_49%_16%)]">
               <TableHead className="w-10 font-semibold">#</TableHead>
               <TableHead className="font-semibold">{t("factory-production.container")}</TableHead>
               <TableHead className="font-semibold">{t("factory-production.supplier")}</TableHead>
@@ -89,7 +89,7 @@ export function FactoryOtwTrackingTable({
                 <TableRow
                   key={c.id}
                   className={cn(
-                    "border-b border-border/45 transition-colors hover:bg-blue-500/[0.035] dark:hover:bg-blue-400/[0.07]",
+                    "border-b border-border/45 transition-colors hover:bg-brand/[0.035]/[0.07]",
                     overdue && "border-s-2 border-s-destructive-soft-border"
                   )}
                   data-testid={"row-otw-container-" + c.id}
@@ -209,7 +209,7 @@ function OnTime2Section({ m }: { m: FactoryOtwTrackingTabModel }) {
       <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
         <OfActiveContainersSection m={m} />
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-emerald-500" />
+          <span className="h-2 w-2 rounded-full bg-success" />
           {tNode("factory-production.onTime2", { onTime: m.onTime })}
         </span>
         <span className="inline-flex items-center gap-1.5">
@@ -217,11 +217,11 @@ function OnTime2Section({ m }: { m: FactoryOtwTrackingTabModel }) {
           {tNode("factory-production.overdue2", { delayed: m.delayed })}
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-amber-500" />
+          <span className="h-2 w-2 rounded-full bg-warning" />
           {tNode("factory-production.noEta", { missingEta: m.missingEta })}
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <FileCheck2 className="h-3.5 w-3.5 text-blue-500" />
+          <FileCheck2 className="h-3.5 w-3.5 text-brand-soft-foreground" />
           {tNode("factory-production.docs", { docsReceived: m.docsReceived, count: m.filtered.length })}
         </span>
       </div>

@@ -108,8 +108,8 @@ export function useTabDetailState() {
       label: t("git-mockup.totalContainers"),
       value: filtered.length,
       icon: Boxes,
-      style: "border-violet-300/50 bg-blue-100 dark:border-violet-500/40 dark:bg-blue-500/25 ",
-      iconStyle: "bg-violet-500/15 text-violet-700 dark:bg-violet-400/20 dark:text-violet-200",
+      style: "border-brand-soft-border bg-brand-soft ",
+      iconStyle: "bg-brand/15 text-brand-soft-foreground",
     },
     {
       label: t("git-mockup.inTransit"),
@@ -129,8 +129,8 @@ export function useTabDetailState() {
       label: t("git-mockup.docsReceived"),
       value: statusSummary.docsReceived,
       icon: FileCheck2,
-      style: "border-sky-300/60 bg-blue-50 dark:border-blue-500/35 dark:bg-blue-500/20 ",
-      iconStyle: "bg-sky-500/15 text-sky-700 dark:bg-sky-400/15 dark:text-sky-300",
+      style: "border-brand-soft-border bg-brand-soft ",
+      iconStyle: "bg-brand/15 text-brand-soft-foreground",
     },
   ];
 

@@ -28,9 +28,9 @@ export function LocationInventoryMovementFilter({
 
   return (
     // Phones: label row, then From | To side by side (the inline labels become field labels).
-    <div className="mx-2 mt-2 grid shrink-0 grid-cols-2 items-center gap-2 rounded-2xl border border-violet-200/80 bg-blue-50/80 p-3 shadow-sm dark:border-violet-500/20 dark:bg-card sm:mx-6 sm:flex sm:flex-wrap sm:gap-3 sm:px-4 sm:py-3">
+    <div className="mx-2 mt-2 grid shrink-0 grid-cols-2 items-center gap-2 rounded-2xl border border-brand-soft-border bg-brand-soft/80 p-3 shadow-sm dark:bg-card sm:mx-6 sm:flex sm:flex-wrap sm:gap-3 sm:px-4 sm:py-3">
       <div className="col-span-2 flex shrink-0 items-center gap-2 sm:col-span-1 sm:me-2">
-        <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-violet-500/10 text-violet-700 dark:text-violet-300">
+        <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand/10 text-brand-soft-foreground">
           <ArrowUpDown className="h-4 w-4" />
         </span>
         <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
@@ -53,7 +53,7 @@ export function LocationInventoryMovementFilter({
               type="date"
               value={fromDate}
               onChange={(e) => setFromDate(e.target.value)}
-              className="h-9 w-full rounded-xl border-violet-200/80 bg-background/90 text-sm shadow-sm dark:border-violet-500/20 dark:bg-slate-950/40 sm:w-40"
+              className="h-9 w-full rounded-xl border-brand-soft-border bg-background/90 text-sm shadow-sm sm:w-40"
               aria-label={t("location-inventory.movementFrom")}
               data-testid="input-from-date"
             />
@@ -65,7 +65,7 @@ export function LocationInventoryMovementFilter({
               type="date"
               value={asOfDate}
               onChange={(e) => setAsOfDate(e.target.value)}
-              className="h-9 w-full rounded-xl border-violet-200/80 bg-background/90 text-sm shadow-sm dark:border-violet-500/20 dark:bg-slate-950/40 sm:w-40"
+              className="h-9 w-full rounded-xl border-brand-soft-border bg-background/90 text-sm shadow-sm sm:w-40"
               aria-label={t("location-inventory.movementTo")}
               data-testid="input-to-date"
             />

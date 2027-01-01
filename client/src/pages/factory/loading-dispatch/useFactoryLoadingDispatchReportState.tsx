@@ -130,7 +130,7 @@ export function FactoryLoadingDispatchReportSection({
 >) {
   const { t, tNode } = useModuleTranslation(factoryLoadingCatalog);
   return (
-    <div className="dispatch-print-hide flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-background p-3 dark:border-slate-700">
+    <div className="dispatch-print-hide flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-background p-3 dark:border-border">
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" variant="outline" onClick={() => navigate(back)}>
           <ArrowLeft className="me-1.5 h-4 w-4 rtl:-scale-x-100" />{" "}

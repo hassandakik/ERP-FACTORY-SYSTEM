@@ -19,7 +19,7 @@ export function StatusAddRow({
         <button
           data-testid="sb-button-add-row"
           onClick={onAddRow}
-          className="flex w-full items-center gap-1 rounded px-2 text-xs font-medium text-muted-foreground transition-colors hover:text-blue-600 dark:hover:text-blue-400"
+          className="flex w-full items-center gap-1 rounded px-2 text-xs font-medium text-muted-foreground transition-colors hover:text-brand-soft-foreground"
         >
           <Plus className="h-3 w-3" />
           {t("factory-setup.addRow")}

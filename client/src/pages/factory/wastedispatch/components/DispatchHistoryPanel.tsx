@@ -56,7 +56,7 @@ export function DispatchHistoryPanel({ model }: { model: WasteDispatchModel }) {
   const hasDateFilter = historyPeriod.preset !== "all_time";
 
   return (
-    <Card className="overflow-hidden rounded-2xl border-border bg-white shadow-sm dark:bg-slate-900/80">
+    <Card className="overflow-hidden rounded-2xl border-border bg-card shadow-sm">
       <CardHeader className="space-y-4 border-b border-border px-4 pb-4 pt-4 sm:px-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <DispatchHistorySection />
@@ -157,7 +157,7 @@ function DispatchHistoryTotals({ historyTotals }: Pick<WasteDispatchModel, "hist
   const { t, tNode } = useModuleTranslation(factoryRawCatalog);
   return (
     <div
-      className="grid grid-cols-2 gap-3 rounded-xl border border-border bg-slate-50/80 p-3 dark:bg-slate-950/40 sm:grid-cols-3 sm:p-4"
+      className="grid grid-cols-2 gap-3 rounded-xl border border-border bg-muted/80 p-3 sm:grid-cols-3 sm:p-4"
       data-testid="bar-history-totals"
     >
       <div className="flex flex-col gap-0.5">

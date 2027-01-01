@@ -37,13 +37,11 @@ export function ProductionBonusWeeklySheetTeamCell({
       className="sticky start-0 z-10 border-b border-e border-border/50 bg-card px-2 py-2 text-start align-top group-hover:bg-muted sm:px-3"
     >
       <div
-        className={
-          members.length > 1 ? "overflow-hidden rounded-xl border-2 border-violet-500/40 bg-violet-500/[0.06]" : ""
-        }
+        className={members.length > 1 ? "overflow-hidden rounded-xl border-2 border-brand/40 bg-brand/[0.06]" : ""}
         data-linked-workers={members.length > 1 ? "true" : undefined}
       >
         {members.length > 1 && (
-          <div className="flex items-center gap-1.5 border-b border-violet-500/25 bg-violet-500/10 px-3 py-2 text-xs font-semibold text-violet-700 dark:text-violet-300">
+          <div className="flex items-center gap-1.5 border-b border-brand/25 bg-brand/10 px-3 py-2 text-xs font-semibold text-brand-soft-foreground">
             <UsersRound className="h-3.5 w-3.5" aria-hidden="true" />
             {mtNode("factory-production.linkedTeamWorkers", { count: members.length })}
           </div>
@@ -66,7 +64,7 @@ export function ProductionBonusWeeklySheetTeamCell({
               key={member.workerId}
               className={
                 "flex min-h-[80px] items-start gap-2 px-2 py-2 " +
-                (memberIndex > 0 ? "border-t border-violet-500/20 " : "") +
+                (memberIndex > 0 ? "border-t border-brand/20 " : "") +
                 (members.length > 1 ? "sm:px-3" : "")
               }
             >
@@ -97,7 +95,7 @@ export function ProductionBonusWeeklySheetTeamCell({
                   {member.workerName}
                 </button>
                 {memberIndex > 0 && (
-                  <span className="block text-xs font-semibold text-violet-700 dark:text-violet-300" dir="auto">
+                  <span className="block text-xs font-semibold text-brand-soft-foreground" dir="auto">
                     {mtNode("factory-production.linkedTo", { workerName: members[0].workerName })}
                   </span>
                 )}
@@ -134,7 +132,7 @@ export function ProductionBonusWeeklySheetTeamCell({
 
 function weeklyActivityClass(member: BonusSheetWorker) {
   return member.weeklyDays || member.weeklyProjected || member.weeklyApproved
-    ? "border-indigo-500/20 bg-indigo-500/10 text-indigo-600 dark:text-indigo-300"
+    ? "border-brand/20 bg-brand/10 text-brand-soft-foreground"
     : "border-border/70 bg-muted/70 text-muted-foreground";
 }
 

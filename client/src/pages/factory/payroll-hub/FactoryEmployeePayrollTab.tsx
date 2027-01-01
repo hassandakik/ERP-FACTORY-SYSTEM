@@ -48,17 +48,17 @@ function PayrollSummaryBar({
   const { t, tNode } = useModuleTranslation(factoryPayrollCatalog);
   const fmt = useDisplayUsdFormatter();
   return (
-    <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-blue-500/15 bg-blue-500/[0.07] px-4 py-4 shadow-sm dark:border-slate-700/80 dark:bg-blue-950/40 sm:px-5">
+    <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-brand/15 bg-brand/[0.07] px-4 py-4 shadow-sm sm:px-5">
       <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-3 text-sm">
         <span className="inline-flex items-center gap-2 text-muted-foreground">
-          <Users className="h-4 w-4 text-blue-500 dark:text-sky-400" aria-hidden="true" />
+          <Users className="h-4 w-4 text-brand-soft-foreground" aria-hidden="true" />
           {tNode("factory-payroll.activeEmployees", {
             employeeCount: <strong className="font-semibold text-foreground tabular-nums">{employeeCount}</strong>,
           })}
         </span>
         <span className="hidden h-7 w-px bg-border sm:block" aria-hidden="true" />
         <span className="inline-flex items-center gap-2 text-muted-foreground">
-          <WalletCards className="h-4 w-4 text-blue-500 dark:text-sky-400" aria-hidden="true" />
+          <WalletCards className="h-4 w-4 text-brand-soft-foreground" aria-hidden="true" />
           {tNode("factory-payroll.basePayrollMo", {
             fmt: <strong className="font-semibold text-foreground tabular-nums">{fmt(totalMonthlyBase)}</strong>,
           })}
@@ -176,12 +176,12 @@ export default function FactoryEmployeePayrollTab() {
             return (
               <Card
                 key={dept}
-                className={`overflow-hidden rounded-2xl border bg-card shadow-sm transition-colors dark:bg-slate-900/80 ${isExpanded ? "border-blue-500/45 ring-1 ring-blue-500/15" : "border-border/80 hover:border-blue-400/35"}`}
+                className={`overflow-hidden rounded-2xl border bg-card shadow-sm transition-colors ${isExpanded ? "border-brand/45 ring-1 ring-brand/15" : "border-border/80 hover:border-brand/35"}`}
               >
                 <button
                   type="button"
                   aria-expanded={isExpanded}
-                  className="w-full rounded-2xl text-start outline-none transition-colors hover:bg-blue-500/[0.045] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500"
+                  className="w-full rounded-2xl text-start outline-none transition-colors hover:bg-brand/[0.045] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand"
                   onClick={() => setExpandedGroup(isExpanded ? null : dept)}
                   data-testid={`button-toggle-dept-${dept}`}
                 >
@@ -192,7 +192,7 @@ export default function FactoryEmployeePayrollTab() {
                       ) : (
                         <ChevronRight className="h-4 w-4 shrink-0 rtl:-scale-x-100" />
                       )}
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-blue-500/15 bg-blue-500/10 text-blue-600 dark:text-sky-300">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-brand/15 bg-brand/10 text-brand-soft-foreground">
                         <Building2 className="h-4 w-4" aria-hidden="true" />
                       </span>
                       <span className="min-w-0 truncate" title={dept}>

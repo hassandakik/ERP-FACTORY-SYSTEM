@@ -54,7 +54,7 @@ export function PosImportDialogs({ model }: { model: PosImportModel }) {
             <AlertDialogAction
               onClick={model.handleConfirmImport}
               data-testid="button-confirm-import"
-              className="bg-amber-600 hover:bg-amber-700"
+              className="bg-warning hover:bg-warning/90"
             >
               {t("pos.posImportDialogs.proceedAnyway")}
             </AlertDialogAction>

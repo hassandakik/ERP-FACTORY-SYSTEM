@@ -106,25 +106,22 @@ export function StockGroupsViewContent({
       />
 
       {/* Search + categories */}
-      <div className="rounded-2xl border border-violet-200/80 bg-blue-50/80 p-3 shadow-sm dark:border-violet-500/20 dark:bg-card sm:p-4">
+      <div className="rounded-2xl border border-brand-soft-border bg-brand-soft/80 p-3 shadow-sm dark:bg-card sm:p-4">
         {groupSearchControls}
       </div>
       {/* Stock groups table */}
       {activeInventoryLoading ? (
         <div className="space-y-2">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div
-              key={i}
-              className="h-14 animate-pulse rounded-xl border border-violet-200/60 bg-muted/60 dark:border-violet-500/20"
-            />
+            <div key={i} className="h-14 animate-pulse rounded-xl border border-brand-soft-border bg-muted/60" />
           ))}
         </div>
       ) : filteredStockGroups.length === 0 && !renderGroupHeader ? (
-        <div className="rounded-2xl border border-dashed border-violet-300/80 bg-violet-50/40 py-16 text-center text-muted-foreground dark:border-violet-500/30 dark:bg-violet-900/10">
+        <div className="rounded-2xl border border-dashed border-brand-soft-border bg-brand-soft/40 py-16 text-center text-muted-foreground">
           {emptyMessage}
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-violet-200/80 bg-card shadow-[0_14px_36px_-24px_rgba(79,70,229,0.55)] dark:border-violet-500/25 dark:bg-card">
+        <div className="overflow-x-auto rounded-2xl border border-brand-soft-border bg-card shadow-[0_14px_36px_-24px_rgba(79,70,229,0.55)] dark:bg-card">
           <MobileCardsTable className="w-full min-w-[720px] border-collapse text-sm">
             <thead>{renderAvgRate()}</thead>
             <tbody>
@@ -138,14 +135,14 @@ export function StockGroupsViewContent({
               {filteredStockGroups.map((g) => (
                 <tr
                   key={g.groupId}
-                  className="group cursor-pointer border-b border-border/70 transition-colors hover:bg-violet-50/70 dark:hover:bg-violet-500/10"
+                  className="group cursor-pointer border-b border-border/70 transition-colors hover:bg-brand-soft/70"
                   {...activationProps(() => openGroup(g), { role: null })}
                   data-testid={`row-group-${g.groupId}`}
                 >
                   <td className="px-4 py-3 font-semibold">
                     <div className="flex items-center gap-3">
                       <span
-                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-500 text-xs font-bold text-white shadow-sm"
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand text-xs font-bold text-white shadow-sm"
                         aria-hidden="true"
                       >
                         {g.groupName.trim().slice(0, 2).toUpperCase()}
@@ -177,8 +174,8 @@ export function StockGroupsViewContent({
               ))}
             </tbody>
             <tfoot>
-              <tr className="border-t border-violet-300/60 bg-violet-100/70 font-semibold dark:border-violet-400/25 dark:bg-violet-500/15">
-                <td className="px-4 py-3 font-bold text-violet-800 dark:text-violet-200">
+              <tr className="border-t border-brand-soft-border bg-brand-soft/70 font-semibold">
+                <td className="px-4 py-3 font-bold text-brand-soft-foreground">
                   {headerFiltersActive ? t("location-inventory.filteredTotal") : t("location-inventory.total")}
                 </td>
                 <td className="px-4 py-3 text-center">
@@ -229,7 +226,7 @@ function StockGroupsHeadRow({
 }) {
   const { t } = useModuleTranslation(locationInventoryCatalog);
   return (
-    <tr className="border-b border-violet-200/80 bg-violet-50/80 text-muted-foreground dark:border-violet-500/20 dark:bg-card">
+    <tr className="border-b border-brand-soft-border bg-brand-soft/80 text-muted-foreground dark:bg-card">
       <th className="text-start px-4 py-3 font-medium">
         {renderGroupHeader?.("name", "desktop") ?? t("location-inventory.name")}
       </th>

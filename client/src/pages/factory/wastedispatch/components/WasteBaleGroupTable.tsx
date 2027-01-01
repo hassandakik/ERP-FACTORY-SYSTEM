@@ -60,7 +60,7 @@ export function WasteBaleGroupTable({ model }: { model: WasteDispatchModel }) {
   } = model;
 
   return (
-    <Card className="overflow-hidden rounded-2xl border-border bg-white shadow-sm dark:bg-slate-900/80">
+    <Card className="overflow-hidden rounded-2xl border-border bg-card shadow-sm">
       <CardHeader className="border-b border-border px-4 pb-3 pt-4 sm:px-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 flex-wrap items-center gap-3">
@@ -256,7 +256,7 @@ function WasteBaleDetailRow({
 }: Pick<WasteDispatchModel, "selected" | "toggleBale"> & { bale: WasteBale }) {
   return (
     <TableRow
-      className={`cursor-pointer text-xs transition-colors ${selected.has(bale.id) ? "bg-primary/10" : "bg-slate-50/80 hover:bg-primary/10 dark:bg-slate-800/50 dark:hover:bg-slate-800"}`}
+      className={`cursor-pointer text-xs transition-colors ${selected.has(bale.id) ? "bg-primary/10" : "bg-muted/80 hover:bg-primary/10"}`}
       onClick={() => toggleBale(bale)}
       data-testid={`row-bale-${bale.id}`}
     >

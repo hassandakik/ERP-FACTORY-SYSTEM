@@ -79,12 +79,10 @@ export function TabTruckLocation() {
           data-testid="git-trucks-view-with"
           className={cn(
             "flex items-center gap-3 rounded-xl border p-3 text-start shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-            m.truckView === "with"
-              ? "border-violet-400/60 bg-violet-50 dark:border-violet-500/50 dark:bg-violet-500/15"
-              : "border-border/70 bg-card hover:bg-muted/50"
+            m.truckView === "with" ? "border-brand/60 bg-brand-soft" : "border-border/70 bg-card hover:bg-muted/50"
           )}
         >
-          <span className="rounded-lg bg-violet-500/10 p-2 text-violet-600 dark:text-violet-300">
+          <span className="rounded-lg bg-brand/10 p-2 text-brand-soft-foreground">
             <Truck className="h-5 w-5" />
           </span>
           <span className="min-w-0">
@@ -99,12 +97,10 @@ export function TabTruckLocation() {
           data-testid="git-trucks-view-without"
           className={cn(
             "flex items-center gap-3 rounded-xl border p-3 text-start shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-            m.truckView === "without"
-              ? "border-sky-400/60 bg-sky-50 dark:border-sky-500/50 dark:bg-sky-500/15"
-              : "border-border/70 bg-card hover:bg-muted/50"
+            m.truckView === "without" ? "border-brand/60 bg-brand-soft" : "border-border/70 bg-card hover:bg-muted/50"
           )}
         >
-          <span className="rounded-lg bg-sky-500/10 p-2 text-sky-600 dark:text-sky-300">
+          <span className="rounded-lg bg-brand/10 p-2 text-brand-soft-foreground">
             <Truck className="h-5 w-5" />
           </span>
           <span className="min-w-0">

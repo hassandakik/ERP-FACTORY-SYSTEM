@@ -34,6 +34,12 @@ interface InventoryTableProps {
   selectedGroup: StockGroupSummary | null;
 }
 
+/** The sales, Beirut stock and draft columns, each shown only for some companies. */
+function useExtraColumnCount() {
+  const mhd = useContext(MhdSales);
+  return [mhd, mhd?.data?.beirutStock, useDraftColumn()].filter(Boolean).length;
+}
+
 export function InventoryTable({
   openMovement,
   renderColumnHeader,
@@ -53,7 +59,7 @@ export function InventoryTable({
   const { t, tNode } = useModuleTranslation(locationInventoryCatalog);
   const mobileCards = useMobileCardTable();
   const mhd = useContext(MhdSales);
-  const colSpan = inventoryColSpan(canViewCost, showMovement) + Number(!!mhd) + Number(!!mhd?.data?.beirutStock) + Number(useDraftColumn());
+  const colSpan = inventoryColSpan(canViewCost, showMovement) + useExtraColumnCount();
   const totals = useInventoryTotals(filteredStockItems, openingInventoryMap);
   const groupItemCount = useMemo(
     () => (selectedGroup ? inventory.filter((i) => i.stockGroupId === selectedGroup.groupId).length : 0),
@@ -95,7 +101,7 @@ export function InventoryTable({
       </td>
     );
   return (
-    <Card className="overflow-hidden rounded-2xl border border-violet-200/60 bg-card shadow-sm dark:border-violet-400/20">
+    <Card className="overflow-hidden rounded-2xl border border-brand-soft-border bg-card shadow-sm">
       {mobileCards.cards && renderColumnHeader && <LocationInventoryItemMobileHeaders render={renderColumnHeader} />}
       <div className="overflow-x-auto">
         <table {...mobileCards.tableProps} className="w-full border-collapse text-sm sm:min-w-[620px]">
@@ -119,7 +125,7 @@ export function InventoryTable({
             />
           )}
           {filteredStockItems.length > 0 && (
-            <tfoot className="border-t-2 border-violet-200/60 bg-violet-50/70 font-semibold dark:border-violet-400/20 dark:bg-violet-950/30">
+            <tfoot className="border-t-2 border-brand-soft-border bg-brand-soft/70 font-semibold">
               <tr className="h-12">
                 <td className="px-3 font-bold">
                   {filteredLabel ? t("location-inventory.filteredTotal") : t("location-inventory.total")}

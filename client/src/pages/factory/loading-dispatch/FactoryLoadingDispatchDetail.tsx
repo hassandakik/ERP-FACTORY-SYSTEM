@@ -137,7 +137,7 @@ export default function FactoryLoadingDispatchDetail({ state }: { state: State }
             key={label}
             className="flex min-w-0 items-center gap-3 rounded-xl border border-border bg-card p-3 shadow-sm sm:p-4"
           >
-            <span className="rounded-lg bg-blue-500/10 p-2 text-blue-600 dark:text-blue-300">
+            <span className="rounded-lg bg-brand/10 p-2 text-brand-soft-foreground">
               <Icon className="h-5 w-5" />
             </span>
             <div className="min-w-0">
@@ -163,7 +163,7 @@ export default function FactoryLoadingDispatchDetail({ state }: { state: State }
             aria-valuemax={100}
             className="h-2 overflow-hidden rounded-full bg-muted"
           >
-            <div className="h-full rounded-full bg-blue-500 transition-all" style={{ width: completion + "%" }} />
+            <div className="h-full rounded-full bg-brand transition-all" style={{ width: completion + "%" }} />
           </div>
           <div className="flex flex-wrap justify-between gap-2 text-xs text-muted-foreground">
             <span>
@@ -222,7 +222,7 @@ function TripStatusSection({ selectedTrip }: { selectedTrip: DispatchTrip }) {
   const { t } = useModuleTranslation(factoryLoadingCatalog);
   return (
     <div className="flex min-w-0 items-center gap-3 rounded-xl border border-border bg-card p-3 shadow-sm sm:p-4">
-      <span className="rounded-lg bg-blue-500/10 p-2 text-blue-600 dark:text-blue-300">
+      <span className="rounded-lg bg-brand/10 p-2 text-brand-soft-foreground">
         <Truck className="h-5 w-5" />
       </span>
       <div className="min-w-0">

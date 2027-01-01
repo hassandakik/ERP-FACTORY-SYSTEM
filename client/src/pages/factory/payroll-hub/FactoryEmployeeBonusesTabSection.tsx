@@ -158,7 +158,7 @@ export function FactoryEmployeeBonusesTabSection(
 
         {!props.isLoading && (
           <div
-            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-success-soft-border bg-emerald-50/90 px-4 py-3 dark:bg-emerald-950/35"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-success-soft-border bg-success-soft/90 px-4 py-3"
             data-testid="bonus-total-banner"
           >
             <Gift className="h-4 w-4 text-success-soft-foreground shrink-0" />

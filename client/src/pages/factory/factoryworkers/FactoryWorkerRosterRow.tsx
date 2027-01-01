@@ -140,7 +140,7 @@ function WorkerDocsDot({ worker, docCount }: { worker: RosterWorker; docCount: n
   const { t } = useModuleTranslation(factoryStaffCatalog);
   return (
     <span
-      className={`absolute bottom-0 end-0 h-2 w-2 rounded-full border-2 border-background ${(docCount ?? 0) > 0 ? "bg-emerald-500" : "bg-red-400"}`}
+      className={`absolute bottom-0 end-0 h-2 w-2 rounded-full border-2 border-background ${(docCount ?? 0) > 0 ? "bg-success" : "bg-destructive"}`}
       title={
         (docCount ?? 0) > 0
           ? t("factory-staff.documentSUploaded", { docCount: String(docCount) })

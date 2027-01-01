@@ -42,7 +42,7 @@ export function HistoricalReplaySafetyPanel() {
       <div className="mb-4 flex items-center justify-between gap-3 rounded-lg border border-destructive-soft-border bg-destructive-soft p-4">
         <div>
           <div className="font-medium text-destructive-soft-foreground">{t("inventory-repair.historicalReplay")}</div>
-          <div className="text-xs text-red-700/80 dark:text-red-400/80">
+          <div className="text-xs text-destructive-soft-foreground/80">
             {(previewQuery.error as Error)?.message || t("inventory-repair.previewCouldNot")}
           </div>
         </div>

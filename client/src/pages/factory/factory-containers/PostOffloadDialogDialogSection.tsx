@@ -238,7 +238,7 @@ function PostOffloadChargesDialogHeader({ container }: { container: ContainerWit
   return (
     <DialogHeader>
       <DialogTitle className="flex items-center gap-2">
-        <PlusCircle className="h-5 w-5 text-blue-500" />
+        <PlusCircle className="h-5 w-5 text-brand-soft-foreground" />
         {t("factory-containers.postOffloadCharges")}
       </DialogTitle>
       <DialogDescription>

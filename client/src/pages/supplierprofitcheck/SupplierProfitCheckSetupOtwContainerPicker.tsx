@@ -30,7 +30,7 @@ export function OtwContainerPicker({ model }: { model: ProfitModel }) {
   return (
     <div className="rounded-lg border bg-muted/30 p-3 space-y-2">
       <div className="flex items-center gap-2">
-        <Container className="w-3.5 h-3.5 text-blue-500" />
+        <Container className="w-3.5 h-3.5 text-brand-soft-foreground" />
         <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
           {t("supplierprofitcheck.otwContainers")}
         </span>
@@ -64,7 +64,7 @@ export function OtwContainerPicker({ model }: { model: ProfitModel }) {
             return (
               <label
                 key={container.id}
-                className={`flex items-center gap-2 rounded-md border px-3 py-2 cursor-pointer text-xs hover-elevate transition-colors ${selected ? "border-blue-500/60 bg-blue-500/10" : "bg-background"}`}
+                className={`flex items-center gap-2 rounded-md border px-3 py-2 cursor-pointer text-xs hover-elevate transition-colors ${selected ? "border-brand/60 bg-brand/10" : "bg-background"}`}
                 data-testid={`container-checkbox-${container.id}`}
               >
                 <Checkbox
@@ -260,13 +260,13 @@ export function ProfitSummary({ model }: { model: ProfitModel }) {
             <Issue dot="bg-destructive" count={summary.losingCount} label={t("supplierprofitcheck.costLosing")} />
           )}
           {summary.noDataCount > 0 && (
-            <Issue dot="bg-amber-500" count={summary.noDataCount} label={t("supplierprofitcheck.noData")} />
+            <Issue dot="bg-warning" count={summary.noDataCount} label={t("supplierprofitcheck.noData")} />
           )}
           {summary.missingPoCount > 0 && (
-            <Issue dot="bg-orange-500" count={summary.missingPoCount} label={t("supplierprofitcheck.noPoPrice")} />
+            <Issue dot="bg-tone-orange" count={summary.missingPoCount} label={t("supplierprofitcheck.noPoPrice")} />
           )}
           {summary.noGroupPriceCount > 0 && (
-            <Issue dot="bg-amber-400" count={summary.noGroupPriceCount} label={t("supplierprofitcheck.noGroupPrice")} />
+            <Issue dot="bg-brand" count={summary.noGroupPriceCount} label={t("supplierprofitcheck.noGroupPrice")} />
           )}
           {summary.losingCount === 0 &&
             summary.noDataCount === 0 &&

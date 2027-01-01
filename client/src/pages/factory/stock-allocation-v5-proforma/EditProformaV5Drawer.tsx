@@ -32,16 +32,16 @@ export default function EditProformaV5Drawer(props: Props) {
         />
         {!m.isLoading && !m.proformaQuery.isError && (
           <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-3 xl:grid-cols-5">
-            <div className="flex min-w-0 items-center gap-3 rounded-xl border border-violet-500/25 bg-violet-500/[0.07] p-3.5 shadow-sm">
-              <Package className="hidden h-9 w-9 shrink-0 rounded-lg bg-violet-500/15 p-2 text-violet-500 sm:block" />
+            <div className="flex min-w-0 items-center gap-3 rounded-xl border border-brand/25 bg-brand/[0.07] p-3.5 shadow-sm">
+              <Package className="hidden h-9 w-9 shrink-0 rounded-lg bg-brand/15 p-2 text-brand-soft-foreground sm:block" />
               <div className="min-w-0">
                 <p className="text-xs text-muted-foreground">{t("factory-sales.totalProducts")}</p>
-                <p className="mt-1 text-2xl font-bold tabular-nums text-violet-500">
+                <p className="mt-1 text-2xl font-bold tabular-nums text-brand-soft-foreground">
                   {m.visibleRows.length.toLocaleString()}
                 </p>
               </div>
             </div>
-            <div className="flex min-w-0 items-center gap-3 rounded-xl border border-success-soft-border bg-emerald-500/[0.07] p-3.5 shadow-sm">
+            <div className="flex min-w-0 items-center gap-3 rounded-xl border border-success-soft-border bg-success/[0.07] p-3.5 shadow-sm">
               <Boxes className="hidden h-9 w-9 shrink-0 rounded-lg bg-success-soft p-2 text-success-soft-foreground sm:block" />
               <div className="min-w-0">
                 <p className="text-xs text-muted-foreground">{t("factory-sales.qtyContainer")}</p>
@@ -50,7 +50,7 @@ export default function EditProformaV5Drawer(props: Props) {
                 </p>
               </div>
             </div>
-            <div className="flex min-w-0 items-center gap-3 rounded-xl border border-warning-soft-border bg-amber-500/[0.07] p-3.5 shadow-sm">
+            <div className="flex min-w-0 items-center gap-3 rounded-xl border border-warning-soft-border bg-warning/[0.07] p-3.5 shadow-sm">
               <Scale className="hidden h-9 w-9 shrink-0 rounded-lg bg-warning-soft p-2 text-warning-soft-foreground sm:block" />
               <div className="min-w-0">
                 <p className="text-xs text-muted-foreground">{t("factory-sales.totalKg2")}</p>
@@ -60,7 +60,7 @@ export default function EditProformaV5Drawer(props: Props) {
               </div>
             </div>
             <TotalValueSection m={m} />
-            <div className="col-span-2 lg:col-span-1 flex min-w-0 items-center gap-3 rounded-xl border border-destructive-soft-border bg-rose-500/[0.07] p-3.5 shadow-sm">
+            <div className="col-span-2 lg:col-span-1 flex min-w-0 items-center gap-3 rounded-xl border border-destructive-soft-border bg-destructive/[0.07] p-3.5 shadow-sm">
               <AlertTriangle className="hidden h-9 w-9 shrink-0 rounded-lg bg-destructive-soft p-2 text-destructive-soft-foreground sm:block" />
               <div className="min-w-0">
                 <p className="text-xs text-muted-foreground">{t("factory-sales.shortages")}</p>
@@ -201,11 +201,13 @@ export default function EditProformaV5Drawer(props: Props) {
 function TotalValueSection({ m }: { m: ReturnType<typeof useEditProformaV5DrawerModel> }) {
   const { t } = useModuleTranslation(factorySalesCatalog);
   return (
-    <div className="flex min-w-0 items-center gap-3 rounded-xl border border-sky-500/25 bg-sky-500/[0.07] p-3.5 shadow-sm">
-      <Save className="hidden h-9 w-9 shrink-0 rounded-lg bg-sky-500/15 p-2 text-sky-500 sm:block" />
+    <div className="flex min-w-0 items-center gap-3 rounded-xl border border-brand/25 bg-brand/[0.07] p-3.5 shadow-sm">
+      <Save className="hidden h-9 w-9 shrink-0 rounded-lg bg-brand/15 p-2 text-brand-soft-foreground sm:block" />
       <div className="min-w-0">
         <p className="text-xs text-muted-foreground">{t("factory-sales.totalValue")}</p>
-        <p className="mt-1 text-2xl font-bold tabular-nums text-sky-500">{m.totalValue.toLocaleString()}</p>
+        <p className="mt-1 text-2xl font-bold tabular-nums text-brand-soft-foreground">
+          {m.totalValue.toLocaleString()}
+        </p>
       </div>
     </div>
   );

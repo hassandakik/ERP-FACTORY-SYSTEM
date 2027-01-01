@@ -111,7 +111,7 @@ function readOnlyTone(r: ResolvedCell, isErrorVal: boolean, isNeg: boolean): str
       : r.isDiff
         ? "text-foreground font-medium"
         : r.isTotal
-          ? "text-blue-700 dark:text-blue-300 font-semibold"
+          ? "text-brand-soft-foreground font-semibold"
           : "text-foreground";
 }
 
@@ -147,8 +147,8 @@ function ReadOnlyCellValue({
                                     ${isTextVal ? "justify-start" : "justify-center"}`}
       title={readOnlyTitle(r, linkInfo)}
     >
-      {isLinked && !isBroken && !isCyclic && <Link2 className="h-2.5 w-2.5 text-blue-400 shrink-0" />}
-      {(isBroken || isCyclic) && <Link2Off className="h-2.5 w-2.5 text-red-400 shrink-0" />}
+      {isLinked && !isBroken && !isCyclic && <Link2 className="h-2.5 w-2.5 text-brand-soft-foreground shrink-0" />}
+      {(isBroken || isCyclic) && <Link2Off className="h-2.5 w-2.5 text-destructive-soft-foreground shrink-0" />}
       <span className="tabular-nums">{fmt(r.displayValue)}</span>
     </div>
   );
@@ -186,7 +186,7 @@ function ManualCellInput({
 }
 
 function cellBackground(r: ResolvedCell): string {
-  return r.isDiff ? "bg-muted/20" : r.isTotal ? "bg-blue-500/[0.075] dark:bg-blue-600/[0.13]" : "";
+  return r.isDiff ? "bg-muted/20" : r.isTotal ? "bg-brand/[0.075]/[0.13]" : "";
 }
 
 /** The link description and the index of the source sheet to jump to (-1 when not linked). */

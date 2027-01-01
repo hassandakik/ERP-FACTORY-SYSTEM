@@ -58,7 +58,7 @@ export function BalesHistoryDialog5({ model }: { model: Model }) {
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Undo2 className="h-5 w-5 text-blue-500" />
+            <Undo2 className="h-5 w-5 text-brand-soft-foreground" />
             {t("factory-stock.returnBaleToStock3")}
           </DialogTitle>
           <BaleKgSection returnToStockBale={returnToStockBale} />

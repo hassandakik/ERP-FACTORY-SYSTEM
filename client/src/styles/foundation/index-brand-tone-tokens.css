@@ -1,0 +1,90 @@
+/*
+ * Shared colours beyond the status tokens. This file is the one place that names
+ * palette steps; pages use the tokens (scripts/audit-theme-tokens.mjs keeps them out).
+ *   brand        the shell's own blue: bg-brand (fill), bg-brand-soft (tint),
+ *                text-brand-soft-foreground, border-brand-soft-border
+ *   *-strong     a deep fill that carries white text in both themes
+ *   ink          a panel that is dark in both themes (code, screen viewer):
+ *                bg-ink, text-ink-foreground, text-ink-muted, border-ink-border,
+ *                text-*-on-ink for status text on it
+ *   tone-*       fixed category hues (voucher types, roles, charts), never a status:
+ *                bg-tone-teal/15 text-tone-teal-ink border-tone-teal/40
+ */
+@theme {
+  --color-brand: var(--color-blue-600);
+  --color-brand-foreground: #fff;
+  --color-brand-strong: var(--color-blue-700);
+  --color-brand-soft: var(--color-blue-100);
+  --color-brand-soft-foreground: var(--color-blue-700);
+  --color-brand-soft-border: var(--color-blue-200);
+  --color-success-strong: hsl(142 71% 28%);
+  --color-warning-strong: hsl(32 90% 35%);
+  --color-destructive-strong: hsl(0 84% 32%);
+
+  --color-ink: hsl(222 47% 11%);
+  --color-ink-foreground: hsl(210 40% 98%);
+  --color-ink-muted: hsl(213 27% 84%);
+  --color-ink-border: hsl(217 33% 25%);
+  --color-brand-on-ink: var(--color-blue-300);
+  --color-success-on-ink: var(--color-emerald-300);
+  --color-warning-on-ink: var(--color-amber-200);
+  --color-destructive-on-ink: var(--color-red-300);
+
+  --color-tone-red: var(--color-red-500);
+  --color-tone-red-ink: var(--color-red-800);
+  --color-tone-rose: var(--color-rose-500);
+  --color-tone-rose-ink: var(--color-rose-800);
+  --color-tone-orange: var(--color-orange-500);
+  --color-tone-orange-ink: var(--color-orange-800);
+  --color-tone-amber: var(--color-amber-500);
+  --color-tone-amber-ink: var(--color-amber-800);
+  --color-tone-yellow: var(--color-yellow-500);
+  --color-tone-yellow-ink: var(--color-yellow-800);
+  --color-tone-lime: var(--color-lime-500);
+  --color-tone-lime-ink: var(--color-lime-800);
+  --color-tone-green: var(--color-green-500);
+  --color-tone-green-ink: var(--color-green-800);
+  --color-tone-emerald: var(--color-emerald-500);
+  --color-tone-emerald-ink: var(--color-emerald-800);
+  --color-tone-teal: var(--color-teal-500);
+  --color-tone-teal-ink: var(--color-teal-800);
+  --color-tone-cyan: var(--color-cyan-500);
+  --color-tone-cyan-ink: var(--color-cyan-800);
+  --color-tone-sky: var(--color-sky-500);
+  --color-tone-sky-ink: var(--color-sky-800);
+  --color-tone-blue: var(--color-blue-500);
+  --color-tone-blue-ink: var(--color-blue-800);
+  --color-tone-indigo: var(--color-indigo-500);
+  --color-tone-indigo-ink: var(--color-indigo-800);
+  --color-tone-violet: var(--color-violet-500);
+  --color-tone-violet-ink: var(--color-violet-800);
+  --color-tone-purple: var(--color-purple-500);
+  --color-tone-purple-ink: var(--color-purple-800);
+  --color-tone-pink: var(--color-pink-500);
+  --color-tone-pink-ink: var(--color-pink-800);
+  --color-tone-slate: var(--color-slate-500);
+  --color-tone-slate-ink: var(--color-slate-800);
+}
+
+.dark {
+  --color-brand-soft: hsl(var(--shell-hue, 217) 80% 60% / 0.18);
+  --color-brand-soft-foreground: var(--color-blue-300);
+  --color-brand-soft-border: hsl(var(--shell-hue, 217) 88% 70% / 0.3);
+  --color-tone-red-ink: var(--color-red-300);
+  --color-tone-rose-ink: var(--color-rose-300);
+  --color-tone-orange-ink: var(--color-orange-300);
+  --color-tone-amber-ink: var(--color-amber-300);
+  --color-tone-yellow-ink: var(--color-yellow-300);
+  --color-tone-lime-ink: var(--color-lime-300);
+  --color-tone-green-ink: var(--color-green-300);
+  --color-tone-emerald-ink: var(--color-emerald-300);
+  --color-tone-teal-ink: var(--color-teal-300);
+  --color-tone-cyan-ink: var(--color-cyan-300);
+  --color-tone-sky-ink: var(--color-sky-300);
+  --color-tone-blue-ink: var(--color-blue-300);
+  --color-tone-indigo-ink: var(--color-indigo-300);
+  --color-tone-violet-ink: var(--color-violet-300);
+  --color-tone-purple-ink: var(--color-purple-300);
+  --color-tone-pink-ink: var(--color-pink-300);
+  --color-tone-slate-ink: var(--color-slate-300);
+}

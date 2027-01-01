@@ -57,8 +57,8 @@ export function ChatWidgetOpenPanel({
     >
       <CardHeader className="flex flex-row items-center justify-between gap-2 py-4 px-5 border-b shrink-0">
         <div className="flex items-center gap-3">
-          <div className="h-8 w-8 rounded-full bg-blue-50 dark:bg-blue-900/40 flex items-center justify-center">
-            <Sparkles className="h-4 w-4 text-blue-500 dark:text-blue-400" />
+          <div className="h-8 w-8 rounded-full bg-brand-soft flex items-center justify-center">
+            <Sparkles className="h-4 w-4 text-brand-soft-foreground" />
           </div>
           <ErpAssistantSection />
         </div>
@@ -248,7 +248,7 @@ function ErpAssistantSection() {
     <div>
       <CardTitle className="text-sm font-medium">{t("chat.erpAssistant")}</CardTitle>
       <div className="flex items-center gap-1.5 mt-0.5">
-        <Circle className="h-1.5 w-1.5 fill-green-500 text-success-soft-foreground" />
+        <Circle className="h-1.5 w-1.5 fill-success text-success-soft-foreground" />
         <p className="text-xs text-muted-foreground">{t("chat.online")}</p>
       </div>
     </div>

@@ -281,9 +281,9 @@ function renderStatItems({
         </span>
         <span className="text-xs text-muted-foreground">{uiLabel("items")}</span>
       </div>
-      <div className="flex items-center gap-2 bg-blue-500/10 rounded-lg px-3 py-2">
-        {isLoadingOtw ? <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-500" /> : null}
-        <span className="text-sm font-semibold font-mono text-blue-700 dark:text-blue-300" data-testid="stat-otw">
+      <div className="flex items-center gap-2 bg-brand/10 rounded-lg px-3 py-2">
+        {isLoadingOtw ? <Loader2 className="h-3.5 w-3.5 animate-spin text-brand-soft-foreground" /> : null}
+        <span className="text-sm font-semibold font-mono text-brand-soft-foreground" data-testid="stat-otw">
           {formatQuantity(totals.otwQty, 0)}
         </span>
         <span className="text-xs text-muted-foreground">

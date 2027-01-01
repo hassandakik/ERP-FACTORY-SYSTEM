@@ -35,7 +35,7 @@ export function FactoryWorkerAttendanceGrid({
   const { t } = useModuleTranslation(factoryStaffCatalog);
   const editing = { effectiveStatus, filter, editMode, cycleCell, pending, setPending, flushPending };
   return (
-    <div className="max-h-[min(70dvh,760px)] overflow-auto overscroll-contain rounded-2xl border border-border bg-white shadow-[0_10px_30px_rgba(15,23,42,0.06)] dark:border-blue-900/70 dark:bg-[hsl(var(--factory-hue)_56%_11%)] dark:shadow-[0_16px_32px_rgba(0,0,0,0.2)] print:max-h-none print:overflow-visible print:rounded-none print:border-0 print:bg-white print:shadow-none">
+    <div className="max-h-[min(70dvh,760px)] overflow-auto overscroll-contain rounded-2xl border border-border bg-white shadow-[0_10px_30px_rgba(15,23,42,0.06)] dark:bg-[hsl(var(--factory-hue)_56%_11%)] dark:shadow-[0_16px_32px_rgba(0,0,0,0.2)] print:max-h-none print:overflow-visible print:rounded-none print:border-0 print:bg-white print:shadow-none">
       <table className="w-full min-w-max border-separate border-spacing-0 text-xs print:text-[11px]">
         <thead>
           <tr className="bg-muted text-foreground dark:bg-[hsl(var(--factory-hue)_52%_19%)] print:bg-muted print:text-black">
@@ -51,7 +51,7 @@ export function FactoryWorkerAttendanceGrid({
                 className={cn(
                   "sticky top-0 z-20 w-8 min-w-[32px] border-b border-e border-border px-0 py-2 text-center font-semibold dark:border-[hsl(var(--factory-hue)_38%_27%)]",
                   isWeekend
-                    ? "bg-amber-50/80 text-warning-soft-foreground dark:bg-card"
+                    ? "bg-warning-soft/80 text-warning-soft-foreground dark:bg-card"
                     : "bg-muted dark:bg-[hsl(var(--factory-hue)_52%_19%)]"
                 )}
               >

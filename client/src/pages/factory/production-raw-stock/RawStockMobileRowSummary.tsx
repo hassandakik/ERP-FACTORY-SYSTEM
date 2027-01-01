@@ -26,7 +26,7 @@ export function RawStockMobileRowSummary({
         <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
           <span>{tNode("factory-raw.lastOffload", { toLocaleDateString: formatDate(row.lastOffloaded) })}</span>
           {row.sourceType === "OPENING_BALANCE" && (
-            <span className="inline-flex items-center rounded-sm border border-blue-100 bg-blue-50 px-1.5 font-medium text-blue-600 dark:border-blue-800 dark:bg-blue-900/30 dark:text-blue-400">
+            <span className="inline-flex items-center rounded-sm border border-brand-soft-border bg-brand-soft px-1.5 font-medium text-brand-soft-foreground">
               OB
             </span>
           )}

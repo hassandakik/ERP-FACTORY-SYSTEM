@@ -154,27 +154,25 @@ export function BaleProductsContent({
             label: t("baleproducts.totalProducts"),
             value: products?.length ?? 0,
             icon: Package,
-            style:
-              "border-blue-200 bg-blue-50/80 text-blue-700 dark:border-blue-400/25 dark:bg-blue-500/15 dark:text-blue-200",
+            style: "border-brand-soft-border bg-brand-soft/80 text-brand-soft-foreground",
           },
           {
             label: t("baleproducts.categories"),
             value: categories?.length ?? 0,
             icon: Tags,
-            style:
-              "border-violet-200 bg-violet-50/80 text-violet-700 dark:border-violet-400/25 dark:bg-violet-500/15 dark:text-violet-200",
+            style: "border-brand-soft-border bg-brand-soft/80 text-brand-soft-foreground",
           },
           {
             label: t("baleproducts.activeProducts"),
             value: (products ?? []).filter((product) => product.active !== false).length,
             icon: Layers3,
-            style: "border-success-soft-border bg-emerald-50/80 text-success-soft-foreground dark:bg-emerald-500/15",
+            style: "border-success-soft-border bg-success-soft/80 text-success-soft-foreground",
           },
           {
             label: t("baleproducts.hiddenProducts2"),
             value: (products ?? []).filter((product) => product.active === false).length,
             icon: Archive,
-            style: "border-warning-soft-border bg-amber-50/80 text-warning-soft-foreground dark:bg-amber-500/15",
+            style: "border-warning-soft-border bg-warning-soft/80 text-warning-soft-foreground",
           },
         ].map(({ label, value, icon: Icon, style }) => (
           <div key={label} className={`flex min-w-0 items-center gap-3 rounded-xl border px-3 py-3 shadow-sm ${style}`}>

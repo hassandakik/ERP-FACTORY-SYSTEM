@@ -99,7 +99,7 @@ export function CreateProformaV5DrawerSectionContent({
             className={cn(
               "border-b transition-colors",
               idx % 2 === 0 ? "bg-card" : "bg-muted/25",
-              qty > 0 && "bg-violet-500/[0.06]"
+              qty > 0 && "bg-brand/[0.06]"
             )}
             data-testid={`row-v5-create-${row.articleCode}`}
           >
@@ -250,7 +250,7 @@ function renderNumericInput({
         "h-7 text-center text-xs font-mono w-20 px-1 tabular-nums",
         hasError && "border-destructive",
         shortage && !hasError && "border-warning",
-        qty > 0 && !shortage && !hasError && "border-blue-400 dark:border-blue-500"
+        qty > 0 && !shortage && !hasError && "border-brand"
       )}
       data-testid={`input-v5-qty-${row.articleCode}`}
     />

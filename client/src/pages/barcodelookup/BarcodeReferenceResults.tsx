@@ -23,7 +23,7 @@ export function BarcodeReferenceResults({ model }: { model: BarcodeLookupModel }
 
   if (!result.labelPrint && !result.baleInfo) {
     return (
-      <div className="rounded-2xl border border-blue-200/70 bg-blue-50 p-8 text-center text-muted-foreground shadow-sm dark:border-blue-400/25 dark:bg-slate-900 ">
+      <div className="rounded-2xl border border-brand-soft-border bg-brand-soft p-8 text-center text-muted-foreground shadow-sm ">
         <Hash className="h-10 w-10 mx-auto mb-3 opacity-25" />
         <p className="text-sm">
           {tNode("barcodelookup.noRecordFound", {
@@ -38,10 +38,10 @@ export function BarcodeReferenceResults({ model }: { model: BarcodeLookupModel }
   const reference = baleInfo?.referenceNumber || labelPrint?.referenceNumber || model.referenceLookup.variables || "";
   return (
     <div className="space-y-5">
-      <section className="overflow-hidden rounded-2xl border border-indigo-200/80 bg-white shadow-[0_12px_38px_-24px_rgba(30,64,175,0.35)] dark:border-indigo-400/25 dark:bg-card dark:shadow-[0_16px_44px_-25px_rgba(79,70,229,0.45)]">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-indigo-100 bg-blue-50 px-4 py-4 dark:border-indigo-300/20 dark:bg-card sm:px-5">
+      <section className="overflow-hidden rounded-2xl border border-brand-soft-border bg-white shadow-[0_12px_38px_-24px_rgba(30,64,175,0.35)] dark:bg-card dark:shadow-[0_16px_44px_-25px_rgba(79,70,229,0.45)]">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-brand-soft-border bg-brand-soft px-4 py-4 dark:bg-card sm:px-5">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-soft-foreground">
               <Layers className="h-5 w-5" aria-hidden="true" />
             </span>
             <h3 className="text-base font-bold tracking-tight sm:text-lg">{t("barcodelookup.baleReferenceDetails")}</h3>
@@ -127,7 +127,7 @@ function BaleActions({ model, result, reference }: ReferenceProps & { reference:
           onClick={() => model.setShowReturnToStockDialog(true)}
           data-testid="button-return-to-stock"
         >
-          <Undo2 className="h-3.5 w-3.5 me-1 text-blue-500" />
+          <Undo2 className="h-3.5 w-3.5 me-1 text-brand-soft-foreground" />
           {t("barcodelookup.returnStock")}
         </Button>
       )}

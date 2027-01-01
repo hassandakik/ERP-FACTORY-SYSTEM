@@ -205,7 +205,7 @@ export function StartContractForm({
           data-testid={`input-${testIdPrefix}-contract-notes`}
         />
         {!isCreateOnly && (unitType === "WAREHOUSE" || (unitType === "SHOP" && apiBase === "/api/factory/rental")) && (
-          <div className="sm:col-span-2 flex items-center gap-3 rounded-md border p-3 bg-violet-50 dark:bg-violet-950/20">
+          <div className="sm:col-span-2 flex items-center gap-3 rounded-md border p-3 bg-brand-soft">
             <Switch
               id={`switch-${testIdPrefix}-internal`}
               checked={isInternal}

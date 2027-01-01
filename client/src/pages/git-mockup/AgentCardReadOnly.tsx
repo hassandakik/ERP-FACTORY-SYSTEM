@@ -13,7 +13,7 @@ import { gitMockupCatalog, gitMockupText } from "@/i18n/catalog/git-mockup";
 function ViewOnlyBadge() {
   const { t } = useModuleTranslation(gitMockupCatalog);
   return (
-    <span className="justify-self-end rounded-lg border border-violet-300/30 bg-white/10 px-2 py-1 text-[10px] font-semibold sm:text-xs">
+    <span className="justify-self-end rounded-lg border border-brand-soft-border bg-white/10 px-2 py-1 text-[10px] font-semibold sm:text-xs">
       {t("git-mockup.viewOnly")}
     </span>
   );
@@ -36,12 +36,12 @@ export function AgentCardReadOnly({ agent, children }: { agent: AgentDutySummary
   const menus = useAgentRowMenus(rows, agent);
   return (
     <section
-      className="overflow-hidden rounded-2xl border border-violet-200/70 bg-card shadow-sm dark:border-violet-500/25"
+      className="overflow-hidden rounded-2xl border border-brand-soft-border bg-card shadow-sm"
       data-testid={`agent-view-only-${agent.agentName}`}
     >
-      <div className="grid min-h-16 grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)] items-center gap-2 border-b border-violet-300/20 bg-blue-950 px-3 py-3 text-white sm:px-5">
+      <div className="grid min-h-16 grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)] items-center gap-2 border-b border-brand-soft-border bg-brand-strong px-3 py-3 text-white sm:px-5">
         <div className="flex justify-start">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-violet-300/25 bg-violet-500/25 text-violet-200">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-brand-soft-border bg-brand/25 text-brand-on-ink">
             <Building2 className="h-4 w-4" aria-hidden="true" />
           </span>
         </div>
@@ -53,7 +53,7 @@ export function AgentCardReadOnly({ agent, children }: { agent: AgentDutySummary
         </h3>
         <ViewOnlyBadge />
       </div>
-      <div className="grid grid-cols-2 gap-2.5 border-b border-violet-200/50 bg-violet-50/40 p-3 text-sm dark:border-violet-500/15 dark:bg-slate-950/70 sm:grid-cols-4 [&>div]:rounded-xl [&>div]:border [&>div]:border-border/70 [&>div]:bg-background/90 [&>div]:p-3 dark:[&>div]:bg-violet-500/10">
+      <div className="grid grid-cols-2 gap-2.5 border-b border-brand-soft-border bg-brand-soft/40 p-3 text-sm sm:grid-cols-4 [&>div]:rounded-xl [&>div]:border [&>div]:border-border/70 [&>div]:bg-background/90 [&>div]:p-3">
         <div>
           <p className="text-xs text-muted-foreground">{t("git-mockup.ledgerBalance")}</p>
           <strong>{agent.ledgerBalance === null ? "—" : <ViewUsd value={agent.ledgerBalance} />}</strong>
@@ -72,7 +72,7 @@ export function AgentCardReadOnly({ agent, children }: { agent: AgentDutySummary
         </div>
       </div>
       {children}
-      <div className="mx-3 mb-3 overflow-x-auto rounded-xl border border-border/70 dark:border-violet-500/20">
+      <div className="mx-3 mb-3 overflow-x-auto rounded-xl border border-border/70">
         <StockReportColumnControls menus={menus} phoneBreakpoint="sm" note={gitMockupText("git-mockup.filterNote")} />
         <MobileCardsTable className="w-full text-xs text-start">
           <AgentContainerHeader menus={menus} />
@@ -139,7 +139,7 @@ function AgentContainerHeader({ menus }: { menus: ReturnType<typeof useAgentRowM
   const { t } = useModuleTranslation(gitMockupCatalog);
   const isPhone = useErpPhoneLayout();
   return (
-    <thead className="bg-muted text-foreground dark:bg-violet-950 dark:text-violet-100">
+    <thead className="bg-muted text-foreground">
       <tr>
         <th className="p-2">{isPhone ? t("git-mockup.container") : menus.render("container", "desktop")}</th>
         <th className="p-2">{isPhone ? t("git-mockup.supplier") : menus.render("supplier", "desktop")}</th>

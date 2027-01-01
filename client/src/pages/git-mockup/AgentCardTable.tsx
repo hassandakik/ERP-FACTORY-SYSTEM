@@ -52,13 +52,13 @@ export function AgentCardTable(props: AgentCardTableProps) {
   } = useAgentCardTableState(props);
 
   return (
-    <div className="mx-3 my-2 overflow-x-auto rounded-xl border border-border/70 shadow-sm dark:border-violet-500/20">
+    <div className="mx-3 my-2 overflow-x-auto rounded-xl border border-border/70 shadow-sm">
       <MobileCardsTable
         className="w-full border-collapse whitespace-nowrap text-xs [&_tbody_tr]:transition-colors [&_tbody_tr:hover]:brightness-[0.97] dark:[&_tbody_tr:hover]:brightness-110"
         {...tableProps}
       >
         <thead>
-          <tr className="border-b border-violet-500/20 bg-muted text-foreground dark:bg-violet-950/60 dark:text-violet-100">
+          <tr className="border-b border-brand/20 bg-muted text-foreground">
             {cols.map((h) => (
               <th
                 key={h}
@@ -71,7 +71,7 @@ export function AgentCardTable(props: AgentCardTableProps) {
         </thead>
         <tbody>
           {prepaidTransitRows.map((r) => (
-            <tr key={`prepaid-transit-${r.id}`} className="border-b bg-emerald-50/60 dark:bg-emerald-950/20">
+            <tr key={`prepaid-transit-${r.id}`} className="border-b bg-success-soft/60">
               <td className="py-0.5 px-2 font-mono font-semibold text-center text-success-soft-foreground">
                 {r.containerNumber}
               </td>
@@ -102,7 +102,7 @@ export function AgentCardTable(props: AgentCardTableProps) {
                       }}
                       title={t("git-mockup.replace")}
                       data-testid={`button-replace-prepaid-${r.id}`}
-                      className="text-muted-foreground hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+                      className="text-muted-foreground hover:text-brand-soft-foreground transition-colors"
                     >
                       <ArrowLeftRight className="h-3 w-3" />
                     </button>
@@ -132,10 +132,7 @@ export function AgentCardTable(props: AgentCardTableProps) {
             visibleOpenPartial.map((r, rowIdx) => (
               <tr
                 key={r.id}
-                className={cn(
-                  "border-b",
-                  r.allocationStatus === "Partially Cleared" && "bg-amber-50/80 dark:bg-amber-950/20"
-                )}
+                className={cn("border-b", r.allocationStatus === "Partially Cleared" && "bg-warning-soft/80")}
               >
                 <td className="py-0.5 px-2 font-mono font-semibold text-center">{r.containerNumber}</td>
                 <td className="py-0.5 px-2 text-center">{r.supplierCode ?? "—"}</td>
@@ -176,7 +173,7 @@ export function AgentCardTable(props: AgentCardTableProps) {
                       onClick={() => moveRow(r.id, "up")}
                       title={t("git-mockup.moveUp")}
                       data-testid={`button-move-up-${r.id}`}
-                      className="disabled:opacity-20 hover:text-blue-600 dark:hover:text-blue-400 text-muted-foreground transition-colors"
+                      className="disabled:opacity-20 hover:text-brand-soft-foreground text-muted-foreground transition-colors"
                     >
                       <ArrowUp className="h-3 w-3" />
                     </button>
@@ -185,7 +182,7 @@ export function AgentCardTable(props: AgentCardTableProps) {
                       onClick={() => moveRow(r.id, "down")}
                       title={t("git-mockup.moveDown")}
                       data-testid={`button-move-down-${r.id}`}
-                      className="disabled:opacity-20 hover:text-blue-600 dark:hover:text-blue-400 text-muted-foreground transition-colors"
+                      className="disabled:opacity-20 hover:text-brand-soft-foreground text-muted-foreground transition-colors"
                     >
                       <ArrowDown className="h-3 w-3" />
                     </button>
@@ -201,10 +198,10 @@ export function AgentCardTable(props: AgentCardTableProps) {
               const isDebit = rawBal > 0;
               const isCredit = rawBal < 0;
               const baseCls = isDebit
-                ? "bg-green-600 text-white font-bold"
+                ? "bg-success-strong text-white font-bold"
                 : isCredit
                   ? "bg-destructive text-white font-bold"
-                  : "bg-slate-500 text-white font-bold";
+                  : "bg-muted-foreground text-white font-bold";
               const balLabel = isDebit ? "Dr" : isCredit ? "Cr" : "";
               if (hasAdjustments && adjustedBalance !== null) {
                 if (isReconciled)
@@ -222,10 +219,10 @@ export function AgentCardTable(props: AgentCardTableProps) {
                   isMismatch && !allBudgetDesignated
                     ? "bg-destructive text-white font-bold"
                     : adjustedBalance > 0
-                      ? "bg-green-600 text-white font-bold"
+                      ? "bg-success-strong text-white font-bold"
                       : adjustedBalance < 0
                         ? "bg-destructive text-white font-bold"
-                        : "bg-slate-500 text-white font-bold";
+                        : "bg-muted-foreground text-white font-bold";
                 const adjRowCls = resolveAdjRowCls();
                 return <AgentBalanceRow className={adjRowCls} amount={adjAbs} side={adjLabel} mergedTrailingCells />;
               }

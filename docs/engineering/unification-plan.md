@@ -75,6 +75,7 @@ These have no agreed shared version yet. Each gets one, then a rule.
 | Failed loads, the business day and containers on the way | `FailedLoadBanner`, `companyBusinessDate`, `FACTORY_CONTAINERS_ON_THE_WAY` | A company with no time zone uses Beirut time: `companyTimeZone` in `shared/companyTimeZone.ts` |
 | Currency signs, charge currencies and avatar colours | `shared/currencyCatalog.ts`, `client/src/lib/avatars.ts` | Nothing |
 | Status, type and role badges | `client/src/lib/statusColors.ts` | Solid fills and chart categories |
+| Colours written on a page (`bg-blue-600`) | The tokens in `client/src/styles/foundation/index-theme-tokens.css` and `index-brand-tone-tokens.css`: `brand` for the module colour, `success`, `warning`, `destructive`, `ink` for dark panels, `tone-*` where colours only tell things apart | Nothing: the `theme-token-ratchet` baseline is 0 |
 | Colours in the stylesheet of one page | `hsl(var(--shell-hue) ...)`, which follows the module | The stylesheets themselves: 32 hold layout as well as colour. Move one page at a time |
 | Dollar amounts, page titles, tabs, buttons and browser export code | `formatUsd` in `@/lib/format`, `PageHeader` or `PlainPageTitle`, `useHubQueryState`, the sizes of `Button`, `@/lib/exportFile` | Nothing: the UI ratchet is at 0 for all five. Two tab groups inside a pop-up say why they are not in the address |
 | Buttons that show a save in progress | `isLoading` on `Button` | 61 files that would grow past the size limit |

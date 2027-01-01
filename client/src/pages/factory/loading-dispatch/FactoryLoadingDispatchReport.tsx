@@ -48,7 +48,7 @@ export default function FactoryLoadingDispatchReport() {
     <header className="dispatch-print-block space-y-3 border-b border-border pb-4">
       <div className="flex flex-wrap justify-between gap-3">
         <div className="flex items-start gap-3">
-          <div className="rounded-xl bg-blue-600 p-3 text-white dispatch-print-hide">
+          <div className="rounded-xl bg-brand p-3 text-white dispatch-print-hide">
             <Truck className="h-6 w-6" />
           </div>
           <div>
@@ -86,7 +86,7 @@ export default function FactoryLoadingDispatchReport() {
   );
   return (
     <div
-      className="h-full min-w-0 overflow-y-auto bg-slate-50/90 p-3 pb-12 dark:bg-[hsl(var(--factory-hue)_56%_7%)] sm:p-5 lg:p-7"
+      className="h-full min-w-0 overflow-y-auto bg-muted/90 p-3 pb-12 dark:bg-[hsl(var(--factory-hue)_56%_7%)] sm:p-5 lg:p-7"
       data-testid="factory-dispatch-print-report"
     >
       <FactoryLoadingDispatchReportPrintStyles />
@@ -109,7 +109,7 @@ export default function FactoryLoadingDispatchReport() {
         {report && (
           <article
             id="factory-dispatch-paper"
-            className="space-y-5 rounded-2xl border bg-white p-4 text-foreground shadow-sm dark:border-slate-700 dark:bg-[hsl(var(--factory-hue)_53%_13%)] sm:p-6"
+            className="space-y-5 rounded-2xl border bg-white p-4 text-foreground shadow-sm dark:border-border dark:bg-[hsl(var(--factory-hue)_53%_13%)] sm:p-6"
           >
             {renderTruck(report)}
             {report.notices.length > 0 && <AlertTriangleSection report={report} />}
@@ -150,7 +150,7 @@ export default function FactoryLoadingDispatchReport() {
               <h2 className="text-sm font-bold">{t("factory-loading.recentActivity")}</h2>
               <p className="text-[11px] text-muted-foreground">{t("factory-loading.theExcelExportIncludes")}</p>
               {report.audit.length > 0 ? (
-                <div className="dispatch-print-table overflow-x-auto rounded-lg border dark:border-slate-700">
+                <div className="dispatch-print-table overflow-x-auto rounded-lg border dark:border-border">
                   <DataTable
                     columns={[
                       { id: "event", header: t("factory-loading.event"), cell: (a) => renderCode(a.eventType) },
@@ -163,7 +163,7 @@ export default function FactoryLoadingDispatchReport() {
                     ]}
                     rows={report.audit.slice(0, 40)}
                     rowKey={(a) => a.id}
-                    rowProps={() => ({ className: "dark:border-slate-700" })}
+                    rowProps={() => ({ className: "dark:border-border" })}
                     minimumWidth="500px"
                     mobileLayout="scroll"
                     wrapperClassName="rounded-none border-0"
@@ -174,7 +174,7 @@ export default function FactoryLoadingDispatchReport() {
               )}
             </section>
 
-            <footer className="dispatch-print-block flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-[11px] text-muted-foreground dark:border-slate-700">
+            <footer className="dispatch-print-block flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-[11px] text-muted-foreground dark:border-border">
               <p className="flex items-center gap-2">
                 <ShieldCheck className="h-3.5 w-3.5 dispatch-print-hide" />{" "}
                 {t("factory-loading.dispatchVerificationOnlyNo")}

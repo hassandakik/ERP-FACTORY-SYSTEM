@@ -18,9 +18,9 @@ export function FactoryCustomersContent({
   const { t } = useModuleTranslation(factorySalesCatalog);
   return (
     <div className="grid grid-cols-2 gap-3 xl:grid-cols-4" data-testid="customer-balance-summary">
-      <div className="rounded-2xl border border-blue-500/25 bg-blue-500/5 p-3 shadow-sm sm:p-4 dark:border-blue-400/30 dark:bg-blue-500/10">
+      <div className="rounded-2xl border border-brand/25 bg-brand/5 p-3 shadow-sm sm:p-4">
         <div className="flex items-center gap-3">
-          <span className="rounded-xl bg-blue-500/15 p-2.5 text-blue-600 dark:text-blue-400">
+          <span className="rounded-xl bg-brand/15 p-2.5 text-brand-soft-foreground">
             <Users className="h-5 w-5" />
           </span>
           <TotalCustomersSection customers={customers} />
@@ -58,9 +58,9 @@ export function FactoryCustomersContent({
           </div>
         </div>
       </div>
-      <div className="rounded-2xl border border-violet-500/25 bg-violet-500/5 p-3 shadow-sm sm:p-4 dark:border-violet-400/30 dark:bg-violet-500/10">
+      <div className="rounded-2xl border border-brand/25 bg-brand/5 p-3 shadow-sm sm:p-4">
         <div className="flex items-center gap-3">
-          <span className="rounded-xl bg-violet-500/15 p-2.5 text-violet-600 dark:text-violet-400">
+          <span className="rounded-xl bg-brand/15 p-2.5 text-brand-soft-foreground">
             <Scale className="h-5 w-5" />
           </span>
           <div className="min-w-0">

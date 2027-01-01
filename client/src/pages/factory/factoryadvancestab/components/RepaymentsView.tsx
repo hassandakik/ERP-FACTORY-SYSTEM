@@ -105,8 +105,8 @@ function RepaymentStats({ totalRepaid, count }: { totalRepaid: number; count: nu
       </Card>
       <Card>
         <CardContent className="p-4 flex items-center gap-3">
-          <div className="p-2 rounded-md bg-blue-100 dark:bg-blue-900/30">
-            <Banknote className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+          <div className="p-2 rounded-md bg-brand-soft">
+            <Banknote className="h-5 w-5 text-brand-soft-foreground" />
           </div>
           <div>
             <p className="text-xs text-muted-foreground">{t("factory-payroll.totalRepayments")}</p>

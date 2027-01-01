@@ -302,7 +302,7 @@ function TotalSection({ totalToClear }: { totalToClear: number }) {
   return (
     <div className="flex items-center justify-between px-3 py-2 bg-muted/50 border-t text-sm font-semibold">
       <span>{t("factory-staff.total")}</span>
-      <span className="font-mono text-blue-700 dark:text-blue-400">{formatUsdOrZero(totalToClear)}</span>
+      <span className="font-mono text-brand-soft-foreground">{formatUsdOrZero(totalToClear)}</span>
     </div>
   );
 }

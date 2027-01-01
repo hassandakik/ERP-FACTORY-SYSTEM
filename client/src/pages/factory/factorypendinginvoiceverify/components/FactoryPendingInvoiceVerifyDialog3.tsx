@@ -27,7 +27,7 @@ export function FactoryPendingInvoiceVerifyDialog3({ model }: { model: Model }) 
           </DialogTitle>
         </DialogHeader>
         <p className="text-sm text-muted-foreground shrink-0">{t("factory-sales.theseItemsHaveNo")}</p>
-        <div className="overflow-y-auto rounded-md border border-warning-soft-border bg-warning-soft divide-y divide-amber-200 dark:divide-amber-800 min-h-0">
+        <div className="overflow-y-auto rounded-md border border-warning-soft-border bg-warning-soft divide-y divide-warning-soft-border min-h-0">
           {unpricedItems.map((name, i) => (
             <div key={i} className="flex items-center gap-2 px-3 py-2">
               <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-warning-soft-foreground" />

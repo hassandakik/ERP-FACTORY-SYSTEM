@@ -87,7 +87,7 @@ export function GitDetailFlatTable({ rows, scope }: { rows: EnrichedContainerApi
             {filtered.map((r) => (
               <TableRow
                 key={r.id}
-                className={cn("transition-colors hover:bg-violet-500/10", getRealRowBg(r))}
+                className={cn("transition-colors hover:bg-brand/10", getRealRowBg(r))}
                 data-testid={`row-git-${r.containerNumber}`}
               >
                 <TableCell className="font-mono font-semibold">{r.containerNumber}</TableCell>

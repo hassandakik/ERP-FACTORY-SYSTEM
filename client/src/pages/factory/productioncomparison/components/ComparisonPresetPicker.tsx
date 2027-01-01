@@ -37,7 +37,7 @@ export function ComparisonPresetPicker({ preset, onChange }: { preset: Preset; o
       </div>
       <Select value={preset} onValueChange={(value) => onChange(value as Preset)}>
         <SelectTrigger
-          className="col-span-2 h-10 w-full rounded-xl border-blue-500/25 bg-background/60 sm:w-60 xl:hidden"
+          className="col-span-2 h-10 w-full rounded-xl border-brand/25 bg-background/60 sm:w-60 xl:hidden"
           aria-label={t("factory-production.comparisonPeriod")}
           data-testid="select-comparison-preset"
         >

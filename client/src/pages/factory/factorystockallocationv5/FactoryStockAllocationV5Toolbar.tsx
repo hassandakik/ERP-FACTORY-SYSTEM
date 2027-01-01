@@ -20,14 +20,14 @@ export function FactoryStockAllocationV5Toolbar({
         onClick={() => model.setShowNegativeOnly((v) => !v)}
         data-testid="button-v5-toggle-negative-only"
         aria-pressed={model.showNegativeOnly}
-        className="flex items-center gap-2 text-foreground hover:text-violet-500"
+        className="flex items-center gap-2 text-foreground hover:text-brand-soft-foreground"
       >
         {tNode("factory-sales.negativeOnly2", {
           span: (
             <span
               className={cn(
                 "relative h-5 w-9 shrink-0 rounded-full transition-colors",
-                model.showNegativeOnly ? "bg-violet-600" : "bg-muted-foreground/30"
+                model.showNegativeOnly ? "bg-brand" : "bg-muted-foreground/30"
               )}
             >
               <span
@@ -45,14 +45,14 @@ export function FactoryStockAllocationV5Toolbar({
         onClick={() => model.setShowGarbageWipers((v) => !v)}
         data-testid="button-v5-toggle-garbage-wipers"
         aria-pressed={model.showGarbageWipers}
-        className="flex items-center gap-2 text-foreground hover:text-violet-500"
+        className="flex items-center gap-2 text-foreground hover:text-brand-soft-foreground"
       >
         {tNode("factory-sales.showGarbageWipers2", {
           span: (
             <span
               className={cn(
                 "relative h-5 w-9 shrink-0 rounded-full transition-colors",
-                model.showGarbageWipers ? "bg-violet-600" : "bg-muted-foreground/30"
+                model.showGarbageWipers ? "bg-brand" : "bg-muted-foreground/30"
               )}
             >
               <span
@@ -142,14 +142,14 @@ function ShowZeroRowsSection({ model }: { model: ReturnType<typeof useFactorySto
       onClick={() => model.setHideZero((v) => !v)}
       data-testid="button-v5-toggle-zero"
       aria-pressed={!model.hideZero}
-      className="flex items-center gap-2 text-foreground hover:text-violet-500"
+      className="flex items-center gap-2 text-foreground hover:text-brand-soft-foreground"
     >
       {tNode("factory-sales.showZeroRows", {
         span: (
           <span
             className={cn(
               "relative h-5 w-9 shrink-0 rounded-full transition-colors",
-              !model.hideZero ? "bg-violet-600" : "bg-muted-foreground/30"
+              !model.hideZero ? "bg-brand" : "bg-muted-foreground/30"
             )}
           >
             <span

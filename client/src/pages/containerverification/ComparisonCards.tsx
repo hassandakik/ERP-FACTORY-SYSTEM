@@ -253,7 +253,7 @@ function PriceDiffCard({ items }: { items: ComparisonItem[] }) {
 
   return (
     <BreakdownCard
-      icon={<DollarSign className="h-4 w-4 text-blue-500" />}
+      icon={<DollarSign className="h-4 w-4 text-brand-soft-foreground" />}
       title={t("containerverification.priceDifferences")}
       items={items}
       columns={[

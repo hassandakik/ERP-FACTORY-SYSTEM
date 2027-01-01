@@ -89,8 +89,8 @@ export function ContainerSpView(props: ContainerSpViewProps) {
       {props.hasLoadedSources && (
         <div className="flex flex-wrap gap-3" data-testid="sp-container-summary">
           <ContainersSection visibleContainers={visibleContainers} />
-          <div className="rounded-lg bg-blue-500/10 px-3 py-2 flex items-center gap-2">
-            <Truck className="h-4 w-4 text-blue-600" />
+          <div className="rounded-lg bg-brand/10 px-3 py-2 flex items-center gap-2">
+            <Truck className="h-4 w-4 text-brand-soft-foreground" />
             <strong className="text-sm">{otwContainers.length}</strong>
             <span className="text-xs text-muted-foreground">OTW</span>
           </div>

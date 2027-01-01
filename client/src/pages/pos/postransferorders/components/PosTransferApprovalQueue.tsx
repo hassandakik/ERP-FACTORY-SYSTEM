@@ -157,10 +157,10 @@ export function PosTransferApprovalQueue() {
   const pending = destinations.reduce((sum, destination) => sum + destination.transferCount, 0);
 
   return (
-    <Card className="overflow-hidden border-blue-500/30" data-testid="pos-transfer-approval-queue">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-blue-500/5 p-4">
+    <Card className="overflow-hidden border-brand/30" data-testid="pos-transfer-approval-queue">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-brand/5 p-4">
         <div className="flex items-center gap-2">
-          <ShieldCheck className="h-5 w-5 text-blue-500" />
+          <ShieldCheck className="h-5 w-5 text-brand-soft-foreground" />
           <div>
             <h3 className="font-semibold">{t("pos.posTransferApprovalQueue.approveStockTransferOrders")}</h3>
             <p className="text-xs text-muted-foreground">

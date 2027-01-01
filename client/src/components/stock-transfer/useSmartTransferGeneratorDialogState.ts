@@ -17,7 +17,7 @@ export function classificationBadge(classification: PerformanceClassification): 
     case "good_seller":
       return "border-success-soft-border bg-success-soft text-success-soft-foreground";
     case "normal_seller":
-      return "border-blue-300 bg-blue-50 text-blue-700 dark:border-blue-700 dark:bg-blue-950/40 dark:text-blue-300";
+      return "border-brand-soft-border bg-brand-soft text-brand-soft-foreground";
     case "slow_seller":
       return "border-warning-soft-border bg-warning-soft text-warning-soft-foreground";
     case "overstocked":

@@ -219,7 +219,7 @@ export default function ProductionComparison({ embedded = false }: EmbeddablePag
           {/* Existing batch metrics remain available and keep the same filters. */}
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl border border-border/60 bg-muted/25 px-4 py-3 text-xs text-muted-foreground">
             <span className="inline-flex items-center gap-2 font-semibold text-foreground">
-              <Layers3 className="h-4 w-4 text-blue-500" /> {t("factory-production.mixBatches2")}
+              <Layers3 className="h-4 w-4 text-brand-soft-foreground" /> {t("factory-production.mixBatches2")}
             </span>
             <span>
               {tNode("factory-production.batchesKg", {

@@ -79,7 +79,7 @@ export default function ProformaAddLine() {
                 data-testid={`button-item-${item.id}`}
               >
                 {added && (
-                  <span className="absolute top-2 end-2 bg-green-500 text-white rounded-full p-0.5">
+                  <span className="absolute top-2 end-2 bg-success-strong text-white rounded-full p-0.5">
                     <Check className="h-3 w-3" />
                   </span>
                 )}
@@ -133,10 +133,10 @@ export default function ProformaAddLine() {
             data-testid="button-autosave-toggle"
             title={autoSave ? t("factory-sales.autosaveOnItemsAdded") : t("factory-sales.autosaveOffPressAdd")}
           >
-            <Zap className={`h-4 w-4 ${autoSave ? "fill-green-500 text-success-soft-foreground" : ""}`} />
+            <Zap className={`h-4 w-4 ${autoSave ? "fill-success text-success-soft-foreground" : ""}`} />
             <span className="hidden sm:inline">{t("factory-sales.autosave")}</span>
             <span
-              className={`w-8 h-4 rounded-full relative transition-colors ${autoSave ? "bg-green-500" : "bg-muted-foreground/30"}`}
+              className={`w-8 h-4 rounded-full relative transition-colors ${autoSave ? "bg-success" : "bg-muted-foreground/30"}`}
             >
               <span
                 className={`absolute top-0.5 w-3 h-3 rounded-full bg-white shadow-sm transition-transform ${autoSave ? "translate-x-4" : "translate-x-0.5"}`}
@@ -194,7 +194,7 @@ export default function ProformaAddLine() {
           {autoSave && autoSaveCountdown > 0 && (
             <div className="absolute top-0 start-0 end-0 h-1 bg-muted overflow-hidden rounded-none">
               <div
-                className="h-full bg-green-500 transition-all duration-100"
+                className="h-full bg-success transition-all duration-100"
                 style={{ width: `${autoSaveCountdown}%` }}
               />
             </div>
@@ -206,7 +206,7 @@ export default function ProformaAddLine() {
                   <p className="text-sm font-semibold truncate">{selectedItem.name}</p>
                   {autoSave && (
                     <span className="text-xs text-success-soft-foreground flex items-center gap-0.5 shrink-0">
-                      <Zap className="h-3 w-3 fill-green-500" />
+                      <Zap className="h-3 w-3 fill-success" />
                       {addMutation.isPending ? t("factory-sales.saving") : t("factory-sales.autoAdding")}
                     </span>
                   )}

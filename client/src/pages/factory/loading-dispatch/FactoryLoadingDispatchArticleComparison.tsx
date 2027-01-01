@@ -71,7 +71,7 @@ export function FactoryLoadingDispatchArticleComparison({
           clear={headers.clear}
         />
       )}
-      <div className="dispatch-print-table overflow-x-auto rounded-lg border dark:border-slate-700">
+      <div className="dispatch-print-table overflow-x-auto rounded-lg border dark:border-border">
         <MobileCardsTable className="w-full min-w-[750px] text-start text-xs">
           <ArticleHeadings headers={headers} />
           <tbody className={separatePrintRows ? "dispatch-print-hide" : undefined}>
@@ -127,7 +127,7 @@ function ArticleTotals({ rows, className }: { rows: readonly DispatchArticleRow[
 
 function ArticleRow({ row: a }: { row: DispatchArticleRow }) {
   return (
-    <tr className="border-t dark:border-slate-700">
+    <tr className="border-t dark:border-border">
       <td className="px-2 py-2">
         <p className="font-mono font-semibold">{a.articleCode}</p>
         <p className="text-muted-foreground">{a.productName}</p>

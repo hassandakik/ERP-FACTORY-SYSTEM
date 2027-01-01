@@ -43,8 +43,7 @@ function getKindMeta(row: RawStockHistoryRow) {
   if (row.kind === "receipt") {
     return {
       icon: Container,
-      badgeClass:
-        "bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 border-blue-200 dark:border-blue-800",
+      badgeClass: "bg-brand-soft text-brand-soft-foreground border-brand-soft-border",
       label: factoryRawText("factory-raw.offloadReceipt"),
       sign: "+" as const,
     };

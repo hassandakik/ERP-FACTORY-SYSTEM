@@ -242,7 +242,7 @@ export function BalesHistoryTableBodySection({
                                 title={t("factory-stock.returnBaleToStock")}
                                 data-testid={`button-return-to-stock-${bale.id}`}
                               >
-                                <Undo2 className="h-4 w-4 text-blue-500" />
+                                <Undo2 className="h-4 w-4 text-brand-soft-foreground" />
                               </Button>
                             )}
                           {canChangeExistingRecords && myAccess?.fullAccess && (

@@ -129,7 +129,7 @@ export function TransferWhatsAppSection() {
         data-testid="button-toggle-transfer-wa"
       >
         <div className="flex items-center gap-3">
-          <ArrowLeftRight className="h-4 w-4 text-blue-500" />
+          <ArrowLeftRight className="h-4 w-4 text-brand-soft-foreground" />
           <div className="text-start">
             <p className="text-sm font-medium">{t("settings-whatsapp.stockTransfersWhatsapp")}</p>
             <p className="text-xs text-muted-foreground">{t("settings-whatsapp.sendATransferImage")}</p>

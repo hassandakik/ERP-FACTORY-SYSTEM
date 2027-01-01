@@ -12,7 +12,7 @@ export function DocIndicator({ count, onClick }: { count: number; onClick: () =>
   return (
     <button
       onClick={onClick}
-      className="group flex items-center gap-1.5 rounded-md px-1.5 py-1 -mx-1.5 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-blue-500 dark:hover:bg-blue-500/10"
+      className="group flex items-center gap-1.5 rounded-md px-1.5 py-1 -mx-1.5 hover:bg-brand-soft focus-visible:outline-2 focus-visible:outline-brand"
       data-testid="button-open-docs"
     >
       {count > 0 ? (

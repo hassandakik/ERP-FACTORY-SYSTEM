@@ -66,13 +66,13 @@ export function ContainerListViewTableBody({
         return [
           <TableRow
             key={`supplier-${supplierKey}`}
-            className="cursor-pointer border-b border-border/60 bg-muted/30 transition-colors hover:bg-blue-500/10 dark:bg-slate-800/50 dark:hover:bg-slate-800/90"
+            className="cursor-pointer border-b border-border/60 bg-muted/30 transition-colors hover:bg-brand/10"
             onClick={() => toggleSupplier(supplierKey)}
             data-testid={`row-supplier-group-${supplierKey}`}
           >
             <TableCell className="w-10 py-3.5">
               {isExpanded ? (
-                <ChevronDown className="h-4 w-4 text-blue-600 dark:text-blue-300" />
+                <ChevronDown className="h-4 w-4 text-brand-soft-foreground" />
               ) : (
                 <ChevronRight className="h-4 w-4 text-muted-foreground rtl:-scale-x-100" />
               )}
@@ -107,8 +107,8 @@ export function ContainerListViewTableBody({
                     data-testid={`row-factory-container-${c.id}`}
                     className={
                       selectedIds.has(c.id)
-                        ? "border-border/40 bg-blue-500/10 dark:bg-blue-500/15"
-                        : "border-border/40 transition-colors hover:bg-blue-500/5 dark:hover:bg-blue-400/10"
+                        ? "border-border/40 bg-brand/10"
+                        : "border-border/40 transition-colors hover:bg-brand/5"
                     }
                   >
                     <TableCell className="w-10 ps-6">
@@ -127,7 +127,7 @@ export function ContainerListViewTableBody({
                     </TableCell>
                     <TableCell className="font-mono font-semibold tabular-nums">
                       <button
-                        className="cursor-pointer text-start text-blue-700 hover:text-blue-600 hover:underline dark:text-blue-300 dark:hover:text-blue-200"
+                        className="cursor-pointer text-start text-brand-soft-foreground hover:text-brand-soft-foreground hover:underline"
                         onClick={() => onView(c)}
                         data-testid={`button-view-container-${c.id}`}
                       >
@@ -230,7 +230,7 @@ function renderContainerActions({
                   aria-label={recordChanges.reason ?? factoryContainersText("factory-containers.addPostOffloadCharges")}
                   data-testid={`button-post-offload-charges-${c.id}`}
                 >
-                  <PlusCircle className="h-4 w-4 text-blue-500" />
+                  <PlusCircle className="h-4 w-4 text-brand-soft-foreground" />
                 </Button>
               </TooltipTrigger>
               <TooltipContent>
@@ -288,7 +288,7 @@ function ContainersSection({ supplierName, count }: { supplierName: string; coun
   const { tNode } = useModuleTranslation(factoryContainersCatalog);
   return (
     <div className="flex items-center gap-2.5">
-      <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-violet-500/10 text-violet-600 dark:text-violet-300">
+      <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-brand/10 text-brand-soft-foreground">
         <Building2 className="h-4 w-4" />
       </span>
       <span className="text-sm font-semibold tracking-tight">{supplierName}</span>

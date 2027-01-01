@@ -32,10 +32,7 @@ function OriginalBatchesCard({
   const fmtMoney = useCompactDisplayUsdFormatter();
   const fmtRate = (value: number) => fmtMoney(value, 3, 4);
   return (
-    <Card
-      className="border-warning-soft-border bg-amber-50/60 dark:bg-amber-950/20"
-      data-testid="card-original-batches"
-    >
+    <Card className="border-warning-soft-border bg-warning-soft/60" data-testid="card-original-batches">
       <CardHeader className="flex flex-row items-center justify-between gap-1 space-y-0 pb-2">
         <CardTitle className="text-xs font-bold uppercase tracking-wide text-warning-soft-foreground flex items-center gap-1.5">
           <FlaskConical className="h-3.5 w-3.5" />
@@ -106,7 +103,7 @@ function WipersGarbageCard({
   const { t } = useModuleTranslation(factoryProductionCatalog);
   const fmtMoney = useCompactDisplayUsdFormatter();
   return (
-    <Card className="border-destructive-soft-border bg-red-50/60 dark:bg-red-950/20" data-testid="card-wipers-garbage">
+    <Card className="border-destructive-soft-border bg-destructive-soft/60" data-testid="card-wipers-garbage">
       <CardHeader className="flex flex-row items-center justify-between gap-1 space-y-0 pb-2">
         <CardTitle className="text-xs font-bold uppercase tracking-wide text-destructive-soft-foreground flex items-center gap-1.5">
           <Trash2 className="h-3.5 w-3.5" />
@@ -161,12 +158,9 @@ function BalanceOnTableCard({
 }: Pick<ProductionPanelProps, "costsHidden" | "data" | "isLoading">) {
   const { t } = useModuleTranslation(factoryProductionCatalog);
   return (
-    <Card
-      className="min-w-0 border-violet-200 dark:border-violet-800/50 bg-violet-50/60 dark:bg-violet-950/20"
-      data-testid="card-balance-on-table"
-    >
+    <Card className="min-w-0 border-brand-soft-border bg-brand-soft/60" data-testid="card-balance-on-table">
       <CardHeader className="flex flex-row items-center justify-between gap-1 space-y-0 pb-2">
-        <CardTitle className="text-xs font-bold uppercase tracking-wide text-violet-700 dark:text-violet-400 flex items-center gap-1.5">
+        <CardTitle className="text-xs font-bold uppercase tracking-wide text-brand-soft-foreground flex items-center gap-1.5">
           <Scale className="h-3.5 w-3.5" />
           {t("factory-production.overallBalanceOnTable3")}
         </CardTitle>
@@ -223,11 +217,8 @@ function FilteredTableBalance({ costsHidden, data }: Pick<ProductionPanelProps, 
   const fmtMoney = useCompactDisplayUsdFormatter();
   const fmtRate = (value: number) => fmtMoney(value, 3, 4);
   return (
-    <div
-      className="space-y-0.5 border-t border-violet-200 dark:border-violet-800/50 pt-2"
-      data-testid="card-filtered-balance-on-table"
-    >
-      <div className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-wide text-teal-700 dark:text-teal-400">
+    <div className="space-y-0.5 border-t border-brand-soft-border pt-2" data-testid="card-filtered-balance-on-table">
+      <div className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-wide text-tone-teal-ink">
         <Filter className="h-3 w-3 shrink-0" />
         {t("factory-production.filteredBalanceOnTable")}
         <FilteredBalanceDirection data={data} />

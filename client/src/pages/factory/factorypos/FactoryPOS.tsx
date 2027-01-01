@@ -61,26 +61,26 @@ function FactoryPOSScreen() {
       {/* Display-only KPIs reuse the existing cart totals, without recalculating them. */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3" aria-label={t("factory-sales.currentSaleOverview")}>
         <div
-          className="flex items-center justify-between rounded-2xl border border-blue-500/25 bg-blue-600/15 p-4 shadow-sm"
+          className="flex items-center justify-between rounded-2xl border border-brand/25 bg-brand/15 p-4 shadow-sm"
           data-testid="pos-kpi-items"
         >
           <div>
             <p className="text-xs font-medium text-muted-foreground">{t("factory-sales.items")}</p>
             <p className="mt-1 text-2xl font-bold tabular-nums">{model.validRows.length}</p>
           </div>
-          <span className="rounded-xl bg-blue-500/15 p-3 text-blue-600 dark:text-blue-400">
+          <span className="rounded-xl bg-brand/15 p-3 text-brand-soft-foreground">
             <Package className="h-6 w-6" />
           </span>
         </div>
         <div
-          className="flex items-center justify-between rounded-2xl border border-violet-500/25 bg-blue-600/15 p-4 shadow-sm"
+          className="flex items-center justify-between rounded-2xl border border-brand/25 bg-brand/15 p-4 shadow-sm"
           data-testid="pos-kpi-qty"
         >
           <div>
             <p className="text-xs font-medium text-muted-foreground">{t("factory-sales.qty")}</p>
             <p className="mt-1 text-2xl font-bold tabular-nums">{model.totalQty}</p>
           </div>
-          <span className="rounded-xl bg-violet-500/15 p-3 text-violet-600 dark:text-violet-400">
+          <span className="rounded-xl bg-brand/15 p-3 text-brand-soft-foreground">
             <Layers3 className="h-6 w-6" />
           </span>
         </div>

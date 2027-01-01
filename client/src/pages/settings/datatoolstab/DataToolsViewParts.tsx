@@ -43,7 +43,7 @@ export function ToolCard({
   const iconStyles = {
     primary: "bg-primary/10 text-primary",
     amber: "bg-warning-soft text-warning-soft-foreground",
-    blue: "bg-blue-500/10 text-blue-600 dark:text-blue-400",
+    blue: "bg-brand/10 text-brand-soft-foreground",
   };
 
   return (

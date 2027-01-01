@@ -68,10 +68,10 @@ export function getRemainingBales(order: OrderLike): number {
 /** Color only the loaded Bales quantities, not the Remaining column. */
 export function getLoadedBalesColorClass(loadedBales: number): string {
   if (loadedBales >= 500) {
-    return "inline-block rounded-md bg-emerald-700 px-2 py-0.5 text-white dark:bg-emerald-700";
+    return "inline-block rounded-md bg-success-strong px-2 py-0.5 text-white";
   }
   if (loadedBales >= 450) {
-    return "inline-block rounded-md bg-lime-100 px-2 py-0.5 text-lime-900 dark:bg-lime-900/60 dark:text-lime-200";
+    return "inline-block rounded-md bg-tone-lime/15 px-2 py-0.5 text-tone-lime-ink";
   }
   return "";
 }
@@ -184,8 +184,11 @@ type InvoiceExtras = Pick<CustomerOrder, "freightAmount" | "otherChargesTotal" |
 /** Sum visible charges in cents, including each order's posted trips once. */
 export function invoiceExtrasTotal(orders: InvoiceExtras[]): number {
   const cents = (value?: string) => Math.round((Number(value) || 0) * 100);
-  return orders.reduce(
-    (total, order) => total + cents(order.freightAmount) + cents(order.otherChargesTotal) + cents(order.tripChargesTotal),
-    0
-  ) / 100;
+  return (
+    orders.reduce(
+      (total, order) =>
+        total + cents(order.freightAmount) + cents(order.otherChargesTotal) + cents(order.tripChargesTotal),
+      0
+    ) / 100
+  );
 }

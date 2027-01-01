@@ -103,7 +103,7 @@ export function FactoryStockAllocationV5Dialog4({ model }: { model: Model }) {
                         )}
                       </div>
                       <div className="text-end font-mono tabular-nums">
-                        <span className="text-blue-600 dark:text-blue-400">{order.loadedBaleCount}</span>
+                        <span className="text-brand-soft-foreground">{order.loadedBaleCount}</span>
                         <span className="text-muted-foreground ms-0.5">{t("factory-sales.bales3")}</span>
                       </div>
                       <div className="text-end text-muted-foreground tabular-nums">

@@ -52,7 +52,7 @@ export default function FactoryLoadingDispatch() {
 
   return (
     <div
-      className="flex h-full min-w-0 flex-col overflow-y-auto bg-slate-50/70 dark:bg-[hsl(var(--factory-hue)_56%_7%)]"
+      className="flex h-full min-w-0 flex-col overflow-y-auto bg-muted/70 dark:bg-[hsl(var(--factory-hue)_56%_7%)]"
       data-testid="factory-loading-dispatch-page"
     >
       <div className="mx-auto w-full max-w-[1480px] space-y-5 p-3 pb-10 sm:p-5 lg:p-7">

@@ -112,32 +112,32 @@ export default function FactorySheetsAndSacks(props: EmbeddablePageProps) {
               value: stats.sheets.toLocaleString(),
               detail: factoryStockText("factory-stock.value2", { sheetValue: formatUsd(stats.sheetValue, 2) }),
               icon: Layers,
-              colors: "bg-blue-50 border-blue-200/80 dark:bg-blue-950 dark:border-blue-500/40",
-              iconColors: "bg-blue-600 text-white",
+              colors: "bg-brand-soft border-brand-soft-border",
+              iconColors: "bg-brand text-white",
             },
             {
               label: t("factory-stock.totalSacks"),
               value: stats.sacks.toLocaleString(),
               detail: factoryStockText("factory-stock.value3", { sackValue: formatUsd(stats.sackValue, 2) }),
               icon: ShoppingBag,
-              colors: "bg-success-soft border-emerald-200/80 dark:bg-card dark:border-emerald-500/40",
-              iconColors: "bg-emerald-600 text-white",
+              colors: "bg-success-soft border-success-soft-border dark:bg-card",
+              iconColors: "bg-success-strong text-white",
             },
             {
               label: t("factory-stock.allItems"),
               value: items.length.toLocaleString(),
               detail: factoryStockText("factory-stock.activeInventoryEntries"),
               icon: Package,
-              colors: "bg-blue-50 border-violet-200/80 dark:bg-blue-950 dark:border-violet-500/40",
-              iconColors: "bg-violet-600 text-white",
+              colors: "bg-brand-soft border-brand-soft-border",
+              iconColors: "bg-brand text-white",
             },
             {
               label: t("factory-stock.totalValue"),
               value: formatUsd(stats.totalValue, 2),
               detail: factoryStockText("factory-stock.currentInventoryValue"),
               icon: Wallet,
-              colors: "bg-warning-soft border-amber-200/80 dark:bg-card dark:border-amber-500/40",
-              iconColors: "bg-amber-600 text-white",
+              colors: "bg-warning-soft border-warning-soft-border dark:bg-card",
+              iconColors: "bg-warning-strong text-white",
             },
           ].map((metric) => (
             <Card
@@ -194,7 +194,7 @@ export default function FactorySheetsAndSacks(props: EmbeddablePageProps) {
       {/* ─── CURRENT STOCK TAB ───────────────────────────────────────────── */}
       {effectiveTab === "stock" && (
         <>
-          <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm dark:border-slate-700/60 dark:bg-card">
+          <div className="overflow-hidden rounded-2xl border border-border/80 bg-white shadow-sm dark:bg-card">
             <FactorySheetsAndSacksSection
               columnVisible={columnVisible}
               exportStock={exportStock}

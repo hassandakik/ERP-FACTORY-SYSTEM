@@ -91,14 +91,14 @@ export function FilterBar({
         data-testid="otw-advanced-filter-panel"
         className={cn(
           "min-w-0 overflow-hidden rounded-xl border border-border/70 bg-card text-card-foreground shadow-sm",
-          "dark:border-violet-400/20 dark:bg-slate-900  ",
+          "dark:border-brand/20 dark:bg-card  ",
           inSheet && "border-0 shadow-none rounded-none bg-transparent dark:bg-none"
         )}
       >
         {!inSheet && (
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 px-4 py-3">
             <AdvancedFiltersSection />
-            <span className="rounded-full bg-violet-500/10 px-2.5 py-1 text-xs font-medium text-violet-700 dark:text-violet-300">
+            <span className="rounded-full bg-brand/10 px-2.5 py-1 text-xs font-medium text-brand-soft-foreground">
               {tNode("git-containers.active", { activeCount })}
             </span>
           </div>
@@ -308,7 +308,7 @@ function AdvancedFiltersSection() {
   const { t } = useModuleTranslation(gitContainersCatalog);
   return (
     <div className="flex items-center gap-2">
-      <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-500/10 text-violet-600 dark:text-violet-300">
+      <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand/10 text-brand-soft-foreground">
         <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
       </span>
       <div>

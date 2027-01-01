@@ -52,9 +52,9 @@ export const validDate = (value: string) => {
 };
 
 export const avatarStyles = [
-  "bg-sky-500/15 text-sky-500 dark:text-sky-300",
-  "bg-violet-500/15 text-violet-500 dark:text-violet-300",
+  "bg-brand/15 text-brand-soft-foreground",
+  "bg-brand/15 text-brand-soft-foreground",
   "bg-warning-soft text-warning-soft-foreground",
-  "bg-teal-500/15 text-teal-600 dark:text-teal-300",
+  "bg-tone-teal/15 text-tone-teal-ink",
   "bg-destructive-soft text-destructive-soft-foreground",
 ];

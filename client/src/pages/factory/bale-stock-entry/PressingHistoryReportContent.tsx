@@ -28,14 +28,14 @@ export function PressingHistoryReportContent({
         const selected = !!worker.userId && filters.userId === worker.userId;
         const theme = [
           {
-            card: "border-sky-500/35 bg-blue-500/15 shadow-[0_12px_30px_-22px_hsl(var(--factory-hue)_89%_48%_/_0.5)]",
-            tag: "bg-sky-500/15 text-sky-600 dark:text-sky-300",
-            icon: "text-sky-500",
+            card: "border-brand/35 bg-brand/15 shadow-[0_12px_30px_-22px_hsl(var(--factory-hue)_89%_48%_/_0.5)]",
+            tag: "bg-brand/15 text-brand-soft-foreground",
+            icon: "text-brand-soft-foreground",
           },
           {
-            card: "border-violet-500/30 bg-blue-500/15 shadow-[0_12px_30px_-22px_hsl(var(--factory-hue)_91%_65%_/_0.5)]",
-            tag: "bg-violet-500/15 text-violet-600 dark:text-violet-300",
-            icon: "text-violet-500",
+            card: "border-brand/30 bg-brand/15 shadow-[0_12px_30px_-22px_hsl(var(--factory-hue)_91%_65%_/_0.5)]",
+            tag: "bg-brand/15 text-brand-soft-foreground",
+            icon: "text-brand-soft-foreground",
           },
           {
             card: "border-warning-soft-border bg-warning-soft shadow-[0_12px_30px_-22px_rgba(245,158,11,0.45)]",
@@ -102,7 +102,7 @@ export function PressingHistoryReportContent({
         onClick={() => update({ userId: undefined })}
         className={
           "group min-w-0 rounded-2xl border border-success-soft-border bg-success-soft p-4 text-start transition-all hover:-translate-y-0.5 hover:shadow-lg " +
-          (!filters.userId ? "ring-1 ring-emerald-500/35" : "")
+          (!filters.userId ? "ring-1 ring-success/35" : "")
         }
       >
         <AllPressingWorkersSection />

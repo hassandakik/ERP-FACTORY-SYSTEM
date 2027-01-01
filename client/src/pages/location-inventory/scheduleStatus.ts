@@ -117,7 +117,7 @@ export function scheduleStatus(status: string | null) {
     return {
       label: locationInventoryText("location-inventory.sending2"),
       Icon: Clock3,
-      className: "text-blue-600 dark:text-blue-400",
+      className: "text-brand-soft-foreground",
     };
   return null;
 }

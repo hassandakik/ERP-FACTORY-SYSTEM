@@ -57,7 +57,7 @@ export function ProductionBonusWeeklySheetDayCell({
             {day.category || "—"}
           </div>
           {day.linkedMemberIds.length > 1 && (
-            <div className="text-xs font-semibold text-violet-600 dark:text-violet-300">
+            <div className="text-xs font-semibold text-brand-soft-foreground">
               {tNode("factory-production.sharedDailyTargetWorkers", { count: day.linkedMemberIds.length })}
             </div>
           )}
@@ -129,6 +129,6 @@ function bonusCellClass(achieved: boolean, day: BonusSheetDay & { linkedMemberId
   return achieved
     ? "border-success-soft-border bg-success-soft"
     : day.linkedMemberIds.length > 1
-      ? "border-violet-500/30 bg-violet-500/[0.07] dark:bg-violet-500/[0.12]"
+      ? "border-brand/30 bg-brand/[0.07]/[0.12]"
       : "border-border/60 bg-muted/30 hover:bg-muted/60";
 }

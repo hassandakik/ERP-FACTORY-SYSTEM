@@ -158,7 +158,7 @@ export function BrokerOverviewPanel({
       {/* ── Direct Containers (broker-owned, not yet under a linked supplier) ── */}
       {(directContainersLoading || directContainers.length > 0) && (
         <div className="rounded-xl border overflow-hidden">
-          <div className="flex items-center justify-between gap-2 px-4 py-3 border-b bg-amber-50/60 dark:bg-amber-950/20">
+          <div className="flex items-center justify-between gap-2 px-4 py-3 border-b bg-warning-soft/60">
             <div className="flex items-center gap-2">
               <Package className="h-4 w-4 text-warning-soft-foreground" />
               <span className="text-sm font-semibold">

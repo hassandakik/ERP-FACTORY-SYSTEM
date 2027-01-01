@@ -141,8 +141,8 @@ export function PayrollOverview({ payroll }: { payroll: FactoryPayrollState }) {
           Array.from({ length: 5 }).map((_, index) => <Skeleton key={index} className="h-28 rounded-2xl" />)
         ) : (
           <>
-            <div className="flex min-h-28 min-w-0 items-center gap-3 rounded-2xl border border-indigo-200/60 bg-indigo-50/70 p-4 shadow-sm dark:border-indigo-400/20 dark:bg-blue-500/20 ">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600 dark:bg-indigo-400/15 dark:text-indigo-300">
+            <div className="flex min-h-28 min-w-0 items-center gap-3 rounded-2xl border border-brand-soft-border bg-brand-soft/70 p-4 shadow-sm ">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-soft-foreground">
                 <Users className="h-5 w-5" />
               </span>
               <div className="min-w-0">
@@ -153,7 +153,7 @@ export function PayrollOverview({ payroll }: { payroll: FactoryPayrollState }) {
               </div>
             </div>
 
-            <div className="flex min-h-28 min-w-0 items-center gap-3 rounded-2xl border border-border/70 bg-card/80 p-4 shadow-sm dark:bg-slate-900/70">
+            <div className="flex min-h-28 min-w-0 items-center gap-3 rounded-2xl border border-border/70 bg-card/80 p-4 shadow-sm">
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground dark:bg-white/[0.07]">
                 <Layers className="h-5 w-5" />
               </span>
@@ -163,7 +163,7 @@ export function PayrollOverview({ payroll }: { payroll: FactoryPayrollState }) {
               </div>
             </div>
 
-            <div className="flex min-h-28 min-w-0 items-center gap-3 rounded-2xl border border-amber-200/70 bg-amber-50/70 p-4 shadow-sm dark:border-amber-400/20 dark:bg-amber-500/15 ">
+            <div className="flex min-h-28 min-w-0 items-center gap-3 rounded-2xl border border-warning-soft-border bg-warning-soft/70 p-4 shadow-sm ">
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-warning-soft text-warning-soft-foreground">
                 <Clock className="h-5 w-5" />
               </span>
@@ -178,7 +178,7 @@ export function PayrollOverview({ payroll }: { payroll: FactoryPayrollState }) {
               </div>
             </div>
 
-            <div className="flex min-h-28 min-w-0 items-center gap-3 rounded-2xl border border-emerald-200/70 bg-emerald-50/70 p-4 shadow-sm dark:border-emerald-400/20 dark:bg-emerald-500/15 ">
+            <div className="flex min-h-28 min-w-0 items-center gap-3 rounded-2xl border border-success-soft-border bg-success-soft/70 p-4 shadow-sm ">
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-success-soft text-success-soft-foreground">
                 <CheckCircle2 className="h-5 w-5" />
               </span>
@@ -194,11 +194,11 @@ export function PayrollOverview({ payroll }: { payroll: FactoryPayrollState }) {
             </div>
 
             <div
-              className="flex min-h-28 min-w-0 flex-col justify-center gap-2 rounded-2xl border border-border/70 bg-card/90 p-4 shadow-sm dark:border-blue-400/20 dark:bg-blue-500/10 "
+              className="flex min-h-28 min-w-0 flex-col justify-center gap-2 rounded-2xl border border-border/70 bg-card/90 p-4 shadow-sm "
               data-testid="stat-projection"
             >
               <div className="flex min-w-0 items-center gap-2">
-                <CalendarDays className="h-4 w-4 shrink-0 text-blue-600 dark:text-blue-400" />
+                <CalendarDays className="h-4 w-4 shrink-0 text-brand-soft-foreground" />
                 <Select
                   value={projectionPeriod}
                   onValueChange={(v) => setProjectionPeriod(v as typeof projectionPeriod)}
@@ -221,7 +221,7 @@ export function PayrollOverview({ payroll }: { payroll: FactoryPayrollState }) {
               </div>
               {/* Keep the previous valid amount visible during refetches, never replace it with flashing dots. */}
               <p
-                className="min-h-7 truncate font-mono text-xl font-bold tracking-tight tabular-nums text-blue-700 dark:text-blue-300"
+                className="min-h-7 truncate font-mono text-xl font-bold tracking-tight tabular-nums text-brand-soft-foreground"
                 data-testid="stat-projection-total"
                 aria-live="polite"
               >
@@ -235,7 +235,7 @@ export function PayrollOverview({ payroll }: { payroll: FactoryPayrollState }) {
       {renderShieldCheck()}
 
       {/* Records list */}
-      <div className="overflow-hidden rounded-2xl border border-border/70 bg-card/75 shadow-sm dark:border-white/10 dark:bg-slate-950/30">
+      <div className="overflow-hidden rounded-2xl border border-border/70 bg-card/75 shadow-sm dark:border-white/10">
         {isLoading ? (
           <div className="p-4 space-y-2">
             {Array.from({ length: 4 }).map((_, i) => (

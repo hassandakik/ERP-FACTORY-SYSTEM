@@ -85,7 +85,7 @@ export function ProformaCardDetails({
   return (
     <div>
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-border/70 bg-blue-500/[0.06] px-4 py-3 dark:bg-blue-500/10 sm:px-5">
+      <div className="flex flex-wrap items-center gap-2 border-b border-border/70 bg-brand/[0.06] px-4 py-3 sm:px-5">
         {canEdit && <ChangeDestinationButton onAssignDestination={onAssignDestination} proforma={proforma} />}
         {canEdit && (
           <Button onClick={onAddLine} data-testid={`button-add-line-${proforma.id}`}>

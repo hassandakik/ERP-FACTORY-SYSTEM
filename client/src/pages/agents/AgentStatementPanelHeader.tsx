@@ -39,7 +39,7 @@ export function AgentStatementPanelHeader({
       {phone && <BackAgentsButton onClearAccount={onClearAccount} />}
       <div className={phone ? "min-w-0 flex-1" : "flex min-w-0 flex-1 items-center gap-4"}>
         {!phone && (
-          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-sky-200 bg-blue-50 text-sky-600 shadow-sm dark:border-sky-400/25 dark:bg-card dark:text-sky-300">
+          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-brand-soft-border bg-brand-soft text-brand-soft-foreground shadow-sm dark:bg-card">
             <Store className="h-8 w-8" aria-hidden="true" />
           </div>
         )}

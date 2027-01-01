@@ -105,10 +105,10 @@ export function AgentCard(props: { agent: AgentDutySummary; companyId: number; w
       <div className="space-y-2" data-testid={`agent-card-${agentName}`}>
         {waGroupChatId && <SendAgentCardButton agentName={agentName} sending={waSending} onSend={sendToWhatsApp} />}
 
-        <div className="overflow-hidden rounded-2xl border border-violet-200/70 bg-card shadow-[0_10px_32px_-22px_rgba(29,75,149,0.4)] dark:border-violet-400/20 dark:shadow-[0_18px_48px_-22px_rgba(0,0,0,0.7)]">
-          <div className="relative grid min-h-16 grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)] items-center gap-2 border-b border-violet-300/20 bg-blue-950 px-3 py-3 text-white sm:px-5">
+        <div className="overflow-hidden rounded-2xl border border-brand-soft-border bg-card shadow-[0_10px_32px_-22px_rgba(29,75,149,0.4)] dark:shadow-[0_18px_48px_-22px_rgba(0,0,0,0.7)]">
+          <div className="relative grid min-h-16 grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)] items-center gap-2 border-b border-brand-soft-border bg-brand-strong px-3 py-3 text-white sm:px-5">
             <div className="flex justify-start">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-violet-300/25 bg-violet-500/25 text-violet-200 shadow-inner">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-brand-soft-border bg-brand/25 text-brand-on-ink shadow-inner">
                 <Building2 className="h-4.5 w-4.5" aria-hidden="true" />
               </span>
             </div>
@@ -177,13 +177,13 @@ export function AgentCard(props: { agent: AgentDutySummary; companyId: number; w
             </div>
           )}
           {isCustomOrder && (
-            <div className="mx-3 my-2 flex flex-wrap items-center gap-2 rounded-xl border border-sky-200 bg-sky-50/80 px-3 py-2 text-xs text-sky-800 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-300">
+            <div className="mx-3 my-2 flex flex-wrap items-center gap-2 rounded-xl border border-brand-soft-border bg-brand-soft/80 px-3 py-2 text-xs text-brand-soft-foreground">
               <ArrowUp className="h-3 w-3 shrink-0" />
               <span className="font-semibold">{t("git-mockup.customPriorityOrderActive")}</span>
-              <span className="text-blue-600 dark:text-blue-400">{t("git-mockup.overpaymentWillBeAllocated")}</span>
+              <span className="text-brand-soft-foreground">{t("git-mockup.overpaymentWillBeAllocated")}</span>
               <button
                 onClick={resetOrder}
-                className="ms-auto flex min-h-7 items-center gap-1 rounded-lg border border-sky-300 bg-background/70 px-2.5 py-1 font-medium text-sky-700 transition-colors hover:bg-sky-100 dark:border-sky-400/30 dark:text-sky-200 dark:hover:bg-sky-500/20"
+                className="ms-auto flex min-h-7 items-center gap-1 rounded-lg border border-brand-soft-border bg-background/70 px-2.5 py-1 font-medium text-brand-soft-foreground transition-colors hover:bg-brand-soft"
                 data-testid={`button-reset-order-${agentName}`}
               >
                 <RotateCcw className="h-3 w-3" />

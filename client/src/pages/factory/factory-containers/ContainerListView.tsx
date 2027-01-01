@@ -31,8 +31,8 @@ function ContainerListHead({
 }) {
   const { t } = useModuleTranslation(factoryContainersCatalog);
   return (
-    <TableHeader className="sticky top-0 z-30 bg-card dark:bg-slate-900">
-      <TableRow className="border-b border-border/70 bg-blue-500/5 hover:bg-blue-500/5 dark:bg-slate-800/70 dark:hover:bg-slate-800/70">
+    <TableHeader className="sticky top-0 z-30 bg-card">
+      <TableRow className="border-b border-border/70 bg-brand/5 hover:bg-brand/5">
         <TableHead className="w-10 py-2">
           <Checkbox
             checked={filteredContainers.length > 0 && filteredContainers.every((c) => selectedIds.has(c.id))}
@@ -95,12 +95,12 @@ export function ContainerListView({
 
   return (
     <section
-      className="overflow-hidden rounded-2xl border border-border/70 bg-card/95 shadow-sm dark:border-blue-200/10 dark:bg-slate-900/60"
+      className="overflow-hidden rounded-2xl border border-border/70 bg-card/95 shadow-sm"
       aria-label={t("factory-containers.allFactoryContainers")}
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 bg-blue-500/5 px-4 py-4 sm:px-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 bg-brand/5 px-4 py-4 sm:px-5">
         <div className="flex items-center gap-3">
-          <span className="flex size-9 items-center justify-center rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-300">
+          <span className="flex size-9 items-center justify-center rounded-xl bg-brand/10 text-brand-soft-foreground">
             <Container className="h-5 w-5" />
           </span>
           <span className="text-sm font-semibold tracking-tight sm:text-base">

@@ -65,8 +65,7 @@ export interface StockGroupsViewProps {
   setSelectedGroup: (g: StockGroupSummary | null) => void;
 }
 
-const DESKTOP_CATEGORY_TRIGGER_CLASS =
-  "h-10 w-52 rounded-xl border-violet-200/80 bg-background/90 shadow-sm dark:border-violet-500/25 dark:bg-slate-950/40";
+const DESKTOP_CATEGORY_TRIGGER_CLASS = "h-10 w-52 rounded-xl border-brand-soft-border bg-background/90 shadow-sm";
 
 export function useStockGroupsViewState({
   selectedLocationLocal,
@@ -157,7 +156,7 @@ export function useStockGroupsViewState({
         value={groupSearchTerm}
         onValueChange={setGroupSearchTerm}
         wrapperClassName={isPhone ? "w-full" : "min-w-[220px] flex-[1_1_320px] max-w-xl"}
-        className="h-10 rounded-xl border-violet-200/80 bg-background/90 shadow-sm focus-visible:ring-violet-500/30 dark:border-violet-500/25 dark:bg-slate-950/40"
+        className="h-10 rounded-xl border-brand-soft-border bg-background/90 shadow-sm focus-visible:ring-brand/30"
         data-testid="input-group-search"
       />
       <Select value={groupCategoryFilter || "all"} onValueChange={(v) => setGroupCategoryFilter(v === "all" ? "" : v)}>

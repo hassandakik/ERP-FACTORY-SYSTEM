@@ -31,7 +31,7 @@ export function PosTransferOrdersContent({
             <span
               className={cn(
                 "pos-orders-status-dot mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full",
-                transfer.inventoryApplied ? "bg-green-500 dark:bg-green-400" : "bg-amber-400"
+                transfer.inventoryApplied ? "bg-success" : "bg-warning"
               )}
               aria-hidden="true"
             />

@@ -24,7 +24,7 @@ export function ChristmasModePreferenceCard() {
     <Card data-testid="my-settings-christmas-mode">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
-          <Snowflake className="h-4 w-4 text-sky-500" aria-hidden="true" />
+          <Snowflake className="h-4 w-4 text-brand-soft-foreground" aria-hidden="true" />
           {t("settings-preferences.christmasMode")}
         </CardTitle>
         <CardDescription>{t("settings-preferences.yourPersonalChoiceFor")}</CardDescription>

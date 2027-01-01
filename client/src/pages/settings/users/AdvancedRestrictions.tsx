@@ -86,7 +86,7 @@ export function AdvancedRestrictions(props: AdvancedRestrictionsProps) {
               <p className="text-sm text-muted-foreground">{t("settings-users.adminOwnerDeveloperAccounts")}</p>
             ) : (
               <>
-                <div className="flex items-start gap-2 rounded-md border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/30 px-3 py-2 text-xs text-blue-700 dark:text-blue-300">
+                <div className="flex items-start gap-2 rounded-md border border-brand-soft-border bg-brand-soft px-3 py-2 text-xs text-brand-soft-foreground">
                   <User className="h-3.5 w-3.5 mt-0.5 shrink-0" />
                   <span>
                     {tNode("settings-users.theseRestrictionsApplyTo", { username: <strong>{user.username}</strong> })}

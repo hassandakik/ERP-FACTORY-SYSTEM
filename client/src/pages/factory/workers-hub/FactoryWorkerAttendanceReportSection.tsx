@@ -51,7 +51,7 @@ export function FactoryWorkerAttendanceReportSection({
 >) {
   const { t } = useModuleTranslation(factoryStaffCatalog);
   const renderButton = () => (
-    <div className="flex flex-wrap items-center gap-1 rounded-xl border border-border bg-white/80 p-1 shadow-sm dark:border-blue-900/60 dark:bg-[hsl(var(--factory-hue)_51%_14%)]">
+    <div className="flex flex-wrap items-center gap-1 rounded-xl border border-border bg-white/80 p-1 shadow-sm dark:bg-[hsl(var(--factory-hue)_51%_14%)]">
       <Button
         variant={filter === "all" ? "default" : "ghost"}
         size="sm"
@@ -169,7 +169,7 @@ export function FactoryWorkerAttendancePeriodNav({
   return (
     <div className="flex flex-wrap items-center gap-3 print:hidden">
       <span className="text-sm font-semibold text-muted-foreground">{t("factory-staff.period2")}</span>
-      <div className="flex flex-wrap items-center gap-1 rounded-xl border border-border bg-white/80 p-1 shadow-sm dark:border-blue-900/60 dark:bg-[hsl(var(--factory-hue)_51%_14%)]">
+      <div className="flex flex-wrap items-center gap-1 rounded-xl border border-border bg-white/80 p-1 shadow-sm dark:bg-[hsl(var(--factory-hue)_51%_14%)]">
         {(["today", "yesterday", "thisMonth", "custom"] as DateMode[]).map((m) => (
           <Button
             key={m}

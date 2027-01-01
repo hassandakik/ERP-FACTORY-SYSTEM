@@ -27,7 +27,7 @@ export function AgentCardNote({
 }) {
   const { t } = useModuleTranslation(gitMockupCatalog);
   return (
-    <div className="px-3 py-2 border-b bg-amber-50/60 dark:bg-amber-950/15 flex items-start gap-2 min-h-8">
+    <div className="px-3 py-2 border-b bg-warning-soft/60 flex items-start gap-2 min-h-8">
       <StickyNote className="h-3.5 w-3.5 shrink-0 mt-0.5 text-warning-soft-foreground" />
       {editingNote ? (
         <AgentCardNoteEditor

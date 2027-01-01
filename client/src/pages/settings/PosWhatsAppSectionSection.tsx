@@ -53,7 +53,7 @@ export function PosWhatsAppSectionSection({
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <div
-                    className={`h-2 w-2 rounded-full shrink-0 ${chatId ? "bg-green-500" : "bg-muted-foreground/40"}`}
+                    className={`h-2 w-2 rounded-full shrink-0 ${chatId ? "bg-success" : "bg-muted-foreground/40"}`}
                   />
                   <div className="min-w-0">
                     <p className="font-medium text-sm leading-tight" data-testid={`text-location-name-${loc.id}`}>

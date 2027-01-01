@@ -65,7 +65,7 @@ export function DispatchHistoryItem({
   });
   const bales = detailQuery.data ?? [];
   const renderHistoryBaleTable = () => (
-    <div className="bg-slate-50/80 px-4 pb-4 pt-2 dark:bg-slate-950/35">
+    <div className="bg-muted/80 px-4 pb-4 pt-2">
       {dispatch.notes && (
         <p className="mb-2 text-xs text-muted-foreground">
           <span className="font-medium">{t("factory-raw.note")}</span> {dispatch.notes}

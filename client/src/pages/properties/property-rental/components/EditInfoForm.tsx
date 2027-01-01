@@ -170,7 +170,7 @@ function EditInfoForm({
           />
         </div>
         {(unitType === "WAREHOUSE" || (unitType === "SHOP" && apiBase === "/api/factory/rental")) && (
-          <div className="flex items-center gap-3 rounded-md border p-3 bg-violet-50 dark:bg-violet-950/20 mt-2">
+          <div className="flex items-center gap-3 rounded-md border p-3 bg-brand-soft mt-2">
             <Switch
               id={`switch-edit-${testIdPrefix}-internal`}
               checked={isInternal}
@@ -187,7 +187,7 @@ function EditInfoForm({
             </div>
           </div>
         )}
-        <div className="rounded-md border p-3 bg-sky-50 dark:bg-sky-950/20 space-y-2 mt-2">
+        <div className="rounded-md border p-3 bg-brand-soft space-y-2 mt-2">
           <div>
             <Label className="font-semibold">{t("property-rental.shareWithCompany")}</Label>
             <p className="text-xs text-muted-foreground mt-0.5">{t("property-rental.theSelectedCompanyWill")}</p>

@@ -57,8 +57,8 @@ function CompanyPriceTable({
     <Table
       ref={tableRef}
       mobileLayout="cards"
-      wrapperClassName="rounded-none border-x-0 border-b-0 border-t-0 shadow-inner shadow-slate-200/20 dark:shadow-blue-400/5"
-      className="[&_tbody_tr:hover]:bg-blue-50/70 dark:[&_tbody_tr:hover]:bg-blue-500/10 [&_td]:border-slate-200/70 dark:[&_td]:border-blue-200/10 [&_th]:border-slate-200/80 dark:[&_th]:border-blue-200/10"
+      wrapperClassName="rounded-none border-x-0 border-b-0 border-t-0 shadow-inner shadow-ink/20"
+      className="[&_tbody_tr:hover]:bg-brand-soft/70 [&_td]:border-border/70 [&_th]:border-border/80"
     >
       <SelectAllTableHeader
         activeProducts={activeProducts}
@@ -73,7 +73,7 @@ function CompanyPriceTable({
           <TableRow
             key={product.id}
             data-testid={`row-product-${product.id}`}
-            className={selectedIds.has(product.id) ? "bg-blue-50/80 dark:bg-blue-500/15" : ""}
+            className={selectedIds.has(product.id) ? "bg-brand-soft/80" : ""}
           >
             <SelectProductCell {...{ product, checked: selectedIds.has(product.id), toggleSelectId }} />
             <TableCell className="font-mono font-semibold text-foreground">{product.articleCode || "-"}</TableCell>
@@ -95,7 +95,7 @@ function CompanyPriceTable({
               {product.nameAr || "—"}
             </TableCell>
             <TableCell>
-              <span className="inline-flex max-w-48 items-center rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700 dark:border-blue-400/25 dark:bg-blue-500/15 dark:text-blue-200">
+              <span className="inline-flex max-w-48 items-center rounded-full border border-brand-soft-border bg-brand-soft px-2.5 py-1 text-[11px] font-semibold text-brand-soft-foreground">
                 {product.categoryId
                   ? categoryMap.get(product.categoryId) || t("baleproducts.uncategorized")
                   : t("baleproducts.uncategorized")}
@@ -153,7 +153,7 @@ function SelectAllTableHeader({
   const { t } = useModuleTranslation(baleproductsCatalog);
   return (
     <TableHeader className="sticky top-0 z-30 bg-muted dark:bg-card">
-      <TableRow className="border-b border-border bg-muted text-foreground hover:bg-muted dark:border-blue-300/20 dark:bg-card dark:text-blue-100 dark:hover:bg-card">
+      <TableRow className="border-b border-border bg-muted text-foreground hover:bg-muted dark:bg-card dark:hover:bg-card">
         <TableHead className="w-8">
           <Checkbox
             checked={activeProducts.length > 0 && activeProducts.every((p) => selectedIds.has(p.id))}

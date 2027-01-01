@@ -107,7 +107,7 @@ export function SupplierDialogs({
         <DialogContent className="max-w-xl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Layers className="h-5 w-5 text-blue-500" />
+              <Layers className="h-5 w-5 text-brand-soft-foreground" />
               {mtNode("factory-suppliers.bulkFxSettlement2", { bulkFxBrokerName })}
             </DialogTitle>
             <DialogDescription>
