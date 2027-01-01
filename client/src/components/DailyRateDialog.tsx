@@ -1,4 +1,4 @@
-import { formatDate } from "@/lib/format";
+import { formatDate, formatQuantity } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { exchangeRatePaths } from "@/lib/api/exchangeRatePaths";
 import { apiRequest } from "@/lib/queryClient";
@@ -188,7 +188,7 @@ function PreviousRateNote({
       <span className="text-muted-foreground">
         {changeMode ? t("currency.currentRate") : t("currency.lastRate")} ({previousRateDate}):{" "}
         <strong className="text-foreground">
-          1 {company?.baseCurrency} = {previousRateValue.toLocaleString()} {company?.displayCurrency}
+          1 {company?.baseCurrency} = {formatQuantity(previousRateValue)} {company?.displayCurrency}
         </strong>
         {changeMode ? "" : ` ${t("currency.stillBeingUsedFor")}`}
       </span>
