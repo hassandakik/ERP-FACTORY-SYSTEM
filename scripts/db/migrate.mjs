@@ -168,6 +168,15 @@ async function recordHistory(client, migration, mode, executionMs, details = nul
 const MANAGEMENT_LOCK = "0078_management_lock_coverage_and_deduction_sources";
 const PORTABLE_GUARDS = "0079_portable_management_guard_scope";
 
+// Migrations that read or write several companies' rows without setting the
+// scope themselves. The live database's owner is an ordinary login, so FORCE
+// RLS stops them. New migrations set the scope in their own SQL, as 0116 does.
+const EVERY_COMPANY_MIGRATIONS = new Set([
+  "0067_validate_historical_constraints",
+  MANAGEMENT_LOCK,
+  "0135_company_special_rules", // recognises Golden Coast by its ledger accounts
+]);
+
 function* migrationBatches(migrations) {
   for (let i = 0; i < migrations.length; i++) {
     const migration = migrations[i];
@@ -207,9 +216,8 @@ async function applyOne(client, migration, companion = null) {
   try {
     await client.query("SET LOCAL lock_timeout = '15s'");
     await client.query("SET LOCAL statement_timeout = '30min'");
-    // Both historical validation and the deduction backfill must see all
-    // companies under FORCE RLS. Commit/rollback clears this local setting.
-    if (migration.id === "0067_validate_historical_constraints" || migration.id === MANAGEMENT_LOCK) {
+    // Commit/rollback clears this local setting.
+    if (EVERY_COMPANY_MIGRATIONS.has(migration.id)) {
       await client.query("SELECT set_config('app.company_scope_maintenance', 'on', true)");
     }
     // 0107 targets the exact historical transfer ST-1-2026-000046 in company 1.
