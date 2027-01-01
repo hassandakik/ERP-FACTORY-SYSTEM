@@ -15,6 +15,6 @@ describe("ERP access catalog compatibility", () => {
     expect(ERP_ADMIN_ONLY_ROUTES.has("/account-groups")).toBe(true);
     expect(isErpRouteRoleAllowed("/account-groups", "Owner")).toBe(false);
     expect(isErpRouteRoleAllowed("/account-groups", "Admin")).toBe(true);
-    expect(isErpRouteRoleAllowed("/supplier-profit-reconciliation", "Normal User")).toBe(true);
+    expect(isErpRouteRoleAllowed("/stock-in-sales-report", "Normal User")).toBe(true);
   });
 });

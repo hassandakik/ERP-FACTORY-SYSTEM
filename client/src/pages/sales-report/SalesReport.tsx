@@ -1,3 +1,4 @@
+import { isHiddenPage } from "@shared/hiddenPages";
 import { useEffect } from "react";
 import { Link } from "wouter";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -47,7 +48,7 @@ export default function SalesReport() {
           >
             {t("sales-report.stockSummaryProfitability")}
           </Link>
-          {selectedCompany?.companyType === "erp" && (
+          {selectedCompany?.companyType === "erp" && !isHiddenPage("/item-market-analysis") && (
             <Link
               href="/item-market-analysis"
               className="inline-flex min-h-10 items-center text-sm font-medium text-muted-foreground hover:text-primary"

@@ -1,4 +1,5 @@
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
+import { isHiddenPage } from "@shared/hiddenPages";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
 import type { AuthMe, FactoryMyAccess } from "@shared/apiTypes";
@@ -42,6 +43,7 @@ export function FactoryRelatedLinks({
   // FactoryRoutes gates these destinations using user.role, not currentRole.
   const role = user.role ?? "";
   const visibleLinks = links.filter(({ href }) => {
+    if (isHiddenPage(href)) return false;
     const page = resolveFactoryPage(href);
     if (!page || !factoryPageAllowsRole(page, role)) return false;
     if (page.hideKey && access.hiddenCostFields?.includes(page.hideKey)) return false;

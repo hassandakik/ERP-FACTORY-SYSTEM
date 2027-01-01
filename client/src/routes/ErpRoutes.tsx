@@ -113,8 +113,11 @@ export function ErpRoutes({ user }: ErpRoutesProps) {
     );
   return (
     <Switch>
-      <Route path="/tickets/new">{() => <TicketManagement sourceMode="erp" />}</Route>
-      <Route path="/tickets">{() => <TicketManagement sourceMode="erp" />}</Route>
+      {["/tickets/new", "/tickets"].map((path) => (
+        <Route key={path} path={path}>
+          {() => (roleAllowed(path) ? <TicketManagement sourceMode="erp" /> : <Redirect replace to="/tracking" />)}
+        </Route>
+      ))}
       <Route path="/">{() => (roleAllowed("/") ? <ContainersOTW /> : <Redirect replace to="/tracking" />)}</Route>
       <Route path="/tracking" component={TrackingHub} />
       <Route path="/help-training">{() => <ErpHelpTraining user={user} />}</Route>

@@ -74,7 +74,8 @@ export function UnifiedAccountingBudgetBridge({
   fromDate: string;
   asOfDate: string;
   mode: CostCenterMode;
-  onOpenCostCenters: () => void;
+  /** Left out while the Cost Centers page is hidden. */
+  onOpenCostCenters?: () => void;
 }) {
   const { t, tNode } = useModuleTranslation(financialCatalog);
   const supported = mode !== "properties";
@@ -111,9 +112,11 @@ export function UnifiedAccountingBudgetBridge({
         ) : (
           <>
             <div className="flex flex-wrap gap-2">
-              <Button variant="outline" onClick={onOpenCostCenters}>
-                {t("financial.openCostCenters")}
-              </Button>
+              {onOpenCostCenters && (
+                <Button variant="outline" onClick={onOpenCostCenters}>
+                  {t("financial.openCostCenters")}
+                </Button>
+              )}
               <Button variant="outline" onClick={voidAsync(() => refetch())} disabled={isLoading}>
                 {t("financial.refreshAnalytical")}
               </Button>

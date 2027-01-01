@@ -1,3 +1,4 @@
+import { isHiddenPage } from "@shared/hiddenPages";
 import { Link } from "wouter";
 import { OfflineDaybook } from "@/pages/daybook/OfflineDaybook";
 import { OfflineContainers } from "@/pages/containers/OfflineContainers";
@@ -96,7 +97,7 @@ function pointOfSaleAndInventoryRoutes({ path, queryString, workspace, now }: Ro
     [...stockInSalesParams.keys()].every((key) =>
       ["startDate", "endDate", "grouping", "locationIds", "stockGroupIds", "search"].includes(key)
     );
-  const itemMarket = path === "/item-market-analysis";
+  const itemMarket = path === "/item-market-analysis" && !isHiddenPage(path);
   const transferHistory = path === "/sales-tools" && new URLSearchParams(queryString).get("tab") === "transfers";
   const openingStock = path === "/opening-stock" && !queryString;
   const openingStockDetail = parseOfflineOpeningStockDetailRoute(path, queryString);
@@ -333,11 +334,13 @@ function SavedWorkspaceNavigation({ active }: { active: ReadonlySet<string> }) {
   const { t } = useModuleTranslation(panelsCatalog);
   return (
     <nav aria-label={t("panels.offlineErpPages")} className="flex gap-4 text-sm">
-      {navigationLinks.map(({ href, label, routes }) => (
-        <Link key={href} href={href} aria-current={routes.some((route) => active.has(route)) ? "page" : undefined}>
-          {label}
-        </Link>
-      ))}
+      {navigationLinks
+        .filter(({ href }) => !isHiddenPage(href))
+        .map(({ href, label, routes }) => (
+          <Link key={href} href={href} aria-current={routes.some((route) => active.has(route)) ? "page" : undefined}>
+            {label}
+          </Link>
+        ))}
     </nav>
   );
 }

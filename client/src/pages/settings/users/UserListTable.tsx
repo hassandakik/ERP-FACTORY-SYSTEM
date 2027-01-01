@@ -4,13 +4,13 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/page-state";
 import { Users, ChevronRight, Shield } from "lucide-react";
-import { FACTORY_SETTINGS_PAGES } from "@/app/factoryAccessRegistry";
+import { ALL_FACTORY_PAGES } from "./UserManagementConstants";
 import { FEATURE_KEYS } from "@shared/schema";
 import type { SettingsUserRow } from "../settingsTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { settingsUsersCatalog, settingsUsersText } from "@/i18n/catalog/settings-users";
 
-const FACTORY_PAGE_COUNT = FACTORY_SETTINGS_PAGES.length;
+const FACTORY_PAGE_COUNT = ALL_FACTORY_PAGES.length;
 const ERP_PAGE_COUNT = FEATURE_KEYS.length;
 
 function isPrivilegedUser(user: SettingsUserRow): boolean {
@@ -32,7 +32,7 @@ function pagesSummary(user: SettingsUserRow): string {
   const privileged = isPrivilegedUser(user);
   if (!user.pageAccess) return settingsUsersText("settings-users.noAccess");
   if (privileged || user.pageAccess.length === 0) return settingsUsersText("settings-users.fullAccess");
-  const factoryKeys = new Set(FACTORY_SETTINGS_PAGES.map((p) => p.key));
+  const factoryKeys = new Set(ALL_FACTORY_PAGES.map((p) => p.key));
   const erpKeys = new Set<string>(FEATURE_KEYS);
   const fCount = user.pageAccess.filter((k: string) => factoryKeys.has(k)).length;
   const eCount = user.pageAccess.filter((k: string) => erpKeys.has(k)).length;

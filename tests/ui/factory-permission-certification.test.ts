@@ -209,7 +209,7 @@ describe("Wave 5 Factory user-profile certification", () => {
     }
   });
 
-  it("keeps Factory Cost Centers Developer-only", () => {
+  it("keeps Factory Cost Centers Developer-only by role and hidden for everyone", () => {
     const route = "/factory/cost-centers";
     const page = defined(resolveFactoryPage(route), "resolveFactoryPage(route)");
     expect(page.accessLevel).toBe("developer");
@@ -221,7 +221,7 @@ describe("Wave 5 Factory user-profile certification", () => {
       );
     }
     expect(factoryPageAllowsRole(page, "Developer")).toBe(true);
-    expect(guardedRedirect(unrestricted, route, "Developer", true)).toBeNull();
+    expect(guardedRedirect(unrestricted, route, "Developer", true)).toBe("/factory/production-report");
   });
 
   it("keeps an unrestricted normal user unrestricted on user-level pages", () => {

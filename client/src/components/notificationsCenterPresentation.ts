@@ -1,3 +1,4 @@
+import { isHiddenPage } from "@shared/hiddenPages";
 import { statusPillClass } from "@/lib/statusColors";
 import { formatUsd } from "@/lib/moneyDisplay";
 import type { NotificationItem, TabId } from "./useNotificationsCenterStateTypes";
@@ -331,6 +332,7 @@ const notificationRoutes = new Map<string, string>([
 ]);
 export function getNavPath(item: NotificationItem, isFactory: boolean): string | null {
   if (hasSupportTicketTarget(item)) {
+    if (isHiddenPage("/tickets")) return null;
     return `${isFactory ? "/factory/tickets" : "/tickets"}?ticketId=${item.entityId}`;
   }
   if (item.eventType === "FACTORY_IGNORE_PROFORMA_APPROVAL") {

@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2027-01-01T21:14:50.776Z",
+  "changes": [
+    "Tickets, Cost Centers, Accounting Toolbox, Supplier Profit Review and Market Price Analysis are hidden for everyone. Nothing in them was deleted."
+  ]
+}

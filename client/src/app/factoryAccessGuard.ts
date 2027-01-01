@@ -14,6 +14,7 @@ import {
   resolveFactoryPage,
   resolveFactoryPageKey,
 } from "@/app/factoryAccessRegistry";
+import { isHiddenPage } from "@shared/hiddenPages";
 import { resolveFactoryTabRouteRestriction } from "@/app/factoryTabRouteRestrictions";
 
 export interface MyAccess {
@@ -73,6 +74,8 @@ export function computeFactoryGuardRedirect(params: {
     params;
 
   if (!isFactoryRoute || myAccess === undefined) return null;
+
+  if (isHiddenPage(currentLocation)) return factoryDefaultPage;
 
   const page = resolveFactoryPage(currentLocation);
 

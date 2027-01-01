@@ -25,8 +25,8 @@ describe("ERP role and navigation policy", () => {
   it("fails closed for an unregistered privileged route and keeps known grants", () => {
     expect(isErpDeclaredRoleRoute("/maintenance/new-tool")).toBe(false);
     expect(canEnterErpGuardedRoute("/maintenance/new-tool", "Admin")).toBe(false);
-    expect(canEnterErpGuardedRoute("/accounting/toolbox", "Normal User")).toBe(false);
-    expect(canEnterErpGuardedRoute("/accounting/toolbox", "Developer")).toBe(true);
+    expect(canEnterErpGuardedRoute("/accounting/open-items", "Normal User")).toBe(false);
+    expect(canEnterErpGuardedRoute("/accounting/open-items", "Developer")).toBe(true);
     expect(canEnterErpGuardedRoute("/settings", "Admin")).toBe(true);
     expect(canEnterErpGuardedRoute("/convergence-reconciliation", "Owner")).toBe(true);
     expect(canEnterErpGuardedRoute("/financial-overview", "View Only")).toBe(false);
@@ -38,11 +38,11 @@ describe("ERP role and navigation policy", () => {
     expect(ERP_ADMIN_ONLY_ROUTES.has("/settings")).toBe(true);
     expect(isErpRouteRoleAllowed("/settings", "Normal User")).toBe(false);
     expect(isErpNavigationItemVisible({ ...ordinary, path: "/settings" })).toBe(false);
-    expect(isErpNavigationItemVisible({ ...ordinary, path: "/cost-centers" })).toBe(false);
-    expect(isErpNavigationItemVisible({ ...ordinary, path: "/accounting/toolbox" })).toBe(false);
+    expect(isErpNavigationItemVisible({ ...ordinary, path: "/spreadsheet" })).toBe(false);
+    expect(isErpNavigationItemVisible({ ...ordinary, path: "/accounting/open-items" })).toBe(false);
     expect(isErpNavigationItemVisible({ ...ordinary, path: "/ai-validation" })).toBe(false);
     expect(isErpRouteRoleAllowed("/settings", "Admin")).toBe(true);
-    expect(isErpRouteRoleAllowed("/cost-centers", "Developer")).toBe(true);
+    expect(isErpRouteRoleAllowed("/spreadsheet", "Developer")).toBe(true);
     expect(isErpRouteRoleAllowed("/convergence-reconciliation", "Owner")).toBe(true);
     expect(isErpRouteRoleAllowed("/convergence-reconciliation", "Normal User")).toBe(false);
   });
@@ -107,16 +107,16 @@ describe("ERP role and navigation policy", () => {
       isErpNavigationItemVisible({
         role: "Normal User",
         companyType: "erp",
-        path: "/item-market-analysis",
+        path: "/stock-in-sales-report",
         access: { fullAccess: false, pageKeys: ["sales_report"] },
       })
     ).toBe(true);
     expect(
       isErpNavigationItemVisible({
-        role: "Normal User",
+        role: "Admin",
         companyType: "factory",
-        path: "/item-market-analysis",
-        access: { fullAccess: false, pageKeys: ["sales_report"] },
+        path: "/bulk-stock-correction",
+        access: { fullAccess: true, pageKeys: [] },
       })
     ).toBe(false);
     expect(

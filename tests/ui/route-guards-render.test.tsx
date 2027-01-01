@@ -260,22 +260,34 @@ describe("ErpRoutes access guard", () => {
     expect(await screen.findByTestId("page-InventoryHub")).toBeInTheDocument();
   });
 
-  it("keeps ERP Cost Centers Developer-only even for full-access roles", async () => {
+  it.each(["/tickets", "/tickets/new", "/cost-centers", "/accounting/toolbox", "/item-market-analysis"])(
+    "sends even a Developer away from the hidden page %s",
+    async (path) => {
+      const { ErpRoutes } = await import("@/routes/ErpRoutes");
+      const page = mountAt(path, <ErpRoutes user={{ role: "Developer" }} />, [
+        [["/api/my-erp-pages", 7], { fullAccess: true, pageKeys: [] }],
+      ]);
+      expect(await screen.findByTestId("page-TrackingHub")).toBeInTheDocument();
+      expect(page.memory.history.at(-1)).toBe("/tracking");
+    }
+  );
+
+  it("keeps ERP Open Items Developer-only even for full-access roles", async () => {
     const { ErpRoutes } = await import("@/routes/ErpRoutes");
     const grant: Array<[unknown[], unknown]> = [
       [["/api/my-erp-pages", 7], { fullAccess: true, pageKeys: ["accounts"] }],
     ];
 
     for (const role of ["Admin", "Owner", "Manager"]) {
-      const denied = mountAt("/cost-centers", <ErpRoutes user={{ role }} />, grant);
+      const denied = mountAt("/accounting/open-items", <ErpRoutes user={{ role }} />, grant);
       expect(await screen.findByTestId("page-TrackingHub")).toBeInTheDocument();
       expect(denied.memory.history.at(-1)).toBe("/tracking");
-      expect(screen.queryByTestId("page-CostCenters")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("page-AccountingOpenItems")).not.toBeInTheDocument();
       denied.unmount();
     }
 
-    const allowed = mountAt("/cost-centers", <ErpRoutes user={{ role: "Developer" }} />, grant);
-    expect(await screen.findByTestId("page-CostCenters")).toBeInTheDocument();
+    const allowed = mountAt("/accounting/open-items", <ErpRoutes user={{ role: "Developer" }} />, grant);
+    expect(await screen.findByTestId("page-AccountingOpenItems")).toBeInTheDocument();
     allowed.unmount();
   });
 

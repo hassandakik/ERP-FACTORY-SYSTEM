@@ -1,3 +1,4 @@
+import { isHiddenPage } from "@shared/hiddenPages";
 import { lazyRetry as lazy } from "@/lib/lazyRetry";
 const GlobalLedger = lazy(() => import("@/pages/agents/GlobalLedger"));
 import { Switch, Route, Redirect } from "wouter";
@@ -174,7 +175,9 @@ export function PropertiesRoutes({ user }: PropertiesRoutesProps) {
 function accountingRoutes() {
   return (
     <>
-      <Route path="/properties/accounting/toolbox" component={AccountingToolbox} />
+      {!isHiddenPage("/properties/accounting/toolbox") && (
+        <Route path="/properties/accounting/toolbox" component={AccountingToolbox} />
+      )}
       <Route path="/properties/accounting/open-items" component={AccountingOpenItems} />
       <Route path="/properties/accounting/cash-bank" component={CashBankReconciliation} />
       <Route path="/properties/accounting/monetary-fx" component={MonetaryFxAccounting} />
