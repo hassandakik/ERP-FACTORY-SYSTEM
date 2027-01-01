@@ -26,9 +26,6 @@ function selectChain(result: unknown[]) {
   return chain;
 }
 
-vi.mock("../server/services/accounting/companyBusinessDate", () => ({
-  companyBusinessDate: vi.fn(async () => "2026-09-18"),
-}));
 vi.mock("../server/db", () => ({
   db: {
     select: harness.select,
@@ -69,6 +66,9 @@ function worksheetValues(workbook: ExcelJS.Workbook) {
   return values;
 }
 
+/** The report first reads which day it is for the company. */
+const SAVED_TIME_ZONE = [{ timezone: "Asia/Beirut" }];
+
 describe("phases 31-32 weekly bale export function and line gaps", () => {
   it("normalizes weekly date helpers across weekdays, Sunday, strings, and Date values", () => {
     expect(_wrMondayOfWeek("2026-09-15")).toBe("2026-09-14");
@@ -82,12 +82,12 @@ describe("phases 31-32 weekly bale export function and line gaps", () => {
   });
 
   it("builds a valid empty workbook instead of failing when no production rows exist", async () => {
-    harness.selectResults.push([], [], [], []);
+    harness.selectResults.push(SAVED_TIME_ZONE, [], [], [], []);
 
     const buffer = await buildWeeklyReportExcelBuffer(7, "all");
     expect(Buffer.isBuffer(buffer)).toBe(true);
-    // Four stock queries, then the company's saved Excel design.
-    expect(harness.select).toHaveBeenCalledTimes(5);
+    // The company's time zone, four stock queries, then its saved Excel design.
+    expect(harness.select).toHaveBeenCalledTimes(6);
 
     const workbook = await readWorkbook(buffer);
     const values = worksheetValues(workbook);
@@ -96,6 +96,7 @@ describe("phases 31-32 weekly bale export function and line gaps", () => {
 
   it("aggregates receipts, adjustments, mix consumption, and residual used stock into a weekly workbook", async () => {
     harness.selectResults.push(
+      SAVED_TIME_ZONE,
       [
         {
           containerId: 101,
