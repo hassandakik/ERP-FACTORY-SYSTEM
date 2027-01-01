@@ -6,6 +6,7 @@
  * Moved out of server/routes/import/silent-production.ts (audit item 4.2); the route
  * now parses the request, authorizes it (role and body-id ownership) and maps errors.
  */
+import { companyBusinessDayOf } from "../accounting/companyBusinessDate";
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { inventory } from "@shared/schema";
@@ -62,7 +63,7 @@ export async function applySilentProduction(input: SilentProductionInput): Promi
       const parsedQty = parseMoneyInput(item.quantity);
       const normalizedQty = parsedQty ? Number(inventoryQuantity(parsedQty.abs())) : 0;
       const parsedRate = parseMoneyInput(item.rate || "0");
-      const resolveRate = () => parsedRate && parsedRate.gte(0) ? parsedRate.toNumber() : 0;
+      const resolveRate = () => (parsedRate && parsedRate.gte(0) ? parsedRate.toNumber() : 0);
       const rate = resolveRate();
       if (normalizedQty <= 0 || !item.stockItemId) continue;
       const stockItemId = parseInt(String(item.stockItemId));
@@ -77,45 +78,35 @@ export async function applySilentProduction(input: SilentProductionInput): Promi
         movementUnitCost = Math.max(toInventoryDecimal(existingInventory?.averageRate).toNumber(), 0);
       }
       const delta = type === "Production" ? normalizedQty : -normalizedQty;
-      const resolveProductionRate = () => type === "Production" ? rate : undefined;
-      const adjustment = await adjustInventory(
-        tx,
-        locationId,
-        stockItemId,
-        delta,
-        companyId,
-        resolveProductionRate()
-      );
+      const resolveProductionRate = () => (type === "Production" ? rate : undefined);
+      const adjustment = await adjustInventory(tx, locationId, stockItemId, delta, companyId, resolveProductionRate());
       movementLines.push(inventoryMovementLine(adjustment, { stockItemId, locationId }));
       const buildPostStockMovementTxInput = (): Parameters<typeof postStockMovementTx>[1] => ({
-          companyId,
-          stockItemId,
-          kind: "adjustment",
-          quantity: inventoryQuantity(normalizedQty),
-          unitCost: String(movementUnitCost),
-          fromLocationId: type === "Consumption" ? locationId : undefined,
-          toLocationId: type === "Production" ? locationId : undefined,
-          occurredAt,
-          source: {
-            sourceType: type === "Production" ? "silent_production" : "silent_consumption",
-            sourceId: operationId,
-            idempotencyKey: `silent-production:${companyId}:${operationId}:${index}:${stockItemId}`,
-          },
-          allowNegativeStock: true,
-        });
-      await postStockMovementTx(
-        tx,
-        buildPostStockMovementTxInput(),
-        canonicalStockMovementAdapter
-      );
+        companyId,
+        stockItemId,
+        kind: "adjustment",
+        quantity: inventoryQuantity(normalizedQty),
+        unitCost: String(movementUnitCost),
+        fromLocationId: type === "Consumption" ? locationId : undefined,
+        toLocationId: type === "Production" ? locationId : undefined,
+        occurredAt,
+        source: {
+          sourceType: type === "Production" ? "silent_production" : "silent_consumption",
+          sourceId: operationId,
+          idempotencyKey: `silent-production:${companyId}:${operationId}:${index}:${stockItemId}`,
+        },
+        allowNegativeStock: true,
+      });
+      await postStockMovementTx(tx, buildPostStockMovementTxInput(), canonicalStockMovementAdapter);
       applied++;
     }
     // Wave 11: under perpetual inventory the ledger moves with the sub-ledger.
+    const date = await companyBusinessDayOf(companyId, occurredAt, tx);
     const buildPostInventoryMovementJournalTxInput = (): Parameters<typeof postInventoryMovementJournalTx>[1] => ({
       companyId,
       sourceType: type === "Production" ? "silent-production" : "silent-consumption",
       sourceId: operationId,
-      date: occurredAt.slice(0, 10),
+      date,
       reference: `${type} ${operationId.slice(0, 8)}`,
       lines: movementLines,
       offsetAccountCode: "INVENTORY_ADJUSTMENT",

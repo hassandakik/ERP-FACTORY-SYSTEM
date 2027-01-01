@@ -6,6 +6,7 @@
  * Moved out of server/routes/import/silent-transfer.ts (audit item 4.2); the route parses
  * the request, authorizes it (body-id ownership) and maps errors to HTTP.
  */
+import { companyBusinessDayOf } from "../accounting/companyBusinessDate";
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import type Decimal from "decimal.js";
@@ -116,7 +117,7 @@ export async function applySilentTransfer(input: SilentTransferInput): Promise<{
       companyId,
       sourceType: "silent-transfer",
       sourceId: operationId,
-      date: occurredAt.slice(0, 10),
+      date: await companyBusinessDayOf(companyId, occurredAt, tx),
       reference: `Silent transfer ${operationId.slice(0, 8)}`,
       lines: [{ valueDelta: sumDecimals(deltas).toFixed(2) }],
       offsetAccountCode: "COGS",

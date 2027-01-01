@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2027-01-01T23:52:53.473Z",
+  "changes": [
+    "Stock adjustments, silent transfers, silent production and stock archives made after midnight are booked on the company's own day instead of the day before."
+  ]
+}
