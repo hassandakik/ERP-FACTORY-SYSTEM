@@ -2,16 +2,16 @@
  * The All Daybook voucher list: header controls (hide amounts, hidden rows),
  * the desktop table, the mobile card list and the shared PaginationBar.
  *
- * Keeps the original test IDs, actions and conditional Amount column while
- * displaying company and voucher-type headers over server-grouped rows.
+ * Keeps the original test IDs, actions and conditional Amount column.
  */
-import { AlertCircle, Eye, EyeOff, ListFilter, RefreshCw, X } from "lucide-react";
+import { AlertCircle, Eye, EyeOff, RefreshCw, X } from "lucide-react";
 import { JournalPaginationFooter } from "./JournalPaginationFooter";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { BLUE_HEAD_CLASS } from "@/components/pageLook";
+import { cn } from "@/lib/utils";
 import { DataTable } from "@/components/ui/data-table";
-import { journalRowKey, journalRowProps, journalRows, journalVoucherColumns } from "./journalVoucherColumns";
+import { journalRowKey, journalRowProps, journalVoucherColumns } from "./journalVoucherColumns";
 import type { TransactionJournalModel } from "../useTransactionJournalModel";
 import { emptyStateText, MobileCards } from "./JournalVoucherListParts";
 import { voidAsync } from "@/lib/voidAsync";
@@ -24,14 +24,14 @@ function DesktopTable({ model }: { model: TransactionJournalModel }) {
   return (
     // A phone on its side is wider than md; it keeps the phone cards.
     <div className="hidden md:block phone-land:hidden">
-      <div className="table-responsive px-3 pb-3 sm:px-4">
+      <div className={cn("table-responsive", BLUE_HEAD_CLASS)}>
         <DataTable
           mobileLayout="scroll"
-          className="overflow-hidden rounded-xl text-sm"
+          className="text-sm"
           columns={journalVoucherColumns(model)}
-          rows={journalRows(visibleVouchers)}
+          rows={visibleVouchers}
           rowKey={journalRowKey}
-          rowProps={(row) => journalRowProps(row, showHidden && hiddenRowIds.has(row.voucher.id))}
+          rowProps={(voucher) => journalRowProps(voucher, showHidden && hiddenRowIds.has(voucher.id))}
           loading={isLoading}
           emptyMessage={emptyStateText(model)}
         />
@@ -44,19 +44,16 @@ function ListHeader({ model }: { model: TransactionJournalModel }) {
   const { t, tNode } = useModuleTranslation(transactionJournalCatalog);
   const { hideAmounts, hiddenRowIds, showHidden } = model;
   return (
-    <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 px-4 pb-3 pt-4 sm:px-5">
-      <div className="flex items-center gap-2 flex-wrap">
-        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-soft text-brand-soft-foreground">
-          <ListFilter className="h-4 w-4" />
-        </span>
-        <CardTitle className="text-base font-bold tracking-tight">
+    <div className="flex flex-wrap items-center justify-between gap-3 px-4 pb-3 pt-4 sm:px-5">
+      <div className="flex w-full flex-wrap items-center gap-2">
+        <h2 className="me-auto text-base font-semibold">
           {t("transaction-journal.transactions")}
           {!model.isLoading && (
             <span className="ms-2 text-sm font-normal text-muted-foreground">
               {tNode("transaction-journal.total", { totalVouchers: model.totalVouchers.toLocaleString() })}
             </span>
           )}
-        </CardTitle>
+        </h2>
         <Button
           variant="ghost"
           size="sm"
@@ -100,7 +97,7 @@ function ListHeader({ model }: { model: TransactionJournalModel }) {
           </Button>
         )}
       </div>
-    </CardHeader>
+    </div>
   );
 }
 
@@ -110,34 +107,27 @@ export function JournalVoucherList({ model }: { model: TransactionJournalModel }
     const message =
       model.error instanceof Error ? model.error.message : t("transaction-journal.unableToLoadTransactions");
     return (
-      <Card className="overflow-hidden rounded-2xl border-border/80 bg-card/90 shadow-sm">
-        <CardContent
-          className="flex flex-col items-center justify-center gap-3 py-12 text-center"
-          data-testid="journal-error"
-        >
-          <AlertCircle className="h-8 w-8 text-destructive" />
-          <div>
-            <p className="font-medium">{t("transaction-journal.couldNotLoadAll")}</p>
-            <p className="mt-1 text-sm text-muted-foreground">{message}</p>
-          </div>
-          <Button variant="outline" onClick={voidAsync(() => model.refetch())} data-testid="button-journal-retry">
-            <RefreshCw className="me-2 h-4 w-4" />
-            {t("transaction-journal.retry")}
-          </Button>
-        </CardContent>
-      </Card>
+      <div className="flex flex-col items-center justify-center gap-3 py-12 text-center" data-testid="journal-error">
+        <AlertCircle className="h-8 w-8 text-destructive" />
+        <div>
+          <p className="font-medium">{t("transaction-journal.couldNotLoadAll")}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{message}</p>
+        </div>
+        <Button variant="outline" onClick={voidAsync(() => model.refetch())} data-testid="button-journal-retry">
+          <RefreshCw className="me-2 h-4 w-4" />
+          {t("transaction-journal.retry")}
+        </Button>
+      </div>
     );
   }
 
   return (
-    <Card className="overflow-hidden rounded-2xl border-border/80 bg-card/90 shadow-sm">
+    <>
       <ListHeader model={model} />
-      <CardContent className="p-0">
-        <JournalColumnFilters model={model} />
-        <DesktopTable model={model} />
-        <MobileCards model={model} />
-        <JournalPaginationFooter model={model} />
-      </CardContent>
-    </Card>
+      <JournalColumnFilters model={model} />
+      <DesktopTable model={model} />
+      <MobileCards model={model} />
+      <JournalPaginationFooter model={model} />
+    </>
   );
 }

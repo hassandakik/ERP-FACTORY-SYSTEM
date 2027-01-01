@@ -26,6 +26,7 @@ function row(overrides: Partial<StockTransferRow>): StockTransferRow {
     sourceLocationName: "Warehouse",
     destinationLocationName: "Branch Shop",
     itemCount: 2,
+    quantity: 40,
     totalAmount: 250.5,
     stockItemNames: ["Rice 25kg", "Oil 5L"],
     createdAt: "2026-12-01T09:00:00Z",
@@ -43,6 +44,7 @@ const RETURNED = row({
   sourceLocationName: "Branch Shop",
   destinationLocationName: "Main Store",
   itemCount: 3,
+  quantity: 20,
   totalAmount: 99.5,
   stockItemNames: ["Sugar 1kg", "Salt", "Flour"],
 });
@@ -66,10 +68,12 @@ describe("Stock Transfers list", () => {
     const second = screen.getByTestId("row-transfer-2");
     expect(second).toHaveTextContent("Sugar 1kg +2 more");
     expect(second).toHaveTextContent("Pending");
-    const stat = (label: string) => screen.getByText(label, { selector: "p" }).nextElementSibling;
+    const stat = (label: string) => screen.getByTestId(`card-stat-${label.toLowerCase().replace(" ", "-")}`);
     expect(stat("Transfers")).toHaveTextContent("2");
     expect(stat("Total Value")).toHaveTextContent("$ 350");
     expect(stat("Pending")).toHaveTextContent("1");
+    expect(stat("Quantity moved")).toHaveTextContent("60");
+    expect(first).toHaveTextContent("Rice 25kg, Oil 5L40$ 250.50");
     expect(screen.getByTestId("text-item-count-mobile-2")).toHaveTextContent("3 items");
     const query = page.api.callsTo("GET", LIST)[0].query;
     expect(query.get("startDate")).toMatch(/^\d{4}-\d{2}-\d{2}$/);
@@ -122,7 +126,7 @@ describe("Stock Transfers list", () => {
     expect(screen.getByTestId("row-transfer-2")).toBeInTheDocument();
     expect(screen.queryByTestId("card-transfer-1")).toBeNull();
     expect(screen.getByTestId("card-transfer-2")).toBeInTheDocument();
-    const stat = (label: string) => screen.getByText(label, { selector: "p" }).nextElementSibling;
+    const stat = (label: string) => screen.getByTestId(`card-stat-${label.toLowerCase().replace(" ", "-")}`);
     expect(stat("Transfers")).toHaveTextContent("2");
     expect(stat("Total Value")).toHaveTextContent("$ 350");
 
@@ -217,6 +221,7 @@ describe("Stock Transfers list", () => {
       "From",
       "To",
       "Items",
+      "Quantity",
       "Total",
       "Status",
       "Notes",
@@ -228,6 +233,7 @@ describe("Stock Transfers list", () => {
         "Warehouse",
         "Branch Shop",
         "Rice 25kg, Oil 5L",
+        40,
         250.5,
         "Applied",
         "Weekly restock",
@@ -238,6 +244,7 @@ describe("Stock Transfers list", () => {
         "Branch Shop",
         "Main Store",
         "Sugar 1kg, Salt, Flour",
+        20,
         99.5,
         "Pending",
         null,

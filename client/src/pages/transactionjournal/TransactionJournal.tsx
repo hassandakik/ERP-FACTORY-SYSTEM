@@ -3,9 +3,10 @@
  * All data, filters, voucher actions and pagination continue to be owned by
  * useTransactionJournalModel; these styles are theme-aware.
  */
-import { Layers3, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/PageHeader";
+import { PLAIN_HEADER_CLASS, SURFACE_CLASS } from "@/components/pageLook";
 import { useTransactionJournalModel } from "./useTransactionJournalModel";
 import { JournalFilters } from "./components/JournalFilters";
 import { JournalSummaryCards, JournalTypeChips } from "./components/JournalOverview";
@@ -21,35 +22,35 @@ export default function TransactionJournal({ defaultCompanyId }: { defaultCompan
 
   return (
     <div className="flex min-w-0 flex-col gap-4 pb-6" data-testid="transaction-journal-page">
-      <PageHeader
-        title={
-          <>
-            <span className="sr-only">{t("transaction-journal.allDaybook")} </span>
-            {t("transaction-journal.transactionJournal")}
-          </>
-        }
-        subtitle={t("transaction-journal.allTransactionsAcrossCompanies")}
-        icon={<Layers3 className="h-5 w-5" aria-hidden="true" />}
-      >
-        <Button
-          variant="outline"
-          onClick={voidAsync(() => model.refetch())}
-          disabled={model.isFetching}
-          className="gap-2"
-          data-testid="button-refresh-journal"
+      <div className={PLAIN_HEADER_CLASS}>
+        <PageHeader
+          title={t("transaction-journal.allDaybook")}
+          subtitle={t("transaction-journal.allTransactionsAcrossCompanies")}
         >
-          <RefreshCw
-            className={`h-4 w-4 ${model.isFetching ? "animate-spin" : ""}`}
-            data-testid={model.isFetching ? "icon-refreshing" : undefined}
-          />
-          {t("transaction-journal.refresh")}
-        </Button>
-      </PageHeader>
+          <Button
+            variant="outline"
+            onClick={voidAsync(() => model.refetch())}
+            disabled={model.isFetching}
+            className="gap-2"
+            data-testid="button-refresh-journal"
+          >
+            <RefreshCw
+              className={`h-4 w-4 ${model.isFetching ? "animate-spin" : ""}`}
+              data-testid={model.isFetching ? "icon-refreshing" : undefined}
+            />
+            {t("transaction-journal.refresh")}
+          </Button>
+        </PageHeader>
+      </div>
 
-      <JournalFilters model={model} />
-      <JournalTypeChips model={model} />
       <JournalSummaryCards model={model} />
-      <JournalVoucherList model={model} />
+      <div className={SURFACE_CLASS}>
+        <div className="space-y-3 border-b p-3 sm:p-4">
+          <JournalFilters model={model} />
+          <JournalTypeChips model={model} />
+        </div>
+        <JournalVoucherList model={model} />
+      </div>
       <JournalDetailDialog model={model} />
     </div>
   );

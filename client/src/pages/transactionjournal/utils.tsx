@@ -4,6 +4,7 @@
  * Extracted from TransactionJournal.tsx during the Phase 4 god-file split.
  */
 import { tonePillClass, type ColorTone } from "@/lib/statusColors";
+import type { StatTone } from "@/components/StatCard";
 import { formatNumber } from "@/lib/format/numbers";
 
 export function formatAmount(val: string | null | undefined) {
@@ -19,4 +20,9 @@ export function companyColor(id: number) {
   return tonePillClass(COMPANY_TONES[id % COMPANY_TONES.length]);
 }
 
-// ─── Main Component ────────────────────────────────────────────────────────────
+/** The colour `companyColor` shows (the theme turns violet into its blue), for the company's card. */
+const COMPANY_CARD_TONES: readonly StatTone[] = ["info", "primary", "success", "warning", "chart-5", "info"];
+
+export function companyCardTone(id: number): StatTone {
+  return COMPANY_CARD_TONES[id % COMPANY_CARD_TONES.length];
+}

@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Edit, Package } from "lucide-react";
 import { PAGE_SIZE } from "./utils";
+import { StockGroupTag } from "./StockGroupTag";
 import { PaginationBar } from "@/components/PaginationBar";
 import { StopRowActivation } from "@/components/StopRowActivation";
 import type { StockItemsListProps } from "./stockItemsFeatureTypes";
@@ -27,7 +28,7 @@ export function StockItemsViewSection({
   const { selectedIds, selectItem: handleSelectItem } = selection;
   const { groupName: getStockGroupName, gradeName: getGradeName, categoryName: getCategoryName } = lookups;
   return (
-    <div className="hidden md:block phone-land:hidden">
+    <div className="hidden p-3 md:block phone-land:hidden sm:p-4">
       {displayItems.length === 0 ? (
         <div className="stock-items-empty-state py-16 text-center text-muted-foreground">
           {debouncedSearch ? t("stock-items.noItemsMatchYour") : t("stock-items.noStockItemsFound")}
@@ -51,7 +52,7 @@ export function StockItemsViewSection({
               </div>
               <div className="flex flex-wrap gap-2">
                 {getStockGroupName(item.stockGroupId) && (
-                  <span className="stock-items-group-pill">{getStockGroupName(item.stockGroupId)}</span>
+                  <StockGroupTag id={item.stockGroupId} name={getStockGroupName(item.stockGroupId)} />
                 )}
                 {getGradeName(item.gradeId) && <Badge variant="outline">{getGradeName(item.gradeId)}</Badge>}
                 {getCategoryName(item.categoryId) && (

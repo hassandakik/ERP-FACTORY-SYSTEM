@@ -26,7 +26,7 @@ export function AccountSearchResults({ model }: { model: AccountsLegacyModel }) 
   }
 
   return (
-    <div className="rounded-xl border overflow-hidden divide-y">
+    <div className="divide-y">
       <DirectoryChunks
         count={filteredAccounts.length}
         render={(start, end) =>

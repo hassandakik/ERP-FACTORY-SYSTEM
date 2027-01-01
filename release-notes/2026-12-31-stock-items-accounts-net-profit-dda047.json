@@ -1,0 +1,7 @@
+{
+  "bump": "minor",
+  "created": "2026-12-31T18:54:41.250Z",
+  "changes": [
+    "Stock items, Accounts, Net profit, Stock & sales, Stock transfers and All daybook have a fresh look: coloured figures on top, one clean card with blue table headers below, in light and dark mode."
+  ]
+}

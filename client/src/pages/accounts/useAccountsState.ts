@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
 import { useAccountDisplayOrder } from "@/hooks/useAccountDisplayOrder";
 import type { Account, FxAgentAccountBalance } from "./accountTypes";
+import { accountSide } from "./accountSide";
 import { useAccountsLegacyModel } from "../accountslegacy/useAccountsLegacyModel";
 import {
   presentIntercompanyAccount,
@@ -28,14 +29,17 @@ function isInsuranceMemberLedger(account: Account) {
 function countOverviewAccounts(accounts: Account[], appMode: string) {
   let totalAccounts = 0;
   let accountsWithBalance = 0;
+  let debitAccounts = 0;
   for (const account of accounts) {
     if (account.type === "displayGroup" || account.subType === "Group") continue;
     if (appMode === "factory" && isInsuranceMemberLedger(account)) continue;
     if (!showInIntercompanyAccountsOverview(account, appMode)) continue;
     totalAccounts++;
-    if (Math.abs(Number(account.balance) || 0) > 0.001) accountsWithBalance++;
+    if (Math.abs(Number(account.balance) || 0) <= 0.001) continue;
+    accountsWithBalance++;
+    if (accountSide(account) === "Dr") debitAccounts++;
   }
-  return { totalAccounts, accountsWithBalance };
+  return { totalAccounts, accountsWithBalance, debitAccounts };
 }
 
 /** Links from the Accounts page to the unified accounting workspaces. */
@@ -179,7 +183,7 @@ export function useAccountsState() {
 
   // Counts only, sourced from the existing as-of account list. Do not
   // modify posted balances, group structures or account queries.
-  const { totalAccounts, accountsWithBalance } = useMemo(() => {
+  const accountCounts = useMemo(() => {
     const accounts = projectGoldenCoastFreshStartAccounts(allAccounts, freshStartPresentation);
     return countOverviewAccounts(accounts, appMode);
   }, [allAccounts, freshStartPresentation, appMode]);
@@ -223,8 +227,7 @@ export function useAccountsState() {
     presentedSelectedAccount,
     presentedStatement,
     presentedSearchModel,
-    totalAccounts,
-    accountsWithBalance,
+    accountCounts,
     closeSelectedAccount,
     unifiedAccountingLinks,
   };

@@ -12,6 +12,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { PageHeader } from "@/components/PageHeader";
+import { QUIET_HEADER_CLASS } from "@/components/pageLook";
 import {
   ChevronDown,
   Download,
@@ -90,25 +91,23 @@ export function StockItemsToolbar({
 }) {
   const { t } = useModuleTranslation(stockItemsCatalog);
   return (
-    <PageHeader
-      title={t("stock-items.stockItems")}
-      subtitle={t("stock-items.manageAllStockItems")}
-      icon={<Package className="h-5 w-5" aria-hidden="true" />}
-    >
-      {selectedCount > 0 && (
-        <SelectionActions selectedCount={selectedCount} recordChanges={recordChanges} actions={actions} />
-      )}
-      <Button
-        className="stock-items-add-button gap-2"
-        onClick={actions.openCreate}
-        disabled={actions.pilot?.create === false}
-        data-testid="button-add-item"
-      >
-        <Plus className="h-4 w-4" />
-        {t("stock-items.addItem")}
-      </Button>
-      <StockItemsManageMenu recordChanges={recordChanges} actions={actions} exports={exports} />
-    </PageHeader>
+    <div className={QUIET_HEADER_CLASS}>
+      <PageHeader title={t("stock-items.stockItems")} subtitle={t("stock-items.manageAllStockItems")}>
+        {selectedCount > 0 && (
+          <SelectionActions selectedCount={selectedCount} recordChanges={recordChanges} actions={actions} />
+        )}
+        <Button
+          className="gap-2"
+          onClick={actions.openCreate}
+          disabled={actions.pilot?.create === false}
+          data-testid="button-add-item"
+        >
+          <Plus className="h-4 w-4" />
+          {t("stock-items.addItem")}
+        </Button>
+        <StockItemsManageMenu recordChanges={recordChanges} actions={actions} exports={exports} />
+      </PageHeader>
+    </div>
   );
 }
 
@@ -149,7 +148,7 @@ function StockItemsManageMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" className="stock-items-manage-button gap-2" data-testid="button-manage-dropdown">
+        <Button variant="outline" className="gap-2" data-testid="button-manage-dropdown">
           <Settings className="h-4 w-4" />
           {t("stock-items.manage")}
           <ChevronDown className="h-4 w-4" />

@@ -41,5 +41,7 @@
   "sales-tools-hub.transfers": "Transfers",
   "sales-tools-hub.tryAdjustingYourSearch": "Try adjusting your search or date range",
   "sales-tools-hub.tryAgain": "Try again",
-  "sales-tools-hub.voucher": "Voucher"
+  "sales-tools-hub.voucher": "Voucher",
+  "sales-tools-hub.quantity": "Quantity",
+  "sales-tools-hub.quantityMoved": "Quantity moved"
 }

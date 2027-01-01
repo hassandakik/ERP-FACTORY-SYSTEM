@@ -8,6 +8,8 @@ export interface StockTransferRow {
   sourceLocationName: string;
   destinationLocationName: string;
   itemCount: number;
+  /** How much stock the transfer moved, all its items together. */
+  quantity: number;
   totalAmount: number;
   stockItemNames: string[];
   createdAt: string;

@@ -1,15 +1,16 @@
 import { ErpMobileFilters } from "@/components/ui/erp-mobile-filters";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { PageHeader } from "@/components/PageHeader";
+import { PLAIN_HEADER_CLASS } from "@/components/pageLook";
+import { cn } from "@/lib/utils";
 import { ExportButton } from "@/components/export/ReportExportMenu";
 import { ErrorState } from "@/components/ui/page-state";
-import { BarChart3, Loader2 } from "lucide-react";
-import { MONTH_NAMES, PERIODS, useNetProfitReportState, type Period } from "./useNetProfitReportState";
+import { Loader2 } from "lucide-react";
+import { SelectPeriodSection, SpecificMonthSelects } from "./NetProfitPeriodSelects";
+import { useNetProfitReportState } from "./useNetProfitReportState";
 import { NetProfitReportContent } from "./NetProfitReportContent";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { netProfitReportCatalog } from "@/i18n/catalog/net-profit-report";
-import { type Dispatch, type SetStateAction } from "react";
 
 export default function NetProfitReport() {
   const { t, tNode } = useModuleTranslation(netProfitReportCatalog);
@@ -51,10 +52,9 @@ export default function NetProfitReport() {
   return (
     <div className="flex flex-col h-full overflow-hidden">
       {/* Header */}
-      <div className="shrink-0 space-y-3 sm:px-6 sm:pt-4">
+      <div className={cn("shrink-0 space-y-3 sm:px-6 sm:pt-4", PLAIN_HEADER_CLASS)}>
         <PageHeader
           title={t("net-profit-report.netProfitReport")}
-          icon={<BarChart3 className="h-5 w-5" />}
           meta={<span>{tNode("net-profit-report.incomeExpensesAndNet", { periodLabel })}</span>}
         >
           <ExportButton
@@ -80,32 +80,13 @@ export default function NetProfitReport() {
             >
               <SelectPeriodSection period={period} setPeriod={setPeriod} />
               {period === "specific_month" && (
-                <>
-                  <Select value={String(specificMonth)} onValueChange={(v) => setSpecificMonth(Number(v))}>
-                    <SelectTrigger className="w-36" data-testid="select-month">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {MONTH_NAMES.map((name, i) => (
-                        <SelectItem key={i + 1} value={String(i + 1)} data-testid={`option-month-${i + 1}`}>
-                          {name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <Select value={String(specificYear)} onValueChange={(v) => setSpecificYear(Number(v))}>
-                    <SelectTrigger className="w-28" data-testid="select-year">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {yearOptions.map((y) => (
-                        <SelectItem key={y} value={String(y)} data-testid={`option-year-${y}`}>
-                          {y}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </>
+                <SpecificMonthSelects
+                  month={specificMonth}
+                  onMonthChange={setSpecificMonth}
+                  year={specificYear}
+                  onYearChange={setSpecificYear}
+                  yearOptions={yearOptions}
+                />
               )}
               {period === "custom_range" && (
                 <ReportPeriodFilter
@@ -123,7 +104,7 @@ export default function NetProfitReport() {
       </div>
 
       {/* Content */}
-      <div className="flex-1 overflow-y-auto space-y-6 sm:p-6">
+      <div className="flex-1 overflow-y-auto space-y-4 sm:px-6 sm:pb-6">
         {isLoading && (
           <div className="flex items-center justify-center py-20">
             <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
@@ -149,7 +130,6 @@ export default function NetProfitReport() {
             lp={lp}
             netProfit={netProfit}
             openingStock={openingStock}
-            periodLabel={periodLabel}
             purchasesTotal={purchasesTotal}
             rp={rp}
             salesTotal={salesTotal}
@@ -159,22 +139,5 @@ export default function NetProfitReport() {
         )}
       </div>
     </div>
-  );
-}
-
-function SelectPeriodSection({ period, setPeriod }: { period: string; setPeriod: Dispatch<SetStateAction<Period>> }) {
-  return (
-    <Select value={period} onValueChange={(v) => setPeriod(v as Period)}>
-      <SelectTrigger className="w-36" data-testid="select-period">
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {PERIODS.map((p) => (
-          <SelectItem key={p.value} value={p.value} data-testid={`option-period-${p.value}`}>
-            {p.label}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
   );
 }

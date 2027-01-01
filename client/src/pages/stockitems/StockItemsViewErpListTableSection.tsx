@@ -4,9 +4,12 @@ import { parseStockItemHeaders, type StockItemHeaderField } from "@shared/stockI
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { selectItemCheckboxProps } from "./selectItemCheckboxProps";
+import { BLUE_HEAD_CLASS, TABLE_OPTIONS_CLASS } from "@/components/pageLook";
 import { ErpListTable, ErpRecordAction } from "@/erp-core";
+import { cn } from "@/lib/utils";
+import { StockGroupTag } from "./StockGroupTag";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Edit, Package } from "lucide-react";
+import { Edit } from "lucide-react";
 import { PAGE_SIZE } from "./utils";
 import { StockItemsHeaderFilter } from "./StockItemsHeaderFilter";
 import type { StockItemsListProps } from "./stockItemsFeatureTypes";
@@ -66,20 +69,21 @@ export function StockItemsViewErpListTableSection({
   const sortState = (field: StockItemHeaderField) =>
     sort?.field === field ? (sort.direction === "asc" ? ("ascending" as const) : ("descending" as const)) : undefined;
   return (
-    <>
+    <div className={cn("hidden md:block phone-land:hidden", BLUE_HEAD_CLASS, TABLE_OPTIONS_CLASS)}>
       <ErpListTable
         pageKey="stock-items"
         companyId={companyId}
         scrollLabel={t("stock-items.stockItems2")}
-        wrapperClassName="stock-items-table-shell hidden md:block phone-land:hidden rounded-xl"
+        wrapperClassName="stock-items-table-shell"
         minimumWidth="800px"
       >
-        <TableHeader className="sticky top-0 z-30 bg-muted">
-          <TableRow className="h-11 bg-muted/40 border-b">
+        <TableHeader className="sticky top-0 z-30">
+          <TableRow className="h-11">
             <TableHead className="w-10 px-3">
               <Checkbox
                 checked={allPageSelected}
                 onCheckedChange={(checked) => handleSelectAll(checked === true)}
+                className="border-primary-foreground bg-background"
                 aria-label={t("stock-items.selectAll")}
                 data-testid="checkbox-select-all"
               />
@@ -126,11 +130,7 @@ export function StockItemsViewErpListTableSection({
                 </TableCell>
                 <ItemNameCell item={item} />
                 <TableCell className="px-3 py-3 text-sm text-muted-foreground" data-testid={`group-${item.id}`}>
-                  {getStockGroupName(item.stockGroupId) ? (
-                    <span className="stock-items-group-pill">{getStockGroupName(item.stockGroupId)}</span>
-                  ) : (
-                    <span className="text-xs">—</span>
-                  )}
+                  <StockGroupTag id={item.stockGroupId} name={getStockGroupName(item.stockGroupId)} />
                 </TableCell>
                 {stockGrades.length > 0 && (
                   <TableCell className="px-3 py-3" data-testid={`grade-${item.id}`}>
@@ -190,7 +190,7 @@ export function StockItemsViewErpListTableSection({
           )}
         </TableBody>
       </ErpListTable>
-      <div className="hidden md:block phone-land:hidden">
+      <div className="px-3 pb-3 sm:px-4">
         <PaginationBar
           {...pager}
           totalPages={totalPages}
@@ -200,7 +200,7 @@ export function StockItemsViewErpListTableSection({
           data-testid="stock-items-pagination-list"
         />
       </div>
-    </>
+    </div>
   );
 }
 
@@ -208,9 +208,6 @@ function ItemNameCell({ item }: { item: StockItem }) {
   return (
     <TableCell className="px-3 py-3" data-testid={`name-${item.id}`}>
       <div className="stock-items-name-cell">
-        <span className="stock-items-row-icon">
-          <Package className="h-4 w-4" aria-hidden="true" />
-        </span>
         <div className="min-w-0">
           <div className="font-semibold leading-tight">{item.name}</div>
           <div className="text-xs text-muted-foreground mt-1">
