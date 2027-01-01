@@ -2826,7 +2826,13 @@
         "functions": 86,
         "branches": 72
       },
-      "client/src/pages/factory/factory-containers/ContainerListViewTableBody.tsx": {
+      "client/src/pages/factory/factory-containers/ContainerListActions.tsx": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 83
+      },
+      "client/src/pages/factory/factory-containers/ContainerListTable.tsx": {
         "lines": 97,
         "statements": 97,
         "functions": 97,
@@ -3084,7 +3090,13 @@
         "functions": 97,
         "branches": 82
       },
-      "client/src/pages/factory/factoryshippingcontainers/components/ShippingAvailabilityTableContent.tsx": {
+      "client/src/pages/factory/factoryshippingcontainers/components/editableAvailabilityColumns.tsx": {
+        "lines": 97,
+        "statements": 97,
+        "functions": 97,
+        "branches": 97
+      },
+      "client/src/pages/factory/factoryshippingcontainers/components/editableScheduleColumns.tsx": {
         "lines": 97,
         "statements": 97,
         "functions": 97,
