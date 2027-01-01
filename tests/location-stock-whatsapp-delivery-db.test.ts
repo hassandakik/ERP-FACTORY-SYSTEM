@@ -17,6 +17,7 @@ vi.mock("../server/services/whatsappService", () => ({
   sendWhatsAppFileToChatIdPos: (...args: unknown[]) => h.send(...args),
 }));
 
+import { businessToday } from "../server/lib/dateUtils";
 import { logger } from "../server/lib/logger";
 import {
   deliverLocationStockWhatsApp,
@@ -193,7 +194,7 @@ describe("deliverLocationStockWhatsApp", () => {
       const w = await world(client);
       h.pdf.mockResolvedValue({ buffer: PDF, pageCount: 1, rowCount: 0 });
       const outcome = await deliverLocationStockWhatsApp(request(w, { reportDate: "" }));
-      const today = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+      const today = businessToday().replace(/-/g, "");
       expect(outcome).toMatchObject({
         status: "skipped_empty",
         itemCount: 0,

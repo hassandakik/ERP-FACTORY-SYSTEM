@@ -18,6 +18,7 @@ import request from "supertest";
 import { Client } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
 import * as schema from "@shared/schema";
+import { businessToday } from "../server/lib/dateUtils";
 import { pool } from "../server/db";
 import { phase9PurchaseEditEnvelope, type Phase9PurchaseEditItem } from "../server/edge/purchaseEditEnvelope.mjs";
 import { phase9PurchaseSnapshotTx } from "../server/edge/purchaseSnapshot";
@@ -39,7 +40,7 @@ let seq = 0;
 let supplierId: number;
 let expenseId: number;
 let payableId: number;
-const today = () => new Date().toISOString().slice(0, 10);
+const today = businessToday;
 const next = (label: string) => `${PREFIX}-${label}-${(seq += 1)}`;
 
 async function account(name: string, type: string) {

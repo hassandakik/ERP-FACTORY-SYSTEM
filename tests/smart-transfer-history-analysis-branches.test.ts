@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { inArray, like } from "drizzle-orm";
+import { businessToday } from "../server/lib/dateUtils";
 import { db } from "../server/db";
 import * as schema from "../shared/schema";
 import { analyzeLastTwoMultiSourceTransfers } from "../server/services/smart-target-mix/smartTransferHistoryAnalysis";
@@ -362,7 +363,7 @@ describe("analyzeLastTwoMultiSourceTransfers results", () => {
 
   it("defaults asOfDate to today when it is omitted", async () => {
     const result = await analyzeLastTwoMultiSourceTransfers(companyId, sourceIds, emptyDestinationId);
-    expect(result.asOfDate).toBe(new Date().toISOString().slice(0, 10));
+    expect(result.asOfDate).toBe(businessToday());
   });
 
   it("treats a single qualifying transfer as both the newer and older order", async () => {

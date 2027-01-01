@@ -47,11 +47,11 @@ import { registerPosSaleWriteRoutes } from "../server/routes/factory/employee-po
 import { registerPosSaleDeleteRoutes } from "../server/routes/factory/employee-pos/pos-financial/sale-delete";
 import { registerFactoryStockRemovalRoutes } from "../server/routes/factory/stock/stockRemovalRoutes";
 import { registerEmployeeNetPositionRoutes } from "../server/routes/factory/employee-pos/employeeNetPositionRoutes";
-import { getCompanyBusinessDate } from "../server/lib/dateUtils";
+import { businessToday, getCompanyBusinessDate } from "../server/lib/dateUtils";
 
 const PREFIX = "w11fcb";
 /** Stock value changes and their daily journal are kept by UTC day. */
-const today = new Date().toISOString().slice(0, 10);
+const today = businessToday();
 const businessDate = getCompanyBusinessDate(null);
 
 // Route harness: the fake app records handlers; call() runs them with this fixture's session.

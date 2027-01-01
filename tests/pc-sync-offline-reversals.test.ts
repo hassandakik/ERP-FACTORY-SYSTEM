@@ -16,6 +16,7 @@ import request from "supertest";
 import { Client } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
 import * as schema from "@shared/schema";
+import { businessToday } from "../server/lib/dateUtils";
 import { pool } from "../server/db";
 import {
   phase9VoucherReversalEnvelope,
@@ -36,7 +37,7 @@ const CHANGED = "PHASE9_REVERSAL_CHANGED";
 let ctx: TestContext;
 let agent: ReturnType<typeof request.agent>;
 let localId = 1_000_002_000;
-const today = () => new Date().toISOString().slice(0, 10);
+const today = businessToday;
 
 function journal(amount: string) {
   return {
