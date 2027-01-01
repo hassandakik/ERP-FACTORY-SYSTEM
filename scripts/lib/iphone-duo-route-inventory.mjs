@@ -26,7 +26,23 @@ const splitRoutes = (routes) => ({
   parameterized: unique(routes.filter((value) => /:\w+|\*/.test(value))),
 });
 
+// The ERP Create page is retired: its route stays mounted and opens Accounts.
+const retiredErpRoutes = new Set(["/create"]);
+
+/** Pages hidden from every role redirect to the home page, so there is nothing of theirs to audit. */
+function hiddenPageMatcher() {
+  const source = readModuleFamily(path.join(ROOT, "shared/hiddenPages.ts"));
+  const list = source.match(/const HIDDEN_PAGES[^=]*=\s*\[([^\]]*)\]/)?.[1];
+  if (list === undefined) throw new Error("Hidden page list changed; update the Duo inventory extractor");
+  const pages = routeMatches(list, /["'](\/[^"']+)["']/g);
+  return (route) => {
+    const page = route.replace(/^\/(?:factory|properties)(?=\/)/, "");
+    return pages.some((hidden) => page === hidden || page.startsWith(`${hidden}/`));
+  };
+}
+
 export async function discoverDuoRouteInventory() {
+  const isHidden = hiddenPageMatcher();
   const entries = await Promise.all(
     Object.entries(SOURCES).map(async ([name, relative]) => {
       // Route tables may be split into sibling modules under the file-size policy; read them together.
@@ -36,7 +52,7 @@ export async function discoverDuoRouteInventory() {
   );
   const sources = Object.fromEntries(entries);
   const erpAll = unique([...routeMatches(sources.erp, routePattern), ...routeMatches(sources.erp, wrapperPattern)]);
-  const erp = splitRoutes(erpAll.filter((route) => !route.startsWith("/sp")));
+  const erp = splitRoutes(erpAll.filter((route) => !route.startsWith("/sp") && !retiredErpRoutes.has(route)));
   const supplier = splitRoutes([
     ...erpAll.filter((route) => route.startsWith("/sp")),
     "/sp/golden-coast",
@@ -73,7 +89,11 @@ export async function discoverDuoRouteInventory() {
     { workspace: "retail-admin", companyCode: "PHASE9-RETAIL", requiredRole: "Developer", ...retailAdmin },
     { workspace: "pos", companyCode: "PHASE9-ERP", requiredRole: "POS", ...pos },
     { workspace: "retail-pos", companyCode: "PHASE9-RETAIL", requiredRole: "POS", ...retailPos },
-  ].map((group) => ({ ...group, static: unique(group.static), parameterized: unique(group.parameterized) }));
+  ].map((group) => ({
+    ...group,
+    static: unique(group.static).filter((route) => !isHidden(route)),
+    parameterized: unique(group.parameterized).filter((route) => !isHidden(route)),
+  }));
 
   // Explicit exclusions are *only* for routes handled by a different role or
   // requiring URL parameters; both are listed in the inventory report.
