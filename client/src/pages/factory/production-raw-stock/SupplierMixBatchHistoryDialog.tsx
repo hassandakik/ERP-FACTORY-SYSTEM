@@ -1,3 +1,4 @@
+import { formatUsd } from "@/lib/moneyDisplay";
 import { labelSet } from "@/i18n/labelSet";
 import { useQuery } from "@tanstack/react-query";
 import { History, PackagePlus, MinusCircle, Layers, Container } from "lucide-react";
@@ -143,7 +144,7 @@ const historyTableColumns: DataTableColumn<RawStockHistoryRow>[] = [
     header: <FactoryRawMessage k="factory-raw.costKg2" />,
     numeric: true,
     className: "font-mono text-sm py-2.5 text-muted-foreground",
-    cell: (row) => `$${(row.costPerKg || 0).toFixed(6)}`,
+    cell: (row) => `${formatUsd(row.costPerKg || 0, 6)}`,
   },
   {
     id: "type",

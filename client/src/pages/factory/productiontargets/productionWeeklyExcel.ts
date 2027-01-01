@@ -6,7 +6,7 @@ import { styleFactoryOperationalWorkbook } from "@shared/universal-excel/factory
 import type ExcelJS from "exceljs";
 import { fetchProduction } from "../factoryProductionTargetsModel";
 import { downloadBlob } from "@/lib/downloadBlob";
-import { exportFileName } from "@/lib/exportFile";
+import { exportFileName, loadExcelJs } from "@/lib/exportFile";
 import {
   NAVY,
   WHITE,
@@ -280,8 +280,7 @@ export async function exportWeeklyProductionExcel(
   }
 
   const data = buildWeeklyProductionData(days);
-  const excelModule = await import("exceljs");
-  const runtime = excelModule.default ?? excelModule;
+  const runtime = await loadExcelJs();
   const workbook = createWorkbook(data, start, end, runtime.Workbook, await optionalSpecializedExcelAppearance());
   const raw = await workbook.xlsx.writeBuffer();
   const blob = new Blob([raw], {

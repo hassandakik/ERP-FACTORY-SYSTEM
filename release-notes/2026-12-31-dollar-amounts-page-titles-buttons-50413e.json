@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2026-12-31T18:35:41.464Z",
+  "changes": [
+    "Dollar amounts, page titles, buttons and file downloads now look and work the same on every page. The Bale Stock Entry tabs stay open after a refresh."
+  ]
+}

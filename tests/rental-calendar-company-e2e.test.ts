@@ -102,8 +102,8 @@ async function payment(input: {
 }
 
 beforeAll(async () => {
-  // The server bills rent up to its own today. Every amount below is for 2 December, so that is today here.
-  vi.useFakeTimers({ toFake: ["Date"], now: new Date(`${AS_OF}T12:00:00Z`) });
+  // The lease, its rates and its payments all belong to December 2026, so rent falls due by that calendar.
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date(`${AS_OF}T10:00:00Z`) });
   ctx = await seedTestData(PREFIX);
   agent = request.agent(ctx.app);
   const login = await agent.post("/api/auth/login").send({
@@ -114,9 +114,9 @@ beforeAll(async () => {
 }, 120_000);
 
 afterAll(async () => {
-  vi.useRealTimers();
   await cleanupTestData(PREFIX);
   closeTestServer();
+  vi.useRealTimers();
 }, 120_000);
 
 describe("new-company calendar rental flow", () => {

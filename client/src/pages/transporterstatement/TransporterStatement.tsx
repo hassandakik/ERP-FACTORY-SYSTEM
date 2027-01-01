@@ -1,3 +1,4 @@
+import { PlainPageTitle } from "@/components/PlainPageTitle";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { ExportButton } from "@/components/export/ReportExportMenu";
@@ -146,7 +147,7 @@ export default function TransporterStatement({ embedded }: { embedded?: boolean 
       <div id="transporter-print-area" className={cn("flex flex-col h-full overflow-hidden", embedded ? "" : "p-4")}>
         {/* ── Print header (only visible when printing) ─── */}
         <div className="print-header hidden print:block">
-          <h1>{m.selectedTransporter?.name ?? t("transporterstatement.transporter")}</h1>
+          <PlainPageTitle>{m.selectedTransporter?.name ?? t("transporterstatement.transporter")}</PlainPageTitle>
           <p>
             {tNode("transporterstatement.statementOfAccountsPrinted", {
               toLocaleDateString: formatDate(new Date()),

@@ -93,7 +93,7 @@ async function seedRent(q: Q, companyId: number, one: (t: string, p?: unknown[])
       [companyId, unitId, end, status, created]
     );
   const active = await contract(shop1, "ACTIVE", null);
-  // Still within its term on every as-of date used here, including today: a contract past its end counts for nothing.
+  // Marked expired, but still in force on every as-of date used here, including today.
   const ended = await contract(shop2, "EXPIRED", "2099-12-31");
   await contract(shop2, "CANCELLED", "2026-02-01");
   const ledger = (contractId: number, unitId: number, month: number, amount: string, year = 2026) =>

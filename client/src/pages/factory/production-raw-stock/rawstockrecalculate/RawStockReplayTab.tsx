@@ -1,11 +1,11 @@
+import { formatUsd } from "@/lib/moneyDisplay";
 // Extracted from ./RawStockReplayPanel.tsx
 import type { ReplaySupplierRow } from "@/pages/factory/production-raw-stock/rawstockrecalculate/types";
-import type { DataTableColumn } from "@/components/ui/data-table";
 import { RefreshCw } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { DataTable } from "@/components/ui/data-table";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 
 import { getRawStockErrorMessage } from "../useRawStockRecalculate";
 import type { RawStockReplayPanelModel } from "./RawStockReplayPanelModel";
@@ -36,14 +36,14 @@ const SUPPLIER_TO_STATUS_COLUMNS: DataTableColumn<RawStockReplayRow>[] = [
     header: <FactoryRawMessage k="factory-raw.currentRate" />,
     numeric: true,
     className: "font-mono",
-    cell: ({ s }) => <>${s.currentStoredRate.toFixed(6)}</>,
+    cell: ({ s }) => <>{formatUsd(s.currentStoredRate, 6)}</>,
   },
   {
     id: "replayEndRate",
     header: <FactoryRawMessage k="factory-raw.replayEndRate" />,
     numeric: true,
     className: "font-mono",
-    cell: ({ s }) => <>${s.endingExpectedRate.toFixed(6)}</>,
+    cell: ({ s }) => <>{formatUsd(s.endingExpectedRate, 6)}</>,
   },
   {
     id: "column5",

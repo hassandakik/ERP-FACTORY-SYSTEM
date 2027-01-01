@@ -1,3 +1,4 @@
+import { formatUsd } from "@/lib/moneyDisplay";
 /**
  * One invoice (customer order) row in the Factory Invoices table.
  *
@@ -16,7 +17,6 @@ import { LoadingAgentCell } from "./LoadingAgentCell";
 import { fmtKg, type InvoiceOrderRowProps } from "./InvoiceOrderRowParts";
 import { useInvoiceOrderRowState } from "./useInvoiceOrderRowState";
 import { InvoiceOrderRowTableCell } from "./InvoiceOrderRowTableCell";
-import { formatNumber } from "@/lib/format/numbers";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factorySalesCatalog } from "@/i18n/catalog/factory-sales";
 export {
@@ -243,7 +243,7 @@ function InvoiceTotalCells({ row }: { row: InvoiceOrderRowProps }) {
             <span className="text-muted-foreground/40">—</span>
           ) : (
             <div className="flex flex-col items-end gap-0.5">
-              <strong>${formatNumber(extras, { maximumFractionDigits: 2 })}</strong>
+              <strong>{formatUsd(extras, 0, 2)}</strong>
               {[
                 ["trips", order.tripChargesTotal],
                 ["freight", order.freightAmount],
@@ -251,7 +251,7 @@ function InvoiceTotalCells({ row }: { row: InvoiceOrderRowProps }) {
               ].map(([label, amount]) =>
                 Number(amount) ? (
                   <span key={label} className="text-muted-foreground text-xs whitespace-nowrap">
-                    ${formatNumber(Number(amount), { maximumFractionDigits: 2 })} {label}
+                    {formatUsd(Number(amount), 0, 2)} {label}
                   </span>
                 ) : null
               )}
@@ -261,7 +261,7 @@ function InvoiceTotalCells({ row }: { row: InvoiceOrderRowProps }) {
       )}
       {isColumnVisible("total") && (
         <TableCell className="text-end font-mono font-semibold" data-testid={`text-grand-total-${order.id}`}>
-          ${formatNumber(parseFloat(order.grandTotal || "0"), { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+          {formatUsd(parseFloat(order.grandTotal || "0"), 0, 2)}
         </TableCell>
       )}
     </>

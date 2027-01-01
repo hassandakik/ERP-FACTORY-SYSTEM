@@ -1,4 +1,4 @@
-import { formatDate, formatDateTime } from "@/lib/format";
+import { formatDate, formatDateTime, formatUsd } from "@/lib/format";
 import type { SupplierRateAuditRow, UndoLogRow } from "@/pages/factory/production-raw-stock/rawstockrecalculate/types";
 import type { DataTableColumn } from "@/components/ui/data-table";
 import { RefreshCw, RotateCcw, Undo2 } from "lucide-react";
@@ -84,21 +84,21 @@ const SUPPLIER_TO_STATUS_COLUMNS: DataTableColumn<SupplierRateAuditRow>[] = [
     header: <FactoryRawMessage k="factory-raw.preRecomputeRateRestore" />,
     numeric: true,
     className: "font-mono text-sm text-success-soft-foreground",
-    cell: (row) => <>${row.oldRate.toFixed(6)}</>,
+    cell: (row) => <>{formatUsd(row.oldRate, 6)}</>,
   },
   {
     id: "recomputedWrong",
     header: <FactoryRawMessage k="factory-raw.recomputedWrong" />,
     numeric: true,
     className: "font-mono text-sm text-destructive-soft-foreground",
-    cell: (row) => <>${row.recomputedRate.toFixed(6)}</>,
+    cell: (row) => <>{formatUsd(row.recomputedRate, 6)}</>,
   },
   {
     id: "currentRate",
     header: <FactoryRawMessage k="factory-raw.currentRate" />,
     numeric: true,
     className: "font-mono text-xs text-muted-foreground",
-    cell: (row) => <>${row.currentRate.toFixed(6)}</>,
+    cell: (row) => <>{formatUsd(row.currentRate, 6)}</>,
   },
   {
     id: "overwrittenAt",
