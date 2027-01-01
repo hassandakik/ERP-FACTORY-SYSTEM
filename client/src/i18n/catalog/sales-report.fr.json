@@ -141,6 +141,7 @@
   "sales-report.someOlderKwachaSales": "Certaines anciennes ventes en kwacha n’ont pas pu être rapprochées des montants comptabilisés. Les valeurs affichées sont des estimations.",
   "sales-report.stockGroup": "Groupe de stock",
   "sales-report.stockSalesReport": "Rapport stock et ventes",
+  "sales-report.stockSummaryProfitability": "Résumé des stocks et rentabilité",
   "sales-report.theDetailedSalesRows": "Impossible de charger les lignes de vente détaillées.",
   "sales-report.theSalesDataCould": "Impossible de charger les ventes de cette période.",
   "sales-report.thisMonth": "ce mois-ci",

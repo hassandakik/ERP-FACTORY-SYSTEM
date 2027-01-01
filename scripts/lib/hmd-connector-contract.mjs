@@ -293,7 +293,7 @@ function ruleChangeEvidence(review,prior,replacements,read){
   };
 }
 
-function verifyReviewedRouteDelta(review,earlier,read,scope){
+export function verifyReviewedRouteDelta(review,earlier,read,scope){
   assert.equal(review.enabled,false);
   assert.ok(earlier.length>0&&earlier.every(older=>older.base===review.base),"Reviewed deltas use different ERP bases");
   const ids=[...review.additions,...review.guardChanges.map(change=>change.id)];
@@ -514,7 +514,7 @@ function undoAvailabilityMount(text){
   return text.replace(line,"").replace('"middlewareMountCount": '+count+',','"middlewareMountCount": '+(count-1)+',');
 }
 
-function applySourceChanges(changes,evidence){
+export function applySourceChanges(changes,evidence){
   for(const change of changes){
     const records=evidence.flat().filter(entry=>entry.path===change.path);
     assert.ok(records.length>0,"Missing reviewed source: "+change.path);

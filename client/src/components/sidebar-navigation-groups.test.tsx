@@ -11,13 +11,14 @@ function groupFor(
 }
 
 describe("sidebar navigation grouping", () => {
-  it("moves five ERP tools into the final Others section without duplicates", () => {
+  it("moves the ERP tools into the final Others section without duplicates", () => {
     const others = ERP_NAV_SECTIONS.at(-1);
     expect(others?.label).toBe("Others");
     const expectedItems = [
       ["Ticket Management", "/tickets"],
       ["Supplier Profit Review", "/supplier-profit-reconciliation"],
       ["Stock & Sales Report", "/stock-in-sales-report"],
+      ["Stock Summary & Profitability", "/stock-summary-profitability"],
       ["Market Price Analysis", "/item-market-analysis"],
       ["POS Item Replacement", "/pos-item-replacement"],
       ["Supplier Returns", "/supplier-returns"],

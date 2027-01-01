@@ -141,6 +141,7 @@
   "sales-report.someOlderKwachaSales": "تعذرت مطابقة بعض مبيعات الكواشا القديمة مع مبالغها المرحّلة الأصلية. القيم المعروضة تقديرية.",
   "sales-report.stockGroup": "مجموعة المخزون",
   "sales-report.stockSalesReport": "تقرير المخزون والمبيعات",
+  "sales-report.stockSummaryProfitability": "ملخص المخزون والربحية",
   "sales-report.theDetailedSalesRows": "تعذر تحميل صفوف المبيعات التفصيلية.",
   "sales-report.theSalesDataCould": "تعذر تحميل بيانات المبيعات لهذه الفترة.",
   "sales-report.thisMonth": "هذا الشهر",

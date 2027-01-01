@@ -82,6 +82,7 @@ export const FACTORY_NAV_ICONS: Record<string, typeof Package> = {
   "factory/contacts": BookMarked,
   "factory/payroll-hub": HardHat,
   "factory/analytics": TrendingUp,
+  "factory/stock-summary-profitability": TrendingUp,
   "factory/rental/shops": Store,
   "factory/rental/warehouses": Building2,
   "factory/rental/payments": CreditCard,
