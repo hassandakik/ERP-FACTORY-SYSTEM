@@ -8,9 +8,12 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const harness = vi.hoisted(() => ({ apiRequest: vi.fn() }));
+const harness = vi.hoisted(() => ({ apiRequest: vi.fn(), invalidateQueries: vi.fn(async () => undefined) }));
 
-vi.mock("@/lib/queryClient", () => ({ apiRequest: harness.apiRequest }));
+vi.mock("@/lib/queryClient", () => ({
+  apiRequest: harness.apiRequest,
+  queryClient: { invalidateQueries: harness.invalidateQueries },
+}));
 
 import { NegativeStockFlagsCard } from "@/components/NegativeStockFlagsCard";
 
@@ -41,6 +44,7 @@ function renderCard() {
 
 beforeEach(() => {
   harness.apiRequest.mockReset();
+  harness.invalidateQueries.mockClear();
 });
 
 describe("negative stock flags card", () => {
@@ -71,6 +75,11 @@ describe("negative stock flags card", () => {
     await waitFor(() =>
       expect(harness.apiRequest).toHaveBeenCalledWith("POST", "/api/offline/pc-sync/negative-stock-flags/7/resolve", {
         note: "Counted the shelf",
+      })
+    );
+    await waitFor(() =>
+      expect(harness.invalidateQueries).toHaveBeenCalledWith({
+        queryKey: ["/api/offline/pc-sync/negative-stock-flags"],
       })
     );
   });
