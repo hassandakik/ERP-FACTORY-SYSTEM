@@ -150,10 +150,7 @@ export default function FactoryDispatchOrderFinancialReview({
   );
   return (
     <>
-      <Card
-        className="border-blue-200 bg-white dark:border-blue-700/40 dark:bg-card"
-        data-testid="all-truck-financial-reconciliation"
-      >
+      <Card className="border-brand-soft-border bg-white dark:bg-card" data-testid="all-truck-financial-reconciliation">
         <CardContent className="space-y-4 p-4 sm:p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <CombinedOrderReconciliationSection />
@@ -275,7 +272,7 @@ function approvalDetails(value: DispatchOrderReconciliation) {
         className={
           "rounded-lg border p-3 text-xs " +
           (value.approvalCurrent
-            ? "border-success-soft-border bg-emerald-50/70 dark:bg-emerald-950/20"
+            ? "border-success-soft-border bg-success-soft/70"
             : "border-destructive-soft-border bg-destructive-soft")
         }
       >
@@ -384,7 +381,7 @@ function CombinedOrderReconciliationSection() {
   const { t: mt } = useModuleTranslation(factoryLoadingCatalog);
   return (
     <div className="flex items-start gap-2">
-      <ClipboardCheck className="mt-0.5 h-5 w-5 text-blue-600" />
+      <ClipboardCheck className="mt-0.5 h-5 w-5 text-brand-soft-foreground" />
       <div>
         <h2 className="text-base font-bold">{mt("factory-loading.combinedOrderReconciliation")}</h2>
         <p className="mt-1 text-xs text-muted-foreground">{mt("factory-loading.oneOriginalLoadingAll")}</p>

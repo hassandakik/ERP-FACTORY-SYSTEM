@@ -50,7 +50,7 @@ export function DispatchDashboardSummary({ value, label }: { value: Overview; la
           ] as const
         ).map(([heading, number, Icon]) => (
           <div key={heading} className="flex min-w-0 gap-2 rounded-xl border border-border bg-muted/30 p-3">
-            <Icon className="mt-0.5 h-4 w-4 shrink-0 text-blue-600 dark:text-blue-300" />
+            <Icon className="mt-0.5 h-4 w-4 shrink-0 text-brand-soft-foreground" />
             <div className="min-w-0">
               <p className="text-[11px] text-muted-foreground">{heading}</p>
               <p className="mt-1 break-words font-mono text-sm font-semibold">{number}</p>

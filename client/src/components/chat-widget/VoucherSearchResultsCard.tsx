@@ -31,13 +31,13 @@ export function VoucherSearchResultsCard({
   const [, setLocation] = useLocation();
   return (
     <div
-      className="mt-2 rounded-md border border-blue-500/30 bg-blue-500/5 overflow-hidden"
+      className="mt-2 rounded-md border border-brand/30 bg-brand/5 overflow-hidden"
       data-testid="voucher-search-results-card"
     >
-      <div className="px-3 py-2 bg-blue-500/10 flex items-center justify-between gap-2">
+      <div className="px-3 py-2 bg-brand/10 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Search className="h-4 w-4 text-blue-600 dark:text-blue-400 shrink-0" />
-          <span className="text-sm font-semibold text-blue-700 dark:text-blue-400">
+          <Search className="h-4 w-4 text-brand-soft-foreground shrink-0" />
+          <span className="text-sm font-semibold text-brand-soft-foreground">
             {tNode("chat.vouchersFound", { count: results.length })}
           </span>
         </div>

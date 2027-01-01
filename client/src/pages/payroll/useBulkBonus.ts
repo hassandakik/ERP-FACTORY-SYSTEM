@@ -1,3 +1,4 @@
+import { formatUsd } from "@/lib/moneyDisplay";
 import { escapeHtml } from "@shared/escapeHtml";
 import { PRINT, reportPrintCss } from "@shared/printStyles";
 import { errorToast } from "@/lib/errorToast";
@@ -146,7 +147,7 @@ function printBulkBonus(
     .map((emp) => {
       const pendingBonus = pendingBonuses[emp.id];
       const amount = parseFloat(bulkBonusAmounts[emp.id] || "0");
-      return `${emp.firstName} ${emp.lastName}: $${amount.toFixed(2)}${pendingBonus?.description ? ` — ${pendingBonus.description}` : ""}`;
+      return `${emp.firstName} ${emp.lastName}: ${formatUsd(amount)}${pendingBonus?.description ? ` — ${pendingBonus.description}` : ""}`;
     });
   const total = employeeStaff.reduce((s, e) => s + parseFloat(bulkBonusAmounts[e.id] || "0"), 0);
   printDocument(
@@ -157,7 +158,7 @@ function printBulkBonus(
     <div class="title">${payrollText("payroll.bulkBonusDeposit")}</div>
     <p>${payrollText("payroll.printDate", { date: bulkBonusDate })}${bulkBonusNotes ? ` &nbsp;·&nbsp; ${escapeHtml(bulkBonusNotes)}` : ""}</p>
     <ul>${rows.map((r) => `<li>${escapeHtml(r)}</li>`).join("")}</ul>
-    <p class="total">${payrollText("payroll.printTotal", { amount: `$${total.toFixed(2)}` })}</p>
+    <p class="total">${payrollText("payroll.printTotal", { amount: `${formatUsd(total)}` })}</p>
     </body></html>
   `,
     { onBlocked: () => env.toast(POPUP_BLOCKED_TOAST) }

@@ -1,3 +1,4 @@
+import { formatUsd } from "@/lib/moneyDisplay";
 /**
  * AddPriceLineDialog — extracted from FactoryProformas.tsx during the Phase 4 split.
  *
@@ -153,7 +154,7 @@ export function AddPriceLineDialog({
                             <div className="flex items-center gap-2 ms-2 shrink-0">
                               {item.code && priceListMap[item.code] && (
                                 <span className="text-xs font-medium text-success-soft-foreground">
-                                  ${parseFloat(priceListMap[item.code]).toFixed(2)}
+                                  {formatUsd(parseFloat(priceListMap[item.code]))}
                                 </span>
                               )}
                               {item.stockGroup?.name && (

@@ -210,12 +210,7 @@ export default function FactoryContacts() {
 }
 
 function renderFactoryContactsDiv() {
-  return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-blue-100/75 dark:bg-blue-700/15  "
-    />
-  );
+  return <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-brand-soft/75  " />;
 }
 
 function PhoneNumbersHeader({ addNumber }: { addNumber: () => void }) {

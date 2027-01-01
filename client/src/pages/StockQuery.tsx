@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { Search } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
+import { PhoneFilterRow } from "@/components/ui/phone-filter-row";
 import { useCompany } from "@/contexts/CompanyContext";
 import { ErpListFilters, ErpListPagination, formatErpNumber, useErpServerPagination } from "@/erp-core";
 import { useStockDirectoryPages } from "./stock-query/useStockDirectoryPages";
@@ -267,8 +268,8 @@ function StockQueryHeaderFilters({
 }) {
   const { t } = useModuleTranslation(stockQueryCatalog);
   return (
-    <div
-      className="flex flex-wrap gap-1 rounded-lg border bg-card p-2 md:hidden phone-land:flex"
+    <PhoneFilterRow
+      className="rounded-lg border bg-card p-2 md:hidden phone-land:flex"
       role="toolbar"
       aria-label={t("stock-query.stockQueryColumnControls")}
     >
@@ -283,6 +284,6 @@ function StockQueryHeaderFilters({
           surface="toolbar"
         />
       ))}
-    </div>
+    </PhoneFilterRow>
   );
 }

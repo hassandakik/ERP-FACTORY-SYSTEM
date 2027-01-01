@@ -188,8 +188,8 @@ export function GroupNetPositionPage({ onBack }: { onBack: () => void }) {
 
           <GroupCompanyOverview data={data} formatAmount={formatAmount} />
 
-          <div className="rounded-xl border border-blue-500/20 bg-blue-500/4 px-4 py-3 flex items-start gap-3 text-sm">
-            <Info className="h-4 w-4 text-blue-600 dark:text-blue-400 mt-0.5 shrink-0" />
+          <div className="rounded-xl border border-brand/20 bg-brand/4 px-4 py-3 flex items-start gap-3 text-sm">
+            <Info className="h-4 w-4 text-brand-soft-foreground mt-0.5 shrink-0" />
             <div>
               <p className="font-medium">{t("settings-system.intercompanyTreatment")}</p>
               <p className="text-muted-foreground text-xs mt-0.5">{data.intercompany.note}</p>

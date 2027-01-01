@@ -60,8 +60,8 @@ export default function FactoryContainerLoadingScan({ embedded = false }: Embedd
           status={model.orderDetail.status}
         />
       )}
-      <div className="flex items-center gap-2 rounded-xl border border-blue-200/80 bg-white/80 px-3 py-2 shadow-sm dark:border-blue-400/25 dark:bg-card/75">
-        <Package className="h-5 w-5 text-blue-600 dark:text-sky-400" />
+      <div className="flex items-center gap-2 rounded-xl border border-brand-soft-border bg-white/80 px-3 py-2 shadow-sm dark:bg-card/75">
+        <Package className="h-5 w-5 text-brand-soft-foreground" />
         <div>
           <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
             {model.tr("bales")}
@@ -69,8 +69,8 @@ export default function FactoryContainerLoadingScan({ embedded = false }: Embedd
           <div className="font-mono text-sm font-bold">{model.bales.length}</div>
         </div>
       </div>
-      <div className="flex items-center gap-2 rounded-xl border border-blue-200/80 bg-white/80 px-3 py-2 shadow-sm dark:border-blue-400/25 dark:bg-card/75">
-        <Scale className="h-5 w-5 text-blue-600 dark:text-sky-400" />
+      <div className="flex items-center gap-2 rounded-xl border border-brand-soft-border bg-white/80 px-3 py-2 shadow-sm dark:bg-card/75">
+        <Scale className="h-5 w-5 text-brand-soft-foreground" />
         <div>
           <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
             {model.tr("weight")}
@@ -117,10 +117,10 @@ export default function FactoryContainerLoadingScan({ embedded = false }: Embedd
           <ProformaProgressPanel model={model} />
 
           {orderId && (
-            <div className="mobile-action-bar grid grid-cols-1 gap-2 rounded-[22px] border border-blue-100 bg-white/95 p-2 shadow-sm backdrop-blur-sm dark:border-blue-500/20 dark:bg-card/95 sm:grid-cols-2 xl:static xl:m-0 xl:grid-cols-1">
+            <div className="mobile-action-bar grid grid-cols-1 gap-2 rounded-[22px] border border-brand-soft-border bg-white/95 p-2 shadow-sm backdrop-blur-sm dark:bg-card/95 sm:grid-cols-2 xl:static xl:m-0 xl:grid-cols-1">
               <Button
                 variant="outline"
-                className="h-11 w-full"
+                size="touch"
                 onClick={() => model.navigate("/factory/sales/loading/pending")}
                 data-testid="button-save-exit"
               >
@@ -129,7 +129,7 @@ export default function FactoryContainerLoadingScan({ embedded = false }: Embedd
               </Button>
               {model.canChangeExistingRecords && (
                 <Button
-                  className="h-11 w-full"
+                  size="touch"
                   onClick={() => model.setShowFinalizeDialog(true)}
                   disabled={model.bales.length === 0 || model.finalizeMutation.isPending}
                   data-testid="button-finalize-loading"

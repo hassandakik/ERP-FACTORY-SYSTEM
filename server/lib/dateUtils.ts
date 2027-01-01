@@ -11,9 +11,10 @@ function isIsoDate(value: string): boolean {
 }
 
 /**
- * Today's UTC date (YYYY-MM-DD). For file names, job keys, "as of" defaults and
- * other values nobody picked. For a date a person saves or views, use
- * getClientDate(req); for one a whole company shares, getCompanyBusinessDate.
+ * Today's UTC date (YYYY-MM-DD). Only where another system counts in UTC days
+ * (the HMD connector's plans). Anything else is a business day: getClientDate(req)
+ * for a date a person saves or views, companyBusinessDate(companyId) for one a
+ * company shares, businessToday() where no single company is meant.
  */
 export function utcToday(): string {
   return new Date().toISOString().slice(0, 10);
@@ -61,12 +62,34 @@ export function getClientDate(req: Request, now: Date = new Date()): string {
  * A company with no timezone configured works on Beirut time.
  */
 export function getCompanyBusinessDate(timezone: string | null | undefined): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: companyTimeZone(timezone),
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date());
+  return businessDayOf(new Date(), timezone);
+}
+
+const businessDayFormats = new Map<string, Intl.DateTimeFormat>();
+
+function businessDayFormat(timezone: string | null | undefined): Intl.DateTimeFormat {
+  const timeZone = companyTimeZone(timezone);
+  const known = businessDayFormats.get(timeZone);
+  if (known) return known;
+  const format = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" });
+  businessDayFormats.set(timeZone, format);
+  return format;
+}
+
+/** Today (YYYY-MM-DD) in Beirut: file names, job keys and reports that cover several companies. */
+export function businessToday(): string {
+  return getCompanyBusinessDate(null);
+}
+
+/**
+ * The calendar day (YYYY-MM-DD) of a stored moment, in the company's timezone
+ * (Beirut when none is given). A date saved into a time column is exactly
+ * midnight UTC: that is already a day, so it is returned as it is.
+ */
+export function businessDayOf(instant: Date | string | number, timezone?: string | null): string {
+  const moment = new Date(instant);
+  if (moment.getTime() % 86_400_000 === 0) return moment.toISOString().slice(0, 10);
+  return businessDayFormat(timezone).format(moment);
 }
 
 /**

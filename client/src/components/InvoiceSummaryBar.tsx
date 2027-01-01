@@ -24,19 +24,19 @@ export function InvoiceSummaryBar({
     {
       label: t("vouchers.pendingVerification"),
       color: "text-warning-soft-foreground",
-      dotColor: "bg-yellow-400",
+      dotColor: "bg-warning",
       orders: orders.filter((o) => o.status === "PENDING_VERIFICATION"),
     },
     {
       label: t("vouchers.verified"),
       color: "text-success-soft-foreground",
-      dotColor: "bg-green-500",
+      dotColor: "bg-success",
       orders: orders.filter((o) => o.status === "VERIFIED"),
     },
     {
       label: t("vouchers.loading"),
-      color: "text-blue-700 dark:text-blue-400",
-      dotColor: "bg-blue-500",
+      color: "text-brand-soft-foreground",
+      dotColor: "bg-brand",
       orders: orders.filter((o) => o.status === "LOADING"),
     },
     {
@@ -94,7 +94,7 @@ export function InvoiceSummaryBar({
   const renderUnderloadedOrders = (stats: NonNullable<typeof loadingStats>) =>
     stats.underLoadedBales > 0 && (
       <div className="flex items-start gap-2" data-testid="summary-under-loaded">
-        <span className="mt-0.5 h-2.5 w-2.5 rounded-full shrink-0 bg-orange-400" />
+        <span className="mt-0.5 h-2.5 w-2.5 rounded-full shrink-0 bg-warning" />
         <div className="text-xs">
           <div className="font-semibold leading-tight text-warning-soft-foreground">{t("vouchers.underLoaded")}</div>
           <div className="text-muted-foreground mt-0.5 flex flex-wrap gap-x-3">
@@ -197,7 +197,7 @@ export function InvoiceSummaryBar({
 
             {loadingStats.overloadedBales > 0 && (
               <div className="flex items-start gap-2" data-testid="summary-overloaded">
-                <span className="mt-0.5 h-2.5 w-2.5 rounded-full shrink-0 bg-amber-500" />
+                <span className="mt-0.5 h-2.5 w-2.5 rounded-full shrink-0 bg-warning" />
                 <div className="text-xs">
                   <div className="font-semibold leading-tight text-warning-soft-foreground">
                     {t("vouchers.overloaded")}
@@ -256,11 +256,9 @@ function LoadedNotRequestedSection({
   const { t, tNode } = useModuleTranslation(vouchersCatalog);
   return (
     <div className="flex items-start gap-2" data-testid="summary-not-requested">
-      <span className="mt-0.5 h-2.5 w-2.5 rounded-full shrink-0 bg-purple-500" />
+      <span className="mt-0.5 h-2.5 w-2.5 rounded-full shrink-0 bg-brand" />
       <div className="text-xs">
-        <div className="font-semibold leading-tight text-purple-700 dark:text-purple-400">
-          {t("vouchers.loadedNotRequested")}
-        </div>
+        <div className="font-semibold leading-tight text-brand-soft-foreground">{t("vouchers.loadedNotRequested")}</div>
         <div className="text-muted-foreground mt-0.5 flex flex-wrap gap-x-3">
           <span>
             {tNode("vouchers.balesValue", {

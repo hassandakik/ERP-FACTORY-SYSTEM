@@ -58,10 +58,10 @@ function ScreenFeedDialog(props: { userId: string; username: string; onClose: ()
           {t("Watching")} {username}
         </h2>
         <span
-          className={`hidden shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold sm:inline-flex ${frame ? "bg-success-soft text-emerald-300" : "bg-slate-700/70 text-slate-300"}`}
+          className={`hidden shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold sm:inline-flex ${frame ? "bg-success-soft text-success-soft-foreground" : "bg-ink/70 text-ink-muted"}`}
           data-testid="screen-feed-connection-badge"
         >
-          <span className={`h-1.5 w-1.5 rounded-full ${frame ? "bg-emerald-400" : "bg-amber-400"}`} />
+          <span className={`h-1.5 w-1.5 rounded-full ${frame ? "bg-success" : "bg-warning"}`} />
           {frame ? t("Live") : connected ? t("Connected") : t("Connecting…")}
         </span>
       </div>
@@ -80,28 +80,28 @@ function ScreenFeedDialog(props: { userId: string; username: string; onClose: ()
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
         aria-label={`${t("Watching")} ${username}`}
-        className="dark fixed! inset-0! left-0! top-0! flex h-dvh! w-screen! max-w-none! translate-x-0! translate-y-0! flex-col gap-0! overflow-hidden rounded-none! border-0! bg-card p-0! text-slate-100 [&>button.absolute]:hidden"
+        className="dark fixed! inset-0! left-0! top-0! flex h-dvh! w-screen! max-w-none! translate-x-0! translate-y-0! flex-col gap-0! overflow-hidden rounded-none! border-0! bg-card p-0! text-ink-foreground [&>button.absolute]:hidden"
         data-testid="dialog-watch-user"
         data-watched-user-id={userId}
         data-watched-tab-id={selectedTabId}
         data-screenfeed-ignore="true"
       >
-        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-800/80 bg-card px-4 py-3 lg:px-6">
+        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-ink-border bg-card px-4 py-3 lg:px-6">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-600/20 text-blue-300">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand/20 text-brand-on-ink">
               <Monitor className="h-5 w-5" aria-hidden="true" />
             </div>
             {renderWifiOff()}
           </div>
           <div className="flex shrink-0 items-center gap-2">
             {fastMode !== false ? (
-              <span className="hidden items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-xs font-semibold text-emerald-300 md:inline-flex">
+              <span className="hidden items-center gap-2 rounded-xl border border-ink-border bg-ink/70 px-3 py-2 text-xs font-semibold text-success-on-ink md:inline-flex">
                 <Zap className="h-4 w-4" /> {t("Fast mode")}
               </span>
             ) : null}
             {frame?.viewport ? (
-              <span className="hidden items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-xs text-slate-300 xl:inline-flex">
-                <Monitor className="h-4 w-4 text-blue-300" />
+              <span className="hidden items-center gap-2 rounded-xl border border-ink-border bg-ink/70 px-3 py-2 text-xs text-ink-muted xl:inline-flex">
+                <Monitor className="h-4 w-4 text-brand-on-ink" />
                 {frame.viewport.width} × {frame.viewport.height}
               </span>
             ) : null}
@@ -110,16 +110,16 @@ function ScreenFeedDialog(props: { userId: string; username: string; onClose: ()
         </header>
 
         <nav
-          className="flex min-w-0 shrink-0 items-center gap-2 border-b border-slate-800/80 bg-card px-3 py-2.5 lg:px-5"
+          className="flex min-w-0 shrink-0 items-center gap-2 border-b border-ink-border bg-card px-3 py-2.5 lg:px-5"
           aria-label={t("ERP tab")}
         >
-          <div className="hidden shrink-0 items-center gap-2 pe-2 text-sm font-semibold text-slate-200 sm:flex">
-            <Layers3 className="h-4 w-4 text-blue-400" />
+          <div className="hidden shrink-0 items-center gap-2 pe-2 text-sm font-semibold text-ink-muted sm:flex">
+            <Layers3 className="h-4 w-4 text-brand-soft-foreground" />
             {t("ERP tab")}
           </div>
           <button
             type="button"
-            className="hidden h-9 w-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-slate-800 hover:text-white sm:flex"
+            className="hidden h-9 w-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-ink hover:text-white sm:flex"
             onClick={() => tabListRef.current?.scrollBy({ left: -320, behavior: "smooth" })}
             aria-label={t("Previous tabs")}
           >
@@ -140,7 +140,7 @@ function ScreenFeedDialog(props: { userId: string; username: string; onClose: ()
                 onClick={() => setSelectedTabId(tab.tabId)}
                 aria-pressed={selectedTabId === tab.tabId}
                 data-testid="button-select-remote-tab"
-                className={`inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-300 ${selectedTabId === tab.tabId ? "border-blue-400 bg-blue-600/90 text-white shadow-[0_0_0_1px_rgba(96,165,250,0.4)]" : "border-slate-700 bg-slate-900/70 text-slate-300 hover:border-slate-500 hover:bg-slate-800"}`}
+                className={`inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-soft-border ${selectedTabId === tab.tabId ? "border-brand bg-brand/90 text-white shadow-[0_0_0_1px_rgba(96,165,250,0.4)]" : "border-ink-border bg-ink/70 text-ink-muted hover:border-border hover:bg-ink"}`}
                 title={getPageLabel(tab.route)}
               >
                 <Monitor className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -156,7 +156,7 @@ function ScreenFeedDialog(props: { userId: string; username: string; onClose: ()
             <select
               value={selectedTabId}
               onChange={(event) => setSelectedTabId(event.target.value)}
-              className="h-9 w-full min-w-0 rounded-lg border border-blue-600/50 bg-slate-900 px-2 text-sm text-white"
+              className="h-9 w-full min-w-0 rounded-lg border border-brand/50 bg-ink px-2 text-sm text-white"
               data-testid="select-remote-support-tab"
             >
               {tabs.length === 0 ? <option value="">{t("No active tabs")}</option> : null}
@@ -169,7 +169,7 @@ function ScreenFeedDialog(props: { userId: string; username: string; onClose: ()
           </label>
           <button
             type="button"
-            className="hidden h-9 w-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-slate-800 hover:text-white sm:flex"
+            className="hidden h-9 w-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-ink hover:text-white sm:flex"
             onClick={() => tabListRef.current?.scrollBy({ left: 320, behavior: "smooth" })}
             aria-label={t("Next tabs")}
           >
@@ -179,7 +179,7 @@ function ScreenFeedDialog(props: { userId: string; username: string; onClose: ()
 
         {error || captureFailure ? (
           <div
-            className="shrink-0 space-y-1 border-b border-amber-500/30 bg-amber-950/40 px-4 py-2 text-xs text-amber-100"
+            className="shrink-0 space-y-1 border-b border-warning/30 bg-warning-strong/40 px-4 py-2 text-xs text-warning-on-ink"
             role="alert"
           >
             {error ? (
@@ -279,13 +279,7 @@ export function RemoteSupportWatchDialog(props: { userId: string; username: stri
 
 function CloseViewerButton({ t, onClose }: { t: (key: string) => string; onClose: () => void }) {
   return (
-    <Button
-      variant="ghost"
-      size="icon"
-      className="shrink-0 text-slate-300 hover:bg-slate-800 hover:text-white"
-      aria-label={t("Close viewer")}
-      onClick={onClose}
-    >
+    <Button variant="ghost" size="icon" className="shrink-0" aria-label={t("Close viewer")} onClick={onClose}>
       <X className="h-5 w-5" />
     </Button>
   );

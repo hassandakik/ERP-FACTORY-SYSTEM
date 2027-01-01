@@ -1,4 +1,4 @@
-import { utcToday } from "../../lib/dateUtils";
+import { businessToday } from "../../lib/dateUtils";
 import Decimal from "decimal.js";
 
 import { calculateHistoricalInventoryByLocation } from "../helpers/inventoryHistoryHelpers";
@@ -53,7 +53,7 @@ function matchesFilters(
 }
 
 function todayIso(): string {
-  return utcToday();
+  return businessToday();
 }
 
 export async function getStockInSalesReconciliation(

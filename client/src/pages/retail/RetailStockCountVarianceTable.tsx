@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
+import { PhoneFilterRow } from "@/components/ui/phone-filter-row";
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import {
   readFinalizedVarianceRows,
@@ -50,14 +51,14 @@ export function RetailStockCountVarianceTable({
         </CardTitle>
         {rows && (
           <>
-            <div
-              className="flex flex-wrap gap-1 md:hidden phone-land:flex"
+            <PhoneFilterRow
+              className="md:hidden phone-land:flex"
               aria-label={t("retail.retailStockCountVarianceTable.varianceColumnFilters")}
             >
               {varianceFields.map((field) => (
                 <span key={field}>{menus.render(field, "mobile")}</span>
               ))}
-            </div>
+            </PhoneFilterRow>
             {menus.active && (
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-sm text-muted-foreground">

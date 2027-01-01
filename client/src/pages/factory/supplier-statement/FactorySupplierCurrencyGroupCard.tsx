@@ -8,6 +8,7 @@ import type { CurrencyGroup } from "../factory-suppliers/factorySupplierTypes";
 import { DataTable } from "@/components/ui/data-table";
 
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { PhoneFilterRow } from "@/components/ui/phone-filter-row";
 import { formatNumber } from "@/lib/format";
 import {
   getRowTotalOwed,
@@ -144,12 +145,11 @@ export function FactorySupplierCurrencyGroupCard({
             </button>
           </div>
         )}
-        <div
-          className="mb-3 flex flex-wrap gap-1 md:hidden print:hidden"
+        <PhoneFilterRow
+          menus={headers}
+          className="mb-3 md:hidden print:hidden"
           aria-label={t("factory-suppliers.supplierStatementColumnFilters")}
-        >
-          {containerColumns.fields.map((field) => headers.render(field, "mobile"))}
-        </div>
+        />
         <div className="table-responsive">
           <DataTable
             columns={[

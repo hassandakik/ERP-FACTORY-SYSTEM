@@ -40,7 +40,7 @@ export function FactoryPriorityScanSection({
   const renderMobileBarcodeScanner = () => (
     <div className="relative mt-5 flex gap-2">
       <div className="relative min-w-0 flex-1">
-        <ScanLine className="pointer-events-none absolute start-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-blue-600/70 dark:text-sky-300" />
+        <ScanLine className="pointer-events-none absolute start-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-brand-soft-foreground/70" />
         <Input
           ref={inputRef}
           value={scanInput}
@@ -53,7 +53,7 @@ export function FactoryPriorityScanSection({
           }}
           {...placeholderLabel(tr("scanPlaceholder"))}
           autoComplete="off"
-          className="h-12 rounded-xl border-blue-300 bg-white ps-11 font-mono text-base text-foreground shadow-inner shadow-blue-100/60 focus-visible:ring-blue-500 dark:border-blue-400/55 dark:bg-[hsl(var(--factory-hue)_75%_11%)] dark:text-white dark:shadow-blue-900/30 dark:placeholder:text-slate-400"
+          className="h-12 rounded-xl border-brand-soft-border bg-white ps-11 font-mono text-base text-foreground shadow-inner shadow-brand/60 focus-visible:ring-brand dark:bg-[hsl(var(--factory-hue)_75%_11%)] dark:text-white dark:placeholder:text-muted-foreground"
           disabled={scanning || !recordChanges.allowed}
           title={recordChanges.reason ?? undefined}
           data-testid="input-priority-scan"
@@ -63,7 +63,7 @@ export function FactoryPriorityScanSection({
         onScan={(code) => void handleScan(code)}
         feedback={feedback}
         disabled={scanning || !recordChanges.allowed}
-        className="h-12 w-12 shrink-0 rounded-xl border-blue-300 dark:border-blue-400/55"
+        className="h-12 w-12 shrink-0 rounded-xl border-brand-soft-border"
       />
       <Button
         type="button"
@@ -80,16 +80,16 @@ export function FactoryPriorityScanSection({
   );
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1.9fr)_minmax(290px,0.9fr)]">
-      <section className="relative overflow-hidden rounded-2xl border border-blue-200/80 bg-white p-4 shadow-md shadow-blue-950/5 dark:border-blue-400/35 dark:bg-[hsl(var(--factory-hue)_65%_19%)] dark:shadow-blue-950/25 sm:p-5">
-        <div className="pointer-events-none absolute -end-20 -top-24 h-56 w-56 rounded-full bg-blue-400/10 blur-3xl dark:bg-blue-400/15" />
+      <section className="relative overflow-hidden rounded-2xl border border-brand-soft-border bg-white p-4 shadow-md shadow-brand/5 dark:bg-[hsl(var(--factory-hue)_65%_19%)] sm:p-5">
+        <div className="pointer-events-none absolute -end-20 -top-24 h-56 w-56 rounded-full bg-brand/10 blur-3xl" />
         <div className="relative flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-start gap-3">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-blue-200 bg-blue-100 text-blue-700 dark:border-blue-400/30 dark:bg-blue-500/20 dark:text-blue-300">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-brand-soft-border bg-brand-soft text-brand-soft-foreground">
               <ScanLine className="h-6 w-6" />
             </span>
             <div>
               <SectionHeading>{tr("priorityScan")}</SectionHeading>
-              <p className="mt-1 text-sm text-muted-foreground dark:text-blue-100/75">{tr("scanDescription")}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{tr("scanDescription")}</p>
             </div>
           </div>
           <Badge variant="info" className="rounded-full border px-3 py-1 shadow-none">
@@ -98,8 +98,8 @@ export function FactoryPriorityScanSection({
         </div>
         {renderMobileBarcodeScanner()}
 
-        <div className="relative mt-4 flex gap-2 rounded-xl border border-blue-200/70 bg-blue-100/50 p-3 text-xs leading-relaxed text-muted-foreground dark:border-blue-400/20 dark:bg-blue-950/35 dark:text-blue-100/75">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-blue-600 dark:text-sky-300" />
+        <div className="relative mt-4 flex gap-2 rounded-xl border border-brand-soft-border bg-brand-soft/50 p-3 text-xs leading-relaxed text-muted-foreground">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand-soft-foreground" />
           <div className="space-y-1">
             <p>{tr("routeHint")}</p>
             <p>{tr("manualExceptionHint")}</p>
@@ -137,7 +137,7 @@ export function FactoryPriorityScanSection({
         className={[
           "relative flex min-h-[230px] flex-col overflow-hidden rounded-2xl border shadow-md transition-colors duration-150",
           currentPriorityBale
-            ? "border-slate-400/40 shadow-slate-950/15 dark:border-white/20 dark:shadow-black/25"
+            ? "border-border shadow-ink/15 dark:border-white/20 dark:shadow-black/25"
             : "border-border bg-white dark:bg-[hsl(var(--factory-hue)_54%_18%)] ",
         ].join(" ")}
         style={
@@ -173,7 +173,7 @@ export function FactoryPriorityScanSection({
           </div>
         ) : (
           <div className="flex h-full min-h-[230px] flex-col items-center justify-center gap-3 p-6 text-center">
-            <span className="flex h-16 w-16 items-center justify-center rounded-2xl border border-blue-200 bg-blue-50 text-blue-500 dark:border-blue-400/30 dark:bg-blue-500/10 dark:text-blue-300">
+            <span className="flex h-16 w-16 items-center justify-center rounded-2xl border border-brand-soft-border bg-brand-soft text-brand-soft-foreground">
               <ScanLine className="h-8 w-8" />
             </span>
             <h3 className="font-bold text-foreground">{tr("currentPriority")}</h3>

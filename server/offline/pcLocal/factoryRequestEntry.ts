@@ -6,7 +6,7 @@
 import { randomUUID } from "node:crypto";
 import type { Request } from "express";
 import type { PoolClient } from "pg";
-import { utcToday } from "../../lib/dateUtils";
+import { businessToday } from "../../lib/dateUtils";
 import {
   PHASE9_FACTORY_REPLAY_HEADERS,
   phase9FactoryRequestEnvelope,
@@ -85,7 +85,7 @@ function madeBy(req: Request) {
     factoryCompanyId: Number.isSafeInteger(factoryCompanyId) && factoryCompanyId > 0 ? factoryCompanyId : null,
     actorUserId: String(session.userId),
     actorUsername: String(session.username ?? "unknown"),
-    businessDate: clientDate && /^\d{4}-\d{2}-\d{2}$/.test(clientDate) ? clientDate : utcToday(),
+    businessDate: clientDate && /^\d{4}-\d{2}-\d{2}$/.test(clientDate) ? clientDate : businessToday(),
   };
 }
 

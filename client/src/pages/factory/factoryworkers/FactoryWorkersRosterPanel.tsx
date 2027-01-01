@@ -1,3 +1,4 @@
+import { PhoneFilterMenus } from "@/components/ui/phone-filter-row";
 import { Upload, Download, ChevronDown, Layers } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
@@ -219,7 +220,13 @@ function WorkerColumnFiltersSection({
   const { t, tNode } = useModuleTranslation(factoryStaffCatalog);
   return (
     <div className="flex flex-wrap items-center gap-1" aria-label={t("factory-staff.workerColumnFilters")}>
-      {isPhone && workerRosterFields.map((field) => <span key={field}>{columnMenus.render(field, "mobile")}</span>)}
+      {isPhone && (
+        <PhoneFilterMenus>
+          {workerRosterFields.map((field) => (
+            <span key={field}>{columnMenus.render(field, "mobile")}</span>
+          ))}
+        </PhoneFilterMenus>
+      )}
       {columnMenus.active && (
         <>
           <span className="text-xs text-muted-foreground">

@@ -185,12 +185,12 @@ export default function FactoryLoadingDispatchLifecycle(props: Props & { compact
                   {tNode("factory-loading.supervisorApproval", { discrepancyReason: frozen.data.discrepancyReason })}
                 </p>
               )}
-              <div className="max-h-[360px] overflow-auto rounded-lg border dark:border-slate-700 max-sm:max-h-none max-sm:overflow-visible">
+              <div className="max-h-[360px] overflow-auto rounded-lg border dark:border-border max-sm:max-h-none max-sm:overflow-visible">
                 <MobileCardsTable className="w-full min-w-[500px] text-start text-xs">
                   <ArticleSection />
                   <tbody>
                     {frozen.data.comparison.articles.map((row) => (
-                      <tr key={row.articleCode} className="border-t dark:border-slate-700">
+                      <tr key={row.articleCode} className="border-t dark:border-border">
                         <td className="px-3 py-2 font-mono">{row.articleCode}</td>
                         <td className="px-3 py-2 text-end">{formatOrDash(row.expectedQty)}</td>
                         <td className="px-3 py-2 text-end">{formatOrDash(row.scannedQty)}</td>

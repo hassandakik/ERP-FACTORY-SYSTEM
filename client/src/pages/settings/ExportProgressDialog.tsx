@@ -93,7 +93,7 @@ export function ExportProgressDialog({
   const isRunning = !job || job.status === "running";
   const renderCheckCircle2 = () => (
     <DialogTitle className="flex items-center gap-2">
-      {isRunning && <Loader2 className="h-4 w-4 animate-spin text-blue-500" />}
+      {isRunning && <Loader2 className="h-4 w-4 animate-spin text-brand-soft-foreground" />}
       {isDone && <CheckCircle2 className="h-4 w-4 text-success-soft-foreground" />}
       {isError && <XCircle className="h-4 w-4 text-destructive" />}
       {isRunning

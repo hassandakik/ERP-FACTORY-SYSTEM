@@ -1,4 +1,4 @@
-import { utcToday } from "../lib/dateUtils";
+import { businessToday } from "../lib/dateUtils";
 import { ZipArchive } from "archiver";
 import type { Archiver } from "archiver";
 import type { Writable } from "stream";
@@ -61,7 +61,7 @@ async function appendCompanyWorkbooks(
   toDate: string | undefined,
   log: ExportProgress
 ): Promise<{ names: string[]; skipped: string[] }> {
-  const dateLabel = utcToday();
+  const dateLabel = businessToday();
   const names: string[] = [];
   const skipped: string[] = [];
 

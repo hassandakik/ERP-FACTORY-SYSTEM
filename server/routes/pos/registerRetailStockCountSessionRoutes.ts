@@ -1,5 +1,5 @@
 import { contentDisposition } from "../../lib/contentDisposition";
-import { utcToday } from "../../lib/dateUtils";
+import { businessToday } from "../../lib/dateUtils";
 import { parseHistoryFilters, invalidFacet } from "./retailStockCountFilters";
 
 import { scanSchema } from "./scanSchema";
@@ -68,7 +68,7 @@ const SESSION_COUNT_COLUMNS = [
 
 function sendCsv(res: Parameters<Parameters<Express["get"]>[1]>[1], name: string, csv: string) {
   res.setHeader("Content-Type", "text/csv; charset=utf-8");
-  res.setHeader("Content-Disposition", contentDisposition(`${name}-${utcToday()}.csv`));
+  res.setHeader("Content-Disposition", contentDisposition(`${name}-${businessToday()}.csv`));
   res.send(csv);
 }
 

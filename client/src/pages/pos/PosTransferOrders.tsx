@@ -1,9 +1,8 @@
 import { formatDate } from "@/lib/format";
-import { BrowseDateNavigation } from "@/components/ui/browse-date-navigation";
 import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
 import { PageHeader } from "@/components/PageHeader";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
-import { CheckCircle2, X, Clock, Package2, CalendarIcon, Plus, ClipboardList, ShoppingCart } from "lucide-react";
+import { CheckCircle2, Clock, Package2, Plus, ClipboardList, ShoppingCart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
@@ -15,16 +14,14 @@ import type { PosTransferOrdersProps, TransferSummary } from "./postransferorder
 import { TransferOrderDetail } from "./postransferorders/components/TransferOrderDetail";
 import { CreateTransferDialog } from "./postransferorders/components/CreateTransferDialog";
 import { ViewTransferDialog } from "./postransferorders/components/ViewTransferDialog";
-import { TransferStatusFilter } from "./postransferorders/components/TransferStatusFilter";
 import { PosTransferApprovalQueue } from "./postransferorders/components/PosTransferApprovalQueue";
-import { SearchField } from "@/components/ui/search-field";
+import { TransferOrderFilters } from "./PosTransferOrderFilters";
+import { PhoneFilterMenus } from "@/components/ui/phone-filter-row";
 import { usePosTransferOrdersState } from "./usePosTransferOrdersState";
 import { PosTransferOrdersContent } from "./PosTransferOrdersContent";
 import { defineLoadedTableColumns, useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog, posText } from "@/i18n/catalog/pos";
-
-import { type Dispatch, type SetStateAction } from "react";
 
 const transferStatus = (row: TransferSummary) => posText(row.inventoryApplied ? "pos.applied" : "pos.pending");
 
@@ -204,40 +201,16 @@ export default function PosTransferOrders({ posUser }: PosTransferOrdersProps) {
 
       <PosTransferApprovalQueue />
 
-      <div
-        role="search"
-        aria-label={t("pos.posTransferOrders.transferOrderFilters")}
-        className="pos-orders-filters grid min-w-0 grid-cols-1 gap-3 rounded-2xl border p-3 sm:grid-cols-2 lg:grid-cols-[10rem_9rem_minmax(12rem,1fr)_auto] lg:items-end"
-      >
-        <TransferDateFilter dateFilter={dateFilter} setDateFilter={setDateFilter} />
-
-        <TransferStatusFilter value={statusFilter} onChange={setStatusFilter} />
-
-        <div className="min-w-0 space-y-1 sm:col-span-2 lg:col-span-1">
-          <label htmlFor="pos-transfer-list-search" className="text-xs font-medium text-muted-foreground">
-            {t("pos.posTransferOrders.search")}
-          </label>
-          <SearchField
-            id="pos-transfer-list-search"
-            placeholder={t("pos.posTransferOrders.voucherNumberOrItem")}
-            value={search}
-            onValueChange={setSearch}
-            className="pos-orders-control min-h-11 text-base sm:min-h-11 lg:min-h-10 lg:text-sm"
-            data-testid="input-list-search"
-          />
-        </div>
-
-        <Button
-          variant="outline"
-          onClick={clearFilters}
-          disabled={!hasFilters}
-          className="pos-orders-clear min-h-11 w-full gap-1.5 sm:col-span-2 lg:col-span-1 lg:min-h-10 lg:w-auto"
-          data-testid="button-clear-filters"
-        >
-          <X className="h-4 w-4" aria-hidden="true" />
-          {t("pos.posTransferOrders.clear")}
-        </Button>
-      </div>
+      <TransferOrderFilters
+        dateFilter={dateFilter}
+        setDateFilter={setDateFilter}
+        statusFilter={statusFilter}
+        setStatusFilter={setStatusFilter}
+        search={search}
+        setSearch={setSearch}
+        hasFilters={hasFilters}
+        clearFilters={clearFilters}
+      />
 
       <div className="pos-orders-list-heading flex items-center justify-between px-1">
         <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
@@ -280,7 +253,9 @@ export default function PosTransferOrders({ posUser }: PosTransferOrdersProps) {
             role="region"
             aria-label={t("pos.posTransferOrders.transferOrderColumnFilters")}
           >
-            {transferColumns.fields.map((field) => transferHeaders.render(field, isPhone ? "mobile" : "desktop"))}
+            <PhoneFilterMenus>
+              {transferColumns.fields.map((field) => transferHeaders.render(field, isPhone ? "mobile" : "desktop"))}
+            </PhoneFilterMenus>
           </div>
         </div>
       )}
@@ -297,35 +272,5 @@ export default function PosTransferOrders({ posUser }: PosTransferOrdersProps) {
 
       <CreateTransferDialog open={createOpen} onClose={() => setCreateOpen(false)} myLocations={myLocations} />
     </section>
-  );
-}
-
-function TransferDateFilter({
-  dateFilter,
-  setDateFilter,
-}: {
-  dateFilter: string;
-  setDateFilter: Dispatch<SetStateAction<string>>;
-}) {
-  const { t } = useModuleTranslation(posCatalog);
-  return (
-    <div className="min-w-0 space-y-1">
-      <label htmlFor="pos-transfer-date-filter" className="text-xs font-medium text-muted-foreground">
-        {t("pos.posTransferOrders.date")}
-      </label>
-      <div className="relative min-w-0">
-        <CalendarIcon className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <BrowseDateNavigation value={dateFilter} onChange={setDateFilter} scopeKey="pos-transfer-filter">
-          <input
-            id="pos-transfer-date-filter"
-            type="date"
-            value={dateFilter}
-            onChange={(event) => setDateFilter(event.target.value)}
-            className="pos-orders-control min-h-11 w-full min-w-0 rounded-lg border bg-background ps-10 pe-2 text-base outline-hidden focus:ring-2 focus:ring-ring lg:min-h-10 lg:text-sm"
-            data-testid="input-date-filter"
-          />
-        </BrowseDateNavigation>
-      </div>
-    </div>
   );
 }

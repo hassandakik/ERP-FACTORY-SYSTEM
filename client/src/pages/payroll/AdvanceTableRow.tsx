@@ -154,7 +154,7 @@ function ChangeWorkerForThisButton({
       aria-label={t("payroll.changeWorkerAdvance", { id: String(advance.id) })}
       data-testid={`button-reassign-advance-${advance.id}`}
     >
-      <Pencil className="h-4 w-4 text-blue-500" />
+      <Pencil className="h-4 w-4 text-brand-soft-foreground" />
     </Button>
   );
 }

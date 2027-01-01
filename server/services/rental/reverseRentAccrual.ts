@@ -1,7 +1,7 @@
+import { companyBusinessDate } from "../accounting/companyBusinessDate";
 import { db } from "../../db";
 import { findOrCreateLedgerAccount } from "../../routes/rental/shared";
 import { postErpVoucherTx } from "../accounting/erp-voucher-posting/erpVoucherPosting";
-import { utcToday } from "../../lib/dateUtils";
 import { propertyMonthlyLedger } from "@shared/schema";
 import { eq } from "drizzle-orm";
 import type { Decimal } from "decimal.js";
@@ -54,7 +54,7 @@ export function reverseRentAccrual({
     const { voucher: v } = await postErpVoucherTx(tx, {
       companyId,
       voucherType: "Journal",
-      voucherDate: utcToday(),
+      voucherDate: await companyBusinessDate(companyId, tx),
       description: narration,
       lines: [
         { ledgerAccountId: liabilityAccountId, debit: amount, narration },

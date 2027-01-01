@@ -1,3 +1,4 @@
+import { PhoneFilterRow } from "@/components/ui/phone-filter-row";
 import { DraftHeader } from "./mhd/MhdDraftEditor";
 import { SoldHeader } from "./mhd/MhdSales";
 import type { ReactNode } from "react";
@@ -10,11 +11,11 @@ export type RenderItemColumnHeader = (field: LocationItemField, surface: "deskto
 export function LocationInventoryItemMobileHeaders({ render }: { render: RenderItemColumnHeader }) {
   const { t } = useModuleTranslation(locationInventoryCatalog);
   return (
-    <div className="flex flex-wrap gap-1 border-b p-2" aria-label={t("location-inventory.locationItemColumnFilters")}>
+    <PhoneFilterRow className="border-b p-2" aria-label={t("location-inventory.locationItemColumnFilters")}>
       {locationItemFields.map((field) => (
         <span key={field}>{render(field, "mobile")}</span>
       ))}
-    </div>
+    </PhoneFilterRow>
   );
 }
 
@@ -29,8 +30,8 @@ export function LocationInventoryItemTableHead({
 }) {
   const { t } = useModuleTranslation(locationInventoryCatalog);
   return (
-    <thead className="sticky top-0 z-10 bg-violet-50 dark:bg-violet-950">
-      <tr className="h-11 border-b border-violet-200/60 text-muted-foreground dark:border-violet-400/20">
+    <thead className="sticky top-0 z-10 bg-brand-soft">
+      <tr className="h-11 border-b border-brand-soft-border text-muted-foreground">
         <th className="text-start px-3 font-medium">
           {renderColumnHeader?.("item", "desktop") ?? t("location-inventory.item")}
         </th>

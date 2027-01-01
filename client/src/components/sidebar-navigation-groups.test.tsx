@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { ERP_NAV_SECTIONS } from "@/components/AppSidebar";
+import { ERP_NAV_SECTIONS, ERP_PINNED_ITEMS } from "@/components/AppSidebar";
+import { dailyMenuSections } from "@/components/sidebar/dailyMenu";
 import { FACTORY_NAV_SECTIONS, collapseFactorySalesDispatchNav } from "@/components/FactorySidebar";
 
 function groupFor(
@@ -10,33 +11,95 @@ function groupFor(
   return sections.find((section) => section.items.some((item) => item.url === url))?.label;
 }
 
-describe("sidebar navigation grouping", () => {
-  it("moves five ERP tools into the final Others section without duplicates", () => {
-    const others = ERP_NAV_SECTIONS.at(-1);
-    expect(others?.label).toBe("Others");
-    const expectedItems = [
-      ["Ticket Management", "/tickets"],
-      ["Supplier Profit Review", "/supplier-profit-reconciliation"],
-      ["Stock & Sales Report", "/stock-in-sales-report"],
-      ["Market Price Analysis", "/item-market-analysis"],
-      ["POS Item Replacement", "/pos-item-replacement"],
-      ["Supplier Returns", "/supplier-returns"],
-      ["Bulk Stock Correction", "/bulk-stock-correction"],
-    ];
-    expect(others?.items.map(({ title, url }) => [title, url])).toEqual(expectedItems);
-    for (const [, url] of expectedItems) {
-      expect(groupFor(ERP_NAV_SECTIONS, url)).toBe("Others");
-      expect(ERP_NAV_SECTIONS.flatMap((section) => section.items).filter((item) => item.url === url)).toHaveLength(1);
-    }
+describe("daily menu", () => {
+  const all = FACTORY_NAV_SECTIONS;
+  const urls = (sections: ReadonlyArray<{ items: ReadonlyArray<{ url: string }> }>) =>
+    sections.flatMap((section) => section.items.map((item) => item.url)).sort();
+
+  it.each(["Manager", "Normal User", "View Only"])("splits a %s menu into daily and more, losing no page", (role) => {
+    const menu = dailyMenuSections(all, role);
+    expect(menu.map((section) => section.label)).toEqual(["Daily pages", "More pages"]);
+    expect(groupFor(menu, "/factory/stock-entry")).toBe("Daily pages");
+    expect(groupFor(menu, "/factory/stock-allocation-v5")).toBe("More pages");
+    expect(urls(menu)).toEqual(urls(all));
   });
 
-  it("shows optional vouchers and profit check within ERP Inventory only", () => {
-    expect(groupFor(ERP_NAV_SECTIONS, "/optional-vouchers")).toBe("Inventory");
-    expect(groupFor(ERP_NAV_SECTIONS, "/supplier-profit-check")).toBe("Inventory");
-    expect(groupFor(ERP_NAV_SECTIONS, "/cost-centers")).toBe("Accounting");
-    expect(
-      ERP_NAV_SECTIONS.flatMap((section) => section.items).filter((item) => item.url === "/optional-vouchers")
-    ).toHaveLength(1);
+  it.each(["Admin", "Owner", "Developer"])("keeps every group for %s", (role) => {
+    expect(dailyMenuSections(all, role)).toBe(all);
+  });
+
+  it("leaves a short menu alone", () => {
+    const short = all.slice(0, 1);
+    expect(dailyMenuSections(short, "Manager")).toBe(short);
+  });
+});
+
+describe("sidebar navigation grouping", () => {
+  it("keeps the ERP menu to five daily pages and six groups", () => {
+    expect(ERP_PINNED_ITEMS.map((item) => item.url)).toEqual([
+      "/financial-overview",
+      "/daybook",
+      "/vouchers",
+      "/global-ledger",
+      "/tracking",
+    ]);
+    expect(ERP_NAV_SECTIONS.map((section) => section.label)).toEqual([
+      "Inventory",
+      "Sales & POS",
+      "Accounting",
+      "Reports",
+      "Rentals",
+      "Tools",
+    ]);
+  });
+
+  it("still lists every ERP page of the longer menu, each once", () => {
+    const urls = [...ERP_PINNED_ITEMS, ...ERP_NAV_SECTIONS.flatMap((section) => section.items)].map((item) => item.url);
+    expect([...urls].sort()).toEqual([
+      "/accounting/toolbox",
+      "/accounts",
+      "/agents",
+      "/ai-command-center",
+      "/ai-validation",
+      "/analytics",
+      "/bulk-stock-correction",
+      "/cost-centers",
+      "/daybook",
+      "/erp/rental/shops",
+      "/financial-overview",
+      "/global-ledger",
+      "/inventory",
+      "/item-market-analysis",
+      "/live-sheets",
+      "/optional-vouchers",
+      "/parties",
+      "/payroll",
+      "/pos",
+      "/pos-item-replacement",
+      "/sales-report",
+      "/sales-tools",
+      "/spreadsheet",
+      "/stock",
+      "/stock-in-sales-report",
+      "/stock-summary-profitability",
+      "/supplier-profit-check",
+      "/supplier-profit-reconciliation",
+      "/supplier-returns",
+      "/tickets",
+      "/tracking",
+      "/transaction-journal",
+      "/vouchers",
+    ]);
+  });
+
+  it("files the accounting, report and tool pages under one group each", () => {
+    expect(groupFor(ERP_NAV_SECTIONS, "/agents")).toBe("Accounting");
+    expect(groupFor(ERP_NAV_SECTIONS, "/accounting/toolbox")).toBe("Accounting");
+    expect(groupFor(ERP_NAV_SECTIONS, "/sales-report")).toBe("Reports");
+    expect(groupFor(ERP_NAV_SECTIONS, "/supplier-profit-check")).toBe("Reports");
+    expect(groupFor(ERP_NAV_SECTIONS, "/stock-summary-profitability")).toBe("Reports");
+    expect(groupFor(ERP_NAV_SECTIONS, "/spreadsheet")).toBe("Tools");
+    expect(groupFor(ERP_NAV_SECTIONS, "/tickets")).toBe("Tools");
   });
 
   it("moves Bale Explorer into Factory Production", () => {
@@ -50,20 +113,26 @@ describe("sidebar navigation grouping", () => {
     expect(groupFor(FACTORY_NAV_SECTIONS, "/factory/monthly-production-matrix")).toBeUndefined();
   });
 
-  it("places comparison links, Stock Query and Tickets in the final Others section", () => {
-    const others = FACTORY_NAV_SECTIONS.at(-1);
-    expect(others?.label).toBe("Others");
-    expect(others?.items.map((item) => item.title)).toEqual([
+  it("keeps the factory menu to six groups, with analysis in one of them", () => {
+    expect(FACTORY_NAV_SECTIONS.map((section) => section.label)).toEqual([
+      "Production",
+      "Inventory",
+      "Sales & Loading",
+      "Finance",
+      "Reports",
+      "Rentals",
+    ]);
+    const reports = FACTORY_NAV_SECTIONS.find((section) => section.label === "Reports");
+    expect(reports?.items.slice(0, 3).map((item) => item.title)).toEqual([
       "Comparison",
       "Product Comparison",
       "Finalized Sale Returns",
-      "Stock Query",
-      "Ticket Management",
     ]);
-    expect(groupFor(FACTORY_NAV_SECTIONS, "/factory/others?tab=comparison")).toBe("Others");
-    expect(groupFor(FACTORY_NAV_SECTIONS, "/factory/others?tab=product-comparison")).toBe("Others");
-    expect(groupFor(FACTORY_NAV_SECTIONS, "/factory/tickets")).toBe("Others");
-    expect(groupFor(FACTORY_NAV_SECTIONS, "/factory/stock-query")).toBe("Others");
+    expect(groupFor(FACTORY_NAV_SECTIONS, "/factory/analytics")).toBe("Reports");
+    expect(groupFor(FACTORY_NAV_SECTIONS, "/factory/intelligence/kpis")).toBe("Reports");
+    expect(groupFor(FACTORY_NAV_SECTIONS, "/factory/stock-summary-profitability")).toBe("Reports");
+    expect(groupFor(FACTORY_NAV_SECTIONS, "/factory/tickets")).toBe("Finance");
+    expect(groupFor(FACTORY_NAV_SECTIONS, "/factory/stock-query")).toBe("Inventory");
   });
 
   it("combines Factory POS and Waste Dispatch in Sales & Loading", () => {

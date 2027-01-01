@@ -1,3 +1,5 @@
+import { addDays } from "@shared/factoryIntelligence/calendar";
+import { getClientDate } from "../../lib/dateUtils";
 import { linkLedgerContainers } from "../../services/vouchers/linkLedgerContainers";
 import { attributeLedgerDestinations } from "./attributeLedgerDestinations";
 // Extracted from ./voucherQueryRoutes.ts
@@ -52,11 +54,8 @@ export function registerVoucherListRoutes(app: Express) {
         // No date range supplied — default to the last 90 days so we never do
         // a full-table scan. The UI already shows this window by default.
         // getVouchersByDateRange hits the vouchers_company_date_idx index.
-        const end = new Date();
-        const start = new Date();
-        start.setDate(start.getDate() - 90);
-        const fmt = (d: Date) => d.toISOString().slice(0, 10);
-        vouchers = await storage.getVouchersByDateRange(access.activeCompanyId, fmt(start), fmt(end));
+        const today = getClientDate(req);
+        vouchers = await storage.getVouchersByDateRange(access.activeCompanyId, addDays(today, -90), today);
       }
 
       vouchers = (await withStockTransferNarrations(access.activeCompanyId, vouchers)).filter(

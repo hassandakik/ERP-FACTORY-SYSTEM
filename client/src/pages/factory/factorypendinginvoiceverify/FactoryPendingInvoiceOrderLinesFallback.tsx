@@ -18,16 +18,14 @@ export function FactoryPendingInvoiceOrderLinesFallback({
   const { t, tNode } = useModuleTranslation(factorySalesCatalog);
   return (
     <div
-      className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 p-4"
+      className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-brand-soft-border bg-brand-soft p-4"
       data-testid="panel-order-lines-fallback"
     >
       <div className="flex items-start gap-3">
-        <Package className="h-5 w-5 text-blue-600 dark:text-blue-400 mt-0.5 shrink-0" />
+        <Package className="h-5 w-5 text-brand-soft-foreground mt-0.5 shrink-0" />
         <div>
-          <p className="text-sm font-medium text-blue-800 dark:text-blue-200">
-            {t("factory-sales.baleCountsSourcedFrom")}
-          </p>
-          <p className="text-xs text-blue-700 dark:text-blue-300 mt-0.5">
+          <p className="text-sm font-medium text-brand-soft-foreground">{t("factory-sales.baleCountsSourcedFrom")}</p>
+          <p className="text-xs text-brand-soft-foreground mt-0.5">
             {tNode("factory-sales.individualBaleScanRecords", {
               strong: <strong>{t("factory-sales.recoverBales")}</strong>,
             })}

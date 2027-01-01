@@ -124,7 +124,7 @@ export function FactorySheetsAndSacksCardSection({
                     <TableRow
                       key={item.id}
                       data-state={selected ? "selected" : undefined}
-                      className="border-slate-200/70 transition-colors hover:bg-indigo-50/70 dark:border-slate-700/60 dark:hover:bg-indigo-500/10"
+                      className="border-border/70 transition-colors hover:bg-brand-soft/70"
                       style={bg ? { backgroundColor: bg } : undefined}
                     >
                       <TableCell className="px-3">
@@ -162,7 +162,7 @@ export function FactorySheetsAndSacksCardSection({
                   );
                 })}
               </TableBody>
-              <tfoot className="border-t-2 border-indigo-200 bg-indigo-50/70 font-semibold dark:border-indigo-400/20 dark:bg-indigo-500/10">
+              <tfoot className="border-t-2 border-brand-soft-border bg-brand-soft/70 font-semibold">
                 <tr>
                   <td className="px-3 py-3" />
                   <td className="px-1 py-3" />

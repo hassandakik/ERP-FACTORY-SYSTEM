@@ -73,7 +73,7 @@ const BALANCE_SECTIONS: Partial<Record<string, BalanceSection>> = {
       return analyticsText("analytics.noLoanOrBank");
     },
     Icon: Landmark,
-    iconClasses: "bg-blue-500/10 text-blue-600 dark:text-blue-400",
+    iconClasses: "bg-brand/10 text-brand-soft-foreground",
   },
 };
 

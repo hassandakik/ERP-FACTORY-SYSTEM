@@ -1,4 +1,6 @@
 // Extracted from ./container-planner.ts to keep that module under the source-size cap.
+import { DEFAULT_COMPANY_TIME_ZONE } from "@shared/companyTimeZone";
+import { businessToday } from "../../../lib/dateUtils";
 import type { Request } from "express";
 import type { PlannerQueryable as Queryable } from "./container-planner-source";
 
@@ -41,10 +43,12 @@ export function cleanPlanName(value: unknown): string {
 }
 
 export function defaultPlanName(): string {
-  const now = new Date();
-  const date = now.toISOString().slice(0, 10);
-  const time = now.toISOString().slice(11, 16);
-  return `Container Plan ${date} ${time}`;
+  const time = new Intl.DateTimeFormat("en-GB", {
+    timeZone: DEFAULT_COMPANY_TIME_ZONE,
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(new Date());
+  return `Container Plan ${businessToday()} ${time}`;
 }
 
 export async function writePlannerAudit(

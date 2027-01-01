@@ -3,6 +3,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
+import { PhoneFilterRow } from "@/components/ui/phone-filter-row";
 import { EmptyState } from "../components/EmptyState";
 import { useBaleProductsView1State, type Model } from "./useBaleProductsView1State";
 import { BaleProductsView1Section } from "./BaleProductsView1Section";
@@ -83,7 +84,7 @@ export function BaleProductsView1(props: { model: Model; showColors: boolean }) 
       <EmptyState onCreateClick={openCreateDialog} />
     );
   return (
-    <section className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm dark:border-blue-400/20 dark:bg-card">
+    <section className="overflow-hidden rounded-2xl border border-border/90 bg-white shadow-sm dark:bg-card">
       {/* Toolbar */}
       <BaleProductsView1Section
         bulkToggleActiveMutation={bulkToggleActiveMutation}
@@ -114,7 +115,7 @@ export function BaleProductsView1(props: { model: Model; showColors: boolean }) 
         showZeroPrice={showZeroPrice}
       />
       <div>
-        <div className="flex flex-wrap gap-1 border-b p-2 md:hidden" data-testid="bale-products-active-mobile-filters">
+        <PhoneFilterRow className="border-b p-2 md:hidden" data-testid="bale-products-active-mobile-filters">
           {activeHeaders.render("articleCode", "mobile")}
           {activeHeaders.render("name", "mobile")}
           {activeHeaders.render("nameAr", "mobile")}
@@ -123,7 +124,7 @@ export function BaleProductsView1(props: { model: Model; showColors: boolean }) 
           {activeHeaders.render("weight", "mobile")}
           {!hideAvgRate && activeHeaders.render("productionPrice", "mobile")}
           {!hideSellingPriceBP && activeHeaders.render("sellingPrice", "mobile")}
-        </div>
+        </PhoneFilterRow>
         {activeHeaders.active && (
           <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2" role="status">
             {activeProducts.length === 0 && (
@@ -144,26 +145,23 @@ export function BaleProductsView1(props: { model: Model; showColors: boolean }) 
         {showHidden && hiddenTotalCount > 0 && (
           <div className="border-t">
             <HiddenProductsSection hiddenProducts={hiddenProducts} />
-            <div
-              className="flex flex-wrap gap-1 border-b p-2 md:hidden"
-              data-testid="bale-products-hidden-mobile-filters"
-            >
+            <PhoneFilterRow className="border-b p-2 md:hidden" data-testid="bale-products-hidden-mobile-filters">
               {hiddenHeaders.render("articleCode", "mobile")}
               {hiddenHeaders.render("name", "mobile")}
               {hiddenHeaders.render("category", "mobile")}
               {hiddenHeaders.render("source", "mobile")}
-            </div>
+            </PhoneFilterRow>
             <Table
               mobileLayout="cards"
-              wrapperClassName="max-h-(--workspace-table-max-height) overflow-auto rounded-none border-x-0 border-b-0 dark:border-blue-400/10"
-              className="[&_td]:border-slate-200/70 dark:[&_td]:border-blue-200/10"
+              wrapperClassName="max-h-(--workspace-table-max-height) overflow-auto rounded-none border-x-0 border-b-0 dark:border-brand/10"
+              className="[&_td]:border-border/70"
             >
               {renderSelectAll(hiddenProducts, selectedIds, toggleSelectAll, hiddenHeaders)}
               <TableBody>
                 {hiddenProducts.map((product) => (
                   <TableRow
                     key={product.id}
-                    className={selectedIds.has(product.id) ? "bg-blue-50/80 dark:bg-blue-500/15" : ""}
+                    className={selectedIds.has(product.id) ? "bg-brand-soft/80" : ""}
                     data-testid={`row-hidden-product-${product.id}`}
                   >
                     <TableCell onClick={(e) => e.stopPropagation()}>
@@ -229,7 +227,7 @@ function renderSelectAll(
 ) {
   return (
     <TableHeader className="sticky top-0 z-30 bg-muted dark:bg-card">
-      <TableRow className="border-b border-border bg-muted text-foreground hover:bg-muted dark:border-blue-300/20 dark:bg-card dark:text-blue-100 dark:hover:bg-card">
+      <TableRow className="border-b border-border bg-muted text-foreground hover:bg-muted dark:bg-card dark:hover:bg-card">
         <TableHead className="w-8">
           <Checkbox
             checked={hiddenProducts.length > 0 && hiddenProducts.every((p) => selectedIds.has(p.id))}

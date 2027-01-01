@@ -38,6 +38,7 @@ This document is the authoritative inventory for Factory Mode navigation. It rec
 | Accounts | `/factory/accounts` | filters/query | none | canonical |
 | Vouchers | `/factory/vouchers` | filters/query | none | canonical |
 | Analytics | `/factory/analytics` | component state | none | canonical but overlaps intelligence |
+| Stock Summary & Profitability | `/factory/stock-summary-profitability` | component state | none | canonical; administrators |
 | Rentals - Shops | `/factory/rental/shops` | component state | none | canonical |
 | Rentals - Warehouses | `/factory/rental/warehouses` | component state | none | canonical |
 | Rentals - Payments | `/factory/rental/payments` | component state | none | canonical |
@@ -192,5 +193,6 @@ Checked against `client/src/components/FactoryRoutes.tsx` and `shared/factoryAcc
 ## Factory navigation organization (November 2026)
 
 - **Overview** has OTW Tracking, Production, Monthly Production (previously Monthly Production Matrix), Shipping, Sheets & Sacks, and Sheets. The embedded Monthly Production and Sheets & Sacks components still require their original page-access grants. Their standalone URLs remain usable for direct links and drilldowns.
-- **Others** is the last Factory sidebar section, with Comparison, Product Comparison, Stock Query, then Ticket Management. The first two open `/factory/others?tab=...` and reuse Overview's access key and existing comparison-specific hidden-tab keys. Previous `/factory/production-report?tab=comparison` and `?tab=product-comparison` URLs redirect to the new Others view.
+- **Reports** holds all analysis: Comparison, Product Comparison and Finalized Sale Returns (`/factory/others?tab=...`, Overview's access key and the existing comparison hidden-tab keys), Analytics and the Intelligence pages. There is no Others section: Stock Query is under Inventory and Ticket Management under Finance. Previous `/factory/production-report?tab=comparison` and `?tab=product-comparison` URLs still redirect.
+- Staff who are not Admin, Owner or Developer see **Daily pages** and a folded **More pages** group when they may open more than eight pages (`client/src/components/sidebar/dailyMenu.ts`). It only arranges links; grants are unchanged.
 - **Sales & Loading** contains one **POS & Dispatch** navigation entry. Its switcher moves between `/factory/pos` and `/factory/waste-dispatch`; these original routes retain independent access checks and their own data/operations. No accounting or dispatch records are migrated.

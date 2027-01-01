@@ -3,6 +3,7 @@ import type { DataTableColumn } from "@/components/ui/data-table";
 import { DataTable } from "@/components/ui/data-table";
 // Extracted from ./SupplierDetailDialogTabsSection.tsx
 import { Badge } from "@/components/ui/badge";
+import { PhoneFilterRow } from "@/components/ui/phone-filter-row";
 import { ExternalLink } from "lucide-react";
 
 import { type SupplierPurchaseOrder } from "./supplierDisplay";
@@ -97,9 +98,9 @@ function OrderFilters({ poHeaders, total }: { poHeaders: ReturnType<typeof useSu
           </button>
         </div>
       )}
-      <div className="flex flex-wrap gap-1 sm:hidden" aria-label={t("suppliers.supplierPurchaseOrderColumn")}>
+      <PhoneFilterRow className="sm:hidden" aria-label={t("suppliers.supplierPurchaseOrderColumn")}>
         {supplierPoColumns.fields.map((field) => poHeaders.render(field, "mobile"))}
-      </div>
+      </PhoneFilterRow>
     </>
   );
 }

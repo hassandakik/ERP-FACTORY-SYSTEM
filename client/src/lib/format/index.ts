@@ -31,6 +31,7 @@ export {
   formatStockBalance,
   type NumberFormatOptions,
 } from "./numbers";
+export { formatMoneyDisplay, formatNativeMoney, formatUsd, formatUsdOrZero, formatUsdTrimmed } from "../moneyDisplay";
 export { formatMoney, type MoneyFormatOptions } from "./money";
 export {
   dateFnsLocale,

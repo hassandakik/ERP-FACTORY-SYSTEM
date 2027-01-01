@@ -58,7 +58,7 @@ export function EditProformaV5LinesTable({ m }: { m: EditProformaV5DrawerModel }
                 className={cn(
                   "border-b transition-colors",
                   idx % 2 === 0 ? "bg-card" : "bg-muted/25",
-                  qty > 0 && "bg-violet-500/[0.06]"
+                  qty > 0 && "bg-brand/[0.06]"
                 )}
                 data-testid={`row-v5-edit-${row.articleCode}`}
               >
@@ -66,7 +66,7 @@ export function EditProformaV5LinesTable({ m }: { m: EditProformaV5DrawerModel }
                   <div className="flex min-w-0 items-center gap-2">
                     {hasExistingLine && qty > 0 && (
                       <span
-                        className="h-2 w-2 shrink-0 rounded-full bg-violet-500"
+                        className="h-2 w-2 shrink-0 rounded-full bg-brand"
                         title={t("factory-sales.lineExistsInProforma")}
                       />
                     )}
@@ -94,7 +94,7 @@ export function EditProformaV5LinesTable({ m }: { m: EditProformaV5DrawerModel }
                       placeholder="0"
                       className={cn(
                         "h-7 text-center text-xs tabular-nums w-full",
-                        shortage && "border-warning bg-amber-50/30 dark:bg-amber-950/20"
+                        shortage && "border-warning bg-warning-soft/30"
                       )}
                       data-testid={`input-edit-v5-qty-${row.articleCode}`}
                     />

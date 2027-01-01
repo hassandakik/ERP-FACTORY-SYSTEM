@@ -49,21 +49,27 @@ describe("getRemainingBales / getOverloadedBales", () => {
   });
 
   it("uses remaining-only continuation counts even if another article was overloaded", () => {
-    expect(getRemainingBales({
-      proformaExpectedBales: "179",
-      totalQtyBales: 0,
-      continuationRemainingBales: "179",
-    })).toBe(179);
-    expect(getRemainingBales({
-      proformaExpectedBales: "179",
-      totalQtyBales: 30,
-      continuationRemainingBales: "160",
-    })).toBe(160);
-    expect(getRemainingBales({
-      proformaExpectedBales: "179",
-      totalQtyBales: 190,
-      continuationRemainingBales: "0",
-    })).toBe(0);
+    expect(
+      getRemainingBales({
+        proformaExpectedBales: "179",
+        totalQtyBales: 0,
+        continuationRemainingBales: "179",
+      })
+    ).toBe(179);
+    expect(
+      getRemainingBales({
+        proformaExpectedBales: "179",
+        totalQtyBales: 30,
+        continuationRemainingBales: "160",
+      })
+    ).toBe(160);
+    expect(
+      getRemainingBales({
+        proformaExpectedBales: "179",
+        totalQtyBales: 190,
+        continuationRemainingBales: "0",
+      })
+    ).toBe(0);
   });
 
   it("has no expectation when the proforma target is absent or zero", () => {
@@ -83,16 +89,16 @@ describe("getLoadedBalesColorClass", () => {
   it("does not highlight counts below 450, uses light green at 450–499, and dark green at 500+", () => {
     expect(getLoadedBalesColorClass(0)).toBe("");
     expect(getLoadedBalesColorClass(449)).toBe("");
-    expect(getLoadedBalesColorClass(450)).toContain("bg-lime-100");
-    expect(getLoadedBalesColorClass(499)).toContain("bg-lime-100");
-    expect(getLoadedBalesColorClass(500)).toContain("bg-emerald-700");
-    expect(getLoadedBalesColorClass(618)).toContain("bg-emerald-700");
+    expect(getLoadedBalesColorClass(450)).toContain("bg-tone-lime/15");
+    expect(getLoadedBalesColorClass(499)).toContain("bg-tone-lime/15");
+    expect(getLoadedBalesColorClass(500)).toContain("bg-success-strong");
+    expect(getLoadedBalesColorClass(618)).toContain("bg-success-strong");
   });
 
   it("keeps both highlight levels readable in light and dark themes", () => {
-    expect(getLoadedBalesColorClass(450)).toContain("dark:text-lime-200");
+    expect(getLoadedBalesColorClass(450)).toContain("text-tone-lime-ink");
     expect(getLoadedBalesColorClass(500)).toContain("text-white");
-    expect(getLoadedBalesColorClass(500)).toContain("dark:bg-emerald-700");
+    expect(getLoadedBalesColorClass(500)).toContain("bg-success-strong");
   });
 });
 

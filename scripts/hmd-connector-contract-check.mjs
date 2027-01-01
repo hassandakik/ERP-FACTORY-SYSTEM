@@ -4,6 +4,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { checkConnectorContract, verifyAccountTwoFactorDelta, verifyAttendanceDelta, verifyChatAttachmentDelta, verifyCompanyReach, verifyConnectorAdministrationDelta, verifyFactoryIntelligenceDelta, verifyLabelArtworkCompany, verifyPartialReturnReplayPreviewDelta, verifyPartialReturnReplayApplyDelta, verifyJnahSelfRoleReadDelta, verifyPosTempPdfRemoval, verifySignInDelta, verifyPrintSettingsAuthorizationDelta, verifyRouteGuardTightening, verifyShopTillRefusals, verifyTransferConfirmationDelta, verifySplitVoucherDelta } from "./lib/hmd-connector-contract.mjs";
+import { verifyStockSummaryDelta } from "./lib/hmd-connector-stock-summary.mjs";
 
 const [erp, connector] = process.argv.slice(2);
 assert.ok(erp && connector && process.argv.length === 4, "Usage: node scripts/hmd-connector-contract-check.mjs ERP_DIR CONNECTOR_DIR");
@@ -35,7 +36,9 @@ const replayApplyReview=read(connector,"audit/partial-return-replay-apply-exclus
 const jnahSelfRoleReview=read(connector,"audit/jnah-self-role-read-exclusion.json");
 const transferConfirmationReview=read(connector,"audit/transfer-confirmation-review.json");
 const splitVoucherReview=read(connector,"audit/split-voucher-exclusions.json");
-const administration=verifyConnectorAdministrationDelta(read(connector,"audit/connector-administration-exclusion.json"),splitVoucherReview,file=>readFileSync(path.join(erp,file),"utf8"));
+const administrationReview=read(connector,"audit/connector-administration-exclusion.json");
+const stockSummary=verifyStockSummaryDelta(read(connector,"audit/stock-summary-exclusion.json"),[administrationReview,splitVoucherReview],file=>readFileSync(path.join(erp,file),"utf8"));
+const administration=verifyConnectorAdministrationDelta(administrationReview,splitVoucherReview,stockSummary.read);
 const splitVoucher=verifySplitVoucherDelta(splitVoucherReview,[transferConfirmationReview],administration.read);
 const transferConfirmation=verifyTransferConfirmationDelta(transferConfirmationReview,[jnahSelfRoleReview,posTempPdfReview],splitVoucher.read);
 const jnahSelfRoleRead=verifyJnahSelfRoleReadDelta(jnahSelfRoleReview,replayApplyReview,transferConfirmation.read);
@@ -68,6 +71,7 @@ jnahSelfRoleRead.apply(sourceLock,reconciliation);
 transferConfirmation.apply(sourceLock,reconciliation,[navigation.sources,permissionSources.files]);
 splitVoucher.apply(sourceLock,reconciliation);
 administration.apply(sourceLock,reconciliation);
+stockSummary.apply(sourceLock,reconciliation,[navigation.sources,permissionSources.files]);
 const facts = checkConnectorContract({
   pin,
   sourceLock,

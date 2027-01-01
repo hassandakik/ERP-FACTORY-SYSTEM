@@ -159,14 +159,6 @@
   border: 1px solid var(--pos-panel-edge);
 }
 
-[data-pos-modern-workspace] [data-pos-product-list] [class*="bg-amber-500"] {
-  color: var(--pos-a76308);
-}
-
-.dark [data-pos-modern-workspace] [data-pos-product-list] [class*="bg-amber-500"] {
-  color: var(--pos-f7c269);
-}
-
 /* The POS shell stays consistent with the new workspace while the sidebar and
  * header keep the same theme switcher and existing per-user seasonal layer. */
 [data-pos-shell="true"] [data-slot="pos-top-bar"] {

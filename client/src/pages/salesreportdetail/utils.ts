@@ -18,7 +18,7 @@ export const profitColor = (v: number) =>
 export const LOCATION_PALETTE = [
   {
     dot: toneSolidClass("blue"),
-    text: "text-blue-700 dark:text-blue-300",
+    text: "text-brand-soft-foreground",
     badge: tonePillClass("blue"),
   },
   {
@@ -28,7 +28,7 @@ export const LOCATION_PALETTE = [
   },
   {
     dot: toneSolidClass("violet"),
-    text: "text-violet-700 dark:text-violet-300",
+    text: "text-brand-soft-foreground",
     badge: tonePillClass("violet"),
   },
   {
@@ -43,7 +43,7 @@ export const LOCATION_PALETTE = [
   },
   {
     dot: toneSolidClass("cyan"),
-    text: "text-cyan-700 dark:text-cyan-300",
+    text: "text-tone-cyan-ink",
     badge: tonePillClass("cyan"),
   },
   {
@@ -53,7 +53,7 @@ export const LOCATION_PALETTE = [
   },
   {
     dot: toneSolidClass("pink"),
-    text: "text-pink-700 dark:text-pink-300",
+    text: "text-tone-pink-ink",
     badge: tonePillClass("pink"),
   },
 ];

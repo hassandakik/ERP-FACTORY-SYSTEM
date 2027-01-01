@@ -6,7 +6,7 @@
  * made on this PC, a foreign-currency opening) is refused and rolls back.
  * Anywhere else this does nothing.
  */
-import { utcToday } from "../../lib/dateUtils";
+import { businessToday } from "../../lib/dateUtils";
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { ledgerAccounts, type LedgerAccount } from "@shared/schema";
@@ -42,7 +42,7 @@ export async function capturePcLedgerAccountCreateTx(
       companyId: created.companyId,
       actorUserId: actor.userId,
       actorUsername: actor.username,
-      businessDate: utcToday(),
+      businessDate: businessToday(),
       localLedgerAccountId: created.id,
       account: {
         name: created.name,
@@ -130,7 +130,7 @@ export async function capturePcLedgerAccountUpdateTx(
       companyId: updated.companyId,
       actorUserId: actor.userId,
       actorUsername: actor.username,
-      businessDate: utcToday(),
+      businessDate: businessToday(),
       ledgerAccountId: updated.id,
       changes,
     });

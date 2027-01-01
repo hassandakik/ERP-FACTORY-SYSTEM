@@ -95,8 +95,8 @@ export function AgentCardSection({
               type="button"
               onClick={() => setNewType("debit")}
               className={cn(
-                "px-2.5 py-1 transition-colors",
-                newType === "debit" ? "bg-green-600 text-white" : "bg-background text-muted-foreground hover:bg-muted"
+                "px-2.5 py-1 transition-colors bg-background text-muted-foreground hover:bg-muted",
+                newType === "debit" && "bg-success-strong text-white hover:bg-success-strong"
               )}
               data-testid={`button-adj-debit-${agentName}`}
             >
@@ -162,8 +162,8 @@ export function AgentCardStats({
   const { t } = useModuleTranslation(gitMockupCatalog);
   const formatUsd = useDisplayUsdFormatter();
   return (
-    <div className="grid grid-cols-2 gap-2.5 border-b border-violet-200/50 bg-violet-50/40 p-3 dark:border-violet-500/15 dark:bg-slate-950/70 lg:grid-cols-4">
-      <div className="flex min-w-0 items-center gap-3 rounded-xl border border-emerald-200/80 bg-emerald-50/80 px-3 py-3 dark:border-emerald-500/25 dark:bg-emerald-500/10">
+    <div className="grid grid-cols-2 gap-2.5 border-b border-brand-soft-border bg-brand-soft/40 p-3 lg:grid-cols-4">
+      <div className="flex min-w-0 items-center gap-3 rounded-xl border border-success-soft-border bg-success-soft/80 px-3 py-3">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-success-soft text-success-soft-foreground">
           <Wallet className="h-4.5 w-4.5" aria-hidden="true" />
         </span>
@@ -183,8 +183,8 @@ export function AgentCardStats({
           </p>
         </div>
       </div>
-      <div className="flex min-w-0 items-center gap-3 rounded-xl border border-border/70 bg-background/90 px-3 py-3 dark:bg-violet-500/10">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-violet-500/15 text-violet-700 dark:text-violet-300">
+      <div className="flex min-w-0 items-center gap-3 rounded-xl border border-border/70 bg-background/90 px-3 py-3">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand/15 text-brand-soft-foreground">
           <Boxes className="h-4.5 w-4.5" aria-hidden="true" />
         </span>
         <div className="min-w-0">
@@ -192,8 +192,8 @@ export function AgentCardStats({
           <p className="text-lg font-bold tabular-nums text-foreground">{containerCount}</p>
         </div>
       </div>
-      <div className="flex min-w-0 items-center gap-3 rounded-xl border border-border/70 bg-background/90 px-3 py-3 dark:bg-violet-500/10">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-500/15 text-indigo-700 dark:text-indigo-300">
+      <div className="flex min-w-0 items-center gap-3 rounded-xl border border-border/70 bg-background/90 px-3 py-3">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand/15 text-brand-soft-foreground">
           <Truck className="h-4.5 w-4.5" aria-hidden="true" />
         </span>
         <div className="min-w-0">
@@ -201,7 +201,7 @@ export function AgentCardStats({
           <p className="text-lg font-bold tabular-nums text-foreground">{activePreviewRows.length}</p>
         </div>
       </div>
-      <div className="flex min-w-0 items-center gap-3 rounded-xl border border-border/70 bg-background/90 px-3 py-3 dark:bg-amber-500/10">
+      <div className="flex min-w-0 items-center gap-3 rounded-xl border border-border/70 bg-background/90 px-3 py-3">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-warning-soft text-warning-soft-foreground">
           <Coins className="h-4.5 w-4.5" aria-hidden="true" />
         </span>
@@ -237,7 +237,7 @@ export function AgentCardNoteEditor({
         }}
         placeholder={t("git-mockup.eGPeage400")}
         rows={2}
-        className="flex-1 text-xs rounded-sm border border-warning-soft-border bg-white dark:bg-amber-950/30 px-2 py-1 text-warning-soft-foreground resize-none focus:outline-hidden focus:ring-1 focus:ring-amber-400"
+        className="flex-1 text-xs rounded-sm border border-warning-soft-border bg-white dark:bg-warning-soft/30 px-2 py-1 text-warning-soft-foreground resize-none focus:outline-hidden focus:ring-1 focus:ring-warning"
         data-testid={`input-note-${agentName}`}
       />
       <button

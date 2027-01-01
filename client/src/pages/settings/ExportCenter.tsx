@@ -170,7 +170,7 @@ export function ExportCenter() {
     <div className="p-4 sm:p-6 space-y-6 w-full min-w-0 max-w-full pb-20">
       <div className="flex flex-col gap-1">
         <SectionHeading>
-          <Zap className="h-6 w-6 text-blue-500" /> {t("settings-exports.exportCenter")}
+          <Zap className="h-6 w-6 text-brand-soft-foreground" /> {t("settings-exports.exportCenter")}
         </SectionHeading>
         <p className="text-muted-foreground">{t("settings-exports.manageAutomaticBackupsSchedule")}</p>
       </div>

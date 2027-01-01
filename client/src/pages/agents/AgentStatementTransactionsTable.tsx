@@ -40,13 +40,13 @@ export function AgentStatementTransactionsTable({
   const { t } = useModuleTranslation(agentsCatalog);
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-border bg-white shadow-sm dark:border-blue-400/25 dark:bg-card print:rounded-none print:border-0 print:shadow-none">
+    <div className="overflow-hidden rounded-2xl border border-border bg-white shadow-sm dark:bg-card print:rounded-none print:border-0 print:shadow-none">
       <Table mobileLayout="cards">
         <AgentStatementTableHead />
         <TableBody>
           {/* Opening Balance row */}
           <TableRow
-            className="bg-slate-50/90 hover:bg-slate-50/90 dark:bg-card dark:hover:bg-card"
+            className="bg-muted/90 hover:bg-muted/90 dark:bg-card dark:hover:bg-card"
             data-testid="row-opening-balance"
           >
             <TableCell className="py-3 text-xs font-bold text-muted-foreground uppercase tracking-wider" colSpan={3}>
@@ -110,7 +110,7 @@ export function AgentStatementTransactionsTable({
           {/* Closing Balance row */}
           {vouchersWithBalance.length > 0 && (
             <TableRow
-              className="border-t-2 border-blue-200 bg-blue-50/75 hover:bg-blue-50/75 dark:border-blue-400/40 dark:bg-card dark:hover:bg-card"
+              className="border-t-2 border-brand-soft-border bg-brand-soft/75 hover:bg-brand-soft/75 dark:bg-card dark:hover:bg-card"
               data-testid="row-closing-balance"
             >
               <TableCell colSpan={3} className="py-3 text-xs font-bold text-muted-foreground uppercase tracking-wider">
@@ -138,7 +138,7 @@ function AgentStatementTableHead() {
   const { t } = useModuleTranslation(agentsCatalog);
   return (
     <TableHeader>
-      <TableRow className="border-b border-border bg-slate-100/90 hover:bg-slate-100/90 dark:border-blue-400/20 dark:bg-card dark:hover:bg-card">
+      <TableRow className="border-b border-border bg-muted/90 hover:bg-muted/90 dark:bg-card dark:hover:bg-card">
         <TableHead className="h-11 text-xs font-bold uppercase tracking-wider text-muted-foreground w-[120px]">
           {t("agents.date")}
         </TableHead>

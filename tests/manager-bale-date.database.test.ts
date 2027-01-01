@@ -1,5 +1,4 @@
 import { expect, it } from "vitest";
-import { factoryLocalDate } from "@shared/factoryLocalDate";
 import { withFactoryWorld } from "./helpers/rolledBackFactoryApp";
 
 it("limits manager date corrections to today's presses still dated today and requires both tabs", async () => {
@@ -13,8 +12,8 @@ it("limits manager date corrections to today's presses still dated today and req
       w.one(
         `INSERT INTO factory_bales(company_id,reference_number,status,weight_kg,pressed_at,stock_entry_date)
          VALUES ($1,$2,'IN_STOCK',10,(now() AT TIME ZONE 'UTC') - $3::int * interval '1 day',
-         $5::date - $4::int) RETURNING id`,
-        [w.companyId, w.tag + suffix, pressAge, entryAge, factoryLocalDate()]
+         (now() AT TIME ZONE 'Asia/Beirut')::date - $4::int) RETURNING id`,
+        [w.companyId, w.tag + suffix, pressAge, entryAge]
       );
     const fresh = await create("A", 0, 0);
     const old = await create("B", 1, 0);

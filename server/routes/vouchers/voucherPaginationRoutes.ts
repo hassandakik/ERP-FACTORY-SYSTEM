@@ -1,3 +1,5 @@
+import { addDays } from "@shared/factoryIntelligence/calendar";
+import { getClientDate } from "../../lib/dateUtils";
 import { isRoleIn, MANAGEMENT_ROLES } from "@shared/roleGroups";
 import { visibleVoucherChargeSql } from "../../services/intercompany/retiredLocalChargeDaybook";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
@@ -51,11 +53,8 @@ export function registerVoucherPaginationRoutes(app: Express): void {
       let startDate = normalizeDate(req.query.startDate);
       let endDate = normalizeDate(req.query.endDate);
       if (!startDate || !endDate) {
-        const end = new Date();
-        const start = new Date();
-        start.setDate(start.getDate() - 90);
-        startDate = start.toISOString().slice(0, 10);
-        endDate = end.toISOString().slice(0, 10);
+        endDate = getClientDate(req);
+        startDate = addDays(endDate, -90);
       }
 
       const conditions: (SQL | undefined)[] = buildConditions(companyId, startDate, endDate, req);

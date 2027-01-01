@@ -7,7 +7,7 @@
  * Anything the cloud could not replay (a stock group, an opening or code
  * edit) is refused and rolls back. Anywhere else this does nothing.
  */
-import { utcToday } from "../../lib/dateUtils";
+import { businessToday } from "../../lib/dateUtils";
 import { randomUUID } from "node:crypto";
 import type { CompanyScopedSupplier } from "@shared/schema/supplierCompanyScope";
 import type { DbTransaction } from "../../db";
@@ -38,7 +38,7 @@ const actorOf = (supplier: CompanyScopedSupplier, actor: SupplierAuditActor) => 
   companyId: supplier.companyId,
   actorUserId: actor.userId,
   actorUsername: actor.username,
-  businessDate: utcToday(),
+  businessDate: businessToday(),
 });
 
 export async function capturePcSupplierCreateTx(

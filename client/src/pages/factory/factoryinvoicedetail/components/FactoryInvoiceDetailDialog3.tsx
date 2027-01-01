@@ -1,3 +1,4 @@
+import { formatUsd } from "@/lib/moneyDisplay";
 import { z } from "zod";
 
 import { FormDialog } from "@/components/form-dialog/FormDialog";
@@ -69,7 +70,7 @@ export function FactoryInvoiceDetailDialog3({ model }: { model: Model }) {
           {selectedProforma.lines.map((l, i) => (
             <div key={i} className="flex justify-between text-sm">
               <span className="text-muted-foreground">{l.articleCode}</span>
-              <span className="font-medium">${parseFloat(l.pricePerBale).toFixed(2)}</span>
+              <span className="font-medium">{formatUsd(parseFloat(l.pricePerBale))}</span>
             </div>
           ))}
         </div>

@@ -25,24 +25,20 @@ export function CustomerLoadingSummaryCards({ summary }: CustomerLoadingSummaryC
 
   return (
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5" data-testid="customer-loading-summary">
-      <div
-        className={`${cardBase} border-blue-200 bg-blue-50 dark:border-blue-500/50 dark:bg-[hsl(var(--factory-hue)_61%_24%)]  `}
-      >
+      <div className={`${cardBase} border-brand-soft-border bg-brand-soft dark:bg-[hsl(var(--factory-hue)_61%_24%)]  `}>
         <div className="absolute -bottom-6 -end-4 opacity-[0.09] dark:opacity-20" aria-hidden="true">
-          <Package className="h-28 w-28 text-blue-600 dark:text-blue-300" />
+          <Package className="h-28 w-28 text-brand-soft-foreground" />
         </div>
         <div className="relative flex items-start justify-between gap-2">
-          <span className="text-sm font-medium text-blue-900 dark:text-blue-100">
-            {t("factory-stock.totalProducts")}
-          </span>
-          <div className="rounded-xl bg-blue-100 p-2.5 text-blue-700 dark:bg-blue-400/20 dark:text-blue-200">
+          <span className="text-sm font-medium text-brand-soft-foreground">{t("factory-stock.totalProducts")}</span>
+          <div className="rounded-xl bg-brand-soft p-2.5 text-brand-soft-foreground">
             <Package className="h-5 w-5" />
           </div>
         </div>
         <div className="relative mt-3 text-3xl font-bold tracking-tight tabular-nums text-foreground dark:text-white">
           {formatCount(summary?.totalProducts ?? 0)}
         </div>
-        <div className="relative mt-1 text-xs text-blue-800/75 dark:text-blue-100/70">
+        <div className="relative mt-1 text-xs text-brand-soft-foreground/75">
           {t("factory-stock.productsInCatalog")}
         </div>
       </div>
@@ -62,19 +58,13 @@ export function CustomerLoadingSummaryCards({ summary }: CustomerLoadingSummaryC
         <div className="relative mt-3 text-3xl font-bold tracking-tight tabular-nums text-foreground dark:text-white">
           {formatCount(summary?.neverLoadedProducts ?? 0)}
         </div>
-        <div className="relative mt-1 text-xs text-amber-900/70 dark:text-amber-100/70">
-          {t("factory-stock.notYetLoaded")}
-        </div>
+        <div className="relative mt-1 text-xs text-warning-soft-foreground/70">{t("factory-stock.notYetLoaded")}</div>
       </div>
 
-      <div
-        className={`${cardBase} border-violet-200 bg-blue-50 dark:border-violet-500/50 dark:bg-[hsl(var(--factory-hue)_45%_30%)]  `}
-      >
+      <div className={`${cardBase} border-brand-soft-border bg-brand-soft dark:bg-[hsl(var(--factory-hue)_45%_30%)]  `}>
         <div className="relative flex items-start justify-between gap-2">
-          <span className="text-sm font-medium text-violet-950 dark:text-violet-100">
-            {t("factory-stock.productCoverage")}
-          </span>
-          <div className="rounded-xl bg-violet-100 p-2.5 text-violet-700 dark:bg-violet-400/20 dark:text-violet-200">
+          <span className="text-sm font-medium text-brand-soft-foreground">{t("factory-stock.productCoverage")}</span>
+          <div className="rounded-xl bg-brand-soft p-2.5 text-brand-soft-foreground">
             <PieChart className="h-5 w-5" />
           </div>
         </div>
@@ -82,35 +72,31 @@ export function CustomerLoadingSummaryCards({ summary }: CustomerLoadingSummaryC
           {formatQuantity(summary?.productCoveragePct ?? 0, 1)}%
         </div>
         <div
-          className="mt-3 h-2 overflow-hidden rounded-full bg-violet-200/80 dark:bg-violet-100/20"
+          className="mt-3 h-2 overflow-hidden rounded-full bg-brand-soft/80"
           role="progressbar"
           aria-label={t("factory-stock.productCoverage2")}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={coverage}
         >
-          <div className="h-full rounded-full bg-blue-500 " style={{ width: `${coverage}%` }} />
+          <div className="h-full rounded-full bg-brand " style={{ width: `${coverage}%` }} />
         </div>
       </div>
 
-      <div
-        className={`${cardBase} border-cyan-200 bg-blue-50 dark:border-cyan-500/50 dark:bg-[hsl(var(--factory-hue)_68%_22%)]  `}
-      >
+      <div className={`${cardBase} border-tone-cyan/40 bg-brand-soft dark:bg-[hsl(var(--factory-hue)_68%_22%)]  `}>
         <div className="absolute -bottom-6 -end-4 opacity-[0.09] dark:opacity-20" aria-hidden="true">
-          <Truck className="h-28 w-28 text-cyan-600 dark:text-cyan-300" />
+          <Truck className="h-28 w-28 text-tone-cyan-ink" />
         </div>
         <div className="relative flex items-start justify-between gap-2">
-          <span className="text-sm font-medium text-cyan-950 dark:text-cyan-100">
-            {t("factory-stock.totalBalesLoaded")}
-          </span>
-          <div className="rounded-xl bg-cyan-100 p-2.5 text-cyan-700 dark:bg-cyan-400/20 dark:text-cyan-200">
+          <span className="text-sm font-medium text-tone-cyan-ink">{t("factory-stock.totalBalesLoaded")}</span>
+          <div className="rounded-xl bg-tone-cyan/15 p-2.5 text-tone-cyan-ink">
             <Truck className="h-5 w-5" />
           </div>
         </div>
         <div className="relative mt-3 text-3xl font-bold tracking-tight tabular-nums text-foreground dark:text-white">
           {formatCount(summary?.totalBalesLoaded ?? 0)}
         </div>
-        <div className="relative mt-1 text-xs font-medium tabular-nums text-cyan-900/75 dark:text-cyan-100/80">
+        <div className="relative mt-1 text-xs font-medium tabular-nums text-tone-cyan-ink/75">
           {tNode("factory-stock.kg4", { totalKgLoaded: formatQuantity(summary?.totalKgLoaded ?? 0, 1) })}
         </div>
       </div>
@@ -134,9 +120,7 @@ function LoadedProductsSection({ summary }: { summary: CustomerLoadingSummaryCar
       <div className="relative mt-3 text-3xl font-bold tracking-tight tabular-nums text-foreground dark:text-white">
         {formatCount(summary?.loadedProducts ?? 0)}
       </div>
-      <div className="relative mt-1 text-xs text-emerald-800/75 dark:text-emerald-100/70">
-        {t("factory-stock.previouslyLoaded")}
-      </div>
+      <div className="relative mt-1 text-xs text-success-soft-foreground/75">{t("factory-stock.previouslyLoaded")}</div>
     </div>
   );
 }

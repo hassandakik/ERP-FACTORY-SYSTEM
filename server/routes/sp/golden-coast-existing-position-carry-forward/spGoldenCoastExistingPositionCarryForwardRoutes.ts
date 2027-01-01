@@ -1,4 +1,4 @@
-import { utcToday } from "../../../lib/dateUtils";
+import { businessToday } from "../../../lib/dateUtils";
 import type { Express, Request, Response } from "express";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { ledgerAccounts, spStockMovements, voucherEntries } from "@shared/schema";
@@ -122,7 +122,7 @@ async function buildState(conn: typeof db | DatabaseTransaction, companyId: numb
       "The standard Golden Coast Phase 3 opening voucher already exists; use its Phase 4 FIFO bridge instead of applying an existing-position carry-forward."
     );
   }
-  if (utcToday() < GOLDEN_COAST_CUTOVER_DATE) {
+  if (businessToday() < GOLDEN_COAST_CUTOVER_DATE) {
     blockers.push(`Existing-position carry-forward cannot be applied before ${GOLDEN_COAST_CUTOVER_DATE}.`);
   }
 

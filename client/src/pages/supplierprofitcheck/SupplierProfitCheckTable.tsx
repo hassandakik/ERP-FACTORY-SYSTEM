@@ -47,7 +47,7 @@ function ProfitCheckHeadings({
         )}
         {visibility.landingCost && (
           <TableHead className="text-end min-w-[110px] text-[11px] font-bold uppercase tracking-wide">
-            <span className="text-blue-500">{t("supplierprofitcheck.landingCost")}</span>
+            <span className="text-brand-soft-foreground">{t("supplierprofitcheck.landingCost")}</span>
             <div className="font-normal text-muted-foreground normal-case text-[11px]">
               {t("supplierprofitcheck.dubaiExtra")}
             </div>
@@ -190,11 +190,9 @@ function ProfitRow({ row, index, model }: { row: ComputedRow; index: number; mod
         </TableCell>
       )}
       {visibility.landingCost && (
-        <TableCell className="text-end text-sm font-medium py-2.5 bg-blue-500/5">
+        <TableCell className="text-end text-sm font-medium py-2.5 bg-brand/5">
           {row.landingCost != null ? (
-            <span className="text-blue-600 dark:text-blue-400 tabular-nums">
-              {formatDisplayUsd(row.landingCost, 2)}
-            </span>
+            <span className="text-brand-soft-foreground tabular-nums">{formatDisplayUsd(row.landingCost, 2)}</span>
           ) : (
             <span className="text-muted-foreground text-xs">—</span>
           )}

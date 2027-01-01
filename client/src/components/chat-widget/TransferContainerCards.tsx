@@ -91,12 +91,12 @@ export function StockTransferConfirmCard({
   );
   return (
     <div
-      className="mt-2 rounded-md border border-blue-500/30 bg-blue-500/5 overflow-hidden"
+      className="mt-2 rounded-md border border-brand/30 bg-brand/5 overflow-hidden"
       data-testid="stock-transfer-confirm-card"
     >
       <AnalysisBanner isAnalysis={isAnalysis} />
       {isAnalysis && draft.analysisSummary && (
-        <div className="px-3 py-2 bg-blue-500/5 border-b border-blue-500/10">
+        <div className="px-3 py-2 bg-brand/5 border-b border-brand/10">
           <p className="text-[11px] text-muted-foreground leading-snug">{draft.analysisSummary}</p>
         </div>
       )}
@@ -291,9 +291,9 @@ function TransferLineQuantities({ item }: { item: StockTransferDraft["items"][nu
 function AnalysisBanner({ isAnalysis }: { isAnalysis: boolean }) {
   const { t } = useModuleTranslation(chatCatalog);
   return (
-    <div className="px-3 py-2 bg-blue-500/10 flex items-center gap-2">
-      <ArrowLeftRight className="h-4 w-4 text-blue-600 dark:text-blue-400 shrink-0" />
-      <span className="text-sm font-semibold text-blue-700 dark:text-blue-400">
+    <div className="px-3 py-2 bg-brand/10 flex items-center gap-2">
+      <ArrowLeftRight className="h-4 w-4 text-brand-soft-foreground shrink-0" />
+      <span className="text-sm font-semibold text-brand-soft-foreground">
         {isAnalysis ? t("chat.aiSuggestedStockTransfer") : t("chat.stockTransfer")}
       </span>
     </div>

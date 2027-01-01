@@ -66,19 +66,19 @@ export function StockGroupItemsView({
     <>
       {/* Group identity and restricted actions */}
       <section
-        className="relative isolate overflow-hidden rounded-2xl border border-violet-200/70 bg-blue-50 px-4 py-4 shadow-sm dark:border-violet-400/20 dark:bg-blue-950/40 sm:px-5"
+        className="relative isolate overflow-hidden rounded-2xl border border-brand-soft-border bg-brand-soft px-4 py-4 shadow-sm sm:px-5"
         aria-label={t("location-inventory.selectedStockGroup")}
       >
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -end-10 -top-24 h-52 w-72 rounded-full bg-violet-400/10 blur-3xl dark:bg-violet-500/20"
+          className="pointer-events-none absolute -end-10 -top-24 h-52 w-72 rounded-full bg-brand/10 blur-3xl"
         />
         <div className="relative flex flex-wrap items-center gap-3">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-violet-300/40 bg-violet-500/10 text-violet-700 shadow-sm dark:border-violet-400/25 dark:bg-violet-400/20 dark:text-violet-200">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-brand-soft-border bg-brand/10 text-brand-soft-foreground shadow-sm">
             <Layers className="h-6 w-6" aria-hidden="true" />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-violet-700/80 dark:text-violet-300/80">
+            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-brand-soft-foreground/80">
               {t("location-inventory.stockGroup")}
             </p>
             <SectionHeading className="truncate" data-testid="stock-group-title">
@@ -117,7 +117,7 @@ export function StockGroupItemsView({
             resetSelection();
           }}
           wrapperClassName="min-w-[180px] flex-1 sm:max-w-md"
-          className="h-10 rounded-xl border-border/70 bg-background/80 shadow-sm focus-visible:ring-violet-400/50"
+          className="h-10 rounded-xl border-border/70 bg-background/80 shadow-sm focus-visible:ring-brand/50"
           data-testid="input-item-search"
         />
         <Select
@@ -194,8 +194,8 @@ function StockGroupSummaryTiles({
       className={canViewCost ? "grid grid-cols-2 gap-3 xl:grid-cols-4" : "grid grid-cols-2 gap-3"}
       aria-label={t("location-inventory.groupInventorySummary")}
     >
-      <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-blue-200/70 bg-blue-50 p-3 shadow-sm dark:border-blue-400/25 dark:bg-blue-950/60 sm:p-4">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-500/15 text-blue-700 dark:text-blue-300">
+      <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-brand-soft-border bg-brand-soft p-3 shadow-sm sm:p-4">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand/15 text-brand-soft-foreground">
           <Package className="h-5 w-5" aria-hidden="true" />
         </span>
         <div className="min-w-0">
@@ -207,8 +207,8 @@ function StockGroupSummaryTiles({
           </p>
         </div>
       </div>
-      <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-violet-200/70 bg-blue-50 p-3 shadow-sm dark:border-violet-400/25 dark:bg-blue-950/60 sm:p-4">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-500/15 text-violet-700 dark:text-violet-300">
+      <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-brand-soft-border bg-brand-soft p-3 shadow-sm sm:p-4">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand/15 text-brand-soft-foreground">
           <Boxes className="h-5 w-5" aria-hidden="true" />
         </span>
         <div className="min-w-0">
@@ -220,7 +220,7 @@ function StockGroupSummaryTiles({
       </div>
       {canViewCost && (
         <>
-          <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-emerald-200/70 bg-success-soft p-3 shadow-sm dark:border-emerald-400/25 sm:p-4">
+          <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-success-soft-border bg-success-soft p-3 shadow-sm sm:p-4">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-success-soft text-success-soft-foreground">
               <DollarSign className="h-5 w-5" aria-hidden="true" />
             </span>
@@ -236,7 +236,7 @@ function StockGroupSummaryTiles({
               </p>
             </div>
           </div>
-          <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-amber-200/70 bg-warning-soft p-3 shadow-sm dark:border-amber-400/25 sm:p-4">
+          <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-warning-soft-border bg-warning-soft p-3 shadow-sm sm:p-4">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-warning-soft text-warning-soft-foreground">
               <Gauge className="h-5 w-5" aria-hidden="true" />
             </span>

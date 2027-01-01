@@ -1,4 +1,4 @@
-import { utcToday } from "../../lib/dateUtils";
+import { businessToday } from "../../lib/dateUtils";
 import { RequestRefusal } from "../../lib/requestRefusal";
 // Extracted from ./gitWhatsappRoutes.ts
 import type { Express, Request, Response } from "express";
@@ -169,7 +169,7 @@ export function registerGitTransferAndDutyWhatsappRoutes(app: Express) {
 }
 
 function dutyImageName(agentName: string, mimeType: string, fileName: unknown, originalName?: string) {
-  const today = utcToday();
+  const today = businessToday();
   const ext = mimeType === "image/jpeg" ? "jpg" : "png";
   const fallbackName = `AgentDuty_${agentName}_${today}.${ext}`;
   let finalFileName = String(fileName || originalName || fallbackName);

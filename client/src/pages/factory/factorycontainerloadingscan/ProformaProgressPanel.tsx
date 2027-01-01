@@ -8,10 +8,10 @@ import { STATUS_ORDER, BADGE_BASE, StatusBadge } from "./ProformaProgressPanelSt
 import { LoadedBalesSummary, OrderSummaryCard } from "./LoadedBalesSummary";
 
 function progressRowClass(status: ProformaLineStatus) {
-  if (status === "fulfilled") return "bg-green-50/70 dark:bg-green-950/25";
-  if (status === "overloaded") return "bg-orange-50/70 dark:bg-orange-950/20";
-  if (status === "short") return "bg-yellow-50/70 dark:bg-yellow-950/20";
-  if (status === "none") return "bg-red-50/70 dark:bg-red-950/20";
+  if (status === "fulfilled") return "bg-success-soft/70";
+  if (status === "overloaded") return "bg-warning-soft/70";
+  if (status === "short") return "bg-warning-soft/70";
+  if (status === "none") return "bg-destructive-soft/70";
   return "";
 }
 

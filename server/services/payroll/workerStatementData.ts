@@ -1,4 +1,6 @@
 // Worker statement reads (advances, paid payrolls, advance receipts) for the statement routes.
+import { companyTimeZone } from "@shared/companyTimeZone";
+import { savedCompanyTimeZone } from "../accounting/companyBusinessDate";
 import { db } from "../../db";
 import { eq, and, isNull, like, sql } from "drizzle-orm";
 import {
@@ -9,6 +11,13 @@ import {
   vouchers,
 } from "@shared/schema";
 import { PayrollServiceError } from "./payrollServiceError";
+
+/** The day a payroll was paid, in the company's timezone; a payment date saved as midnight UTC keeps its day (businessDayOf). */
+function payrollPaidDaySql(timezone: string | null) {
+  const paidAt = factoryPayrolls.paidAt;
+  return sql`(CASE WHEN ${paidAt} = date_trunc('day', ${paidAt}) THEN ${paidAt}
+    ELSE ${paidAt} AT TIME ZONE 'UTC' AT TIME ZONE ${companyTimeZone(timezone)} END)::date`;
+}
 
 /** Cash receipts only. Payroll deductions are represented by the payroll itself. */
 export function loadWorkerAdvanceReceipts(companyId: number, workerId: number, startDate?: string, endDate?: string) {
@@ -51,6 +60,26 @@ export interface WorkerStatementQuery {
   endDate?: string;
 }
 
+/** The worker's paid payrolls whose payment day falls in the period. */
+export function loadPaidPayrolls(
+  { companyId, workerId, startDate, endDate }: WorkerStatementQuery,
+  timezone: string | null
+) {
+  const paidDay = payrollPaidDaySql(timezone);
+  const conditions = [
+    eq(factoryPayrolls.workerId, workerId),
+    eq(factoryPayrolls.companyId, companyId),
+    eq(factoryPayrolls.status, "PAID"),
+  ];
+  if (startDate) conditions.push(sql`${paidDay} >= ${startDate}`);
+  if (endDate) conditions.push(sql`${paidDay} <= ${endDate}`);
+  return db
+    .select()
+    .from(factoryPayrolls)
+    .where(and(...conditions))
+    .orderBy(factoryPayrolls.paidAt);
+}
+
 export type WorkerStatementData = Awaited<ReturnType<typeof loadWorkerStatementData>>;
 
 /** The worker's name, advances, paid payrolls and advance receipts in the period; 404 when not the company's worker. */
@@ -73,19 +102,8 @@ export async function loadWorkerStatementData({ companyId, workerId, startDate, 
     .where(and(...advConds))
     .orderBy(factoryWorkerAdvances.advanceDate);
 
-  // Payrolls
-  const payConds = [
-    eq(factoryPayrolls.workerId, workerId),
-    eq(factoryPayrolls.companyId, companyId),
-    eq(factoryPayrolls.status, "PAID"),
-  ];
-  if (startDate) payConds.push(sql`${factoryPayrolls.paidAt}::date >= ${startDate}`);
-  if (endDate) payConds.push(sql`${factoryPayrolls.paidAt}::date <= ${endDate}`);
-  const payrolls = await db
-    .select()
-    .from(factoryPayrolls)
-    .where(and(...payConds))
-    .orderBy(factoryPayrolls.paidAt);
+  const timezone = await savedCompanyTimeZone(companyId);
+  const payrolls = await loadPaidPayrolls({ companyId, workerId, startDate, endDate }, timezone);
   const receipts = await loadWorkerAdvanceReceipts(companyId, workerId, startDate, endDate);
-  return { companyId, startDate, endDate, workerName, advances, payrolls, receipts };
+  return { companyId, timezone, startDate, endDate, workerName, advances, payrolls, receipts };
 }

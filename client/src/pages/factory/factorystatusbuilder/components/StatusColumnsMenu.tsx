@@ -35,7 +35,7 @@ export function StatusColumnsMenu({
           data-testid="sb-button-columns"
           aria-label={t("factory-setup.chooseVisibleColumns")}
         >
-          <Columns3 className="me-1.5 h-4 w-4 text-blue-500" />
+          <Columns3 className="me-1.5 h-4 w-4 text-brand-soft-foreground" />
           {t("factory-setup.columns")}
         </Button>
       </DropdownMenuTrigger>

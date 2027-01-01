@@ -199,7 +199,7 @@ export async function reopenStockTransferAsDraft(
       await postTransferResidualTx(tx, {
         companyId,
         transferId,
-        date: reversalDate(),
+        date: await reversalDate(tx, companyId),
         reference: `Transfer ${transferId}`,
         deltas,
       });

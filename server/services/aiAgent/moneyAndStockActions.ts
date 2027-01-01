@@ -3,13 +3,13 @@
  * user's approval, and the names and totals on the approval are read from the
  * company's own records rather than taken from the AI model.
  */
+import { companyBusinessDate } from "../accounting/companyBusinessDate";
 import { randomUUID } from "node:crypto";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { formatServerMessage } from "@shared/i18n/serverMessages";
 import { ledgerAccounts, locations, stockItems } from "@shared/schema";
 import { db } from "../../db";
-import { utcToday } from "../../lib/dateUtils";
 import { moneyString } from "../../lib/money";
 import { AgentActionError, type ActionContext, type PreparedAction } from "./agentTypes";
 import {
@@ -59,7 +59,7 @@ async function prepareVoucher(
   const credit = accounts.find((account) => account.id === p.creditAccountId);
   if (!debit || !credit) throw new AgentActionError("Account not found. Search the ledger accounts first.");
   const amount = moneyString(p.amount);
-  const date = p.date ?? utcToday();
+  const date = p.date ?? (await companyBusinessDate(companyId));
   const entry = (ledgerAccountId: number, debitAmount: string, creditAmount: string) => ({
     ledgerAccountId,
     debitAmount,
@@ -179,7 +179,7 @@ async function prepareAdjustment(p: z.infer<typeof adjustmentSchema>, context: A
       body: {
         voucher: {
           voucherNumber: workerVoucherNumber(),
-          voucherDate: p.date ?? utcToday(),
+          voucherDate: p.date ?? (await companyBusinessDate(companyId)),
           description: p.reason,
           optional: false,
         },

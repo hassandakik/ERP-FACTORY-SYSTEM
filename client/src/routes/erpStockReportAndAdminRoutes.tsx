@@ -43,6 +43,7 @@ import {
   SpSetup,
   SpreadsheetEditor,
   StockInSalesReport,
+  StockSummaryReport,
   StockItemHistory,
   StockItemVouchers,
   StockTransferOrder,
@@ -50,6 +51,24 @@ import {
 } from "@/lazyPages";
 import type { useErpRouteGuards } from "./useErpRouteGuards";
 import type { ErpFeatureAccess } from "@/app/erpAccess";
+
+/** Old addresses of pages that live in the factory company. */
+const factoryPageRedirects = (
+  <>
+    <Route path="/factory-production">
+      <Redirect replace to="/factory/raw-stock" />
+    </Route>
+    <Route path="/bales">
+      <Redirect replace to="/factory/raw-stock" />
+    </Route>
+    <Route path="/production-bales">
+      <Redirect replace to="/factory/stock-entry" />
+    </Route>
+    <Route path="/bale-products">
+      <Redirect replace to="/factory/bale-products" />
+    </Route>
+  </>
+);
 
 export function erpStockReportAndAdminRoutes({
   canAccess,
@@ -109,6 +128,7 @@ export function erpStockReportAndAdminRoutes({
       {G("/sales-report", "sales_report", SalesReport)}
       {G("/supplier-profit-reconciliation", "sales_report", SupplierProfitReconciliation)}
       {G("/stock-in-sales-report", "sales_report", StockInSalesReport)}
+      {G("/stock-summary-profitability", "sales_report", StockSummaryReport)}
       {G("/item-market-analysis", "sales_report", ItemMarketAnalysis)}
       {G("/sales-report/detail", "sales_report", () => (
         <SalesReportDetail stockQueryEnabled={canAccess("stock_query")} />
@@ -157,18 +177,7 @@ export function erpStockReportAndAdminRoutes({
       {G("/barcode-manager", "stock_items", BarcodeManager)}
       {R("/chat", true, Chat)}
 
-      <Route path="/factory-production">
-        <Redirect replace to="/factory/raw-stock" />
-      </Route>
-      <Route path="/bales">
-        <Redirect replace to="/factory/raw-stock" />
-      </Route>
-      <Route path="/production-bales">
-        <Redirect replace to="/factory/stock-entry" />
-      </Route>
-      <Route path="/bale-products">
-        <Redirect replace to="/factory/bale-products" />
-      </Route>
+      {factoryPageRedirects}
 
       <Route path="/erp/rental/warehouses" component={ErpRentalWarehouses} />
       <Route path="/erp/rental/shops" component={ErpRentalShops} />

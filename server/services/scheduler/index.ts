@@ -5,6 +5,7 @@
  * startup, so static imports or barrel re-exports here become permanent
  * baseline RSS even when the corresponding scheduled job is not due.
  */
+import { DEFAULT_COMPANY_TIME_ZONE } from "@shared/companyTimeZone";
 import cron from "node-cron";
 import { logger } from "../../lib/logger";
 import { startScheduler as startCoreScheduler } from "./scheduled-jobs";
@@ -149,13 +150,13 @@ export function startScheduler(): void {
 
   registerTicketNotificationsCron();
 
-  // Perpetual inventory (wave 8.4): the factory stock journal, every evening (UTC),
+  // Perpetual inventory (wave 8.4): the factory stock journal, every evening (Beirut),
   // for each company whose cut-over is applied.
   const factoryStockTick = createSchedulerTick("factoryStockJournal", async () => {
     const { runFactoryStockJournals } = await import("../accounting/perpetualInventory/factoryStockJournal");
     await runFactoryStockJournals();
   });
-  cron.schedule("45 23 * * *", factoryStockTick, { timezone: "UTC" });
+  cron.schedule("45 23 * * *", factoryStockTick, { timezone: DEFAULT_COMPANY_TIME_ZONE });
 
   // Audit S-03: idempotency claims left `processing` by a crash or a 5xx are
   // resolved as abandoned (never deleted) so a retry gets a definite answer.
@@ -193,7 +194,7 @@ export function startScheduler(): void {
       "locationStockWhatsApp(every minute; per-location timezone/time/day rules)",
       "scheduledWhatsAppCustomMessages(every minute; per-message timezone and weekday times)",
       "propertiesAccountStatementWhatsApp(every minute; only enabled Properties account schedules)",
-      "factoryStockJournal(23:45 UTC daily)",
+      "factoryStockJournal(23:45 Beirut daily)",
       "idempotencyClaimReaper(every 15 minutes)",
       "factoryMixIntegrityMonitor(01:35 UTC daily; if enabled)",
     ],

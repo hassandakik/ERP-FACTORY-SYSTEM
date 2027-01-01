@@ -4,6 +4,7 @@
  * Registered by ./index.ts in the original order; Express resolves
  * first-match, so that order is behaviour.
  */
+import { addDays } from "@shared/factoryIntelligence/calendar";
 import type { Express, Request, Response } from "express";
 import { getClientDate } from "../../lib/dateUtils";
 import { sendHttpError } from "../../lib/httpHandlers";
@@ -200,9 +201,7 @@ export function registerFactoryAlertRoutes(app: Express, requireAuth: AuthMiddle
           .from(factoryWorkers)
           .where(and(eq(factoryWorkers.companyId, companyId), eq(factoryWorkers.active, true)));
 
-        const thirtyDaysFromNow = new Date();
-        thirtyDaysFromNow.setDate(thirtyDaysFromNow.getDate() + 30);
-        const thirtyDaysStr = thirtyDaysFromNow.toISOString().split("T")[0];
+        const thirtyDaysStr = addDays(today, 30);
 
         for (const worker of workers) {
           if (!worker.contractEndDate) continue;

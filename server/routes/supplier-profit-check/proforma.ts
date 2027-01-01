@@ -7,7 +7,7 @@
  * supplier codes are preserved as raw proforma lines instead of being dropped or
  * blocking autosave, so Profit Check can keep the source quantity intact.
  */
-import { utcToday } from "../../lib/dateUtils";
+import { businessToday } from "../../lib/dateUtils";
 import type { Express, Request, Response, RequestHandler } from "express";
 import type { PoolClient } from "pg";
 import { pool } from "../../db";
@@ -219,7 +219,8 @@ export function registerSupplierProfitProformaRoutes(app: Express, requireAuth: 
         const lines = await resolveAndConsolidateItems(client, companyId, supplierId, items);
         if (lines.length === 0) throw new ProfitCheckInputError("Enter qty for at least one item");
 
-        const proformaRef = String(reference ?? "").trim() || `PC-${utcToday()}-${Date.now().toString().slice(-4)}`;
+        const proformaRef =
+          String(reference ?? "").trim() || `PC-${businessToday()}-${Date.now().toString().slice(-4)}`;
         const proformaResult = await client.query(
           `
         INSERT INTO supplier_proformas (company_id, supplier_id, reference, notes, created_at, updated_at)

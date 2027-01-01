@@ -238,6 +238,28 @@ const reviewedTechnicalValues = new Set([
   "Reverse unreceived intercompany accounting basis/supplier liability, trade",
   "Properties parent credit handover —",
   "Freight account handover:",
+  // Stock Summary & Profitability: a movement read twice, evidence that is missing or a scope that
+  // changed stops the report. The route logs the code and answers the translated UNEXPECTED_FAILURE.
+  "STOCK_CLOSING_DUPLICATE_HISTORICAL",
+  "STOCK_CLOSING_DUPLICATE_OPENING",
+  "STOCK_CLOSING_SCOPE_CHANGED",
+  "STOCK_CLOSING_UNALLOCATED_MOVEMENT",
+  "STOCK_COSTING_DAY_OUT_OF_SCOPE",
+  "STOCK_INWARDS_COMPANY_NOT_FOUND",
+  "STOCK_INWARDS_LOCATION_SCOPE_INVALID",
+  "STOCK_INWARDS_PERIOD_INVALID",
+  "STOCK_OPENING_COMPANY_NOT_FOUND",
+  "STOCK_OPENING_FUTURE_START_DATE",
+  "STOCK_OPENING_INVALID_NUMERIC_EVIDENCE",
+  "STOCK_OPENING_INVALID_START_DATE",
+  "STOCK_OPENING_LOCATION_SCOPE_INVALID",
+  "STOCK_PERIOD_DUPLICATE_MOVEMENT",
+  "STOCK_REPORT_COMPANY_NOT_FOUND",
+  "STOCK_REPORT_DUPLICATE_LINE",
+  "STOCK_REPORT_FACTORY_HISTORY_INCOMPLETE",
+  "STOCK_REPORT_WRONG_COMPANY_SOURCE",
+  // The number of a retail sale, shown as "#123" in every language.
+  "#${id}",
 ]);
 
 function argumentValue(name) {

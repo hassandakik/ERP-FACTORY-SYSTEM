@@ -97,7 +97,7 @@ export function ShellMobileNavSheet({
               <ul className="space-y-0.5">
                 {group.items.map((item) => {
                   const Icon = item.icon;
-                  const active = currentPath === normalisePath(item.url);
+                  const active = !item.url.includes("?") && currentPath === normalisePath(item.url);
                   return (
                     <li key={item.url}>
                       <Link

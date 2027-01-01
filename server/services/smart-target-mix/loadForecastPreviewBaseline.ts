@@ -1,4 +1,5 @@
 // Extracted from ./buildSmartTransferForecastPreview.ts
+import { businessToday } from "../../lib/dateUtils";
 import { and, eq, gte, inArray, isNull, lte } from "drizzle-orm";
 import { db } from "../../db";
 import { inventory, salesItems, vouchers } from "@shared/schema";
@@ -52,7 +53,7 @@ export async function loadForecastPreviewBaseline(
     };
   }
 
-  const asOfDate = options.asOfDate ?? new Date().toISOString().slice(0, 10);
+  const asOfDate = options.asOfDate ?? businessToday();
   const targetCoverageDays = base.targetCoverageDays;
   const representativeByItem = new Map<number, SmartTransferPreviewLine>();
   for (const line of base.lines) {

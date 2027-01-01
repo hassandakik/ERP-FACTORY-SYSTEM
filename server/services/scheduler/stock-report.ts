@@ -174,8 +174,7 @@ export async function checkAndRunNetPositionExport(): Promise<void> {
     }
 
     const today = getTodayLabel();
-    const year = new Date().getUTCFullYear();
-    const npStart = `${year}-01-01`;
+    const npStart = `${today.slice(0, 4)}-01-01`;
     const npEnd = today;
 
     logger.info(
@@ -201,7 +200,7 @@ export async function checkAndRunNetPositionExport(): Promise<void> {
               "",
               "application/zip"
             );
-            const resolveWaSuccessSent = () => waRes.success ? "sent" : waRes.error;
+            const resolveWaSuccessSent = () => (waRes.success ? "sent" : waRes.error);
             logger.info(`[NetPositionExport] WhatsApp: ${resolveWaSuccessSent()}`);
           } else {
             logger.info("[NetPositionExport] WhatsApp not enabled — skipping WhatsApp send.");

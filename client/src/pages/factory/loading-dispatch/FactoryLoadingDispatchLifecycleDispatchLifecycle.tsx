@@ -86,7 +86,7 @@ export function FactoryLoadingDispatchLifecycleDispatchLifecycle({
       className={
         compact
           ? "border-0 bg-transparent shadow-none"
-          : "border-blue-200 bg-white dark:border-blue-500/30 dark:bg-[hsl(var(--factory-hue)_53%_13%)]"
+          : "border-brand-soft-border bg-white dark:bg-[hsl(var(--factory-hue)_53%_13%)]"
       }
       data-testid="dispatch-lifecycle"
     >
@@ -101,7 +101,7 @@ export function FactoryLoadingDispatchLifecycleDispatchLifecycle({
           {renderHistory()}
         </div>
         {showHistory && (
-          <div className="space-y-3 border-t pt-3 dark:border-slate-700">
+          <div className="space-y-3 border-t pt-3 dark:border-border">
             {history.isLoading && (
               <p className="flex items-center gap-2 text-xs text-muted-foreground">
                 <Loader2 className="h-4 w-4 animate-spin" /> {t("factory-loading.loadingHistory")}
@@ -114,7 +114,7 @@ export function FactoryLoadingDispatchLifecycleDispatchLifecycle({
               <p className="text-xs text-muted-foreground">{t("factory-loading.noClosuresYetThis")}</p>
             )}
             {closures.map((closure) => (
-              <div key={String(closure.id)} className="space-y-2 rounded-lg border p-3 text-xs dark:border-slate-700">
+              <div key={String(closure.id)} className="space-y-2 rounded-lg border p-3 text-xs dark:border-border">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-semibold">
                     {tNode("factory-loading.closure2", {
@@ -141,7 +141,7 @@ export function FactoryLoadingDispatchLifecycleDispatchLifecycle({
                   </p>
                 )}
                 {closure.reopenedAt && (
-                  <p className="text-blue-700 dark:text-sky-300">
+                  <p className="text-brand-soft-foreground">
                     {tNode("factory-loading.reopenedByOn", {
                       reopenedByUsername: closure.reopenedByUsername,
                       reopenedAt: formatDisplayDateTime(closure.reopenedAt),
@@ -244,7 +244,7 @@ function renderDispatchStatus(compact: boolean, status: string) {
           {status === "CLOSED" ? (
             <LockKeyhole className="mt-0.5 h-5 w-5 text-success-soft-foreground" />
           ) : (
-            <ClipboardCheck className="mt-0.5 h-5 w-5 text-blue-600" />
+            <ClipboardCheck className="mt-0.5 h-5 w-5 text-brand-soft-foreground" />
           )}
           <div>
             <h3 className="text-sm font-semibold">

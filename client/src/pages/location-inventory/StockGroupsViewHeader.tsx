@@ -50,16 +50,16 @@ export function StockGroupsViewSection({
   const { t, tNode } = useModuleTranslation(locationInventoryCatalog);
 
   return (
-    <div className="relative flex flex-col gap-5 overflow-hidden rounded-2xl border border-violet-200/80 bg-blue-50 p-4 shadow-sm dark:border-violet-500/25 dark:bg-card sm:p-5 xl:flex-row xl:items-center xl:justify-between">
+    <div className="relative flex flex-col gap-5 overflow-hidden rounded-2xl border border-brand-soft-border bg-brand-soft p-4 shadow-sm dark:bg-card sm:p-5 xl:flex-row xl:items-center xl:justify-between">
       <div className="flex items-center gap-3 flex-1 min-w-0">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-500 text-white shadow-lg shadow-violet-500/20">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-brand text-white shadow-lg shadow-brand/20">
           <Warehouse className="h-6 w-6" />
         </div>
         <div className="min-w-0">
           <div className="flex items-center gap-1.5 flex-wrap">
             <SectionHeading className="truncate">{selectedLocationLocal.name}</SectionHeading>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-success-soft-border bg-success-soft px-2.5 py-1 text-[11px] font-semibold text-success-soft-foreground">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> {t("location-inventory.stockGroups")}
+              <span className="h-1.5 w-1.5 rounded-full bg-success" /> {t("location-inventory.stockGroups")}
             </span>
             {canManageLocation && (
               <Button
@@ -176,7 +176,7 @@ export function StockGroupsActionsBar({
       >
         <Eye className="h-4 w-4" /> {t("location-inventory.showZeroStock")}{" "}
         <span
-          className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${showZeroStock ? "bg-violet-600" : "bg-slate-300 dark:bg-slate-600"}`}
+          className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${showZeroStock ? "bg-brand" : "bg-muted-foreground/40"}`}
           aria-hidden="true"
         >
           <span

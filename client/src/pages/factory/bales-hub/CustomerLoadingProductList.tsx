@@ -106,7 +106,7 @@ export function CustomerLoadingProductList({
 }) {
   const { t } = useModuleTranslation(factoryStockCatalog);
   return (
-    <Card className="overflow-hidden rounded-2xl border-slate-200/90 bg-white shadow-sm dark:border-slate-700/70 dark:bg-[hsl(var(--factory-hue)_45%_13%)]">
+    <Card className="overflow-hidden rounded-2xl border-border/90 bg-white shadow-sm dark:bg-[hsl(var(--factory-hue)_45%_13%)]">
       <CustomerLoadingProductToolbar
         availableNegativeFilter={availableNegativeFilter}
         availableZeroFilter={availableZeroFilter}
@@ -161,7 +161,7 @@ export function CustomerLoadingProductList({
               return (
                 <tr
                   key={product.id}
-                  className={`border-b border-border transition-colors last:border-b-0 hover:bg-blue-50/80 dark:hover:bg-blue-400/10 ${selected ? "bg-indigo-50 dark:bg-indigo-500/10" : "even:bg-slate-50/70 dark:even:bg-white/[0.025]"}`}
+                  className={`border-b border-border transition-colors last:border-b-0 hover:bg-brand-soft/80 ${selected ? "bg-brand-soft" : "even:bg-muted/70 dark:even:bg-white/[0.025]"}`}
                   data-testid={`customer-loading-product-${product.id}`}
                 >
                   <td className="sticky start-0 z-20 bg-inherit px-3 py-3">
@@ -176,7 +176,7 @@ export function CustomerLoadingProductList({
                   {renderArabicName(isColumnVisible, product)}
                   {isColumnVisible("category") && (
                     <td className="px-4 py-3">
-                      <span className="inline-flex rounded-lg border border-blue-200 bg-blue-50 px-2 py-1 text-xs font-medium text-blue-800 dark:border-blue-400/25 dark:bg-blue-400/10 dark:text-blue-200">
+                      <span className="inline-flex rounded-lg border border-brand-soft-border bg-brand-soft px-2 py-1 text-xs font-medium text-brand-soft-foreground">
                         {product.categoryName || "—"}
                       </span>
                     </td>

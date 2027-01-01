@@ -75,22 +75,21 @@ export function PressingMachineScanControls({
               ref={inputRef}
               autoComplete="off"
               data-testid="input-pressing-scan"
-              className="h-11 rounded-lg border-border/80 bg-background/80 ps-10 font-mono shadow-inner focus-visible:ring-blue-500/40"
+              className="h-11 rounded-lg border-border/80 bg-background/80 ps-10 font-mono shadow-inner focus-visible:ring-brand/40"
               placeholder={mt("factory-production.scanBaleOrPriority")}
               value={barcode}
               onChange={(e) => setBarcode(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  void scanOne(barcode);
-                }
+                if (e.key !== "Enter") return;
+                e.preventDefault();
+                void scanOne(barcode);
               }}
               disabled={!assignment || !active || submitting}
             />
           </div>
           <Button
             data-testid="button-pressing-scan"
-            className="h-11 px-5"
+            size="touch"
             disabled={!barcode.trim() || !assignment || submitting}
             onClick={() => void scanOne(barcode)}
           >
@@ -101,7 +100,8 @@ export function PressingMachineScanControls({
       )}
       <Button
         data-testid="button-pressing-camera"
-        className={fullControls ? "h-11 px-5" : "h-12 w-full sm:w-auto"}
+        size="touch"
+        className={fullControls ? undefined : "h-12 w-full sm:w-auto"}
         variant={showCamera ? "destructive" : "outline"}
         onClick={() => setShowCamera((v) => !v)}
         disabled={!assignment}

@@ -150,7 +150,7 @@ function LedgerView(props: {
         </details>
       )}
       {scheduledPayments.length > 0 && (
-        <details className="rounded-md border border-warning-soft-border bg-amber-50/50 dark:bg-amber-950/20 p-2" open>
+        <details className="rounded-md border border-warning-soft-border bg-warning-soft/50 p-2" open>
           <summary
             className="text-sm font-semibold cursor-pointer text-warning-soft-foreground"
             data-testid="summary-scheduled-payments"
@@ -195,12 +195,9 @@ function LedgerView(props: {
       )}
 
       {guaranteePayments.length > 0 && (
-        <details
-          className="rounded-md border border-purple-200 dark:border-purple-900 bg-purple-50/50 dark:bg-purple-950/20 p-2"
-          open
-        >
+        <details className="rounded-md border border-brand-soft-border bg-brand-soft/50 p-2" open>
           <summary
-            className="text-sm font-semibold cursor-pointer text-purple-800 dark:text-purple-300"
+            className="text-sm font-semibold cursor-pointer text-brand-soft-foreground"
             data-testid="summary-guarantee-activity"
           >
             {tNode("properties.guaranteeDeposit", { count: guaranteePayments.length })}
@@ -214,7 +211,7 @@ function LedgerView(props: {
               {guaranteePayments.map((p) => (
                 <tr
                   key={p.id}
-                  className="border-t border-purple-100 dark:border-purple-900"
+                  className="border-t border-brand-soft-border"
                   data-testid={`row-guarantee-payment-${p.id}`}
                 >
                   <td className="px-2 py-1">{formatDate(p.paymentDate)}</td>

@@ -3,7 +3,7 @@ import { factoryMixBatches, factoryMixBatchSources } from "@shared/schema";
 import { and, eq, isNotNull } from "drizzle-orm";
 import { requireMixDeletionSafe, MixLifecycleRefusal } from "../../factory/mixLifecycle";
 import { isPerpetualInventoryActive } from "../../accounting/perpetualInventory/cutover";
-import { utcToday } from "../../../lib/dateUtils";
+import { businessToday } from "../../../lib/dateUtils";
 import { toMoney } from "../../../lib/money";
 import { consumeRestoredSourceTx } from "./consumeRestoredMixSource";
 
@@ -27,7 +27,7 @@ export function restoreMixBatch({ itemId, companyId }: RestoreMixBatchInput) {
       .for("update");
     if (!mix) return "not-deleted";
     requireMixDeletionSafe({ ...mix, deletedAt: null }, false);
-    if (await isPerpetualInventoryActive(tx, companyId, utcToday())) {
+    if (await isPerpetualInventoryActive(tx, companyId, businessToday())) {
       throw new MixLifecycleRefusal(
         "Restoring mix source consumption after perpetual inventory cutover requires an approved balancing journal."
       );

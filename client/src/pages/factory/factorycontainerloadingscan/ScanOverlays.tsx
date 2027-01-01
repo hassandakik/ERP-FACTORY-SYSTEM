@@ -49,7 +49,7 @@ export function ScanOverlays({ model }: { model: ScanOverlayState }) {
     <>
       {model.showScanSuccessPopup && (
         <CenterBanner
-          className="bg-green-500 text-white rounded-xl px-16 py-10 shadow-2xl border-4 border-success-soft-border text-center"
+          className="bg-success-strong text-white rounded-xl px-16 py-10 shadow-2xl border-4 border-success-soft-border text-center"
           lines={[t("factory-loading.scanned3"), t("factory-loading.successfully")]}
         />
       )}
@@ -61,14 +61,14 @@ export function ScanOverlays({ model }: { model: ScanOverlayState }) {
       )}
       {model.pendingBypassOverloadRef !== null && (
         <BypassBanner
-          className="bg-orange-500 text-white rounded-xl px-12 py-6 shadow-2xl border-4 border-warning text-center"
+          className="bg-warning-strong text-white rounded-xl px-12 py-6 shadow-2xl border-4 border-warning text-center"
           title={t("factory-loading.quantityExceeded")}
           subtitle={t("factory-loading.scanAgainToAdd")}
         />
       )}
       {model.pendingBypassBaleRef !== null && (
         <BypassBanner
-          className="bg-amber-400 text-warning-soft-foreground rounded-xl px-12 py-6 shadow-2xl border-4 border-warning text-center"
+          className="bg-warning text-warning-soft-foreground rounded-xl px-12 py-6 shadow-2xl border-4 border-warning text-center"
           title={t("factory-loading.itemNotRequested")}
           subtitle={t("factory-loading.scanAgainToBypass")}
         />

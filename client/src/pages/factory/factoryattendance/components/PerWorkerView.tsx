@@ -131,13 +131,13 @@ export function PerWorkerView() {
                       <tr
                         key={date}
                         data-testid={`row-date-${date}`}
-                        className={`cursor-pointer border-b border-border/50 transition-colors last:border-0 hover:bg-muted/20 ${isFriday || isSaturday ? "bg-muted/15" : isSunday ? "bg-blue-50/30 dark:bg-blue-950/15" : ""}`}
+                        className={`cursor-pointer border-b border-border/50 transition-colors last:border-0 hover:bg-muted/20 ${isFriday || isSaturday ? "bg-muted/15" : isSunday ? "bg-brand-soft/30" : ""}`}
                         {...activationProps(() => toggleDate(date), { role: null })}
                       >
                         <td className="px-4 py-3 text-muted-foreground">{idx + 1}</td>
                         <td className="px-4 py-3 font-medium">{formatDate(date)}</td>
                         <td
-                          className={`px-4 py-3 text-sm ${isFriday || isSaturday ? "text-muted-foreground italic" : isSunday ? "text-blue-600 dark:text-blue-400 font-medium" : "text-muted-foreground"}`}
+                          className={`px-4 py-3 text-sm ${isFriday || isSaturday ? "text-muted-foreground italic" : isSunday ? "text-brand-soft-foreground font-medium" : "text-muted-foreground"}`}
                         >
                           {dayName}
                           {isSunday ? " *" : ""}

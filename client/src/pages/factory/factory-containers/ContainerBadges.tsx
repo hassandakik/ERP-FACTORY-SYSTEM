@@ -43,11 +43,11 @@ export function OtwNotes() {
 
   return (
     <section
-      className="overflow-hidden rounded-2xl border border-border/70 bg-card/90 shadow-sm dark:border-blue-200/10 dark:bg-slate-900/55"
+      className="overflow-hidden rounded-2xl border border-border/70 bg-card/90 shadow-sm"
       aria-label={t("factory-containers.containerNotes")}
     >
-      <div className="flex items-center gap-3 border-b border-border/60 bg-blue-500/5 px-4 py-3 sm:px-5">
-        <span className="flex size-8 items-center justify-center rounded-lg bg-blue-500/10 text-blue-600 dark:bg-blue-400/15 dark:text-blue-300">
+      <div className="flex items-center gap-3 border-b border-border/60 bg-brand/5 px-4 py-3 sm:px-5">
+        <span className="flex size-8 items-center justify-center rounded-lg bg-brand/10 text-brand-soft-foreground">
           <StickyNote className="h-4 w-4" />
         </span>
         <span className="text-sm font-semibold tracking-tight">{t("factory-containers.notes")}</span>
@@ -59,7 +59,7 @@ export function OtwNotes() {
           onChange={handleChange}
           placeholder={t("factory-containers.writeAnythingHere")}
           aria-label={t("factory-containers.containerNotes")}
-          className="min-h-[96px] resize-y rounded-xl border border-border/60 bg-muted/20 px-4 py-3 text-sm shadow-inner focus-visible:border-blue-500/40 focus-visible:ring-2 focus-visible:ring-blue-500/20 dark:bg-slate-950/40"
+          className="min-h-[96px] resize-y rounded-xl border border-border/60 bg-muted/20 px-4 py-3 text-sm shadow-inner focus-visible:border-brand/40 focus-visible:ring-2 focus-visible:ring-brand/20"
           data-testid="textarea-otw-notes"
         />
       </div>

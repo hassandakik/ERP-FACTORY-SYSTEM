@@ -1,4 +1,4 @@
-import { utcToday } from "../../../../lib/dateUtils";
+import { businessToday } from "../../../../lib/dateUtils";
 import { collectInvoiceIssues, checkDispatchSignature } from "./combinedInvoiceChecks";
 
 // Extracted from ./loadingDispatchCombinedInvoiceService.ts to keep that module under the source-size cap.
@@ -246,7 +246,7 @@ export async function loadCombinedInvoicePlanTx(tx: DbTransaction, s: OrderRecon
     };
     updateIssues();
   }
-  const previewDate = "postingDate" in s && typeof s.postingDate === "string" ? s.postingDate : utcToday();
+  const previewDate = "postingDate" in s && typeof s.postingDate === "string" ? s.postingDate : businessToday();
   const postCOGS = await isPerpetualInventoryActive(tx, s.companyId, previewDate);
   return {
     bales,

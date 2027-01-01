@@ -39,7 +39,7 @@ export function FactorySheetsAndSacksSection({
 >) {
   const { t: mt, tNode: mtNode } = useModuleTranslation(factoryStockCatalog);
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 bg-slate-50/80 px-4 py-3 dark:border-slate-700/60 dark:bg-slate-900/40">
+    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/80 bg-muted/80 px-4 py-3">
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         <SearchField
           placeholder={mt("factory-stock.searchByNameSize")}
@@ -71,7 +71,7 @@ export function FactorySheetsAndSacksSection({
           </span>
         )}
         {selectedVisibleCount > 0 && (
-          <span className="rounded-full bg-indigo-100 px-2.5 py-1 text-xs font-medium text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">
+          <span className="rounded-full bg-brand-soft px-2.5 py-1 text-xs font-medium text-brand-soft-foreground">
             {mtNode("factory-stock.selected4", { selectedVisibleCount })}
           </span>
         )}

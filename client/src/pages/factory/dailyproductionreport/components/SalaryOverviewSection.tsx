@@ -91,7 +91,7 @@ export function SalaryOverviewSection({ report }: { report: DailyProductionRepor
                     <span className="text-end tabular-nums text-muted-foreground">
                       {w.transport > 0 ? fmtSalary(dailyTransport) : <span className="opacity-40">—</span>}
                     </span>
-                    <span className="text-end tabular-nums text-sky-600 dark:text-sky-400">{fmtSalary(daily)}</span>
+                    <span className="text-end tabular-nums text-brand-soft-foreground">{fmtSalary(daily)}</span>
                   </div>
                 );
               })}
@@ -103,7 +103,7 @@ export function SalaryOverviewSection({ report }: { report: DailyProductionRepor
                 <span className="text-end tabular-nums font-semibold text-foreground">
                   {ms && ms.daysInMonth > 0 ? fmtSalary((attTransportTotal ?? 0) / ms.daysInMonth) : "—"}
                 </span>
-                <span className="text-end tabular-nums font-semibold text-sky-600 dark:text-sky-400">
+                <span className="text-end tabular-nums font-semibold text-brand-soft-foreground">
                   {ms && ms.daysInMonth > 0
                     ? fmtSalary((ms.totalWorkerBaseSalary + ms.totalWorkerTransport) / ms.daysInMonth)
                     : "—"}
@@ -223,7 +223,7 @@ function WorkerRemainingCard({
           <p
             className={
               workerRemaining < 0
-                ? "text-xl font-bold tabular-nums text-blue-600 dark:text-blue-400"
+                ? "text-xl font-bold tabular-nums text-brand-soft-foreground"
                 : workerRemaining === 0
                   ? "text-xl font-bold tabular-nums text-success-soft-foreground"
                   : "text-xl font-bold tabular-nums text-warning-soft-foreground"

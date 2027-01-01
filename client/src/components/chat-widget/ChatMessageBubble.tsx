@@ -31,7 +31,7 @@ export function ChatMessageBubble({
       data-testid={`chat-message-${msg.id}`}
     >
       {msg.role === "assistant" && (
-        <div className="shrink-0 h-7 w-7 rounded-full bg-blue-500 dark:bg-blue-600 flex items-center justify-center mt-1">
+        <div className="shrink-0 h-7 w-7 rounded-full bg-brand flex items-center justify-center mt-1">
           <Sparkles className="h-3.5 w-3.5 text-white" />
         </div>
       )}
@@ -41,7 +41,7 @@ export function ChatMessageBubble({
           className={cn(
             "px-4 py-2.5 text-sm leading-relaxed",
             msg.role === "user"
-              ? "bg-blue-50 text-blue-900 dark:bg-blue-900/50 dark:text-blue-100 rounded-2xl rounded-se-sm"
+              ? "bg-brand-soft text-brand-soft-foreground rounded-2xl rounded-se-sm"
               : "bg-muted rounded-2xl rounded-ss-sm"
           )}
         >
@@ -120,7 +120,7 @@ export function ChatMessageBubble({
         )}
       </div>
       {msg.role === "user" && (
-        <div className="shrink-0 h-7 w-7 rounded-full bg-gray-200 dark:bg-zinc-700 flex items-center justify-center mt-1 text-xs font-semibold text-muted-foreground">
+        <div className="shrink-0 h-7 w-7 rounded-full bg-muted flex items-center justify-center mt-1 text-xs font-semibold text-muted-foreground">
           U
         </div>
       )}

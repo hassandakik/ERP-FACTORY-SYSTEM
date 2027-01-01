@@ -1,4 +1,5 @@
 // Extracted from ./buildSmartTransferBusinessRulePreview.ts
+import { businessToday } from "../../lib/dateUtils";
 import { and, eq, gte, inArray, isNull, lte } from "drizzle-orm";
 import { db } from "../../db";
 import { salesItems, stockCategories, stockGroups, vouchers } from "@shared/schema";
@@ -82,7 +83,7 @@ export async function loadBusinessRulePreviewInputs(
     };
   }
 
-  const asOfDate = options.asOfDate ?? new Date().toISOString().slice(0, 10);
+  const asOfDate = options.asOfDate ?? businessToday();
   const salesStart = isoDaysAgo(asOfDate, 179);
   const stockItemIds = Array.from(new Set(base.lines.map((line) => line.stockItemId)));
   const categoryIds = Array.from(

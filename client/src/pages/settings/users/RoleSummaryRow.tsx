@@ -200,7 +200,7 @@ function renderPosLocations(isPOS: boolean, locationNames: string[]) {
 function RestrictionScopeNotice({ roleName, companyName }: { roleName: string; companyName: string }) {
   const { tNode } = useModuleTranslation(settingsUsersCatalog);
   return (
-    <div className="flex items-start gap-2 rounded-md border border-violet-200 dark:border-violet-800 bg-violet-50 dark:bg-violet-950/30 px-3 py-2 text-xs text-violet-700 dark:text-violet-300 mb-3">
+    <div className="flex items-start gap-2 rounded-md border border-brand-soft-border bg-brand-soft px-3 py-2 text-xs text-brand-soft-foreground mb-3">
       <Users className="h-3.5 w-3.5 mt-0.5 shrink-0" />
       <span>
         {tNode("settings-users.theseRestrictionsApplyTo2", {

@@ -93,10 +93,7 @@ function ItemsTable({ model }: { model: PosPriceListModel }) {
               <TableRow
                 key={item.stockItemId}
                 data-testid={`row-price-${item.stockItemId}`}
-                className={cn(
-                  canEdit && !isAllMode && "group",
-                  model.isItemUnpriced(item) && "bg-amber-50/50 dark:bg-amber-950/20"
-                )}
+                className={cn(canEdit && !isAllMode && "group", model.isItemUnpriced(item) && "bg-warning-soft/50")}
               >
                 <TableCell data-mobile-cell="title">
                   <button

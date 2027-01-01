@@ -310,7 +310,7 @@ describe("POS typed sale-row item highlight and Enter-to-add", () => {
     expect(options[0].getAttribute("aria-selected")).toBe("false");
     expect(options[1].getAttribute("aria-selected")).toBe("true");
     expect(options[1].getAttribute("data-pos-keyboard-selected")).toBe("true");
-    expect(options[1].className).toContain("bg-blue-100");
+    expect(options[1].className).toContain("bg-brand-soft");
     fireEvent.keyDown(input, { key: "Enter" });
     expect(screen.getByTestId("sale-selected-stock").textContent).toBe("102");
     expect(screen.getByTestId("sale-selected-name").textContent).toContain("Under Wear");
@@ -328,7 +328,7 @@ describe("POS typed sale-row item highlight and Enter-to-add", () => {
     const options = screen.getAllByRole("option");
     fireEvent.keyDown(input, { key: "ArrowDown" });
     expect(options[2].getAttribute("aria-selected")).toBe("true");
-    expect(options[2].className).toContain("bg-blue-100");
+    expect(options[2].className).toContain("bg-brand-soft");
     fireEvent.keyDown(input, { key: "Enter" });
     expect(screen.getByTestId("sale-selected-stock").textContent).toBe("103");
     expect(screen.getByTestId("sale-selected-name").textContent).toContain("Winter Arabic");

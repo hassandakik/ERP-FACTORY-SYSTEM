@@ -162,7 +162,7 @@ export function Findings(props: {
     </div>
   );
   return (
-    <Card className="min-w-0 border-border dark:border-blue-500/20 dark:bg-[hsl(var(--factory-hue)_53%_13%)]">
+    <Card className="min-w-0 border-border dark:bg-[hsl(var(--factory-hue)_53%_13%)]">
       <CardContent className="space-y-3 p-4">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="flex min-w-0 items-start gap-2">
@@ -182,15 +182,12 @@ export function Findings(props: {
             {props.canFilter && rules.noMatches && (
               <p className="text-sm text-muted-foreground">{t("factory-loading.noReferencesMatchThe")}</p>
             )}
-            <div className="max-h-[420px] overflow-x-auto overflow-y-auto max-sm:max-h-none max-sm:overflow-visible rounded-lg border dark:border-slate-700">
+            <div className="max-h-[420px] overflow-x-auto overflow-y-auto max-sm:max-h-none max-sm:overflow-visible rounded-lg border dark:border-border">
               <MobileCardsTable className="w-full min-w-[480px] text-start text-xs">
                 <BaleReference2Section />
                 <tbody>
                   {visible.map((finding, i) => (
-                    <tr
-                      key={finding.baleId + ":" + finding.reason + ":" + i}
-                      className="border-t dark:border-slate-700"
-                    >
+                    <tr key={finding.baleId + ":" + finding.reason + ":" + i} className="border-t dark:border-border">
                       <td className="px-3 py-2 align-top">
                         <p className="font-mono font-semibold">
                           {finding.baleReference || t("factory-loading.bale2", { baleId: String(finding.baleId) })}
@@ -203,7 +200,7 @@ export function Findings(props: {
                       <td className="px-3 py-2 align-top">
                         <p>{explainReason(finding.reason)}</p>
                         {finding.expectedDispatchNumber && (
-                          <p className="text-[11px] text-blue-600 dark:text-sky-300">
+                          <p className="text-[11px] text-brand-soft-foreground">
                             {tNode("factory-loading.expectedOn", {
                               tripLabel: tripLabel(finding.expectedDispatchNumber),
                             })}
@@ -212,7 +209,7 @@ export function Findings(props: {
                         {finding.dispatchNumber && (
                           <button
                             type="button"
-                            className="mt-1 text-[11px] text-blue-600 underline-offset-2 hover:underline dark:text-sky-300"
+                            className="mt-1 text-[11px] text-brand-soft-foreground underline-offset-2 hover:underline"
                             onClick={() => navigate(dispatchBase(props.orderId) + "/" + finding.dispatchId)}
                           >
                             {tNode("factory-loading.scannedOn", {
@@ -257,7 +254,7 @@ function buildIcon(kind: FindingsKind) {
   ) : kind === "unexpected" ? (
     <AlertCircle className="h-4 w-4 text-destructive-soft-foreground" />
   ) : kind === "cross" ? (
-    <Truck className="h-4 w-4 text-blue-500" />
+    <Truck className="h-4 w-4 text-brand-soft-foreground" />
   ) : (
     <AlertTriangle className="h-4 w-4 text-destructive-soft-foreground" />
   );

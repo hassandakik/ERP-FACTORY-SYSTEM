@@ -54,7 +54,7 @@ function FileIcon({ fileType, fileName, className }: { fileType: string; fileNam
   const mt = fileType.toLowerCase();
   const name = fileName.toLowerCase();
   if (mt === "application/pdf") return <FileText className={`text-destructive-soft-foreground ${className}`} />;
-  if (mt.startsWith("image/")) return <FileImage className={`text-blue-400 ${className}`} />;
+  if (mt.startsWith("image/")) return <FileImage className={`text-brand-soft-foreground ${className}`} />;
   if (
     mt.includes("spreadsheet") ||
     mt.includes("excel") ||
@@ -64,7 +64,7 @@ function FileIcon({ fileType, fileName, className }: { fileType: string; fileNam
   )
     return <FileSpreadsheet className={`text-success-soft-foreground ${className}`} />;
   if (mt.includes("word") || name.endsWith(".doc") || name.endsWith(".docx"))
-    return <FileText className={`text-blue-500 ${className}`} />;
+    return <FileText className={`text-brand-soft-foreground ${className}`} />;
   return <File className={`text-muted-foreground ${className}`} />;
 }
 

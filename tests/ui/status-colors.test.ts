@@ -46,7 +46,7 @@ describe("voucher type colours", () => {
     expect(voucherTypeTone("Something Else")).toBeNull();
     expect(voucherTypePillClass("Something Else")).toBe(tonePillClass("neutral"));
     expect(voucherTypePillClass(undefined, "")).toBe("");
-    expect(voucherTypeSolidClass("Payment")).toBe("bg-red-500");
+    expect(voucherTypeSolidClass("Payment")).toBe("bg-tone-red");
     expect(voucherTypeSolidClass("Unknown")).toBeNull();
   });
 

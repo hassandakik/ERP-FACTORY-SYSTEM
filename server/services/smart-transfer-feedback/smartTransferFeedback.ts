@@ -1,4 +1,4 @@
-import { utcToday } from "../../lib/dateUtils";
+import { businessToday } from "../../lib/dateUtils";
 import { transferRecommendations } from "./transferRecommendations";
 import { and, desc, eq, gte, inArray, isNull, lte } from "drizzle-orm";
 import { db } from "../../db";
@@ -144,7 +144,7 @@ export async function getSmartTransferFeedbackSummary(companyId: number, request
     (current, candidate) => (!current || candidate.voucherDate < current ? candidate.voucherDate : current),
     null
   );
-  const today = utcToday();
+  const today = businessToday();
   const salesRows =
     performanceCandidates.length > 0 && itemIds.length > 0 && destinationIds.length > 0 && earliestVoucherDate
       ? await db

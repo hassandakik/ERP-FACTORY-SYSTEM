@@ -5,12 +5,12 @@ import type { AdjEntry } from "./AgentCardTypes";
 export type Status = "OTW" | "Sea" | "At Port" | "Left Dar" | "At Border" | "In Transit" | "Arrived" | "Offloaded";
 
 export const STATUS_BADGE: Record<Status, string> = {
-  OTW: "bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-300",
-  Sea: "bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300",
+  OTW: "bg-brand-soft text-brand-soft-foreground",
+  Sea: "bg-brand-soft text-brand-soft-foreground",
   "At Port": "bg-warning-soft text-warning-soft-foreground",
-  "Left Dar": "bg-violet-100 text-violet-800 dark:bg-violet-900/40 dark:text-violet-300",
+  "Left Dar": "bg-brand-soft text-brand-soft-foreground",
   "At Border": "bg-warning-soft text-warning-soft-foreground",
-  "In Transit": "bg-indigo-100 text-indigo-800 dark:bg-indigo-900/40 dark:text-indigo-300",
+  "In Transit": "bg-brand-soft text-brand-soft-foreground",
   Arrived: "bg-success-soft text-success-soft-foreground",
   Offloaded: "bg-muted text-muted-foreground",
 };

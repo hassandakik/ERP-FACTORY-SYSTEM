@@ -89,8 +89,8 @@ export function ChatWidget() {
             title={t("chat.reopenChat")}
             className="flex items-center gap-3 rounded-full ps-2 pe-1 py-1"
           >
-            <div className="h-8 w-8 rounded-full bg-blue-50 dark:bg-blue-900/40 flex items-center justify-center shrink-0">
-              <Sparkles className="h-4 w-4 text-blue-500 dark:text-blue-400" />
+            <div className="h-8 w-8 rounded-full bg-brand-soft flex items-center justify-center shrink-0">
+              <Sparkles className="h-4 w-4 text-brand-soft-foreground" />
             </div>
             <div className="text-start pe-1">
               <p className="text-sm font-medium leading-tight">{t("chat.erpAssistant")}</p>
@@ -134,7 +134,7 @@ function NewResponseSection({ m }: { m: ReturnType<typeof useChatWidgetModel> })
   const { t } = useModuleTranslation(chatCatalog);
   return (
     <div className="flex items-center gap-1.5">
-      <Circle className="h-1.5 w-1.5 fill-green-500 text-success-soft-foreground" />
+      <Circle className="h-1.5 w-1.5 fill-success text-success-soft-foreground" />
       <span className="text-xs text-muted-foreground">
         {m.hasNewSinceMinimized ? t("chat.newResponse") : t("chat.online")}
       </span>

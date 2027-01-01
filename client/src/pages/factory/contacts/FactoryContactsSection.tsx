@@ -80,8 +80,8 @@ export function FactoryContactsSection({
   const { t, tNode } = useModuleTranslation(factoryStaffCatalog);
   const renderFactoryContactsSectionContent = () =>
     filtered.length === 0 ? (
-      <div className="flex flex-col items-center justify-center rounded-2xl border border-border bg-white/80 px-4 py-20 text-center dark:border-indigo-400/20 dark:bg-card">
-        <BookMarked className="mb-4 h-12 w-12 text-indigo-300 dark:text-indigo-400/50" />
+      <div className="flex flex-col items-center justify-center rounded-2xl border border-border bg-white/80 px-4 py-20 text-center dark:bg-card">
+        <BookMarked className="mb-4 h-12 w-12 text-brand-on-ink" />
         <p className="text-sm text-muted-foreground">
           {search || contactFilter !== "all"
             ? t("factory-staff.noContactsMatchYour")
@@ -125,7 +125,7 @@ export function FactoryContactsSection({
         <PageHeader
           title={t("factory-staff.contacts")}
           subtitle={t("factory-staff.personalReferenceNamesNumbers")}
-          icon={<UsersRound className="h-5 w-5 text-indigo-600 dark:text-violet-300" />}
+          icon={<UsersRound className="h-5 w-5 text-brand-soft-foreground" />}
           showBackButton
         >
           {renderContacts(orderedContacts, show)}
@@ -162,7 +162,7 @@ export function FactoryContactsSection({
             setPage(1);
           }}
           searchPlaceholder={t("factory-staff.searchNameRoleNumber")}
-          className="mb-0 gap-3 rounded-xl border border-slate-200/90 bg-white/80 p-3 shadow-sm dark:border-indigo-400/15 dark:bg-card/80"
+          className="mb-0 gap-3 rounded-xl border border-border/90 bg-white/80 p-3 shadow-sm dark:bg-card/80"
           actions={
             <>
               <DropdownMenu>
@@ -251,10 +251,7 @@ function renderContactsLoading() {
   return (
     <div className="space-y-2" aria-label={factoryStaffText("factory-staff.loadingContacts")}>
       {[1, 2, 3, 4].map((i) => (
-        <div
-          key={i}
-          className="h-12 animate-pulse rounded-xl border border-border bg-white/70 dark:border-indigo-400/15 dark:bg-muted"
-        />
+        <div key={i} className="h-12 animate-pulse rounded-xl border border-border bg-white/70 dark:bg-muted" />
       ))}
     </div>
   );

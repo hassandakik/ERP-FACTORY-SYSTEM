@@ -128,7 +128,7 @@ export default function VoucherDetail() {
         <div className="flex items-center gap-2">
           <Building className="h-4 w-4 text-muted-foreground" />
           <span className="text-sm text-muted-foreground">{t("voucher-lists.replExistingGodownWith")}</span>
-          <span className="font-medium text-blue-600">{activeData.locationName}</span>
+          <span className="font-medium text-brand-soft-foreground">{activeData.locationName}</span>
         </div>
       )}
     </CardContent>

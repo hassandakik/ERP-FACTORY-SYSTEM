@@ -63,7 +63,7 @@ export function WorkersTabStats({
             </p>
             <p className="mt-1 text-2xl font-semibold tracking-tight">{workerGroupsOnly.length}</p>
           </div>
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-500/10 text-violet-500">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand/10 text-brand-soft-foreground">
             <WalletCards className="h-5 w-5" />
           </div>
         </div>

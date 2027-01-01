@@ -1,4 +1,4 @@
-import { utcToday } from "../../../lib/dateUtils";
+import { businessToday } from "../../../lib/dateUtils";
 import { sql } from "drizzle-orm";
 import { db, type DatabaseOrTransaction } from "../../../db";
 import { projectCutoverOtw, type CutoverOtwRow } from "./propertiesCutoverOtwProjection";
@@ -11,7 +11,7 @@ export async function readPropertiesCutoverOtw(
   asOf: string | null,
   executor: DatabaseOrTransaction = db
 ) {
-  const day = asOf ?? utcToday();
+  const day = asOf ?? businessToday();
   const result = await executor.execute<CutoverOtwRow>(sql`
     SELECT t.id AS "tradeId",t.physical_container_id AS "containerId",
       t.source_company_id AS "sourceCompanyId",t.destination_company_id AS "destinationCompanyId",

@@ -12,6 +12,7 @@ import {
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryLoadingCatalog } from "@/i18n/catalog/factory-loading";
 import { TableTotals } from "@/components/ui/table-totals";
+import { PhoneFilterRow } from "@/components/ui/phone-filter-row";
 import { sumRows } from "@/lib/sumRows";
 
 export function FactoryTransportersFilterTable({
@@ -94,15 +95,15 @@ function TransporterColumnFiltersSection({
 }) {
   const { t: mt } = useModuleTranslation(factoryLoadingCatalog);
   return (
-    <div
-      className="flex min-w-0 flex-wrap gap-2 border-b bg-muted/20 p-3"
+    <PhoneFilterRow
+      className="min-w-0 gap-2 border-b bg-muted/20 p-3"
       role="region"
       aria-label={mt("factory-loading.transporterColumnFilters")}
     >
       {transporterFields.map((field) => (
         <span key={field}>{renderFilter(field, "mobile")}</span>
       ))}
-    </div>
+    </PhoneFilterRow>
   );
 }
 

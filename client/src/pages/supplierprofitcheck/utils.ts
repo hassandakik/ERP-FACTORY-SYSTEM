@@ -130,7 +130,7 @@ const STATUS_OPTIONS = [
     get label() {
       return supplierprofitcheckText("supplierprofitcheck.gaining");
     },
-    dot: "bg-emerald-500",
+    dot: "bg-success",
   },
   {
     value: "losing",
@@ -144,21 +144,21 @@ const STATUS_OPTIONS = [
     get label() {
       return supplierprofitcheckText("supplierprofitcheck.breakEven");
     },
-    dot: "bg-blue-500",
+    dot: "bg-brand",
   },
   {
     value: "no_sales_data",
     get label() {
       return supplierprofitcheckText("supplierprofitcheck.noData2");
     },
-    dot: "bg-amber-500",
+    dot: "bg-warning",
   },
   {
     value: "missing_po",
     get label() {
       return supplierprofitcheckText("supplierprofitcheck.missingPoPrice");
     },
-    dot: "bg-orange-500",
+    dot: "bg-warning",
   },
 ];
 

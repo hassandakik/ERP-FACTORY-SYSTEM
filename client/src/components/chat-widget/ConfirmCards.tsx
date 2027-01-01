@@ -172,15 +172,13 @@ export function PriceUpdateConfirmCard({
 
   return (
     <div
-      className="mt-2 rounded-md border border-violet-500/30 bg-violet-500/5 overflow-hidden"
+      className="mt-2 rounded-md border border-brand/30 bg-brand/5 overflow-hidden"
       data-testid="price-update-confirm-card"
     >
-      <div className="px-3 py-2 bg-violet-500/10 flex items-center justify-between gap-2">
+      <div className="px-3 py-2 bg-brand/10 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Search className="h-4 w-4 text-violet-600 dark:text-violet-400 shrink-0" />
-          <span className="text-sm font-semibold text-violet-700 dark:text-violet-400">
-            {t("chat.updatePriceList")}
-          </span>
+          <Search className="h-4 w-4 text-brand-soft-foreground shrink-0" />
+          <span className="text-sm font-semibold text-brand-soft-foreground">{t("chat.updatePriceList")}</span>
         </div>
         <DismissButton onDismiss={onDismiss} isSubmitting={isSubmitting} />
       </div>
@@ -252,7 +250,7 @@ export function PriceUpdateConfirmCard({
           </label>
         </div>
         {locationId && draft.followerCount > 0 && (
-          <p className="text-xs text-violet-600 dark:text-violet-400">
+          <p className="text-xs text-brand-soft-foreground">
             {tNode("chat.priceGroupFollower", {
               count: Number(draft.followerCount),
               followerCount: draft.followerCount,

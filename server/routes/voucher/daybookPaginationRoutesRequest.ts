@@ -1,4 +1,6 @@
 // Extracted from ./daybookPaginationRoutes.ts
+import { addDays } from "@shared/factoryIntelligence/calendar";
+import { getClientDate } from "../../lib/dateUtils";
 import { isRoleIn, MANAGEMENT_ROLES } from "@shared/roleGroups";
 import type { Request, Response } from "express";
 import { and, eq } from "drizzle-orm";
@@ -30,10 +32,8 @@ export function daybookDateRange(req: Request): { startDate: string; endDate: st
   const startDate = normalizeDate(req.query.startDate);
   const endDate = normalizeDate(req.query.endDate);
   if (startDate && endDate) return { startDate, endDate };
-  const end = new Date();
-  const start = new Date();
-  start.setDate(start.getDate() - 90);
-  return { startDate: start.toISOString().slice(0, 10), endDate: end.toISOString().slice(0, 10) };
+  const today = getClientDate(req);
+  return { startDate: addDays(today, -90), endDate: today };
 }
 
 /** A trimmed query string value, or "" when it is absent or not a string. */

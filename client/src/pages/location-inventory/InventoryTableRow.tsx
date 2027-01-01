@@ -12,12 +12,12 @@ import { locationInventoryCatalog } from "@/i18n/catalog/location-inventory";
 function inventoryRowClassName(isSelected: boolean, isNegative: boolean) {
   if (isSelected) {
     return isNegative
-      ? "bg-destructive-soft ring-1 ring-inset ring-rose-400/50"
-      : "bg-violet-100/90 ring-1 ring-inset ring-violet-400/50 dark:bg-violet-500/20";
+      ? "bg-destructive-soft ring-1 ring-inset ring-destructive/50"
+      : "bg-brand-soft/90 ring-1 ring-inset ring-brand/50";
   }
   return isNegative
     ? "bg-destructive-soft hover:bg-destructive-soft"
-    : "even:bg-violet-50/40 hover:bg-violet-100/70 dark:even:bg-violet-400/[0.035] dark:hover:bg-violet-400/10";
+    : "even:bg-brand-soft/40 hover:bg-brand-soft/70/[0.035]";
 }
 
 function rowQuantities(item: InventoryItem, exactQuantity: boolean) {
@@ -39,10 +39,10 @@ function InventoryItemLinkCell({
   const historyPath = `/locations/${item.locationId}/stock-items/${item.stockItemId}/history`;
   const content = (
     <span className="flex items-center gap-2.5 min-w-0">
-      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-violet-200/60 bg-violet-500/10 text-violet-700 dark:border-violet-400/20 dark:bg-violet-400/15 dark:text-violet-200">
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-brand-soft-border bg-brand/10 text-brand-soft-foreground">
         <Package className="h-4 w-4" aria-hidden="true" />
       </span>
-      <span className="truncate font-semibold text-foreground hover:text-violet-700 dark:hover:text-violet-300">
+      <span className="truncate font-semibold text-foreground hover:text-brand-soft-foreground">
         <MhdName id={item.stockItemId} name={item.stockItemName} />
       </span>
       {/* The code is a column on desktop search; phone cards show it under the name. */}
@@ -93,15 +93,15 @@ function InventoryItemLinkCell({
 const CATEGORY_BADGE_BASE = "inline-flex gap-1 rounded-lg border px-2 py-1 text-[11px] font-medium";
 const CATEGORY_TONES = {
   winter: {
-    tone: "border-violet-200 bg-violet-100/90 text-violet-800 dark:border-violet-400/25 dark:bg-violet-500/20 dark:text-violet-200",
+    tone: "border-brand-soft-border bg-brand-soft/90 text-brand-soft-foreground",
     Icon: Snowflake,
   },
   summer: {
-    tone: "border-warning-soft-border bg-amber-100/90 text-warning-soft-foreground dark:bg-amber-500/20",
+    tone: "border-warning-soft-border bg-warning-soft/90 text-warning-soft-foreground",
     Icon: Sun,
   },
   other: {
-    tone: "border-blue-200 bg-blue-100/90 text-blue-800 dark:border-blue-400/25 dark:bg-blue-500/20 dark:text-blue-200",
+    tone: "border-brand-soft-border bg-brand-soft/90 text-brand-soft-foreground",
     Icon: Home,
   },
 };

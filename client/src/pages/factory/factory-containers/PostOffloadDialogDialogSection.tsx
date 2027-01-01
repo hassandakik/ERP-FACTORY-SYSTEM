@@ -1,3 +1,4 @@
+import { formatUsd } from "@/lib/moneyDisplay";
 import type { ContainerWithSupplier } from "@/pages/factory/factory-containers/otwHelpers";
 // Extracted from ./PostOffloadDialog.tsx to keep that module under the source-size cap.
 import { AlertTriangle, ChevronDown, ChevronUp, Pencil, PlusCircle, RotateCcw, Trash2 } from "lucide-react";
@@ -100,7 +101,7 @@ export function PostOffloadDialogDialogSection({
                                 <p className="text-muted-foreground text-xs">
                                   {charge.currencyCode} {parseFloat(charge.amount).toFixed(2)}
                                   {charge.fxRateToUsd && charge.currencyCode !== "USD"
-                                    ? ` × ${parseFloat(charge.fxRateToUsd).toFixed(6)} = $${(parseFloat(charge.amount) * parseFloat(charge.fxRateToUsd)).toFixed(4)}`
+                                    ? ` × ${parseFloat(charge.fxRateToUsd).toFixed(6)} = ${formatUsd(parseFloat(charge.amount) * parseFloat(charge.fxRateToUsd), 4)}`
                                     : ""}
                                   {" · "}
                                   {charge.fxRateConfirmed ? (
@@ -237,7 +238,7 @@ function PostOffloadChargesDialogHeader({ container }: { container: ContainerWit
   return (
     <DialogHeader>
       <DialogTitle className="flex items-center gap-2">
-        <PlusCircle className="h-5 w-5 text-blue-500" />
+        <PlusCircle className="h-5 w-5 text-brand-soft-foreground" />
         {t("factory-containers.postOffloadCharges")}
       </DialogTitle>
       <DialogDescription>

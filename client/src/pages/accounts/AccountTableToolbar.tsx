@@ -47,7 +47,7 @@ export function AccountTableToolbar({
           aria-hidden="true"
           className={cn(
             "me-2 flex h-3.5 w-7 items-center rounded-full p-0.5 transition-colors",
-            showZeroBalances ? "bg-blue-500" : "bg-muted-foreground/30"
+            showZeroBalances ? "bg-brand" : "bg-muted-foreground/30"
           )}
         >
           <span

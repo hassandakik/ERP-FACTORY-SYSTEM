@@ -150,7 +150,7 @@ export function SupplierProformasSection({
                 ) : (
                   <>
                     <div className="flex items-center gap-1.5">
-                      {p.isStarred && <Star className="h-3 w-3 shrink-0 fill-amber-400 text-amber-400" />}
+                      {p.isStarred && <Star className="h-3 w-3 shrink-0 fill-warning text-warning-soft-foreground" />}
                       <span className="text-sm font-medium truncate">{p.reference}</span>
                     </div>
                     <div className="text-xs text-muted-foreground">
@@ -175,7 +175,7 @@ export function SupplierProformasSection({
                   }
                 >
                   <Star
-                    className={`h-3.5 w-3.5 ${p.isStarred ? "fill-amber-400 text-amber-400" : "text-muted-foreground"}`}
+                    className={`h-3.5 w-3.5 ${p.isStarred ? "fill-warning text-warning-soft-foreground" : "text-muted-foreground"}`}
                   />
                 </Button>
               )}

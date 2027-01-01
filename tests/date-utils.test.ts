@@ -8,7 +8,7 @@
  * A fixed system time makes the timezone boundaries deterministic.
  */
 import type { Request } from "express";
-import { getClientDate, getCompanyBusinessDate } from "../server/lib/dateUtils";
+import { businessDayOf, businessToday, getClientDate, getCompanyBusinessDate } from "../server/lib/dateUtils";
 
 // 02:00 UTC — before midnight in the Americas, already mid-morning in Asia.
 const FIXED = new Date("2026-01-15T02:00:00Z");
@@ -41,6 +41,24 @@ describe("getCompanyBusinessDate", () => {
 
   it("falls back to UTC today for an invalid timezone string", () => {
     expect(getCompanyBusinessDate("Not/ARealZone")).toBe("2026-01-15");
+  });
+});
+
+describe("businessToday and businessDayOf", () => {
+  it("moves to the next day at midnight in Beirut, not at midnight UTC", () => {
+    vi.setSystemTime(new Date("2026-12-31T21:59:00Z"));
+    expect(businessToday()).toBe("2026-12-31");
+    vi.setSystemTime(new Date("2026-12-31T22:00:00Z"));
+    expect(businessToday()).toBe("2027-01-01");
+  });
+
+  it("gives a stored moment the day it was in the company's timezone", () => {
+    expect(businessDayOf("2026-07-31T21:30:00Z")).toBe("2026-08-01");
+    expect(businessDayOf(new Date("2026-07-31T21:30:00Z"), "Africa/Bamako")).toBe("2026-07-31");
+  });
+
+  it("keeps the day of a date saved as midnight UTC, also west of Greenwich", () => {
+    expect(businessDayOf("2026-08-01T00:00:00Z", "America/New_York")).toBe("2026-08-01");
   });
 });
 

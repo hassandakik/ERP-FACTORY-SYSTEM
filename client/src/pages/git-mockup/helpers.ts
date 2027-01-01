@@ -26,15 +26,15 @@ export function fmtD(d: string | null) {
 export const parseNum = (v: string | null | undefined): number => parseFloat(v ?? "0") || 0;
 
 export const COMPANY_COLORS: { bg: string; text: string }[] = [
-  { bg: "bg-yellow-400", text: "text-warning-soft-foreground" },
-  { bg: "bg-orange-400", text: "text-warning-soft-foreground" },
-  { bg: "bg-teal-600", text: "text-white" },
-  { bg: "bg-green-600", text: "text-white" },
-  { bg: "bg-purple-600", text: "text-white" },
-  { bg: "bg-cyan-600", text: "text-white" },
+  { bg: "bg-tone-yellow", text: "text-ink" },
+  { bg: "bg-tone-orange", text: "text-ink" },
+  { bg: "bg-tone-teal", text: "text-ink" },
+  { bg: "bg-tone-green", text: "text-ink" },
+  { bg: "bg-tone-purple", text: "text-white" },
+  { bg: "bg-tone-cyan", text: "text-ink" },
   { bg: "bg-destructive", text: "text-white" },
-  { bg: "bg-blue-600", text: "text-white" },
-  { bg: "bg-indigo-600", text: "text-white" },
+  { bg: "bg-tone-blue", text: "text-white" },
+  { bg: "bg-tone-indigo", text: "text-white" },
 ];
 
 export function getRealRowBg(r: EnrichedContainerApi): string {

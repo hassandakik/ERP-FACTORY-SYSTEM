@@ -26,7 +26,7 @@ function AgentTransitTableHead() {
   const { t: mt } = useModuleTranslation(gitMockupCatalog);
   return (
     <thead>
-      <tr className="border-b border-violet-500/20 bg-muted text-foreground dark:bg-violet-950/60 dark:text-violet-100">
+      <tr className="border-b border-brand/20 bg-muted text-foreground">
         {[
           mt("git-mockup.colContainer"),
           mt("git-mockup.supplier2"),
@@ -79,14 +79,14 @@ export function AgentCardTransit(props: AgentCardTransitProps) {
 
   return (
     <>
-      <div className="mx-3 mb-2 flex flex-wrap items-center gap-2 rounded-xl border border-violet-200 bg-blue-100 dark:border-violet-500/35 dark:bg-blue-950/80  ">
+      <div className="mx-3 mb-2 flex flex-wrap items-center gap-2 rounded-xl border border-brand-soft-border bg-brand-soft  ">
         <button
           onClick={() => setShowActive((v) => !v)}
-          className="flex min-h-11 min-w-0 flex-1 items-center justify-start gap-2 px-3 py-2 text-start text-xs transition-colors hover:text-violet-700 dark:hover:text-violet-200"
+          className="flex min-h-11 min-w-0 flex-1 items-center justify-start gap-2 px-3 py-2 text-start text-xs transition-colors hover:text-brand-soft-foreground"
           data-testid={`button-toggle-active-${agentName}`}
         >
-          <Truck className="h-4 w-4 shrink-0 text-violet-700 dark:text-violet-300" aria-hidden="true" />
-          <span className="font-semibold tracking-wide text-foreground dark:text-violet-100 text-[11px] sm:text-xs">
+          <Truck className="h-4 w-4 shrink-0 text-brand-soft-foreground" aria-hidden="true" />
+          <span className="font-semibold tracking-wide text-foreground text-[11px] sm:text-xs">
             {mtNode("git-mockup.inTransitContainers", { count: remainingTransitRows.length })}
             {prepaidTransitRows.length > 0 && (
               <span className="ms-1 text-success-soft-foreground">
@@ -110,7 +110,7 @@ export function AgentCardTransit(props: AgentCardTransitProps) {
               onValueChange={(v) => setTransitTransporterFilter(v === "__all__" ? null : v)}
             >
               <SelectTrigger
-                className="h-8 max-w-40 rounded-lg border-violet-300 px-2 text-[11px] focus:ring-2 focus:ring-violet-400 dark:border-violet-500/40"
+                className="h-8 max-w-40 rounded-lg border-brand-soft-border px-2 text-[11px] focus:ring-2 focus:ring-brand"
                 data-testid={`select-transit-transporter-${agentName}`}
                 aria-label={mt("git-mockup.filterByTransporter")}
               >
@@ -130,7 +130,7 @@ export function AgentCardTransit(props: AgentCardTransitProps) {
       </div>
 
       {showActive && (
-        <div className="mx-3 mb-3 overflow-x-auto rounded-xl border border-border/70 dark:border-violet-500/20">
+        <div className="mx-3 mb-3 overflow-x-auto rounded-xl border border-border/70">
           <table className="w-full text-xs whitespace-nowrap border-collapse" {...tableProps}>
             <AgentTransitTableHead />
             <tbody>
@@ -149,7 +149,7 @@ export function AgentCardTransit(props: AgentCardTransitProps) {
                     prepaidBudget > 0 &&
                     designatedPrepaidSum + Number(r.dutyFee ?? 0) - 0.01 <= prepaidBudget;
                   return (
-                    <tr key={r.id} className="border-b bg-sky-50/30 dark:bg-sky-950/10 text-muted-foreground">
+                    <tr key={r.id} className="border-b bg-brand-soft/30 text-muted-foreground">
                       <td className="py-0.5 px-2 font-mono text-center">{r.containerNumber}</td>
                       <td className="py-0.5 px-2 text-center">{r.supplierCode ?? r.supplierName ?? "—"}</td>
                       <td className="py-0.5 px-2 font-mono text-center">{r.numberPlate?.trim() || "—"}</td>

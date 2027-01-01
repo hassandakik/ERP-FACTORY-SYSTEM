@@ -1,4 +1,5 @@
 // Extracted from ./supplier-usage.ts
+import { savedCompanyTimeZone } from "../../services/accounting/companyBusinessDate";
 import { loadCompanyDocumentIdentity } from "../../services/companyDocumentIdentity";
 import type { Request, Response } from "express";
 import type { AppDb } from "../shared/routeBoundaryTypes";
@@ -23,7 +24,6 @@ export async function validateSupplierUsageReportRequest(req: Request, res: Resp
   }
 
   const [company] = await db.select().from(companies).where(eq(companies.id, companyId));
-
   if (!company) {
     return { done: true as const, value: res.status(404).json({ message: "Company not found" }) };
   }
@@ -75,6 +75,7 @@ export async function validateSupplierUsageReportRequest(req: Request, res: Resp
     .where(sql`${factoryMixBatchSources.containerId} = ANY(${sqlArray(containerIds)})`);
   return {
     done: false as const,
+    timezone: await savedCompanyTimeZone(companyId),
     hideAllCosts,
     companyId,
     supplierId,

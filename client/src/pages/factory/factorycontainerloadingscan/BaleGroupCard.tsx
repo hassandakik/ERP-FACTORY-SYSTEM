@@ -50,7 +50,7 @@ export const BaleGroupCard = memo(function BaleGroupCard({
   const newestFirst = useMemo(() => [...group.bales].sort((a, b) => b.id - a.id), [group.bales]);
   return (
     <div
-      className="overflow-hidden rounded-xl border border-blue-100/80 bg-white/75 shadow-sm dark:border-blue-500/15 dark:bg-[hsl(var(--factory-hue)_56%_13%)]/80"
+      className="overflow-hidden rounded-xl border border-brand-soft-border bg-white/75 shadow-sm dark:bg-[hsl(var(--factory-hue)_56%_13%)]/80"
       data-testid={`group-article-${group.articleCode}`}
     >
       <button

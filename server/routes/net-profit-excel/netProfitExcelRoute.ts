@@ -1,3 +1,4 @@
+import { companyBusinessDate } from "../../services/accounting/companyBusinessDate";
 import { allSheets } from "@shared/universal-excel/sheetLayouts";
 import { loadCompanyExcelAppearance } from "../../services/excelAppearanceSettings";
 import { writeWorkbookBuffer } from "../../lib/exportWorker/workbookWorker";
@@ -43,7 +44,7 @@ export function registerNetProfitExcelRoute(app: Express) {
 
       const { openingStockValue, closingStockValue } = await readNetProfitStockValues(netProfitExcelFiguresResult);
       const isoDate = (date: Date) => date.toISOString().split("T")[0];
-      const today = isoDate(new Date());
+      const today = await companyBusinessDate(companyId);
 
       // Net position (wave 13, R5/X4): the one dated net position,
       // calculateNetPositionAsOf as of the period end (today for all time),

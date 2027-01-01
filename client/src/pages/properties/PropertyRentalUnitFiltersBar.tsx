@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { PhoneFilterRow } from "@/components/ui/phone-filter-row";
 import { propertyRentalHeaderFields } from "./propertyRentalUnitFilterModel";
 import type { usePropertyRentalUnitSelection } from "./usePropertyRentalUnitSelection";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -18,11 +19,11 @@ export function PropertyRentalUnitFiltersBar({
   return (
     <>
       {compact && (
-        <div className="flex flex-wrap gap-1" aria-label={t("property-rental.rentalUnitColumnFilters")}>
+        <PhoneFilterRow aria-label={t("property-rental.rentalUnitColumnFilters")}>
           {propertyRentalHeaderFields.map((field) => (
             <span key={field}>{filters.render(field, "mobile")}</span>
           ))}
-        </div>
+        </PhoneFilterRow>
       )}
       {filters.active && (
         <div className="flex flex-wrap items-center gap-2">

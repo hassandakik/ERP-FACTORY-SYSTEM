@@ -1,0 +1,7 @@
+{
+  "bump": "minor",
+  "created": "2026-12-31T20:03:22.795Z",
+  "changes": [
+    "New Stock Summary & Profitability report for one or several companies: opening stock, inwards, outwards, closing stock, sales, cost and gross profit by group, item, company and location. Every amount opens the movements behind it, and the report exports to Excel, PDF and print. Checks beside the figures say which amounts accounting does not confirm yet."
+  ]
+}

@@ -84,7 +84,7 @@ export function StockReportSection() {
         data-testid="button-stock-report-section-toggle"
       >
         <div className="flex items-center gap-3">
-          <Package className="h-5 w-5 text-blue-600" />
+          <Package className="h-5 w-5 text-brand-soft-foreground" />
           <div>
             <p className="font-semibold">{t("settings.stockNetPosition")}</p>
             <p className="text-sm text-muted-foreground">{t("settings.sendStockCostPdf")}</p>

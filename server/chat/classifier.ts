@@ -1,3 +1,6 @@
+import { addDays, monthStart, weekStart } from "@shared/factoryIntelligence/calendar";
+import { businessDayOf } from "../lib/dateUtils";
+
 /**
  * Phase 1 data-query classification for the chat service.
  *
@@ -28,19 +31,17 @@ export interface Phase1DateContext {
   lastWeekEnd: string;
 }
 
-/** Relative-date strings used by the classifier prompt and the query defaults. */
-export function buildPhase1DateContext(todayDate: Date): Phase1DateContext {
-  const todayStr = todayDate.toISOString().slice(0, 10);
-  const yesterdayStr = new Date(todayDate.getTime() - 86400000).toISOString().slice(0, 10);
-  const thisMonthStart = new Date(todayDate.getFullYear(), todayDate.getMonth(), 1).toISOString().slice(0, 10);
-  const lastMonthStart = new Date(todayDate.getFullYear(), todayDate.getMonth() - 1, 1).toISOString().slice(0, 10);
-  const lastMonthEnd = new Date(todayDate.getFullYear(), todayDate.getMonth(), 0).toISOString().slice(0, 10);
-  const last30Days = new Date(todayDate.getTime() - 30 * 86400000).toISOString().slice(0, 10);
-  const dayOfWeek = todayDate.getDay();
-  const mondayOffset = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
-  const thisWeekStart = new Date(todayDate.getTime() + mondayOffset * 86400000).toISOString().slice(0, 10);
-  const lastWeekStart = new Date(todayDate.getTime() + (mondayOffset - 7) * 86400000).toISOString().slice(0, 10);
-  const lastWeekEnd = new Date(todayDate.getTime() + (mondayOffset - 1) * 86400000).toISOString().slice(0, 10);
+/** Relative-date strings, in the company's timezone, used by the classifier prompt and the query defaults. */
+export function buildPhase1DateContext(todayDate: Date, timezone?: string | null): Phase1DateContext {
+  const todayStr = businessDayOf(todayDate, timezone);
+  const yesterdayStr = addDays(todayStr, -1);
+  const thisMonthStart = monthStart(todayStr);
+  const lastMonthEnd = addDays(thisMonthStart, -1);
+  const lastMonthStart = monthStart(lastMonthEnd);
+  const last30Days = addDays(todayStr, -30);
+  const thisWeekStart = weekStart(todayStr);
+  const lastWeekStart = addDays(thisWeekStart, -7);
+  const lastWeekEnd = addDays(thisWeekStart, -1);
 
   return {
     todayStr,

@@ -170,11 +170,11 @@ describe("keyboard shortcuts", () => {
     pressInGrid({ key: "h", altKey: true }, { key: "Alt" });
     await pause(1600);
     pressInGrid({ key: "d" }, { key: "r" });
-    // The loose letters change nothing, so only a real edit is sure to be saved.
-    autoSum();
-    await waitFor(() => expect(savedCells(page.sent("PATCH", SHEET).at(-1))).toHaveProperty("0,0", "=SUM()"));
+    // Loose letters save nothing by themselves, so end with one whole shortcut and count the rows it leaves.
+    pressInGrid({ key: "h", altKey: true }, { key: "d" }, { key: "r" });
+    await waitFor(() => expect(page.sent("PATCH", SHEET).length).toBeGreaterThan(0), { timeout: 10_000 });
     await leaveSheet(page);
-    // Both rows are still there.
-    expect(savedCells(page.sent("PATCH", SHEET).at(-1))).toMatchObject({ "1,0": 5 });
+    // Only the top row is gone: the half-typed shortcuts deleted nothing.
+    expect(savedCells(page.sent("PATCH", SHEET).at(-1))).toEqual({ "0,0": 5 });
   });
 });

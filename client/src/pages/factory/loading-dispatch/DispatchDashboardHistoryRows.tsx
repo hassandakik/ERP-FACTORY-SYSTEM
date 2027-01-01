@@ -24,7 +24,7 @@ export function DispatchDashboardHistoryRows({
           <div key={key} className="rounded-lg border border-border p-3 text-xs">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Activity className="h-4 w-4 text-blue-600" />
+                <Activity className="h-4 w-4 text-brand-soft-foreground" />
                 <span className="font-semibold">{label(evt.eventType)}</span>
                 <Badge variant="outline">{label(evt.source)}</Badge>
               </div>
@@ -40,7 +40,7 @@ export function DispatchDashboardHistoryRows({
             <button
               type="button"
               onClick={() => setExpanded(expanded === key ? null : key)}
-              className="mt-2 inline-flex items-center gap-1 text-blue-700 hover:underline dark:text-blue-300"
+              className="mt-2 inline-flex items-center gap-1 text-brand-soft-foreground hover:underline"
               aria-expanded={expanded === key}
             >
               <ChevronDown className="h-3.5 w-3.5" /> {t("factory-loading.originalEventDetails")}

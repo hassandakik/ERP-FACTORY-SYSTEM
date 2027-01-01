@@ -14,7 +14,7 @@
  *   rejected.
  * File deletes stay online-only.
  */
-import { utcToday } from "../lib/dateUtils";
+import { businessToday } from "../lib/dateUtils";
 import type { PoolClient } from "pg";
 import { Phase9EventConflict } from "./cloudEventStore.mjs";
 import {
@@ -79,7 +79,7 @@ const same = (a: Phase9AttachmentPlacement, b: Phase9AttachmentPlacement) =>
 
 async function apply(client: Queryable, event: Phase9AttachmentUpdateEvent, context: Context): Promise<Result> {
   const p = event.payload;
-  const businessDate = utcToday();
+  const businessDate = businessToday();
   const fileId = await cloudFileId(client, context.siteId, event);
   const current = await placementOf(client, event.companyId, fileId, true);
   if (!current) throw new Phase9EventConflict("PHASE9_ATTACHMENT_FILE_MISSING", { file: p.fileRef, fileId });

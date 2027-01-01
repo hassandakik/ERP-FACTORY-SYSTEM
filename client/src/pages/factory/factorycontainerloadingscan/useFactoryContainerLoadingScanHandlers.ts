@@ -222,9 +222,9 @@ export function useFactoryContainerLoadingScanHandlers({
 
   const scanInputClass =
     scanFlash === "success"
-      ? "ring-2 ring-green-500 bg-success-soft transition-all"
+      ? "ring-2 ring-success bg-success-soft transition-all"
       : scanFlash === "error"
-        ? "ring-2 ring-red-500 bg-destructive-soft transition-all"
+        ? "ring-2 ring-destructive bg-destructive-soft transition-all"
         : "";
   return {
     bales,

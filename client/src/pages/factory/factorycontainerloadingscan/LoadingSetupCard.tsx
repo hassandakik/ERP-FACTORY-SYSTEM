@@ -11,7 +11,7 @@ import type { FactoryContainerLoadingScanModel } from "./useFactoryContainerLoad
 import { voidAsync } from "@/lib/voidAsync";
 
 const SETUP_TRIGGER_CLASS =
-  "h-11 rounded-xl border-blue-200/90 bg-slate-50/60 shadow-sm focus:ring-blue-500/30 dark:border-blue-500/25 dark:bg-[hsl(var(--factory-hue)_59%_11%)]";
+  "h-11 rounded-xl border-brand-soft-border bg-muted/60 shadow-sm focus:ring-brand/30 dark:bg-[hsl(var(--factory-hue)_59%_11%)]";
 const CUSTOMER_TRIGGER = {
   className: SETUP_TRIGGER_CLASS,
   id: "loading-setup-customer",
@@ -65,9 +65,9 @@ export function LoadingSetupCard({ model }: { model: FactoryContainerLoadingScan
     </Button>
   );
   return (
-    <div className="overflow-hidden rounded-[22px] border border-blue-100/90 bg-white shadow-[0_18px_48px_-40px_hsl(var(--factory-hue)_71%_40%_/_0.75)] dark:border-blue-500/25 dark:bg-[hsl(var(--factory-hue)_50%_13%)]">
-      <div className="flex items-center gap-3 border-b border-blue-100 bg-blue-50/90 px-4 py-3.5 dark:border-blue-500/20 dark:bg-[hsl(var(--factory-hue)_58%_18%)] sm:px-5">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-500 text-white shadow-md shadow-blue-500/20">
+    <div className="overflow-hidden rounded-[22px] border border-brand-soft-border bg-white shadow-[0_18px_48px_-40px_hsl(var(--factory-hue)_71%_40%_/_0.75)] dark:bg-[hsl(var(--factory-hue)_50%_13%)]">
+      <div className="flex items-center gap-3 border-b border-brand-soft-border bg-brand-soft/90 px-4 py-3.5 dark:bg-[hsl(var(--factory-hue)_58%_18%)] sm:px-5">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand text-white shadow-md shadow-brand/20">
           <ClipboardList className="h-5 w-5" />
         </div>
         <div className="min-w-0">
@@ -148,7 +148,7 @@ export function LoadingSetupCard({ model }: { model: FactoryContainerLoadingScan
                 value={model.loadingNote}
                 onChange={(e) => model.setLoadingNote(e.target.value)}
                 placeholder={model.tr("addLoadingNote")}
-                className="min-h-[88px] resize-none rounded-xl border-blue-200/90 bg-slate-50/60 text-sm shadow-sm focus-visible:ring-blue-500/30 dark:border-blue-500/25 dark:bg-[hsl(var(--factory-hue)_59%_11%)]"
+                className="min-h-[88px] resize-none rounded-xl border-brand-soft-border bg-muted/60 text-sm shadow-sm focus-visible:ring-brand/30 dark:bg-[hsl(var(--factory-hue)_59%_11%)]"
                 rows={2}
                 readOnly={!model.canChangeExistingRecords}
                 title={model.changeDisabledReason ?? undefined}
@@ -173,7 +173,7 @@ export function LoadingSetupCard({ model }: { model: FactoryContainerLoadingScan
               value={model.loadingNote}
               onChange={(e) => model.setLoadingNote(e.target.value)}
               placeholder={model.tr("optionalNote")}
-              className="min-h-[88px] resize-none rounded-xl border-blue-200/90 bg-slate-50/60 text-sm shadow-sm focus-visible:ring-blue-500/30 dark:border-blue-500/25 dark:bg-[hsl(var(--factory-hue)_59%_11%)]"
+              className="min-h-[88px] resize-none rounded-xl border-brand-soft-border bg-muted/60 text-sm shadow-sm focus-visible:ring-brand/30 dark:bg-[hsl(var(--factory-hue)_59%_11%)]"
               rows={2}
               {...NOTE_FIELD}
             />

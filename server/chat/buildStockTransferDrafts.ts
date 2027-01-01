@@ -1,3 +1,4 @@
+import { companyBusinessDate } from "../services/accounting/companyBusinessDate";
 import { loadChatDraftStockQuantities } from "./draftBalanceBatchReads";
 // Extracted from ./stockTransferDrafts.ts to keep that module under the source-size cap.
 import { db } from "../db";
@@ -79,7 +80,7 @@ export async function buildStockTransferDrafts(params: {
             .limit(30),
         ]);
 
-        const today = new Date().toISOString().slice(0, 10);
+        const today = await companyBusinessDate(companyId);
         const transferPrompt = `You are a stock transfer extraction assistant.
 User message: "${userMessage}"
 Today: ${today}

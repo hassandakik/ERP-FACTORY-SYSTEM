@@ -125,7 +125,7 @@ export function TabDetail() {
                 );
               })}
               {filtered.length > 0 && (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-violet-300/40 bg-blue-600 px-4 py-3 text-xs font-bold text-white shadow-md shadow-violet-500/10">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-brand-soft-border bg-brand px-4 py-3 text-xs font-bold text-white shadow-md shadow-brand/10">
                   <span>{tNode("git-mockup.totalAllCompaniesContainers", { count: filtered.length })}</span>
                   <div className="flex flex-wrap gap-x-4 gap-y-1">
                     <span>

@@ -1,5 +1,5 @@
 import { contentDisposition } from "../../../lib/contentDisposition";
-import { utcToday } from "../../../lib/dateUtils";
+import { businessToday } from "../../../lib/dateUtils";
 import { generalUpload } from "../../helpers/uploadHelpers";
 import { offlineEdgeText } from "../../../i18n/offlineEdgeMessages";
 import type { Express, Request, Response } from "express";
@@ -147,7 +147,7 @@ export function registerFileRoutes(app: Express) {
               fileSize: file.size,
               description: typeof description === "string" && description ? description.slice(0, 1000) : null,
               sha256: sha256Hex(file.buffer),
-              uploadedOn: utcToday(),
+              uploadedOn: businessToday(),
             });
           }
           return row;

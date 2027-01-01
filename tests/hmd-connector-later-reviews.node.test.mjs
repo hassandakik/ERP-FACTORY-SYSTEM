@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { verifyConnectorAdministrationDelta, verifySplitVoucherDelta } from "../scripts/lib/hmd-connector-contract.mjs";
-import { administrationDelta, administrationReview, readErp } from "./helpers/hmdConnectorLaterReviews.mjs";
+import { verifyStockSummaryDelta } from "../scripts/lib/hmd-connector-stock-summary.mjs";
+import { administrationReview } from "./helpers/hmdConnectorAdministrationReview.mjs";
+import { administrationDelta, readBeforeStockSummary } from "./helpers/hmdConnectorLaterReviews.mjs";
+import { readErp, stockSummaryDelta, stockSummaryReview } from "./helpers/hmdConnectorStockSummaryReview.mjs";
 import { splitVouchers, transferConfirmation } from "./helpers/hmdConnectorReviews.mjs";
 
 test("split voucher plans and the connector's own switch stay outside the connector", () => {
@@ -15,12 +18,34 @@ test("split voucher plans and the connector's own switch stay outside the connec
   const { sources, ...after } = reconciliation;
   assert.deepEqual(sources, lock.sources);
   assert.deepEqual(after, { baselineRegistrations: 2663, accessRegistrations: 2703, reviewedAdditions: 40 });
+  const pages = stockSummaryReview.sourceChanges.map(({ path, previousBlobSha }) => ({
+    path,
+    blobSha: previousBlobSha,
+  }));
+  stockSummaryDelta.apply(lock, reconciliation, [pages]);
+  assert.deepEqual(lock.sources, stockSummaryReview.sources);
+  assert.deepEqual([reconciliation.baselineRegistrations, reconciliation.accessRegistrations], [2666, 2706]);
+  assert.deepEqual(
+    pages.map((page) => page.blobSha),
+    stockSummaryReview.sourceChanges.map((change) => change.blobSha)
+  );
 });
 
 test("any other administration route, guard or enabled action is refused", () => {
-  const refuses = (edit, read = readErp) =>
+  const refuses = (edit, read = readBeforeStockSummary) =>
     assert.throws(() => verifyConnectorAdministrationDelta({ ...administrationReview, ...edit }, splitVouchers, read));
   refuses({ enabled: true });
   refuses({ ids: administrationReview.ids.slice(1) });
-  refuses({}, (file) => readErp(file).replace("requirePasswordToOpen > ", ""));
+  refuses({}, (file) => readBeforeStockSummary(file).replace("requirePasswordToOpen > ", ""));
+});
+
+test("the stock report stays a page for people: read-only and with its own guards", () => {
+  const refuses = (edit, read = readErp) =>
+    assert.throws(() =>
+      verifyStockSummaryDelta({ ...stockSummaryReview, ...edit }, [administrationReview, splitVouchers], read)
+    );
+  refuses({ enabled: true });
+  refuses({ additions: stockSummaryReview.additions.slice(1) });
+  refuses({ sourceChanges: [] });
+  refuses({}, (file) => readErp(file).replace("stock-summary-profitability/detail", "stock-summary-profitability/all"));
 });

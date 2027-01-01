@@ -1,5 +1,5 @@
 // Extracted from ./offload.ts: a stage of offload.
-import { utcToday } from "../../lib/dateUtils";
+import { companyBusinessDate } from "../../services/accounting/companyBusinessDate";
 import { postFactoryVoucherTx } from "../../services/factory/factory-voucher-posting/factoryVoucherPosting";
 import { eq, and } from "drizzle-orm";
 import type Decimal from "decimal.js";
@@ -125,12 +125,11 @@ export async function receiveOffloadedStockAndDuties({
   };
   await processOffloadLines();
 
-  const containerUpdateSet = buildContainerUpdate(offloadDate, duties);
-  await tx.update(schema.containers).set(containerUpdateSet).where(eq(schema.containers.id, containerId));
-
   const location = await getLocationById(locationId);
   if (!location) throw new Error("Location not found");
-  const voucherDate = getVoucherDate(offloadDate);
+  const voucherDate = offloadDate || (await companyBusinessDate(location.companyId, tx));
+  const containerUpdateSet = buildContainerUpdate(voucherDate, duties);
+  await tx.update(schema.containers).set(containerUpdateSet).where(eq(schema.containers.id, containerId));
 
   const findOrCreateImportChargesParent = async () => {
     let [parentAccount] = await tx
@@ -227,15 +226,10 @@ export async function receiveOffloadedStockAndDuties({
   return { location, voucherDate, findOrCreateExpenseAccount, importChargesParentId };
 }
 
-function buildContainerUpdate(offloadDate: string | undefined, duties: string) {
-  const resolvedOffloadDate = offloadDate || utcToday();
-  const containerUpdateSet: Record<string, unknown> = { status: "OFFLOADED", offloadDate: resolvedOffloadDate };
+function buildContainerUpdate(offloadDate: string, duties: string) {
+  const containerUpdateSet: Record<string, unknown> = { status: "OFFLOADED", offloadDate };
   if (toInventoryDecimal(duties).isPositive()) containerUpdateSet.dutyFee = duties;
   return containerUpdateSet;
-}
-
-function getVoucherDate(offloadDate: string | undefined) {
-  return offloadDate || utcToday();
 }
 
 function resolveAdjustedRate(

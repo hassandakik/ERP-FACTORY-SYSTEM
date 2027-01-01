@@ -73,7 +73,7 @@ export function ReplacePrepaidContainerDialog({
                 <button
                   key={r.id}
                   data-testid={`button-replace-pick-${r.id}`}
-                  className={`w-full flex items-center gap-3 px-3 py-2 text-start hover-elevate ${isWarned ? "bg-amber-50/60 dark:bg-amber-950/20" : ""}`}
+                  className={`w-full flex items-center gap-3 px-3 py-2 text-start hover-elevate ${isWarned ? "bg-warning-soft/60" : ""}`}
                   onClick={() => {
                     if (!replaceTarget) return;
                     if (amountsDiffer && !isWarned) {
@@ -92,7 +92,7 @@ export function ReplacePrepaidContainerDialog({
                   }}
                   disabled={replacePrepaidMutation.isPending}
                 >
-                  <span className="font-mono font-semibold text-sky-700 dark:text-sky-300 w-36 shrink-0">
+                  <span className="font-mono font-semibold text-brand-soft-foreground w-36 shrink-0">
                     {r.containerNumber}
                   </span>
                   <span className="text-muted-foreground grow">{r.supplierCode ?? r.supplierName ?? "—"}</span>

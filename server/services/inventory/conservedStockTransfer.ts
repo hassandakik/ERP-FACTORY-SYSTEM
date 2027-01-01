@@ -260,7 +260,7 @@ export async function transferVoucherDateTx(tx: DbTransaction, companyId: number
       sql`SELECT voucher_date::text AS voucher_date FROM vouchers WHERE id = ${voucherId} AND company_id = ${companyId}`
     )
   );
-  return row?.voucher_date ?? reversalDate();
+  return row?.voucher_date ?? (await reversalDate(tx, companyId));
 }
 
 /**

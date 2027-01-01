@@ -33,7 +33,7 @@ export function ImportResultBanner({ importResult, setImportResult, undoImportMu
 
   return (
     <Card
-      className="border-success-soft-border bg-green-50/50 dark:bg-green-900/10 animate-in fade-in slide-in-from-top-1 duration-300"
+      className="border-success-soft-border bg-success-soft/50 animate-in fade-in slide-in-from-top-1 duration-300"
       data-testid="banner-import-result"
     >
       <CardContent className="p-3 flex items-center justify-between gap-4">

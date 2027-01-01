@@ -119,16 +119,13 @@ export function FactoryInsuranceSection({
   const { t } = useModuleTranslation(factoryPayrollCatalog);
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      <Card className="relative overflow-hidden rounded-2xl border-blue-200 bg-blue-50 shadow-sm dark:border-blue-500/40 dark:bg-[hsl(var(--factory-hue)_67%_23%)]  ">
+      <Card className="relative overflow-hidden rounded-2xl border-brand-soft-border bg-brand-soft shadow-sm dark:bg-[hsl(var(--factory-hue)_67%_23%)]  ">
         <CardContent className="p-5">
           <div className="flex items-center gap-3">
-            <Users className="h-10 w-10 shrink-0 rounded-xl bg-blue-500/15 p-2 text-blue-600 dark:bg-blue-400/20 dark:text-sky-300" />
+            <Users className="h-10 w-10 shrink-0 rounded-xl bg-brand/15 p-2 text-brand-soft-foreground" />
             <span className="text-sm font-medium text-muted-foreground">{t("factory-payroll.totalMembers")}</span>
           </div>
-          <div
-            className="mt-2 text-3xl font-bold tracking-tight text-blue-900 dark:text-sky-100"
-            data-testid="stat-total"
-          >
+          <div className="mt-2 text-3xl font-bold tracking-tight text-brand-soft-foreground" data-testid="stat-total">
             {stats.total}
           </div>
         </CardContent>
@@ -147,22 +144,19 @@ export function FactoryInsuranceSection({
           </div>
         </CardContent>
       </Card>
-      <Card className="relative overflow-hidden rounded-2xl border-violet-200 bg-blue-50 shadow-sm dark:border-violet-500/40 dark:bg-[hsl(var(--factory-hue)_42%_26%)]  ">
+      <Card className="relative overflow-hidden rounded-2xl border-brand-soft-border bg-brand-soft shadow-sm dark:bg-[hsl(var(--factory-hue)_42%_26%)]  ">
         <CardContent className="p-5">
           <div className="flex items-center gap-3">
-            <DollarSign className="h-10 w-10 shrink-0 rounded-xl bg-violet-500/15 p-2 text-violet-600 dark:bg-violet-400/20 dark:text-violet-300" />
+            <DollarSign className="h-10 w-10 shrink-0 rounded-xl bg-brand/15 p-2 text-brand-soft-foreground" />
             <span className="text-sm font-medium text-muted-foreground">{t("factory-payroll.monthlyTotal")}</span>
           </div>
-          <div
-            className="mt-2 text-3xl font-bold tracking-tight text-violet-900 dark:text-violet-100"
-            data-testid="stat-amount"
-          >
+          <div className="mt-2 text-3xl font-bold tracking-tight text-brand-soft-foreground" data-testid="stat-amount">
             {formatUsd(stats.totalAmount, stats.totalAmount % 1 === 0 ? 0 : 2)}
           </div>
         </CardContent>
       </Card>
       <Card
-        className={`relative overflow-hidden rounded-2xl border-warning-soft-border bg-warning-soft shadow-sm dark:bg-card ${insuranceExpenseAccount ? "cursor-pointer transition-all hover:ring-2 hover:ring-amber-500/30" : ""}`}
+        className={`relative overflow-hidden rounded-2xl border-warning-soft-border bg-warning-soft shadow-sm dark:bg-card ${insuranceExpenseAccount ? "cursor-pointer transition-all hover:ring-2 hover:ring-warning/30" : ""}`}
         {...(insuranceExpenseAccount
           ? activationProps(() =>
               window.open(`/factory/accounts?accountId=${insuranceExpenseAccount.id}&accountType=ledger`, "_blank")

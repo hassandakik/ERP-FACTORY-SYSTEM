@@ -147,7 +147,7 @@ export function SummaryCards({
         totalTone={EXTRA}
       />
       <SummaryCard
-        icon={<DollarSign className="h-4 w-4 text-blue-500" />}
+        icon={<DollarSign className="h-4 w-4 text-brand-soft-foreground" />}
         title={t("containerverification.priceDiff")}
         valueHeading="Diff/Bale"
         items={priceDiffs}

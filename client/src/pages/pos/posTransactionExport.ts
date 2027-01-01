@@ -2,7 +2,7 @@
 import { XL } from "@shared/reportColors";
 import type { ExcelJS } from "@/lib/excelHelper";
 import { downloadBlob } from "@/lib/downloadBlob";
-import { exportFileName } from "@/lib/exportFile";
+import { exportFileName, loadExcelJs } from "@/lib/exportFile";
 import { excelNumberFormat } from "@shared/universal-excel/numberFormats";
 import { getErrorDetails } from "@shared/errorUtils";
 import type { PosEditVoucher, PosToast, SaleRow } from "./pos-components/posTypes";
@@ -35,7 +35,7 @@ export async function exportPosTransaction({
     return;
   }
   try {
-    const { default: ExcelJS } = await import("exceljs");
+    const ExcelJS = await loadExcelJs();
     const wb = new ExcelJS.Workbook();
     const ws = wb.addWorksheet("Transaction");
     const profitCurrency = posProfitCurrency(currencyCode, exchangeRate);

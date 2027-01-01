@@ -120,9 +120,5 @@ function getNetSpan(net: number | null, side: "neutral" | "liability" | "asset")
 }
 
 function getTint(side: "neutral" | "liability" | "asset") {
-  return side === "asset"
-    ? "bg-emerald-50/60 dark:bg-emerald-950/30"
-    : side === "liability"
-      ? "bg-rose-50/60 dark:bg-rose-950/30"
-      : "";
+  return side === "asset" ? "bg-success-soft/60" : side === "liability" ? "bg-destructive-soft/60" : "";
 }

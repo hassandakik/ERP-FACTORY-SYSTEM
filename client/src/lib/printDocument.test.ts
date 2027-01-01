@@ -95,6 +95,22 @@ describe("printDocument", () => {
     expect(win.addEventListener).not.toHaveBeenCalled();
   });
 
+  it("wires the page's print buttons, because the security policy blocks an inline onclick", () => {
+    const { win } = fakeWindow("complete");
+    const button = document.createElement("button");
+    const querySelectorAll = vi.fn(() => [button]);
+    Object.assign(win.document, { querySelectorAll });
+    vi.spyOn(window, "open").mockReturnValue(win as Window);
+
+    printDocument("<button data-print-button>Print</button>", { printButtons: true, print: false });
+    expect(querySelectorAll).toHaveBeenCalledWith("[data-print-button]");
+    expect(win.print).not.toHaveBeenCalled();
+
+    button.click();
+    button.click();
+    expect(win.print).toHaveBeenCalledTimes(2);
+  });
+
   it("shows the Pop-up blocked toast when the browser blocks the window", () => {
     vi.spyOn(window, "open").mockReturnValue(null);
 

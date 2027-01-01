@@ -18,13 +18,13 @@ export function ScanControls({ model }: { model: FactoryContainerLoadingScanMode
 
   return (
     <div
-      className="mb-4 rounded-2xl border border-blue-100/80 bg-blue-50/40 p-3 dark:border-blue-500/20 dark:bg-[hsl(var(--factory-hue)_63%_12%)]/70 sm:p-4"
+      className="mb-4 rounded-2xl border border-brand-soft-border bg-brand-soft/40 p-3 dark:bg-[hsl(var(--factory-hue)_63%_12%)]/70 sm:p-4"
       data-testid="container-loading-scan-controls"
     >
       <div className="mb-3 flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex items-center gap-2 text-sm font-semibold">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-blue-200/70 bg-blue-100 text-blue-600 dark:border-blue-400/20 dark:bg-blue-500/15 dark:text-sky-400">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-brand-soft-border bg-brand-soft text-brand-soft-foreground">
               <ScanLine className="h-4 w-4 text-primary" />
             </span>
             {model.tr("scanBale")}
@@ -87,31 +87,31 @@ export function BaleGroups({
   if (model.orderedGroups.length === 0) {
     return (
       <div
-        className="relative flex min-h-[280px] flex-col items-center justify-center overflow-hidden rounded-[22px] border border-dashed border-blue-200 bg-blue-50/80 px-4 py-12 text-center text-muted-foreground dark:border-blue-500/35 dark:bg-[hsl(var(--factory-hue)_69%_16%)]  "
+        className="relative flex min-h-[280px] flex-col items-center justify-center overflow-hidden rounded-[22px] border border-dashed border-brand-soft-border bg-brand-soft/80 px-4 py-12 text-center text-muted-foreground dark:bg-[hsl(var(--factory-hue)_69%_16%)]  "
         data-testid="text-no-bales"
       >
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-1/2 h-44 w-44 -translate-x-1/2 -translate-y-[70%] rounded-full bg-blue-400/10 blur-3xl dark:bg-blue-500/20"
+          className="pointer-events-none absolute left-1/2 top-1/2 h-44 w-44 -translate-x-1/2 -translate-y-[70%] rounded-full bg-brand/10 blur-3xl"
         />
-        <div className="relative mb-4 flex h-20 w-20 items-center justify-center rounded-[22px] border border-blue-300/60 bg-white/90 shadow-[0_16px_38px_-20px_hsl(var(--factory-hue)_83%_53%_/_0.6)] dark:border-blue-400/40 dark:bg-blue-500/15">
+        <div className="relative mb-4 flex h-20 w-20 items-center justify-center rounded-[22px] border border-brand-soft-border bg-white/90 shadow-[0_16px_38px_-20px_hsl(var(--factory-hue)_83%_53%_/_0.6)] dark:bg-brand/15">
           <span
             aria-hidden="true"
-            className="absolute -start-2 -top-2 h-4 w-4 rounded-ss-lg border-s-[3px] border-t-[3px] border-sky-500"
+            className="absolute -start-2 -top-2 h-4 w-4 rounded-ss-lg border-s-[3px] border-t-[3px] border-brand"
           />
           <span
             aria-hidden="true"
-            className="absolute -end-2 -top-2 h-4 w-4 rounded-se-lg border-e-[3px] border-t-[3px] border-sky-500"
+            className="absolute -end-2 -top-2 h-4 w-4 rounded-se-lg border-e-[3px] border-t-[3px] border-brand"
           />
           <span
             aria-hidden="true"
-            className="absolute -bottom-2 -start-2 h-4 w-4 rounded-es-lg border-b-[3px] border-s-[3px] border-sky-500"
+            className="absolute -bottom-2 -start-2 h-4 w-4 rounded-es-lg border-b-[3px] border-s-[3px] border-brand"
           />
           <span
             aria-hidden="true"
-            className="absolute -bottom-2 -end-2 h-4 w-4 rounded-ee-lg border-b-[3px] border-e-[3px] border-sky-500"
+            className="absolute -bottom-2 -end-2 h-4 w-4 rounded-ee-lg border-b-[3px] border-e-[3px] border-brand"
           />
-          <Package className="h-10 w-10 text-blue-500 dark:text-sky-300" />
+          <Package className="h-10 w-10 text-brand-soft-foreground" />
         </div>
         <p className="relative text-base font-semibold text-foreground">{model.tr("noBalesScanned")}</p>
         <p className="relative mt-1 max-w-sm text-sm">
@@ -159,7 +159,7 @@ function ScanInputRow({ model }: { model: FactoryContainerLoadingScanModel }) {
             model.addBaleMutation.isPending
           }
           title={model.changeDisabledReason ?? undefined}
-          className={`h-14 min-w-0 rounded-xl border-blue-200/80 bg-white ps-12 font-mono text-base shadow-sm transition-all focus-visible:border-blue-500 focus-visible:ring-2 focus-visible:ring-blue-500/30 dark:border-blue-500/25 dark:bg-[hsl(var(--factory-hue)_56%_11%)] sm:text-lg ${model.scanInputClass}`}
+          className={`h-14 min-w-0 rounded-xl border-brand-soft-border bg-white ps-12 font-mono text-base shadow-sm transition-all focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/30 dark:bg-[hsl(var(--factory-hue)_56%_11%)] sm:text-lg ${model.scanInputClass}`}
           autoFocus
           data-testid="input-scan-code"
         />

@@ -1,3 +1,4 @@
+import { toIsoLocalDate } from "@/lib/format/dates";
 import { formatNumber } from "@/lib/format/numbers";
 import { getAppDate } from "@/lib/queryClientGetAppDate";
 
@@ -15,7 +16,7 @@ export function today(): string {
 export function monthAgo(): string {
   const d = new Date();
   d.setMonth(d.getMonth() - 3);
-  return d.toISOString().slice(0, 10);
+  return toIsoLocalDate(d);
 }
 
 // ─── Status Badge ─────────────────────────────────────────────────────────────

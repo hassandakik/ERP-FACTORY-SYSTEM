@@ -71,7 +71,7 @@ export function renderAccountTableParent(
         aria-hidden="true"
         className={cn(
           "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg max-sm:h-6 max-sm:w-6",
-          isGroup ? "bg-blue-500/10 text-blue-600 dark:text-blue-300" : "bg-success-soft text-success-soft-foreground"
+          isGroup ? "bg-brand/10 text-brand-soft-foreground" : "bg-success-soft text-success-soft-foreground"
         )}
       >
         {isGroup ? <FolderClosed className="h-4 w-4" /> : <Wallet className="h-4 w-4" />}
@@ -178,7 +178,7 @@ export function renderAccountTableChild(
         if (key && target) onMove(key, target);
         setDragging(null);
       }}
-      className="group/child cursor-pointer border-b border-border/50 bg-slate-50/40 transition-colors hover:bg-blue-50/70 dark:border-slate-700/50 dark:bg-card dark:hover:bg-card"
+      className="group/child cursor-pointer border-b border-border/50 bg-muted/40 transition-colors hover:bg-brand-soft/70 dark:bg-card dark:hover:bg-card"
       onClick={() => handleAccountChange(child.id)}
       data-testid={`row-account-${child.id}`}
     >
@@ -186,7 +186,7 @@ export function renderAccountTableChild(
         <div className="flex items-center gap-2 min-w-0">
           <span
             aria-hidden="true"
-            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-300"
+            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-brand/10 text-brand-soft-foreground"
           >
             <Wallet className="h-3.5 w-3.5" />
           </span>

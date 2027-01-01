@@ -1,4 +1,4 @@
-import { utcToday } from "../../../lib/dateUtils";
+import { businessToday } from "../../../lib/dateUtils";
 import { sql } from "drizzle-orm";
 import { releaseDebtEnglish } from "../../../i18n/finalCloseoutEnglish";
 import { knownError, knownErrorReply } from "../../../lib/knownErrorReply";
@@ -104,7 +104,7 @@ export async function loadSnapshotState(conn: DbLike, companyId: number) {
   if (!openingVoucherRow) {
     blockers.push(releaseDebtEnglish("Phase 3 cutover voucher has not been posted yet."));
   }
-  if (utcToday() < GOLDEN_COAST_CUTOVER_DATE) {
+  if (businessToday() < GOLDEN_COAST_CUTOVER_DATE) {
     blockers.push(releaseDebtEnglish(`Opening FIFO cutover cannot be posted before ${GOLDEN_COAST_CUTOVER_DATE}.`));
   }
 

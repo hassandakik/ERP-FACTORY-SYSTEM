@@ -55,7 +55,7 @@ export function CombinedImportDialog({ open, onOpenChange }: CombinedImportDialo
 
           <TabsContent value="opening" className="space-y-4">
             <div className="space-y-4 mt-4">
-              <Alert className="bg-blue-50 dark:bg-blue-950 border-blue-200 dark:border-blue-800">
+              <Alert className="bg-brand-soft border-brand-soft-border">
                 <Package className="h-4 w-4" />
                 <AlertDescription>{t("combined-import.importOpeningStock")}</AlertDescription>
               </Alert>

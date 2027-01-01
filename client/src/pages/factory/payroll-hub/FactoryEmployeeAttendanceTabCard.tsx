@@ -42,7 +42,7 @@ export function FactoryEmployeeAttendanceTabCard({
 >) {
   const { t, tNode } = useModuleTranslation(factoryPayrollCatalog);
   return (
-    <Card className="overflow-hidden rounded-2xl border-slate-200/90 bg-white/95 shadow-sm dark:border-blue-400/25 dark:bg-[hsl(var(--factory-hue)_53%_16%)]/80">
+    <Card className="overflow-hidden rounded-2xl border-border/90 bg-white/95 shadow-sm dark:bg-[hsl(var(--factory-hue)_53%_16%)]/80">
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 px-4 pb-3 pt-5 sm:px-5">
         <EmployeesSection selectedDate={selectedDate} />
         {emps.length > 0 && (
@@ -75,7 +75,7 @@ export function FactoryEmployeeAttendanceTabCard({
                     return (
                       <tr
                         key={emp.id}
-                        className="border-b border-border transition-colors last:border-0 hover:bg-blue-50/60 dark:hover:bg-blue-400/10"
+                        className="border-b border-border transition-colors last:border-0 hover:bg-brand-soft/60"
                         data-testid={`row-employee-${emp.id}`}
                       >
                         <td className="px-4 py-2 text-muted-foreground">{idx + 1}</td>
@@ -110,7 +110,7 @@ export function FactoryEmployeeAttendanceTabCard({
                             placeholder={t("factory-payroll.optionalNotes2")}
                             value={notesMap[emp.id] ?? ""}
                             onChange={(e) => setNotesMap((p) => ({ ...p, [emp.id]: e.target.value }))}
-                            className="h-9 rounded-lg border-border bg-slate-50/70 text-xs dark:bg-slate-950/30"
+                            className="h-9 rounded-lg border-border bg-muted/70 text-xs"
                             data-testid={`input-notes-${emp.id}`}
                           />
                         </td>
@@ -126,7 +126,7 @@ export function FactoryEmployeeAttendanceTabCard({
                 return (
                   <div
                     key={emp.id}
-                    className="space-y-3 rounded-xl border border-border bg-slate-50/50 p-4 shadow-sm dark:bg-slate-900/50"
+                    className="space-y-3 rounded-xl border border-border bg-muted/50 p-4 shadow-sm"
                     data-testid={`card-employee-${emp.id}`}
                   >
                     <div className="flex items-start justify-between gap-2">
@@ -173,7 +173,7 @@ export function FactoryEmployeeAttendanceTabCard({
 function EmployeeAttendanceHeaderRow() {
   const { t } = useModuleTranslation(factoryPayrollCatalog);
   return (
-    <tr className="border-b border-border bg-slate-100/90 dark:bg-[hsl(var(--factory-hue)_43%_23%)]">
+    <tr className="border-b border-border bg-muted/90 dark:bg-[hsl(var(--factory-hue)_43%_23%)]">
       <th className="text-start px-4 py-3 font-semibold text-muted-foreground w-8">#</th>
       <th className="text-start px-4 py-3 font-semibold text-muted-foreground">{t("factory-payroll.employee")}</th>
       <th className="text-start px-4 py-3 font-semibold text-muted-foreground">{t("factory-payroll.department")}</th>
@@ -189,7 +189,7 @@ function EmployeesSection({ selectedDate }: { selectedDate: string }) {
     <CardTitle className="flex flex-wrap items-center gap-2 text-base font-semibold sm:text-lg">
       {tNode("factory-payroll.employees", {
         span: (
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-200">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-soft text-brand-soft-foreground">
             <CalendarDays className="h-5 w-5" />
           </span>
         ),

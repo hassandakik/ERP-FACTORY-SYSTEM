@@ -169,7 +169,7 @@ export function FactoryLoadingDispatchScannerCardSection({
           </Button>
         )}
         {corrected.length > 0 && (
-          <div className="rounded-xl border dark:border-slate-700">
+          <div className="rounded-xl border dark:border-border">
             <button
               type="button"
               className="flex w-full items-center justify-between p-3 text-start text-sm font-medium"
@@ -185,7 +185,7 @@ export function FactoryLoadingDispatchScannerCardSection({
               </span>
             </button>
             {removedVisible && (
-              <div className="max-h-[420px] space-y-2 overflow-y-auto border-t p-3 dark:border-slate-700 max-sm:max-h-none max-sm:overflow-visible">
+              <div className="max-h-[420px] space-y-2 overflow-y-auto border-t p-3 dark:border-border max-sm:max-h-none max-sm:overflow-visible">
                 {corrected.map((scan) => (
                   <div
                     key={String(scan.id)}
@@ -259,7 +259,7 @@ function renderSelectionAction(
 function containerClass(embedded: boolean) {
   return embedded
     ? "border-0 bg-transparent shadow-none"
-    : "border-border bg-white dark:border-blue-500/20 dark:bg-[hsl(var(--factory-hue)_53%_13%)]";
+    : "border-border bg-white dark:bg-[hsl(var(--factory-hue)_53%_13%)]";
 }
 
 function filterScans(filterText: string) {

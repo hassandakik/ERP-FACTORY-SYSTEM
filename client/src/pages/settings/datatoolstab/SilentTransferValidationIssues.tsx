@@ -163,7 +163,7 @@ function TransferErrorLines({ silentErrorLines }: { silentErrorLines: SilentTran
           emptyMessage=""
           rows={silentErrorLines}
           rowKey={(_line, index) => index}
-          rowProps={() => ({ className: "bg-red-50/60 dark:bg-red-950/20" })}
+          rowProps={() => ({ className: "bg-destructive-soft/60" })}
           columns={ERROR_COLUMNS}
         />
       </div>
@@ -232,7 +232,7 @@ export function SilentTransferValidationIssues({
               emptyMessage=""
               rows={silentWarnItems}
               rowKey={(_item, index) => index}
-              rowProps={() => ({ className: silentIncludeWarnings ? "bg-yellow-50/60 dark:bg-yellow-950/20" : "" })}
+              rowProps={() => ({ className: silentIncludeWarnings ? "bg-warning-soft/60" : "" })}
               columns={WARN_COLUMNS}
             />
           </div>
@@ -250,7 +250,7 @@ export function SilentTransferValidationIssues({
               emptyMessage=""
               rows={silentValidItems}
               rowKey={(_item, index) => index}
-              rowProps={() => ({ className: "bg-green-50/40 dark:bg-green-950/10" })}
+              rowProps={() => ({ className: "bg-success-soft/40" })}
               columns={VALID_COLUMNS}
             />
           </div>

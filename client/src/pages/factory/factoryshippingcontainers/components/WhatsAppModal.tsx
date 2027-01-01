@@ -266,7 +266,7 @@ export function WhatsAppModal({
 function HowToSendSection() {
   const { t } = useModuleTranslation(factoryLoadingCatalog);
   return (
-    <div className="rounded-md border border-blue-200 bg-blue-50 dark:bg-blue-950/20 dark:border-blue-800 p-3 text-xs text-blue-800 dark:text-blue-300">
+    <div className="rounded-md border border-brand-soft-border bg-brand-soft p-3 text-xs text-brand-soft-foreground">
       <p className="font-semibold mb-1">{t("factory-loading.howToSend")}</p>
       <ol className="list-decimal list-inside space-y-0.5">
         <li>{t("factory-loading.downloadTheZipPackage")}</li>

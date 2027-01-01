@@ -99,24 +99,20 @@ export function AgentListPanel({
                 className={`group flex cursor-pointer items-center gap-2.5 rounded-xl border p-2.5 transition-all duration-150
                   ${
                     isSelected
-                      ? "border-blue-400/70 bg-blue-100 shadow-sm ring-1 ring-blue-500/30 dark:border-blue-500/80 dark:bg-primary dark:shadow-[0_0_16px_rgba(37,99,235,0.16)] dark:ring-blue-400/30"
-                      : "border-transparent hover:border-blue-200 hover:bg-blue-50/60 dark:hover:border-blue-400/20 dark:hover:bg-blue-400/10"
+                      ? "border-brand/70 bg-brand-soft shadow-sm ring-1 ring-brand/30 dark:bg-primary dark:shadow-[0_0_16px_rgba(37,99,235,0.16)]"
+                      : "border-transparent hover:border-brand-soft-border hover:bg-brand-soft/60"
                   }`}
                 data-testid={`agent-row-${account.id}`}
               >
                 {/* Avatar */}
                 <button
-                  className="flex min-w-0 flex-1 items-center gap-2.5 text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 rounded-lg"
+                  className="flex min-w-0 flex-1 items-center gap-2.5 text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 rounded-lg"
                   onClick={() => onSelect(account)}
                   data-testid={`button-select-agent-${account.id}`}
                 >
                   <div
                     className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xs font-bold shadow-sm
-                    ${
-                      isSelected
-                        ? "bg-blue-600 text-white dark:bg-blue-500 dark:text-white"
-                        : "bg-muted text-muted-foreground"
-                    }`}
+                    ${isSelected ? "bg-brand text-white dark:text-white" : "bg-muted text-muted-foreground"}`}
                   >
                     {initials || "—"}
                   </div>

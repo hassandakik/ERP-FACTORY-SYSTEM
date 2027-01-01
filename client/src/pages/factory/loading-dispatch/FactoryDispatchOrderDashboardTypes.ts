@@ -157,5 +157,5 @@ export async function json<T>(url: string): Promise<T> {
 
 export const headerButton = (active: boolean) =>
   active
-    ? "bg-blue-600 text-white shadow-sm hover:bg-blue-700"
+    ? "bg-brand text-white shadow-sm hover:bg-brand/90"
     : "border border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground";

@@ -63,11 +63,11 @@ export function EtaCell({
     <button
       type="button"
       className={cn(
-        "inline-flex min-h-7 items-center gap-1.5 rounded-lg border border-transparent px-2 py-1 text-xs font-semibold transition-colors hover:border-blue-500/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50",
+        "inline-flex min-h-7 items-center gap-1.5 rounded-lg border border-transparent px-2 py-1 text-xs font-semibold transition-colors hover:border-brand/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50",
         overdue
           ? "bg-destructive-soft text-destructive-soft-foreground"
           : arrivalDate
-            ? "bg-blue-500/10 text-blue-700 dark:bg-blue-400/15 dark:text-blue-300"
+            ? "bg-brand/10 text-brand-soft-foreground"
             : "bg-muted/70 text-muted-foreground"
       )}
       onClick={startEdit}

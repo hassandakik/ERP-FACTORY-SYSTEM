@@ -135,7 +135,7 @@ export function RemoteMouseControllerOverlay() {
         data-remote-control-panel-section="mouse"
       >
         <div className="flex items-center justify-between gap-2">
-          <p className="min-w-0 text-xs text-slate-300">
+          <p className="min-w-0 text-xs text-ink-muted">
             {combinedEnabled ? t("Mouse and keyboard active") : t("Read-only until explicitly enabled")}
           </p>
           <button
@@ -146,7 +146,7 @@ export function RemoteMouseControllerOverlay() {
             disabled={busy}
             data-testid="button-toggle-remote-control"
             onClick={() => void (combinedEnabled ? stopCombined() : authorizeCombined())}
-            className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-300 disabled:cursor-wait disabled:opacity-50 ${combinedEnabled ? "border-blue-400 bg-blue-600" : "border-slate-600 bg-slate-700"}`}
+            className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-soft-border disabled:cursor-wait disabled:opacity-50 ${combinedEnabled ? "border-brand bg-brand" : "border-border bg-ink"}`}
           >
             <span
               className={`h-5 w-5 rounded-full bg-white shadow transition-transform ${combinedEnabled ? "translate-x-6" : "translate-x-1"}`}
@@ -161,7 +161,7 @@ export function RemoteMouseControllerOverlay() {
           renderCommandForm(confirmPasswordAndAuthorizeCombined, t, password, setPassword, busy)}
         {statusLabel ? <p className="text-[11px] text-muted-foreground">{statusLabel}</p> : null}
         {error ? (
-          <ErrorText className="text-xs text-red-300" role="alert">
+          <ErrorText className="text-xs text-destructive-on-ink" role="alert">
             {error}
           </ErrorText>
         ) : null}

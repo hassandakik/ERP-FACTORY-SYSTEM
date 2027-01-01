@@ -80,7 +80,7 @@ export function ChatCardSection({
           <AvatarFallback className="text-xs">{selectedUser ? getInitials(selectedUser.username) : "?"}</AvatarFallback>
         </Avatar>
         {selectedUser?.isOnline && (
-          <span className="absolute bottom-0 end-0 h-2.5 w-2.5 rounded-full bg-green-500 border-2 border-background" />
+          <span className="absolute bottom-0 end-0 h-2.5 w-2.5 rounded-full bg-success border-2 border-background" />
         )}
       </div>
       <div className="flex-1 min-w-0">
@@ -172,7 +172,7 @@ export function ChatCardSection({
                         {isMine &&
                           (msg.readAt ? (
                             <span title={t("chat.read")}>
-                              <CheckCheck className="h-3 w-3 text-sky-300" />
+                              <CheckCheck className="h-3 w-3 text-brand-on-ink" />
                             </span>
                           ) : (
                             <span title={t("chat.delivered")}>

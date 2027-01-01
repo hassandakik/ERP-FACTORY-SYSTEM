@@ -117,7 +117,7 @@ export function FactoryInvoicesSection(props: FactoryInvoicesSectionProps) {
         className="text-xs [&_td]:px-2.5 [&_td]:py-2 [&_th]:h-10 [&_th]:px-2.5 [&_th]:py-2"
       >
         <TableHeader>
-          <TableRow className="border-b-2 border-border/60 bg-slate-100/80 hover:bg-slate-100/80 dark:bg-muted dark:hover:bg-muted">
+          <TableRow className="border-b-2 border-border/60 bg-muted/80 hover:bg-muted/80 dark:bg-muted dark:hover:bg-muted">
             {/* Drag handle column */}
             <DragHandleHead />
             <TableHead className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">

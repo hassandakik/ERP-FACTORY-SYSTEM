@@ -39,7 +39,7 @@ export function FactoryLoadingDispatchComparePendingLoadingFinalReconciliation({
   const { t, tNode } = useModuleTranslation(factoryLoadingCatalog);
   return (
     <Card
-      className="border-blue-200 bg-white dark:border-blue-500/25 dark:bg-[hsl(var(--factory-hue)_53%_13%)]"
+      className="border-brand-soft-border bg-white dark:bg-[hsl(var(--factory-hue)_53%_13%)]"
       data-testid="pending-loading-final-reconciliation"
     >
       <CardContent className="space-y-4 p-4">
@@ -107,7 +107,7 @@ export function FactoryLoadingDispatchCompareCardSection2({
 }: Pick<ReturnType<typeof useFactoryLoadingDispatchCompareState2>, "s" | "selectedId">) {
   const { t, tNode } = useModuleTranslation(factoryLoadingCatalog);
   return (
-    <Card className="border-blue-100 bg-white dark:border-blue-500/20 dark:bg-[hsl(var(--factory-hue)_53%_13%)]">
+    <Card className="border-brand-soft-border bg-white dark:bg-[hsl(var(--factory-hue)_53%_13%)]">
       <CardContent className="space-y-3 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm font-bold">{t("factory-loading.verificationProgress")}</p>
@@ -116,9 +116,9 @@ export function FactoryLoadingDispatchCompareCardSection2({
             {s?.progressPercent !== null && s?.progressPercent !== undefined ? "%" : ""}
           </p>
         </div>
-        <div className="h-2.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
+        <div className="h-2.5 overflow-hidden rounded-full bg-muted">
           <div
-            className="h-full rounded-full bg-blue-600 transition-[width]"
+            className="h-full rounded-full bg-brand transition-[width]"
             style={{ width: (s?.progressPercent ?? 0) + "%" }}
           />
         </div>
@@ -211,7 +211,7 @@ function MissingBalesTable({
 }: MissingBalesTableProps) {
   const { t } = useModuleTranslation(factoryLoadingCatalog);
   return (
-    <div className="max-h-[360px] overflow-auto max-sm:max-h-none max-sm:overflow-visible rounded-lg border dark:border-slate-700">
+    <div className="max-h-[360px] overflow-auto max-sm:max-h-none max-sm:overflow-visible rounded-lg border dark:border-border">
       <MobileCardsTable className="w-full min-w-[480px] text-start text-xs">
         <thead className="sticky top-0 bg-muted dark:bg-[hsl(var(--factory-hue)_58%_10%)]">
           <tr>
@@ -225,7 +225,7 @@ function MissingBalesTable({
           {missingFromLoading.map(
             ({ orderBaleId, ...bale }) =>
               orderBaleId !== undefined && (
-                <tr key={orderBaleId} className="border-t dark:border-slate-700">
+                <tr key={orderBaleId} className="border-t dark:border-border">
                   <td className="px-3 py-2">
                     <Checkbox
                       checked={selectedCurrent.includes(orderBaleId)}

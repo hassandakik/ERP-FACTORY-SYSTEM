@@ -12,7 +12,7 @@ import { gitMockupCatalog } from "@/i18n/catalog/git-mockup";
 function TruckLocationHeadings({ m }: { m: ReturnType<typeof useTabTruckLocationModel> }) {
   return (
     <thead>
-      <tr className="border-b border-border bg-slate-100/80 text-[11px] font-bold uppercase tracking-wider text-muted-foreground dark:bg-card">
+      <tr className="border-b border-border bg-muted/80 text-[11px] font-bold uppercase tracking-wider text-muted-foreground dark:bg-card">
         <th className="px-3 py-3 text-center">{m.columnMenus.render("container", "desktop")}</th>
         <th className="px-3 py-3 text-center">{m.columnMenus.render("supplier", "desktop")}</th>
         <th className="px-3 py-3 text-center">{m.columnMenus.render("plate", "desktop")}</th>
@@ -43,7 +43,7 @@ export function TruckLocationTable({ m }: { m: ReturnType<typeof useTabTruckLoca
                     <div
                       className={cn(
                         "relative flex min-h-10 items-center rounded-lg border px-3 py-2 text-white shadow-sm",
-                        shopIndex % 2 === 0 ? "border-violet-500/40 bg-blue-800  " : "border-blue-500/40 bg-blue-800  "
+                        shopIndex % 2 === 0 ? "border-brand/40 bg-brand-strong  " : "border-brand/40 bg-brand-strong  "
                       )}
                     >
                       <Warehouse className="absolute start-3 h-4 w-4 opacity-85" aria-hidden="true" />
@@ -73,7 +73,7 @@ export function TruckLocationTable({ m }: { m: ReturnType<typeof useTabTruckLoca
                   <tr
                     key={r.id}
                     data-testid={"git-truck-row-" + r.id}
-                    className="border-b border-border/50 transition-colors last:border-b-0 hover:bg-violet-50/70 dark:hover:bg-violet-500/10"
+                    className="border-b border-border/50 transition-colors last:border-b-0 hover:bg-brand-soft/70"
                   >
                     <td className="px-3 py-2 text-center font-mono font-semibold tracking-tight">
                       {r.containerNumber}

@@ -105,7 +105,7 @@ export function FactoryInvoiceLoadingScanCardSection({
                   id: "thisSession",
                   header: t("factory-loading.thisSession"),
                   align: "end",
-                  className: "text-sm text-blue-700 dark:text-blue-400",
+                  className: "text-sm text-brand-soft-foreground",
                   cell: (line) => line.currentSessionLoaded,
                   total: (rows) => formatCount(sumRows(rows, (line) => line.currentSessionLoaded)),
                 },

@@ -16,6 +16,7 @@ import { ActiveContainersTable } from "../containers/ActiveContainersTable";
 import { ContainerToolbar } from "../containers/ContainerToolbar";
 import { canUsePropertiesCapability } from "@/properties/config/propertiesNavigation";
 import { ErrorState, LoadingState } from "@/components/ui/page-state";
+import { PhoneFilterRow } from "@/components/ui/phone-filter-row";
 import { ContainerSpView } from "../containers/ContainerSpView";
 import { getContainerTotalCost } from "../containers/containerTotalCost";
 import { voidAsync } from "@/lib/voidAsync";
@@ -182,9 +183,9 @@ export default function Containers() {
             return (
               <>
                 {otwCount > 0 && (
-                  <div className="flex items-center gap-2 bg-blue-500/10 rounded-lg px-3 py-2">
-                    <Truck className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-                    <span className="text-sm font-semibold text-blue-700 dark:text-blue-300">{otwCount}</span>
+                  <div className="flex items-center gap-2 bg-brand/10 rounded-lg px-3 py-2">
+                    <Truck className="h-4 w-4 text-brand-soft-foreground" />
+                    <span className="text-sm font-semibold text-brand-soft-foreground">{otwCount}</span>
                     <span className="text-xs text-muted-foreground">OTW</span>
                   </div>
                 )}
@@ -236,9 +237,9 @@ export default function Containers() {
           <div className="hidden flex-wrap gap-1 sm:flex">
             {containerListFields.map((field) => listHeaders.render(field, "desktop"))}
           </div>
-          <div className="flex flex-wrap gap-1 sm:hidden">
+          <PhoneFilterRow className="sm:hidden">
             {containerListFields.map((field) => listHeaders.render(field, "mobile"))}
-          </div>
+          </PhoneFilterRow>
           {listHeaders.active && (
             <div className="flex flex-wrap items-center gap-2">
               <span className="ms-1 text-xs text-muted-foreground">

@@ -33,16 +33,16 @@ export default function FactoryPriorityScan() {
     <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto bg-muted p-3 text-foreground dark:bg-[hsl(var(--factory-hue)_69%_9%)] sm:p-5">
       {/* These counters are derived from the same queue and daily history as the scanner. */}
       <div className="grid gap-3 sm:grid-cols-3">
-        <div className="flex items-center gap-3 rounded-2xl border border-blue-200/80 bg-white/95 px-4 py-3 shadow-sm dark:border-blue-400/25 dark:bg-[hsl(var(--factory-hue)_59%_19%)] ">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300">
+        <div className="flex items-center gap-3 rounded-2xl border border-brand-soft-border bg-white/95 px-4 py-3 shadow-sm dark:bg-[hsl(var(--factory-hue)_59%_19%)] ">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-soft-foreground">
             <Layers className="h-5 w-5" />
           </span>
           <div className="min-w-0 flex-1">
             <p className="text-xs font-semibold tracking-wide text-muted-foreground">{tr("priorityQueue")}</p>
-            <p className="text-2xl font-bold tabular-nums text-blue-700 dark:text-blue-300">{activeQueue.length}</p>
+            <p className="text-2xl font-bold tabular-nums text-brand-soft-foreground">{activeQueue.length}</p>
           </div>
         </div>
-        <div className="flex items-center gap-3 rounded-2xl border border-emerald-200/80 bg-white/95 px-4 py-3 shadow-sm dark:border-emerald-400/25 dark:bg-[hsl(var(--factory-hue)_52%_13%)] ">
+        <div className="flex items-center gap-3 rounded-2xl border border-success-soft-border bg-white/95 px-4 py-3 shadow-sm dark:bg-[hsl(var(--factory-hue)_52%_13%)] ">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-success-soft text-success-soft-foreground">
             <PackageCheck className="h-5 w-5" />
           </span>
@@ -51,13 +51,13 @@ export default function FactoryPriorityScan() {
             <ScanTodayCountNote sessionScans={sessionScans} />
           </div>
         </div>
-        <div className="flex items-center gap-3 rounded-2xl border border-violet-200/80 bg-white/95 px-4 py-3 shadow-sm dark:border-violet-400/25 dark:bg-[hsl(var(--factory-hue)_35%_19%)] ">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-violet-100 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300">
+        <div className="flex items-center gap-3 rounded-2xl border border-brand-soft-border bg-white/95 px-4 py-3 shadow-sm dark:bg-[hsl(var(--factory-hue)_35%_19%)] ">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-soft-foreground">
             <ListOrdered className="h-5 w-5" />
           </span>
           <div className="min-w-0 flex-1">
             <p className="text-xs font-semibold tracking-wide text-muted-foreground">{tr("currentPriority")}</p>
-            <p className="text-2xl font-bold tabular-nums text-violet-700 dark:text-violet-300">
+            <p className="text-2xl font-bold tabular-nums text-brand-soft-foreground">
               {activeQueue.length ? "#" + activeQueue[0].priority : "—"}
             </p>
           </div>
@@ -77,10 +77,10 @@ export default function FactoryPriorityScan() {
         tr={tr}
       />
 
-      <section className="overflow-hidden rounded-2xl border border-border bg-white shadow-sm dark:border-blue-400/20 dark:bg-[hsl(var(--factory-hue)_64%_12%)]/95">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-slate-50/80 px-4 py-3 dark:border-blue-400/20 dark:bg-[hsl(var(--factory-hue)_60%_18%)] sm:px-5">
+      <section className="overflow-hidden rounded-2xl border border-border bg-white shadow-sm dark:bg-[hsl(var(--factory-hue)_64%_12%)]/95">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-muted/80 px-4 py-3 dark:bg-[hsl(var(--factory-hue)_60%_18%)] sm:px-5">
           <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-100 text-blue-600 dark:bg-blue-500/15 dark:text-sky-300">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-soft text-brand-soft-foreground">
               <Layers className="h-5 w-5" />
             </span>
             <div>
@@ -115,9 +115,7 @@ export default function FactoryPriorityScan() {
                   key={item.id}
                   className={[
                     "grid grid-cols-[3.5rem_minmax(0,1fr)_4.5rem] items-center gap-3 rounded-lg px-3 py-2.5 transition-colors sm:grid-cols-[5rem_minmax(0,1fr)_6rem_6rem]",
-                    index === 0
-                      ? "border border-success-soft-border bg-emerald-50/90 dark:bg-emerald-500/15"
-                      : "hover:bg-blue-50/80 dark:hover:bg-blue-400/10",
+                    index === 0 ? "border border-success-soft-border bg-success-soft/90" : "hover:bg-brand-soft/80",
                   ].join(" ")}
                   data-testid={"priority-queue-row-" + item.orderId}
                 >
@@ -162,8 +160,8 @@ export default function FactoryPriorityScan() {
         )}
       </section>
 
-      <section className="min-h-[220px] flex-1 overflow-hidden rounded-2xl border border-border bg-white shadow-sm dark:border-blue-400/20 dark:bg-[hsl(var(--factory-hue)_64%_12%)]/95">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-slate-50/80 px-4 py-3 dark:border-blue-400/20 dark:bg-[hsl(var(--factory-hue)_60%_16%)] sm:px-5">
+      <section className="min-h-[220px] flex-1 overflow-hidden rounded-2xl border border-border bg-white shadow-sm dark:bg-[hsl(var(--factory-hue)_64%_12%)]/95">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-muted/80 px-4 py-3 dark:bg-[hsl(var(--factory-hue)_60%_16%)] sm:px-5">
           <div>
             <h3 className="font-bold">{tr("thisSession")}</h3>
             <p className="text-xs text-muted-foreground">
@@ -203,7 +201,7 @@ export default function FactoryPriorityScan() {
                 {condensedSessionScans.map((group) => (
                   <div
                     key={group.name.toLocaleLowerCase("en-US")}
-                    className="flex items-center gap-3 px-4 py-3 hover:bg-muted dark:hover:bg-blue-400/5"
+                    className="flex items-center gap-3 px-4 py-3 hover:bg-muted"
                   >
                     <CheckCircle2 className="h-4 w-4 shrink-0 text-success-soft-foreground" />
                     <div className="min-w-0 flex-1">
@@ -226,10 +224,7 @@ export default function FactoryPriorityScan() {
             ) : (
               <div className="divide-y divide-border">
                 {sessionScans.map((scan) => (
-                  <div
-                    key={scan.id}
-                    className="flex items-center gap-3 px-4 py-3 hover:bg-muted dark:hover:bg-blue-400/5"
-                  >
+                  <div key={scan.id} className="flex items-center gap-3 px-4 py-3 hover:bg-muted">
                     <CheckCircle2 className="h-4 w-4 shrink-0 text-success-soft-foreground" />
                     <div className="min-w-[150px] font-mono font-medium">{scan.referenceNumber}</div>
                     <div className="min-w-0 flex-1 truncate text-sm">{scan.productName || tr("unnamedProduct")}</div>
@@ -244,7 +239,7 @@ export default function FactoryPriorityScan() {
                 ))}
               </div>
             )}
-            <div className="flex items-center justify-between border-t border-border bg-slate-50/80 px-4 py-3 text-sm dark:bg-[hsl(var(--factory-hue)_60%_16%)]">
+            <div className="flex items-center justify-between border-t border-border bg-muted/80 px-4 py-3 text-sm dark:bg-[hsl(var(--factory-hue)_60%_16%)]">
               <span className="font-medium">{t("factory-loading.totalScannedBales")}</span>
               <Badge variant="secondary" data-testid="priority-scan-total">
                 {sessionScans.length}

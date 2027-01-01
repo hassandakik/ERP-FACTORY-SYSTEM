@@ -1,4 +1,5 @@
 import { ColumnFilterMenu } from "@/components/ui/column-filter-menu";
+import { PhoneFilterRow } from "@/components/ui/phone-filter-row";
 import { loadedColumnFacet, searchLoadedColumnFacet } from "@shared/loadedColumnHeaders";
 import {
   stockMovementDrillContract,
@@ -65,11 +66,7 @@ export function StockMovementDrillFilters({
     setEncoded(stockMovementDrillContract.encode(n) ?? "");
   };
   return (
-    <div
-      className="flex flex-wrap gap-1"
-      role="toolbar"
-      aria-label={t("location-inventory.stockMovementTransactionColumn")}
-    >
+    <PhoneFilterRow role="toolbar" aria-label={t("location-inventory.stockMovementTransactionColumn")}>
       {stockMovementDrillFields.map((field) => {
         const apply = (selection?: HeaderSelection) => {
           const n = { ...h, filters: { ...h.filters }, conditions: { ...h.conditions } };
@@ -103,6 +100,6 @@ export function StockMovementDrillFilters({
           />
         );
       })}
-    </div>
+    </PhoneFilterRow>
   );
 }

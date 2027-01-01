@@ -20,6 +20,8 @@
   "stock-in-sales-report.code": "الرمز",
   "stock-in-sales-report.columnFiltersRequireThe": "تتطلب عوامل تصفية الأعمدة تقرير التسويات كاملًا.",
   "stock-in-sales-report.columnFiltersUnavailableUntil": "عوامل تصفية الأعمدة غير متاحة حتى يُحمّل التقرير كاملًا.",
+  "stock-in-sales-report.companiesChosen_one": "{count} شركة",
+  "stock-in-sales-report.companiesChosen_other": "{count} شركات",
   "stock-in-sales-report.compare": "مقارنة",
   "stock-in-sales-report.compareOneLocationAnd": "قارن اختيارًا من موقع ومجموعة مخزون باختيار آخر",
   "stock-in-sales-report.container": "الحاوية",

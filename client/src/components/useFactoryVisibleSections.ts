@@ -82,6 +82,7 @@ export const FACTORY_NAV_ICONS: Record<string, typeof Package> = {
   "factory/contacts": BookMarked,
   "factory/payroll-hub": HardHat,
   "factory/analytics": TrendingUp,
+  "factory/stock-summary-profitability": TrendingUp,
   "factory/rental/shops": Store,
   "factory/rental/warehouses": Building2,
   "factory/rental/payments": CreditCard,
@@ -110,8 +111,7 @@ const FACTORY_SIDEBAR_COLORS: Record<string, string> = {
   Inventory: NAV_COLOR.inventory,
   Finance: NAV_COLOR.finance,
   Rentals: NAV_COLOR.rentals,
-  Intelligence: NAV_COLOR.intelligence,
-  Others: NAV_COLOR.pinned,
+  Reports: NAV_COLOR.intelligence,
 };
 
 export const FACTORY_NAV_SECTIONS: FactoryNavSection[] = FACTORY_SIDEBAR_GROUP_ORDER.map((label) => {
@@ -123,20 +123,12 @@ export const FACTORY_NAV_SECTIONS: FactoryNavSection[] = FACTORY_SIDEBAR_GROUP_O
       page.key !== "factory/monthly-production-matrix" &&
       page.key !== "factory/sheets-sacks"
   );
-  const orderedPages =
-    label === "Others"
-      ? [...pages].sort(
-          (a, b) =>
-            ["factory/stock-query", "factory/tickets"].indexOf(a.key) -
-            ["factory/stock-query", "factory/tickets"].indexOf(b.key)
-        )
-      : pages;
   return {
     label,
     color: FACTORY_SIDEBAR_COLORS[label],
     developerOnly: pages.length > 0 && pages.every((page) => page.accessLevel === "developer"),
     items: [
-      ...(label === "Others"
+      ...(label === "Reports"
         ? FACTORY_OTHERS_NAV_LINKS.map((item) => ({
             title: item.title,
             url: item.url,
@@ -147,7 +139,7 @@ export const FACTORY_NAV_SECTIONS: FactoryNavSection[] = FACTORY_SIDEBAR_GROUP_O
               item.iconKey === "comparison" ? GitCompareArrows : item.iconKey === "saleReturns" ? History : BarChart3,
           }))
         : []),
-      ...orderedPages.map((page) => ({
+      ...pages.map((page) => ({
         title:
           page.key === "factory/invoicing"
             ? "Invoices & Loading"

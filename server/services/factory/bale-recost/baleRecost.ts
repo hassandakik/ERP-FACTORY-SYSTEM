@@ -1,3 +1,4 @@
+import { businessToday } from "../../../lib/dateUtils";
 import type Decimal from "decimal.js";
 import { sql } from "drizzle-orm";
 
@@ -15,7 +16,6 @@ import {
   FACTORY_BALE_RECOST_PLAN_CHANGED_MESSAGE,
   factoryRecostVoucherNumber,
   rows,
-  todayUtc,
   type BaleRecostPlan,
 } from "./baleRecostTypes";
 import { planBaleRecostTx } from "./planBaleRecostTx";
@@ -94,7 +94,7 @@ export async function applyBaleRecost(
        WHERE company_id = ${companyId} AND deleted_at IS NULL AND status = 'VERIFIED'
        ORDER BY id FOR UPDATE
     `);
-    const date = todayUtc();
+    const date = businessToday();
     // The revaluation is dated today: refused in a closed period, journal or not.
     await tx.execute(sql`SELECT erp_assert_accounting_date_open(${companyId}, ${date}::date)`);
     const plan = await planBaleRecostTx(tx, companyId);

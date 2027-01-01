@@ -164,10 +164,10 @@ export function ProductionBonusWeeklySheet(props: Props) {
                       >
                         {members.length > 1 ? (
                           <div
-                            className="flex h-full min-h-[76px] flex-col justify-center rounded-xl border border-violet-500/30 bg-violet-500/[0.08] px-3 py-3"
+                            className="flex h-full min-h-[76px] flex-col justify-center rounded-xl border border-brand/30 bg-brand/[0.08] px-3 py-3"
                             style={{ minHeight: members.length * 80 - 4 }}
                           >
-                            <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-violet-700 dark:text-violet-300">
+                            <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-brand-soft-foreground">
                               <UsersRound className="h-4 w-4" aria-hidden="true" />
                               {mtNode("factory-production.linkedTeamTotalWorkers", { count: members.length })}
                             </div>
@@ -178,7 +178,7 @@ export function ProductionBonusWeeklySheet(props: Props) {
                               {t("target")}: {teamPeriod.target} · +{teamPeriod.extra} {t("extra")}
                             </span>
                             <div
-                              className="mt-3 h-2.5 overflow-hidden rounded-full bg-violet-500/15"
+                              className="mt-3 h-2.5 overflow-hidden rounded-full bg-brand/15"
                               role="progressbar"
                               aria-label={mt("factory-production.linkedTeamPeriodTarget")}
                               aria-valuemin={0}
@@ -186,7 +186,7 @@ export function ProductionBonusWeeklySheet(props: Props) {
                               aria-valuenow={teamPeriod.percent}
                             >
                               <div
-                                className="h-full rounded-full bg-violet-500 transition-all"
+                                className="h-full rounded-full bg-brand transition-all"
                                 style={{ width: `${teamPeriod.percent}%` }}
                               />
                             </div>

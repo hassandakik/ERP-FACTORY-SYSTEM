@@ -16,7 +16,7 @@ const badgeVariants = cva(
         outline: " border border-(--badge-outline) shadow-2xs",
 
         // Semantic status variants — soft fills with matching foreground.
-        // Use these instead of ad-hoc bg-green-100/text-green-700 etc. so
+        // Use these instead of ad-hoc palette colours so
         // dark-mode and theme tokens stay consistent.
         success: "border-transparent bg-success-soft text-success-soft-foreground",
         warning: "border-transparent bg-warning-soft text-warning-soft-foreground",

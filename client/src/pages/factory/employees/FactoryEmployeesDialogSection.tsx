@@ -82,7 +82,7 @@ function EndingContractBalanceNotice({
             <AlertTriangle className="h-4 w-4 shrink-0" />
             {tNode("factory-staff.outstandingBalance2", { fmtBal: fmtBal(balance) })}
           </div>
-          <p className="text-xs text-amber-700/80 dark:text-amber-400/80 leading-relaxed">
+          <p className="text-xs text-warning-soft-foreground/80 leading-relaxed">
             {tNode("factory-staff.runningPayrollRecordsSalary", {
               em: <em>{t("factory-staff.earned2")}</em>,
               strong: <strong>{t("factory-staff.withdrawals")}</strong>,
@@ -96,7 +96,7 @@ function EndingContractBalanceNotice({
             <AlertTriangle className="h-4 w-4 shrink-0" />
             {tNode("factory-staff.employeeOwes", { fmtBal: fmtBal(Math.abs(balance)) })}
           </div>
-          <p className="text-xs text-red-700/80 dark:text-red-400/80">
+          <p className="text-xs text-destructive-soft-foreground/80">
             {tNode("factory-staff.thisEmployeeHasA", { fmtBal: fmtBal(Math.abs(balance)) })}
           </p>
         </div>

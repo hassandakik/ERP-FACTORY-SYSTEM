@@ -162,7 +162,7 @@ export function FactoryContainerCreateCard({
 
         {linkedBroker && parseFloat(formData.commissionAmount || "0") > 0 && (
           <div className="rounded-md bg-muted/50 px-3 py-2 text-sm flex items-start gap-2 text-muted-foreground">
-            <Info className="h-4 w-4 mt-0.5 shrink-0 text-blue-500" />
+            <Info className="h-4 w-4 mt-0.5 shrink-0 text-brand-soft-foreground" />
             <span>
               {tNode("factory-containers.aCommissionAccountFor", {
                 name: <strong className="text-foreground">{linkedBroker.name}</strong>,

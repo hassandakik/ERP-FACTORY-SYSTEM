@@ -31,7 +31,7 @@ export const V5ArticleSummaryRow = memo(function V5ArticleSummaryRow({
       className={cn(
         "border-b transition-colors",
         idx % 2 === 0 ? "bg-card" : "bg-muted/25",
-        isShortage && "bg-rose-500/[0.06]"
+        isShortage && "bg-destructive/[0.06]"
       )}
       style={isShortage ? { boxShadow: "inset 3px 0 0 hsl(var(--destructive))" } : undefined}
       data-testid={`row-v5-${row.articleCode}`}
@@ -96,7 +96,7 @@ function V5QuantityCells({ row }: { row: V5Row }) {
       <td
         className={cn(
           "border-e px-2 py-2.5 text-center font-mono text-xs tabular-nums",
-          row.totalLoaded > 0 ? "text-blue-600 dark:text-blue-400" : "text-muted-foreground/40"
+          row.totalLoaded > 0 ? "text-brand-soft-foreground" : "text-muted-foreground/40"
         )}
       >
         {row.totalLoaded > 0 ? row.totalLoaded : <span className="text-muted-foreground/40">—</span>}
@@ -117,7 +117,7 @@ function V5FreeToPromiseCell({ freeToPromise }: { freeToPromise: number }) {
               ? "bg-destructive/10 text-destructive ring-destructive/30"
               : freeToPromise === 0
                 ? "bg-muted text-muted-foreground ring-border"
-                : "bg-success-soft text-success-soft-foreground ring-green-500/30"
+                : "bg-success-soft text-success-soft-foreground ring-success/30"
           )}
         >
           {freeToPromise > 0 ? `+${freeToPromise}` : freeToPromise}

@@ -160,7 +160,7 @@ export function GITContainersActiveFilterChips({
           onClick={chip.clear}
           aria-label={t("git-containers.removeFilter", { label: String(chip.label) })}
           data-testid={`otw-filter-chip-${chip.key}`}
-          className="inline-flex max-w-[210px] items-center gap-1.5 rounded-full border border-violet-300/70 bg-violet-100/80 px-2.5 py-1 text-xs font-medium text-violet-800 transition-colors hover:bg-violet-200 dark:border-violet-500/40 dark:bg-violet-500/15 dark:text-violet-200 dark:hover:bg-violet-500/25"
+          className="inline-flex max-w-[210px] items-center gap-1.5 rounded-full border border-brand-soft-border bg-brand-soft/80 px-2.5 py-1 text-xs font-medium text-brand-soft-foreground transition-colors hover:bg-brand-soft"
         >
           <span className="truncate">{chip.label}</span>
           <X className="h-3 w-3 shrink-0" aria-hidden="true" />

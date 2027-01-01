@@ -1,3 +1,4 @@
+import { formatUsd } from "@/lib/moneyDisplay";
 import type { CustomerGroupTotals } from "@/pages/factory/factoryinvoices/invoiceCalculations";
 /**
  * Customer group row for the Factory Invoices table: the bold summary row
@@ -58,7 +59,7 @@ export function InvoiceGroupRow({
   const totals = computeGroupTotals(group.orders);
   const resolveTotalsTotalRemainingClass = createResolveTotalsTotalRemainingClass({ totals, t });
   const resolveClassName = () =>
-    `cursor-pointer bg-blue-500/[0.055] font-medium hover:bg-blue-500/[0.09] dark:bg-blue-500/[0.08] ${
+    `cursor-pointer bg-brand/[0.055] font-medium hover:bg-brand/90/[0.09]/[0.08] ${
       isDropTarget ? "border-t-2 border-primary" : ""
     } ${isDragging ? "opacity-40" : ""}`;
   return (
@@ -107,9 +108,7 @@ export function InvoiceGroupRow({
           <TableCell className="text-end font-mono">{formatExtras(extras)}</TableCell>
         )}
         {orderRowContext.isColumnVisible("total") && (
-          <TableCell className="text-end font-mono">
-            ${formatNumber(totals.totalAmount, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
-          </TableCell>
+          <TableCell className="text-end font-mono">{formatUsd(totals.totalAmount, 0, 2)}</TableCell>
         )}
         <TableCell />
       </TableRow>

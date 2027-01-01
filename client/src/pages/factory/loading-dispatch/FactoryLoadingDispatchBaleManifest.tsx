@@ -49,7 +49,7 @@ export function FactoryLoadingDispatchBaleManifest({
         />
       )}
       {report.manifestAvailable ? (
-        <div className="dispatch-print-table overflow-x-auto rounded-lg border dark:border-slate-700">
+        <div className="dispatch-print-table overflow-x-auto rounded-lg border dark:border-border">
           <MobileCardsTable className="w-full min-w-[690px] text-start text-xs">
             <thead className="bg-muted">
               <tr>
@@ -121,7 +121,7 @@ function BaleRow({
   formatDisplayDateTime: (date: Date | string) => string;
 }) {
   return (
-    <tr className="border-t dark:border-slate-700">
+    <tr className="border-t dark:border-border">
       {showTrip && <td className="px-2 py-1.5">{tripNumber(s.dispatchNumber || 0)}</td>}
       <td className="px-2 py-1.5 font-mono">{s.baleReference}</td>
       <td className="px-2 py-1.5">{s.articleCode}</td>

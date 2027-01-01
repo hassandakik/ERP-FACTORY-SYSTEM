@@ -72,7 +72,7 @@ export function FactoryInvoiceLoadingActiveSession({
   const { t, tNode } = useModuleTranslation(factoryLoadingCatalog);
   const { toast } = useToast();
   return (
-    <Card className="border-blue-200 dark:border-blue-800">
+    <Card className="border-brand-soft-border">
       <CardHeader className="pb-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <ActiveSessionSection currentSession={currentSession} />

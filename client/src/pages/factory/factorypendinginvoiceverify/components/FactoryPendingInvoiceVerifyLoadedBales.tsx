@@ -86,13 +86,13 @@ export function FactoryPendingInvoiceVerifyLoadedBales({
               id: "stock",
               header: t("factory-sales.stock"),
               numeric: true,
-              headerClassName: "text-teal-500 dark:text-teal-400",
-              className: "font-mono text-teal-600 dark:text-teal-400",
+              headerClassName: "text-tone-teal-ink",
+              className: "font-mono text-tone-teal-ink",
               cellProps: ({ group }) => ({ "data-testid": `text-loaded-stock-${group.articleCode}` }),
               cell: ({ group }) =>
                 (group.stockQty ?? 0) > 0 ? (
                   <button
-                    className="underline underline-offset-2 cursor-pointer hover-elevate rounded-sm px-0.5 text-teal-600 dark:text-teal-400 font-medium"
+                    className="underline underline-offset-2 cursor-pointer hover-elevate rounded-sm px-0.5 text-tone-teal-ink font-medium"
                     onClick={() => {
                       const p = new URLSearchParams({
                         articleCode: group.articleCode,

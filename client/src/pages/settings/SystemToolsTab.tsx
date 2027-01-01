@@ -128,9 +128,9 @@ export function SystemToolsTab({ appMode, currentUser, selectedCompany, companie
     },
     {
       category: t("settings-system.financials"),
-      categoryColor: "bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300",
-      icon: <PieChart className="h-6 w-6 text-violet-500" />,
-      iconBg: "bg-violet-500/10",
+      categoryColor: "bg-brand-soft text-brand-soft-foreground",
+      icon: <PieChart className="h-6 w-6 text-brand-soft-foreground" />,
+      iconBg: "bg-brand/10",
       title: t("settings-system.netPositionDetails"),
       description: t("settings-system.viewIncomeExpensesAnd"),
       actionLabel: t("settings-system.viewDetails"),
@@ -141,9 +141,9 @@ export function SystemToolsTab({ appMode, currentUser, selectedCompany, companie
       ? [
           {
             category: t("settings-system.financials"),
-            categoryColor: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
-            icon: <Layers3 className="h-6 w-6 text-blue-500" />,
-            iconBg: "bg-blue-500/10",
+            categoryColor: "bg-brand-soft text-brand-soft-foreground",
+            icon: <Layers3 className="h-6 w-6 text-brand-soft-foreground" />,
+            iconBg: "bg-brand/10",
             title: t("settings-system.groupNetPosition"),
             description: t("settings-system.combineWhatWeHave"),
             actionLabel: t("settings-system.viewGroup"),

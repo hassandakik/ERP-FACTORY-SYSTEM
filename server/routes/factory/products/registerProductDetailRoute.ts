@@ -1,3 +1,4 @@
+import { businessDayOf } from "../../../lib/dateUtils";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { maskCatalogPrices, maskReportFields } from "../../../services/security/factoryReportFieldPolicy";
 import { requireFactoryReportReadAccess } from "../../../services/security/factoryReportReadAccess";
@@ -230,7 +231,7 @@ function groupBalesByDate(
   pressedMap: Map<string, { date: string; qty: number; totalWeight: number; totalCost: number }>
 ) {
   for (const bale of allBales) {
-    const dateKey = ((bale.pressedAt || bale.createdAt) as Date).toISOString().split("T")[0];
+    const dateKey = businessDayOf(bale.pressedAt || bale.createdAt);
     const existing = pressedMap.get(dateKey) || { date: dateKey, qty: 0, totalWeight: 0, totalCost: 0 };
     existing.qty += 1;
     existing.totalWeight = plusMoney(existing.totalWeight, bale.weightKg);

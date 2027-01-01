@@ -9,7 +9,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { formatNumber } from "@/lib/format";
+import { formatNumber, formatUsd } from "@/lib/format";
 
 import type { PostOffloadDialogProps } from "./postoffloaddialog/types";
 import { RateCell } from "./postoffloaddialog/components/RateCell";
@@ -162,7 +162,7 @@ export function PostOffloadDialog(props: PostOffloadDialogProps) {
           <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
-                <Pencil className="h-5 w-5 text-blue-500" /> {t("factory-containers.editPostOffloadCharge")}
+                <Pencil className="h-5 w-5 text-primary" /> {t("factory-containers.editPostOffloadCharge")}
               </DialogTitle>
               <DialogDescription>
                 {tNode("factory-containers.containerEditingCharge", {
@@ -234,7 +234,7 @@ export function PostOffloadDialog(props: PostOffloadDialogProps) {
                         <div className="flex justify-between">
                           <span>{t("factory-containers.inventoryValueApplied")}</span>
                           <span className="font-mono">
-                            ${parseFloat(editingCharge.supplierInventoryValueDeltaUsd).toFixed(6)}
+                            {formatUsd(parseFloat(editingCharge.supplierInventoryValueDeltaUsd), 6)}
                           </span>
                         </div>
                       )}

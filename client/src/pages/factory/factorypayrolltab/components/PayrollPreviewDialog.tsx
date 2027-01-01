@@ -150,7 +150,7 @@ export function PayrollPreviewDialog({ payroll }: { payroll: FactoryPayrollState
                 </div>
                 {/* Salary Deductions section */}
                 {salaryDeductions > 0 && (
-                  <div className="border-t bg-red-50/50 dark:bg-red-950/20 px-3 py-2 space-y-1">
+                  <div className="border-t bg-destructive-soft/50 px-3 py-2 space-y-1">
                     {(r.pendingDeductionRecords || []).map((ded) => (
                       <div key={ded.id} className="flex items-center gap-2 flex-wrap">
                         <span className="text-xs text-muted-foreground">
@@ -270,13 +270,13 @@ function PayrollPreviewLoans({ r }: { r: FactoryPayrollState["previewRows"][numb
   const formatUsd = useDisplayUsdFormatter();
   if (!(r.outstandingLoans?.length ?? 0)) return null;
   return (
-    <div className="border-t bg-blue-50/40 dark:bg-blue-950/20 px-3 py-2 space-y-1">
+    <div className="border-t bg-brand-soft/40 px-3 py-2 space-y-1">
       <div className="flex items-center gap-2">
         <span className="text-xs text-muted-foreground">
           {t("factory.payrollPreviewDialog.outstandingLoan")}{" "}
           {t("factory.payrollPreviewDialog.manualRepaymentNotDeductedFromSalary")}
         </span>
-        <span className="text-sm font-mono font-medium text-blue-700 dark:text-blue-400">
+        <span className="text-sm font-mono font-medium text-brand-soft-foreground">
           {formatUsd(r.totalLoanBalance ?? 0, 2)}
         </span>
       </div>

@@ -36,7 +36,7 @@ export function RawStockMobileCategoryHeader({
           ) : (
             <ChevronRight className="h-4 w-4 shrink-0 rtl:-scale-x-100" />
           )}
-          <FlaskRound className="h-4 w-4 shrink-0 text-blue-600 dark:text-blue-400" />
+          <FlaskRound className="h-4 w-4 shrink-0 text-brand-soft-foreground" />
           <span className="truncate text-sm font-semibold">{cat}</span>
           <Badge variant="outline" className="h-5 shrink-0 px-1.5 text-[11px] font-normal">
             {rows.length}

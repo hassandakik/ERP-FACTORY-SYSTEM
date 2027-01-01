@@ -57,7 +57,7 @@ export function PostOffloadDialogDialogSectionContent({
   const { t } = useModuleTranslation(factoryContainersCatalog);
   return (
     <div className="space-y-5">
-      <div className="flex items-start gap-3 p-3 rounded-md bg-blue-50 dark:bg-blue-950/20 text-blue-800 dark:text-blue-300 text-sm">
+      <div className="flex items-start gap-3 p-3 rounded-md bg-brand-soft text-brand-soft-foreground text-sm">
         <Info className="h-4 w-4 mt-0.5 shrink-0" />
         <p>{t("factory-containers.enterChargesThatArrived")}</p>
       </div>

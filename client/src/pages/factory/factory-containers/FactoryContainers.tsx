@@ -85,10 +85,10 @@ export default function FactoryContainers() {
 
   return (
     <div className="space-y-5 pb-5 sm:space-y-6" data-testid="factory-containers-screen">
-      <section className="relative overflow-hidden rounded-2xl border border-border/70 bg-background p-4 shadow-sm dark:bg-slate-950 sm:p-6">
+      <section className="relative overflow-hidden rounded-2xl border border-border/70 bg-background p-4 shadow-sm sm:p-6">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -end-20 -top-24 size-72 rounded-full bg-blue-500/10 blur-3xl dark:bg-indigo-500/15"
+          className="pointer-events-none absolute -end-20 -top-24 size-72 rounded-full bg-brand/10 blur-3xl"
         />
         <div className="relative">
           <PageHeader
@@ -96,7 +96,7 @@ export default function FactoryContainers() {
             subtitle={t("factory-containers.trackIncomingContainersSeparat")}
             backTarget="/factory/production-report"
             icon={
-              <span className="flex size-11 items-center justify-center rounded-xl border border-violet-400/25 bg-blue-500/20 text-violet-600 shadow-sm dark:text-violet-300">
+              <span className="flex size-11 items-center justify-center rounded-xl border border-brand/25 bg-brand/20 text-brand-soft-foreground shadow-sm">
                 <Container className="h-6 w-6" />
               </span>
             }

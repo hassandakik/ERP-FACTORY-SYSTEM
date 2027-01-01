@@ -1,5 +1,5 @@
 /** Inventory-readiness reviewed application; preserves one transaction and locks. */
-import { utcToday } from "../../../lib/dateUtils";
+import { companyBusinessDate } from "../../accounting/companyBusinessDate";
 import crypto from "node:crypto";
 import { sql } from "drizzle-orm";
 import { auditLog } from "@shared/schema";
@@ -162,7 +162,7 @@ export async function applyReadinessResolution(
   return db.transaction(async (tx) => {
     await assertTransactionCompanyScope(tx, companyId);
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('inventory_readiness_resolution'), ${companyId})`);
-    const date = utcToday();
+    const date = await companyBusinessDate(companyId, tx);
     // Recorded today: refused in a closed period, journal or not.
     await tx.execute(sql`SELECT erp_assert_accounting_date_open(${companyId}, ${date}::date)`);
     const plan = await planReadinessResolutionTx(tx, companyId);

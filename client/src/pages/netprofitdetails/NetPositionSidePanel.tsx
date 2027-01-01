@@ -95,15 +95,11 @@ export function SidePanel({
     .map(([key]) => key.slice("display:".length));
   const isAsset = side === "asset";
   const isEquity = side === "equity";
-  const headerGradient = isAsset
-    ? "bg-success-soft"
-    : isEquity
-      ? "bg-blue-500/10 dark:bg-blue-500/15"
-      : "bg-destructive-soft";
+  const headerGradient = isAsset ? "bg-success-soft" : isEquity ? "bg-brand/10" : "bg-destructive-soft";
   const totalColor = isAsset
     ? "text-success-soft-foreground"
     : isEquity
-      ? "text-violet-600 dark:text-violet-400"
+      ? "text-brand-soft-foreground"
       : "text-destructive-soft-foreground";
   const iconBg = getIconBg(isAsset, isEquity);
   const footerBg = getFooterBg(isAsset, isEquity);
@@ -197,17 +193,17 @@ function getTotalSide(isEquity: boolean, total: number) {
 
 function getFooterBg(isAsset: boolean, isEquity: boolean) {
   return isAsset
-    ? "bg-emerald-50/50 dark:bg-emerald-950/30 border-emerald-200/60 dark:border-emerald-800/40"
+    ? "bg-success-soft/50 border-success-soft-border"
     : isEquity
-      ? "bg-violet-50/50 dark:bg-violet-950/30 border-violet-200/60 dark:border-violet-800/40"
-      : "bg-rose-50/50 dark:bg-rose-950/30 border-rose-200/60 dark:border-rose-800/40";
+      ? "bg-brand-soft/50 border-brand-soft-border"
+      : "bg-destructive-soft/50 border-destructive-soft-border";
 }
 
 function getIconBg(isAsset: boolean, isEquity: boolean) {
   return isAsset
     ? "bg-success-soft text-success-soft-foreground"
     : isEquity
-      ? "bg-violet-100 dark:bg-violet-900/50 text-violet-600 dark:text-violet-400"
+      ? "bg-brand-soft text-brand-soft-foreground"
       : "bg-destructive-soft text-destructive-soft-foreground";
 }
 

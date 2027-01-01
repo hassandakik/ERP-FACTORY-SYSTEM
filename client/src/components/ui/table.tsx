@@ -175,7 +175,7 @@ const TableHeader = React.forwardRef<HTMLTableSectionElement, React.HTMLAttribut
       ref={ref}
       className={cn(
         // Opaque: rows scrolling under a translucent header read through it.
-        "sticky top-0 z-30 bg-muted [&_tr]:border-b [&_tr]:border-border dark:[&_tr]:border-slate-600",
+        "sticky top-0 z-30 bg-muted [&_tr]:border-b [&_tr]:border-border",
         className
       )}
       {...props}

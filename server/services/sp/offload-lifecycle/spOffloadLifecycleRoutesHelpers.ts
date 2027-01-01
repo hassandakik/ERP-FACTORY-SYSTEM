@@ -1,5 +1,5 @@
 // Extracted from server/routes/sp/offload-lifecycle/spOffloadLifecycleRoutes.ts
-import { utcToday } from "../../../lib/dateUtils";
+import { companyBusinessDate } from "../../accounting/companyBusinessDate";
 import { and, eq, sql } from "drizzle-orm";
 import { spStockMovements, voucherEntries } from "@shared/schema";
 import { db, type RawQueryRow } from "../../../db";
@@ -31,9 +31,10 @@ interface SpLifecycleIntegrityRow {
   container_state_mismatch_count: number;
 }
 
-export function lifecycleDate(value: unknown): string {
+/** The given date, or the company's business day when none is given. */
+export async function lifecycleDate(value: unknown, companyId: number): Promise<string> {
   const normalized = String(value ?? "").trim();
-  if (!normalized) return utcToday();
+  if (!normalized) return companyBusinessDate(companyId);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(normalized)) {
     throw new SpLifecycleError("The lifecycle date must use YYYY-MM-DD format.", "SP_LIFECYCLE_CONFLICT", 400);
   }

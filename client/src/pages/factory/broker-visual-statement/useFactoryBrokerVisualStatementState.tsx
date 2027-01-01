@@ -96,7 +96,7 @@ export function FactoryBrokerVisualStatementTableHeaderSection({
         <TableHead className="h-8 text-end whitespace-nowrap">{headers.render("weight", "desktop")}</TableHead>
         {/* Goods Cost */}
         {allCurrencies.map((cc) => (
-          <TableHead key={`g-${cc}`} className="h-8 text-end whitespace-nowrap text-blue-700 dark:text-blue-400">
+          <TableHead key={`g-${cc}`} className="h-8 text-end whitespace-nowrap text-brand-soft-foreground">
             {mtNode("factory-suppliers.goods2", { value: cc === "USD" ? "$" : ccySymbol(cc) })}
           </TableHead>
         ))}
@@ -108,7 +108,7 @@ export function FactoryBrokerVisualStatementTableHeaderSection({
         ))}
         {/* Commission */}
         {allCurrencies.map((cc) => (
-          <TableHead key={`c-${cc}`} className="h-8 text-end whitespace-nowrap text-purple-700 dark:text-purple-400">
+          <TableHead key={`c-${cc}`} className="h-8 text-end whitespace-nowrap text-brand-soft-foreground">
             {mtNode("factory-suppliers.comm2", { value: cc === "USD" ? "$" : ccySymbol(cc) })}
           </TableHead>
         ))}

@@ -103,7 +103,7 @@ export function UserManagementForm({
           ) : (
             <>
               {isViewOnly && (
-                <p className="text-xs rounded-md bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 px-3 py-2.5 text-sky-700 dark:text-sky-300">
+                <p className="text-xs rounded-md bg-brand-soft border border-brand-soft-border px-3 py-2.5 text-brand-soft-foreground">
                   {t("settings-users.thisUserCanOnly")}
                 </p>
               )}

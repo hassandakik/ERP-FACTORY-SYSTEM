@@ -17,7 +17,7 @@ export function StatusViewToggle({ viewMode, onChange }: StatusViewToggleProps) 
           data-testid="sb-button-view-sheet"
           className={`flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
             viewMode === "sheet"
-              ? "bg-blue-600 text-white shadow-sm shadow-blue-600/20"
+              ? "bg-brand text-white shadow-sm shadow-brand/20"
               : "text-muted-foreground hover:bg-background/70 hover:text-foreground"
           }`}
         >
@@ -29,7 +29,7 @@ export function StatusViewToggle({ viewMode, onChange }: StatusViewToggleProps) 
           data-testid="sb-button-view-history"
           className={`flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
             viewMode === "history"
-              ? "bg-blue-600 text-white shadow-sm shadow-blue-600/20"
+              ? "bg-brand text-white shadow-sm shadow-brand/20"
               : "text-muted-foreground hover:bg-background/70 hover:text-foreground"
           }`}
         >

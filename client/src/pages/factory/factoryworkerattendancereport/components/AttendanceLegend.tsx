@@ -10,7 +10,7 @@ import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
 export function AttendanceLegend() {
   const { t } = useModuleTranslation(factoryStaffCatalog);
   return (
-    <div className="flex flex-wrap items-center gap-4 rounded-xl border border-border bg-white/70 px-4 py-3 text-xs text-muted-foreground dark:border-blue-900/50 dark:bg-[hsl(var(--factory-hue)_52%_14%)]/80 print:hidden">
+    <div className="flex flex-wrap items-center gap-4 rounded-xl border border-border bg-white/70 px-4 py-3 text-xs text-muted-foreground dark:bg-[hsl(var(--factory-hue)_52%_14%)]/80 print:hidden">
       <span className="flex items-center gap-1.5">
         <span className="inline-flex items-center justify-center w-4 h-4 rounded-xs bg-success-soft text-success-soft-foreground text-[11px] font-bold">
           P

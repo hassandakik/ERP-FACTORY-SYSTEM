@@ -71,7 +71,7 @@ export function CodeBlock({ code, lang }: { code: string; lang: string }) {
           </button>
         </div>
       </div>
-      <pre className="overflow-x-auto p-3 text-xs font-mono bg-zinc-950 dark:bg-zinc-900 text-zinc-100 leading-relaxed m-0">
+      <pre className="overflow-x-auto p-3 text-xs font-mono bg-ink text-ink-foreground leading-relaxed m-0">
         <code>{code}</code>
       </pre>
       {showPreview && isPreviewable && (
@@ -180,8 +180,8 @@ function DiffRow({ line }: { line: DiffLine }) {
     <div
       className={cn(
         "px-3 py-px whitespace-pre",
-        line.type === "add" && "bg-green-950/40 dark:bg-green-900/30 text-green-300",
-        line.type === "remove" && "bg-red-950/40 dark:bg-red-900/30 text-red-300",
+        line.type === "add" && "bg-success-strong/40 text-success-on-ink",
+        line.type === "remove" && "bg-destructive-strong/40 text-destructive-on-ink",
         line.type === "same" && "text-muted-foreground"
       )}
     >

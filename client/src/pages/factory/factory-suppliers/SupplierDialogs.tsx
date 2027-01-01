@@ -1,3 +1,4 @@
+import { formatUsd } from "@/lib/moneyDisplay";
 import { SupplierFormDialog } from "./SupplierFormDialog";
 import { SupplierOtherDialogs } from "./SupplierOtherDialogs";
 import { SupplierPaymentFxDialogs } from "./SupplierPaymentFxDialogs";
@@ -106,7 +107,7 @@ export function SupplierDialogs({
         <DialogContent className="max-w-xl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Layers className="h-5 w-5 text-blue-500" />
+              <Layers className="h-5 w-5 text-brand-soft-foreground" />
               {mtNode("factory-suppliers.bulkFxSettlement2", { bulkFxBrokerName })}
             </DialogTitle>
             <DialogDescription>
@@ -170,12 +171,7 @@ export function SupplierDialogs({
                               })}
                             </div>
                             <div className="text-xs text-muted-foreground">
-                              ≈ $
-                              {formatNumber(parseFloat(t.toAmountUsd), {
-                                minimumFractionDigits: 2,
-                                maximumFractionDigits: 2,
-                              })}{" "}
-                              USD
+                              ≈ {formatUsd(parseFloat(t.toAmountUsd))} USD
                             </div>
                           </div>
                         </div>
@@ -233,11 +229,7 @@ function UsdEquivalentSection({
     <div className="flex justify-between text-sm">
       <span className="text-muted-foreground">{mt("factory-suppliers.usdEquivalent")}</span>
       <span className="font-semibold tabular-nums text-success-soft-foreground">
-        $
-        {formatNumber(parseFloat(bulkFxPreview.totalUsd || "0"), {
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 2,
-        })}
+        {formatUsd(parseFloat(bulkFxPreview.totalUsd || "0"))}
       </span>
     </div>
   );

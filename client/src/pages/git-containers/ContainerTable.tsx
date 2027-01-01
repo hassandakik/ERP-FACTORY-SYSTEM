@@ -59,7 +59,7 @@ export function ContainerTable({
     [containers, virtualRows.endIndex, virtualRows.startIndex]
   );
   return (
-    <div className="rounded-xl border border-border/80 bg-card h-full flex flex-col shadow-sm overflow-clip dark:border-violet-500/20">
+    <div className="rounded-xl border border-border/80 bg-card h-full flex flex-col shadow-sm overflow-clip">
       <div
         ref={virtualRows.scrollRef}
         data-horizontal-scroll="true"
