@@ -2,6 +2,8 @@ import type Decimal from "decimal.js";
 import * as schema from "@shared/schema";
 
 import { parseMoneyInput, toMoney } from "../../../lib/money";
+import type { OffloadSalesActor } from "../offload-suspended-sales/offloadSaleRefusal";
+import type { RestoredOffloadSales } from "../offload-suspended-sales/restoreOffloadSalesTx";
 
 export type ContainerOffloadLifecycleMode = "create-or-replace" | "replace-only";
 
@@ -34,6 +36,8 @@ export interface ContainerOffloadLifecycleInput {
   additionalCharges?: ContainerOffloadAdditionalCharge[];
   inventoryCostCorrections?: Array<{ stockItemId: number; correctRate: number }>;
   agentChargeLines?: ContainerOffloadAgentCharge[];
+  /** Who offloads; recorded on the POS sales this offload posts again. */
+  actor?: OffloadSalesActor;
 }
 
 export interface ContainerOffloadLifecycleResult {
@@ -42,6 +46,8 @@ export interface ContainerOffloadLifecycleResult {
   locationId: number;
   stockItemIds: number[];
   replacedExistingOffload: boolean;
+  /** The POS sales held by a reversal that this offload posted again. */
+  restoredSales: RestoredOffloadSales;
 }
 
 export class ContainerOffloadLifecycleError extends Error {

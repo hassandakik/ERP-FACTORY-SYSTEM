@@ -117,6 +117,20 @@ describe("ERP company", () => {
     expect(page.path()).toBe("/containers");
   });
 
+  it("says which POS sales of a reversed offload were posted again and which stayed optional", async () => {
+    const { page, onOpenChange } = renderOffload({
+      api: (api) => api.post(OFFLOAD, { id: 9, restoredSales: { restored: 1, stillOptional: 2 } }),
+    });
+    await choose(page, "select-location", "Warehouse");
+    await page.user.click(submit());
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    expect(
+      await screen.findByText(
+        "1 POS sale made optional by the reversal was posted again at the new cost. 2 POS sales could not be posted again and are still optional. Review them."
+      )
+    ).toBeInTheDocument();
+  });
+
   it("removes an extra charge, keeps the form on a refusal and sends nothing on cancel", async () => {
     const { page, onOpenChange } = renderOffload({
       api: (api) => api.post(OFFLOAD, respond(409, { message: "Container already received" })),

@@ -1,0 +1,7 @@
+{
+  "bump": "minor",
+  "created": "2027-01-01T22:15:20.828Z",
+  "changes": [
+    "Reversing a Trading container's offload now makes the POS sales of that container's stock optional, so they stop counting in sales, cash, stock and profit. Offloading the container again posts those sales back and recalculates their cost and profit from the new offload cost. Sales that cannot be changed, such as in a closed period or without enough stock, are left as they are and reported on screen."
+  ]
+}

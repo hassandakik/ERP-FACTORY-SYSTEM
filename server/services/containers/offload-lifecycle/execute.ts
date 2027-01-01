@@ -3,6 +3,7 @@ import { ContainerOffloadLifecycleInput, ContainerOffloadLifecycleResult, positi
 import type { OffloadCostCorrectionApprover } from "./assertOffloadCurrencyValuedTx";
 import { prepareContainerOffloadLifecycle } from "./prepareContainerOffloadLifecycle";
 import { persistContainerOffloadLifecycle } from "./persistContainerOffloadLifecycle";
+import { restoreOffloadSalesTx } from "../offload-suspended-sales/restoreOffloadSalesTx";
 export {
   OFFLOAD_BEFORE_CUTOVER_CODE,
   OFFLOAD_BEFORE_CUTOVER_MESSAGE,
@@ -75,9 +76,12 @@ export async function executeContainerOffloadLifecycleTx(
     tx,
     input
   );
+  // The stock is back: the POS sales a reversal held are posted again at the new cost.
+  const restoredSales = await restoreOffloadSalesTx(tx, { companyId: input.companyId, actor: input.actor ?? {} });
 
   return {
     offload,
+    restoredSales,
     companyId: input.companyId,
     locationId: input.locationId,
     stockItemIds: positiveIds(storedItems.map((item) => item.stockItemId)),

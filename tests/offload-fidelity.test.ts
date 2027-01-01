@@ -18,8 +18,8 @@
  *      30 → 60: the bales still on hand take their share into inventory, the
  *      sold share goes to COGS on STOCK-IN;
  *   5. suspending and restoring container 2 receives each line again at its
- *      stored value (not its 2dp rate); reversing container 2 takes back
- *      exactly what it moved;
+ *      stored value (not its 2dp rate); reversing container 2 makes the POS
+ *      sales of its items optional and takes back exactly what it moved;
  *   and the reconciliation is zero after every step.
  */
 import request from "supertest";
@@ -324,13 +324,16 @@ describe("offload fidelity under perpetual inventory", () => {
 
     const reversed = await agent.post(`/api/containers/${c2.containerId}/reverse-offload`).send({});
     expect(reversed.status, JSON.stringify(reversed.body)).toBeLessThan(300);
-    // A goes back short: 5 / 40.00 less the 10 / 65.00 the restored receipt moved.
-    expect(await stock(itemA)).toEqual(["-5.000", "-25.00"]);
+    // The reversal first makes optional the two POS sales of container 2's items dated from its
+    // offload day on (15 A and 10 B), so A does not go back short: 5 / 40.00 plus the 15 / 90.00
+    // the sale returns, less the 10 / 65.00 the restored receipt moved.
+    expect(reversed.body.heldSales).toEqual({ suspended: 2, leftPosted: 0 });
+    expect(await stock(itemA)).toEqual(["10.000", "65.00"]);
     const { rows: layers } = await pool.query(
       `SELECT qty::text AS q FROM inventory_negative_layers WHERE location_id = $1 AND stock_item_id = $2`,
       [ctx.locationId, itemA]
     );
-    expect(layers.map((layer) => layer.q)).toEqual(["5.000"]);
+    expect(layers.map((layer) => layer.q)).toEqual([]);
     expect(await journalLines(`STOCK-IN-${c2.containerId}`)).toEqual([]);
     await expectReconciled();
   }, 120_000);
