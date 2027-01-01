@@ -75,8 +75,8 @@ describe("Phase 10 Properties navigation and legacy compatibility", () => {
   it("uses selected-company role for developer and admin direct links, including query URLs", () => {
     expect(canNavigateProperties("/properties/settings", { role: "Developer" }, property)).toBe(false);
     expect(canNavigateProperties("/properties/settings", { role: "User" }, admin)).toBe(true);
-    expect(canNavigateProperties("/properties/accounting/open-items", { role: "Admin" }, admin)).toBe(false);
-    expect(canNavigateProperties("/properties/accounting/open-items", { role: "User" }, developer)).toBe(true);
+    expect(canNavigateProperties("/properties/accounting/toolbox", { role: "Admin" }, admin)).toBe(false);
+    expect(canNavigateProperties("/properties/accounting/toolbox", { role: "User" }, developer)).toBe(true);
     expect(canNavigateProperties("/properties/transfer", { role: "User" }, developer)).toBe(true);
     expect(
       canNavigateProperties("/properties/my-settings", { role: "ERP Tester" }, { ...property, role: "ERP Tester" })

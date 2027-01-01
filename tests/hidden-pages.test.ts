@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canNavigateProperties } from "../client/src/properties/config/propertiesNavigation";
+import { getPropertiesVisibleNavSections } from "../client/src/components/PropertiesSidebar";
 import { isFactoryPageUrlVisible } from "../client/src/components/factoryNavVisibility";
 import { getNavPath } from "../client/src/components/notificationsCenterPresentation";
 import { isErpNavigationItemVisible } from "../shared/erpNavigationPolicy";
@@ -27,8 +27,9 @@ describe("hidden pages", () => {
     for (const path of ["/factory/tickets", "/factory/cost-centers", "/factory/accounting/toolbox"])
       expect(isFactoryPageUrlVisible(path, { ...factory, role: "Developer" })).toBe(false);
     expect(isFactoryPageUrlVisible("/factory/accounts", { ...factory, role: "Developer" })).toBe(true);
-    const company = { companyType: "properties", role: "Developer" } as const;
-    expect(canNavigateProperties("/properties/accounting/toolbox", null, company)).toBe(false);
+    const properties = getPropertiesVisibleNavSections(true, true).flatMap((section) => section.items);
+    expect(properties.length).toBeGreaterThan(0);
+    expect(properties.filter((item) => isHiddenPage(item.url))).toEqual([]);
   });
 
   it("gives an old ticket notice no link", () => {

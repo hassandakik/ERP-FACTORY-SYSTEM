@@ -1,4 +1,3 @@
-import { isHiddenPage } from "@shared/hiddenPages";
 import { COMPANY_ROLE_NAMES, hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { Company } from "@/contexts/CompanyContext";
 import { PROPERTIES_NAVIGATION, type PropertiesCapability, type NavEntry } from "./propertiesNavigationHelpers";
@@ -89,7 +88,7 @@ export function canNavigateProperties(
   user: PropertiesSessionIdentity | null | undefined,
   company: Pick<Company, "companyType" | "role"> | null | undefined
 ): boolean {
-  const entry = isHiddenPage(path) ? undefined : findPropertiesNavigationEntry(path);
+  const entry = findPropertiesNavigationEntry(path);
   return entry ? canUsePropertiesCapability(entry.capability, user, company) : false;
 }
 

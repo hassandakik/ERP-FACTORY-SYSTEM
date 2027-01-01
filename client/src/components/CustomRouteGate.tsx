@@ -2,10 +2,11 @@ import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import { ReadOnlyRoleRouteGate } from "./ReadOnlyRoleRouteGate";
 import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useLocation } from "wouter";
+import { Redirect, useLocation } from "wouter";
 import { useCompany } from "@/contexts/CompanyContext";
 import { erpPageAccessQueryOptions } from "@/app/erpAccessQuery";
 import type { ErpFeatureAccess } from "@/app/erpAccess";
+import { isHiddenPage } from "@shared/hiddenPages";
 import { customRouteAllowed } from "@shared/customRoutePages";
 import { Button } from "@/components/ui/button";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -55,8 +56,17 @@ function NormalUserRouteGate({ children }: { children: ReactNode }) {
 
 export function WorkspacePermissionRouteGate({ role, children }: { role?: string | null; children: ReactNode }) {
   return (
-    <CustomRouteGate role={role}>
-      <ReadOnlyRoleRouteGate role={role}>{children}</ReadOnlyRoleRouteGate>
-    </CustomRouteGate>
+    <HiddenPageGate>
+      <CustomRouteGate role={role}>
+        <ReadOnlyRoleRouteGate role={role}>{children}</ReadOnlyRoleRouteGate>
+      </CustomRouteGate>
+    </HiddenPageGate>
   );
+}
+
+/** Old links to a page hidden for everyone lead to the workspace's first page. */
+function HiddenPageGate({ children }: { children: ReactNode }) {
+  const [location] = useLocation();
+  if (!isHiddenPage(location)) return <>{children}</>;
+  return <Redirect replace to={location.startsWith("/properties/") ? "/properties/dashboard" : "/tracking"} />;
 }

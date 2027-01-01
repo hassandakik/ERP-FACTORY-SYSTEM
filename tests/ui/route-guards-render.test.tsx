@@ -264,9 +264,14 @@ describe("ErpRoutes access guard", () => {
     "sends even a Developer away from the hidden page %s",
     async (path) => {
       const { ErpRoutes } = await import("@/routes/ErpRoutes");
-      const page = mountAt(path, <ErpRoutes user={{ role: "Developer" }} />, [
-        [["/api/my-erp-pages", 7], { fullAccess: true, pageKeys: [] }],
-      ]);
+      const { WorkspacePermissionRouteGate } = await import("@/components/CustomRouteGate");
+      const page = mountAt(
+        path,
+        <WorkspacePermissionRouteGate role="Developer">
+          <ErpRoutes user={{ role: "Developer" }} />
+        </WorkspacePermissionRouteGate>,
+        [[["/api/my-erp-pages", 7], { fullAccess: true, pageKeys: [] }]]
+      );
       expect(await screen.findByTestId("page-TrackingHub")).toBeInTheDocument();
       expect(page.memory.history.at(-1)).toBe("/tracking");
     }
