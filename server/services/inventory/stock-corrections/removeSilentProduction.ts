@@ -37,7 +37,7 @@ async function readEntry(tx: DbTransaction, entry: SilentEntry): Promise<Evidenc
     rows.length === entry.lines &&
     sumMoney(rows.map((row) => row.quantityDelta)).eq(entry.quantity) &&
     rows.every((row) => toMoney(row.valueDelta).isZero() && toMoney(row.quantityDelta).gt(0));
-  if (!reviewed) throw new Error("SILENT_ENTRY_CHANGED_SINCE_REVIEW");
+  if (!reviewed) throw new Error("silent-entry-changed-since-review");
   return rows;
 }
 
@@ -59,7 +59,8 @@ async function latestSaleSince(tx: DbTransaction, companyId: number, line: Evide
     )
     .orderBy(desc(vouchers.createdAt), desc(salesItems.id))
     .limit(1);
-  if (!sale || sale.line.valueMoved === null) throw new Error(`SILENT_ENTRY_NO_SALE_FOR_ITEM_${line.stockItemId}`);
+  if (!sale || sale.line.valueMoved === null)
+    throw new Error("silent-entry-no-sale-for-item", { cause: { id: line.stockItemId } });
   return sale.line;
 }
 
@@ -75,7 +76,7 @@ async function reverseMovementRecord(tx: DbTransaction, entry: SilentEntry, line
         eq(canonicalStockMovements.stockItemId, line.stockItemId ?? 0)
       )
     );
-  if (!original) throw new Error(`SILENT_ENTRY_NO_MOVEMENT_FOR_ITEM_${line.stockItemId}`);
+  if (!original) throw new Error("silent-entry-no-movement-for-item", { cause: { id: line.stockItemId } });
   await postStockMovementTx(
     tx,
     {
@@ -103,10 +104,11 @@ async function reverseMovementRecord(tx: DbTransaction, entry: SilentEntry, line
 /** Takes one line back out and returns what it left on an emptied item, which its last sale then carries. */
 async function removeLine(tx: DbTransaction, entry: SilentEntry, line: Evidence, actor: CorrectionActor) {
   const { stockItemId, locationId } = line;
-  if (!stockItemId || !locationId) throw new Error("SILENT_ENTRY_CHANGED_SINCE_REVIEW");
+  if (!stockItemId || !locationId) throw new Error("silent-entry-changed-since-review");
   const quantity = toMoney(line.quantityDelta).toNumber();
   const left = await reverseInventoryByExactValue(tx, locationId, stockItemId, quantity, 0, entry.companyId);
-  if (!left || toMoney(left.newQuantity).lt(0)) throw new Error(`SILENT_ENTRY_STOCK_ALREADY_USED_${stockItemId}`);
+  if (!left || toMoney(left.newQuantity).lt(0))
+    throw new Error("silent-entry-stock-already-used", { cause: { id: stockItemId } });
   const rest = toMoney(left.newTotalValue);
   if (!toMoney(left.newQuantity).isZero() || rest.isZero()) return new MoneyDecimal(0);
   const sale = await latestSaleSince(tx, entry.companyId, line, locationId);

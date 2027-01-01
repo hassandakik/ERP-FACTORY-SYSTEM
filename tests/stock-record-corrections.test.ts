@@ -123,11 +123,11 @@ describe("taking back a silent production entry without a cost", () => {
     await erpWorld(async (w) => {
       const { coat, pant, entry } = await silentEntry(w);
       await expect(db.transaction((tx) => removeSilentProductionTx(tx, { ...entry, lines: 3 }, actor))).rejects.toThrow(
-        "SILENT_ENTRY_CHANGED_SINCE_REVIEW"
+        "silent-entry-changed-since-review"
       );
       await w.q(`UPDATE inventory SET quantity = 0, total_value = 0 WHERE stock_item_id = $1`, [pant]);
       await expect(db.transaction((tx) => removeSilentProductionTx(tx, entry, actor))).rejects.toThrow(
-        "SILENT_ENTRY_STOCK_ALREADY_USED"
+        "silent-entry-stock-already-used"
       );
       expect(await held(w, coat)).toEqual([5, 100]);
     });

@@ -68,7 +68,11 @@ async function runCorrection({ name, companyId, reason, apply }: Correction) {
     );
     logger.info("STOCK_RECORD_CORRECTION_RESULT", { name, result });
   } catch (error) {
-    logger.error("STOCK_RECORD_CORRECTION_REFUSED", { name, error: getErrorMessage(error) });
+    logger.error("STOCK_RECORD_CORRECTION_REFUSED", {
+      name,
+      error: getErrorMessage(error),
+      cause: error instanceof Error ? error.cause : undefined,
+    });
   }
 }
 

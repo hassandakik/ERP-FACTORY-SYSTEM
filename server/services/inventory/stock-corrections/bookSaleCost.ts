@@ -21,7 +21,7 @@ export async function bookSaleCost(
   actor: CorrectionActor
 ) {
   const quantity = toMoney(line.quantity);
-  if (quantity.isZero()) throw new Error(`SALE_LINE_WITHOUT_QUANTITY_${line.id}`);
+  if (quantity.isZero()) throw new Error("sale-line-without-quantity", { cause: { id: line.id } });
   const total = toMoney(cost);
   const saved = {
     totalCost: total.toFixed(2),
