@@ -78,7 +78,7 @@ describe("the user list", () => {
     expect(await screen.findByTestId("row-user-u1")).toHaveTextContent("Amina Kamina");
     expect(screen.getByTestId("row-user-u1")).toHaveTextContent("ERP only");
     expect(screen.getByTestId("row-user-u1")).toHaveTextContent(/Custom — Factory: 1\/\d+/);
-    expect(screen.getByTestId("row-user-u2")).toHaveTextContent("ERP + Factory·Full access");
+    expect(screen.getByTestId("row-user-u2")).toHaveTextContent("ERP + FactoryFull access");
     expect(screen.getByTestId("row-user-u3")).toHaveTextContent("Not in this company");
   });
 

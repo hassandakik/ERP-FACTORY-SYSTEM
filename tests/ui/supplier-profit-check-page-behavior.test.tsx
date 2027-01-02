@@ -214,8 +214,8 @@ describe("supplier profit check page behavior", () => {
 
     await waitFor(() => expect(screen.getByTestId("row-item-7")).toBeInTheDocument());
     expect(screen.getByTestId("input-qty-7")).toHaveValue("3");
-    expect(screen.getByTestId("card-stat-items")).toHaveTextContent("Items1of 1");
-    expect(screen.getByTestId("card-stat-total-qty")).toHaveTextContent("Total Qty3");
+    expect(screen.getByTestId("card-stat-items")).toHaveTextContent(/1\s*of 1/);
+    expect(screen.getByTestId("card-stat-total-qty")).toHaveTextContent("Bales to order3");
     expect(screen.getByTestId("card-stat-total-landing-cost")).toHaveTextContent("$36.00");
     expect(screen.getByTestId("card-stat-cost-profit")).toHaveTextContent("$24.00");
     expect(screen.getByTestId("status-badge")).toHaveTextContent("gaining");

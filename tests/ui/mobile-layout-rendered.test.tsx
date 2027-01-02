@@ -258,7 +258,7 @@ describe("critical master/detail flows on phones", () => {
       panels.parentElement as HTMLElement,
       "flex-col max-md:h-[calc(var(--app-viewport-height)-7rem)] max-md:max-h-[calc(var(--app-viewport-height)-7rem)] max-md:min-h-0 max-md:overflow-hidden"
     );
-    expectSomeElement("w-64 shrink-0 max-md:w-full max-md:max-h-[min(36dvh,20rem)] max-md:flex-none");
-    expectSomeElement("flex-1 max-md:min-h-0 max-md:overflow-hidden");
+    expectSomeElement("w-72 shrink-0 max-md:w-full max-md:max-h-[min(36dvh,20rem)] max-md:flex-none");
+    expectSomeElement("flex-1 overflow-hidden max-md:min-h-0");
   });
 });

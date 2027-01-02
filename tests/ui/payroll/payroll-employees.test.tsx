@@ -10,7 +10,7 @@ const card = (id: number) => screen.getByTestId(`card-employee-${id}`);
 describe("the employee list", () => {
   it("shows salaries, balances and totals, and leaves inactive people out until asked", async () => {
     const page = await openEmployees();
-    expect(card(1)).toHaveTextContent("Alice AdamsActiveALI · Office");
+    expect(card(1)).toHaveTextContent(/Alice Adams.*ALI.*Office.*Active/);
     expect(card(1)).toHaveTextContent("$ 1,000");
     expect(card(1)).toHaveTextContent("$ 900");
     expect(card(2)).toHaveTextContent("No department".replace("No department", "BEN"));

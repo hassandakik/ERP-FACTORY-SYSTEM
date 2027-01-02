@@ -1,6 +1,7 @@
 import { posCatalog } from "@/i18n/catalog/pos";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { avatarColor } from "@/lib/avatars";
+import { formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { InventoryItem } from "./posTypes";
 
@@ -52,7 +53,7 @@ function StockLeft({ stock }: { stock: number }) {
   if (stock === 0) return <span className="text-xs font-semibold text-destructive">{t("pos.out")}</span>;
   return (
     <span className={cn("text-xs", stock < 10 ? "font-semibold text-warning-soft-foreground" : "text-foreground/70")}>
-      {t("pos.itemsLeft", { count: Math.round(stock).toLocaleString() })}
+      {t("pos.itemsLeft", { count: formatNumber(stock, { maximumFractionDigits: 0 }) })}
     </span>
   );
 }

@@ -270,7 +270,7 @@ describe("ERP payroll page behavior", () => {
   it("separates employee/worker views and drives deposit, withdrawal, statement, bonus, and edit state", async () => {
     render(<Payroll />);
 
-    expect(screen.getByRole("heading", { name: "Payroll Management" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Payroll" })).toBeInTheDocument();
     expect(screen.getByTestId("employee-count")).toHaveTextContent("1");
     expect(screen.getByTestId("worker-count")).toHaveTextContent("1");
     expect(screen.getByText("Advances cash 1")).toBeInTheDocument();

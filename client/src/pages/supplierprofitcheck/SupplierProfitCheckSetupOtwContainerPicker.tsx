@@ -227,6 +227,7 @@ export function ProfitSummary({ model }: { model: ProfitModel }) {
           title={t("supplierprofitcheck.itemsSelected")}
           value={String(summary.selectedCount)}
           hint={t("supplierprofitcheck.of", { totalItems: String(summary.totalItems) })}
+          data-testid="card-stat-items"
         />
         <StatCard
           filled
@@ -234,6 +235,7 @@ export function ProfitSummary({ model }: { model: ProfitModel }) {
           tone="info"
           title={t("supplierprofitcheck.balesToOrder")}
           value={summary.totalQty.toLocaleString()}
+          data-testid="card-stat-total-qty"
         />
         <StatCard
           filled
@@ -241,6 +243,7 @@ export function ProfitSummary({ model }: { model: ProfitModel }) {
           tone="warning"
           title={t("supplierprofitcheck.landingCostTotal")}
           value={formatDisplayUsd(summary.totalLandingCost, 2)}
+          data-testid="card-stat-total-landing-cost"
         />
         <StatCard
           filled
@@ -249,6 +252,7 @@ export function ProfitSummary({ model }: { model: ProfitModel }) {
           title={t("supplierprofitcheck.expectedProfit")}
           value={`${summary.totalCostProfit < 0 ? "-" : ""}${formatDisplayUsd(Math.abs(summary.totalCostProfit), 2)}`}
           hint={summary.costProfitPct != null ? `${formatFixed(Math.abs(summary.costProfitPct), 1)}%` : undefined}
+          data-testid="card-stat-cost-profit"
         />
       </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-1">

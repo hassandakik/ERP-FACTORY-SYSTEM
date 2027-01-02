@@ -13,11 +13,19 @@ function open(companyType: "erp" | "properties" = "erp", directoryOnly = false) 
   return renderPage(<StockQuery directoryOnly={directoryOnly} />, {
     route: companyType === "properties" ? "/properties/stock?tab=query" : "/stock?tab=query",
     company: { id: 9, companyType },
-    api: (api) =>
+    api: (api) => {
+      api.get("/api/stock-items/:id/details", {
+        inventoryLocations: [
+          { locationId: 3, locationName: "Warehouse", quantity: 12, averageRate: 5, totalValue: 60 },
+        ],
+        purchases: [],
+        sales: [],
+      });
       api.get(URL, ({ query }) => {
         if (query.has("headerField")) return { values: ["Active", "Inactive"], nextOffset: null };
         return { data: rows, page: 1, pageSize: 100, total: 2, totalPages: 1 };
-      }),
+      });
+    },
   });
 }
 
@@ -58,7 +66,8 @@ describe("Stock Query redacted directory", () => {
     await erp.user.click((await screen.findAllByText("Alpha Bale"))[0]);
     // A computer shows the details beside the list; the item's own page is one click further.
     expect(erp.path()).toBe("/stock?tab=query");
-    await erp.user.click(await screen.findByTestId("button-view-stock-item"));
+    expect(await screen.findByRole("cell", { name: "Warehouse" })).toBeInTheDocument();
+    await erp.user.click(screen.getByTestId("button-view-stock-item"));
     expect(erp.path()).toBe("/stock-query/1");
     erp.unmount();
 

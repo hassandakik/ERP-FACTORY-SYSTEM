@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { screen, within } from "@testing-library/react";
 import { respond } from "../pageHarness";
-import { ACCOUNTS, INDIRECT, openAnalytics, rowText, section } from "./analyticsPage";
+import { ACCOUNTS, INDIRECT, findAccount, openAnalytics, rowText, section } from "./analyticsPage";
 
 afterEach(() => vi.restoreAllMocks());
 const total = () => screen.getByTestId("analytics-expense-period-total").textContent;
@@ -13,7 +13,7 @@ describe("expense sections", () => {
     const accounts = ACCOUNTS.map((a) => (a.accountId === 51 ? { ...a, accountId: 52, name: "Salary - Ann" } : a));
     const open = vi.spyOn(window, "open").mockReturnValue(null);
     const page = openAnalytics({ api: (api) => api.get("/api/accounts/all", accounts) });
-    await screen.findByText("Buildings");
+    await findAccount("Buildings");
     await section(page, "expenses");
     expect(await screen.findByText("Freight")).toBeInTheDocument();
     expect(total()).toBe("$350");

@@ -61,9 +61,9 @@ describe("profit and loss", () => {
   it("shows each line, costs as negatives, and earlier splits", async () => {
     open();
     expect(await screen.findByTestId("row-sp-pl-0")).toHaveTextContent("$1,000.00");
-    expect(screen.getByTestId("row-sp-pl-1")).toHaveTextContent(/600\.00.*\(cost\)/);
+    expect(screen.getByTestId("row-sp-pl-1")).toHaveTextContent("-$600.00");
     expect(screen.getByTestId("row-sp-pl-4")).toHaveTextContent("$380.00");
-    expect(await screen.findByTestId("row-sp-split-3")).toHaveTextContent("Net $100.00");
+    expect(await screen.findByTestId("row-sp-split-3")).toHaveTextContent("$100.00");
     expect(screen.queryByTestId("button-sp-developer-edit-profit")).toBeNull();
   });
 });

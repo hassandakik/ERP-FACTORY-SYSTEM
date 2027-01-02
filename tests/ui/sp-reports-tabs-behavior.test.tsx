@@ -102,7 +102,7 @@ describe("Supplier Partner Reports tabs", () => {
     const { month, from, to } = currentMonth();
     expect(mocks.requested).toContain(`/api/sp/report/profit?startDate=${from}&endDate=${to}`);
     expect(screen.getByTestId("quick-monthly-close")).toHaveTextContent(month);
-    expect(screen.getByTestId("row-sp-split-4")).toHaveTextContent("2026-09");
+    expect(screen.getByTestId("row-sp-split-4")).toHaveTextContent("September 2026");
     // An approved correction is shown inside Gross Profit, never as its own
     // Other Income / (Expense) row.
     const rows = screen.getAllByTestId(/^row-sp-pl-/).map((row) => row.querySelector("span")?.textContent);

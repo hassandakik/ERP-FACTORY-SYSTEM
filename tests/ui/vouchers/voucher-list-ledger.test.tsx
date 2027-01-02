@@ -30,7 +30,7 @@ const cellsOf = (row: HTMLElement) =>
 describe("Ledger vouchers", () => {
   it("asks for the month's postings for the account in the URL", async () => {
     const page = openLedger();
-    expect(await screen.findByText("Ledger: Shop Cash")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Shop Cash" })).toBeInTheDocument();
     const [call] = page.api.callsTo("GET", "/api/reports/ledger-vouchers/:accountId/:year/:month");
     expect(call.path).toBe("/api/reports/ledger-vouchers/31/2026/11");
     expect(Object.fromEntries(call.query)).toEqual({ startDate: "2026-11-01", endDate: "2026-11-30" });
@@ -84,7 +84,7 @@ describe("Ledger vouchers", () => {
     const retry = await screen.findByRole("button", { name: "Try again" });
     page.api.get("/api/reports/ledger-vouchers/:accountId/:year/:month", ledgerMonth());
     await page.user.click(retry);
-    expect(await screen.findByText("Ledger: Shop Cash")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Shop Cash" })).toBeInTheDocument();
   });
 
   it("opens a posting's voucher in a new tab", async () => {

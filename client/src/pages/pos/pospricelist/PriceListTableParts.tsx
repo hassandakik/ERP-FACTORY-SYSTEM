@@ -179,8 +179,21 @@ export function StatsBar({ model }: { model: PosPriceListModel }) {
         title={t("pos.itemsPriced")}
         value={locationPricedList.length - unpricedCount}
       />
-      <StatCard filled tone="destructive" icon={Tag} title={t("pos.withoutPrice")} value={unpricedCount} />
-      <StatCard filled icon={Layers} title={t("pos.allItemsListed")} value={locationPricedList.length} />
+      <StatCard
+        filled
+        tone="destructive"
+        icon={Tag}
+        title={t("pos.withoutPrice")}
+        value={unpricedCount}
+        data-testid="card-price-list-unpriced"
+      />
+      <StatCard
+        filled
+        icon={Layers}
+        title={t("pos.allItemsListed")}
+        value={locationPricedList.length}
+        data-testid="card-price-list-items"
+      />
     </div>
   );
 }

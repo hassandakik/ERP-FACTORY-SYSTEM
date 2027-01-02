@@ -83,6 +83,11 @@ export type AnalyticsPage = ReturnType<typeof openAnalytics>;
 
 export const section = (page: AnalyticsPage, key: string) => page.user.click(screen.getByTestId(`tab-${key}`));
 
+/** An account's name in the section's table; the chart above the table shows the largest ones too. */
+export async function findAccount(name: string) {
+  return within(await screen.findByRole("table")).findByText(name);
+}
+
 /** The table row with this name, as "cell | cell | …". */
 export function rowText(name: string | RegExp, scope: HTMLElement = document.body) {
   return within(within(scope).getByRole("row", { name }))

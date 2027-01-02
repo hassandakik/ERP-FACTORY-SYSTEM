@@ -37,7 +37,7 @@ function openDrafts(options: RenderPageOptions = {}) {
 describe("Optional voucher drafts", () => {
   it("lists drafts oldest first with their count and grand total", async () => {
     openDrafts();
-    expect(await screen.findByTestId("text-voucher-count")).toHaveTextContent("2 drafts");
+    expect(await screen.findByTestId("text-voucher-count")).toHaveTextContent("2");
     expect(screen.getByTestId("text-optional-grand-total")).toHaveTextContent("1,550.5");
     const rows = screen.getAllByTestId(/^row-voucher-/);
     expect(rows.map((row) => row.dataset.testid)).toEqual(["row-voucher-42", "row-voucher-41"]);

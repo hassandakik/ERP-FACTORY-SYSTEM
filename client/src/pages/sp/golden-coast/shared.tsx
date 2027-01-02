@@ -4,7 +4,7 @@
  * The request id, money and error text, readiness banner and cache invalidation
  * the monthly close uses.
  */
-import { interfaceLocale } from "@/lib/format/formatSettings";
+import { formatDatePattern } from "@/lib/format";
 import { formatUsd } from "@/lib/moneyDisplay";
 import { AlertTriangle, CheckCircle2, Loader2 } from "lucide-react";
 import { SpMessage, spText } from "@/i18n/catalog/sp";
@@ -21,13 +21,7 @@ export function makeRequestId(prefix: string): string {
 
 /** A `2026-12` period as its month name and year. */
 export function monthLabel(periodMonth: string): string {
-  const [year, month] = periodMonth.split("-").map(Number);
-  if (!year || !month) return periodMonth;
-  return new Date(Date.UTC(year, month - 1, 1)).toLocaleDateString(interfaceLocale(), {
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  });
+  return /^\d{4}-\d{2}$/.test(periodMonth) ? formatDatePattern(`${periodMonth}-01`, "MMMM yyyy") : periodMonth;
 }
 
 export function money(value: unknown): string {

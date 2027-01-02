@@ -113,13 +113,16 @@ describe("Properties Stock navigation", () => {
     company.current = { id: 9, companyType: "properties", role: "Owner" };
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () =>
-        Response.json({ data: [{ id: 5, code: "SACK", name: "Sacks", active: true }], total: 1, totalPages: 1 })
+      vi.fn(async (url: RequestInfo | URL) =>
+        String(url).includes("/details")
+          ? Response.json({ inventoryLocations: [], purchases: [], sales: [] })
+          : Response.json({ data: [{ id: 5, code: "SACK", name: "Sacks", active: true }], total: 1, totalPages: 1 })
       )
     );
     const user = userEvent.setup();
     const memory = mountAt("/properties/stock?tab=query", <StockQuery />);
     await user.click((await screen.findAllByText("Sacks"))[0]);
+    await user.click(await screen.findByTestId("button-view-stock-item"));
     await waitFor(() => expect(memory.history.at(-1)).toBe("/properties/stock-query/5"));
   });
 

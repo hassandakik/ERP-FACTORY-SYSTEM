@@ -10,6 +10,7 @@ import { screen, within } from "@testing-library/react";
 import { vi } from "vitest";
 import Analytics from "@/pages/analytics/Analytics";
 import { renderPage } from "../pageHarness";
+import { DIRECT, INDIRECT } from "./analyticsPage";
 import { emulateViewport } from "../viewport";
 
 class OffscreenIntersectionObserver implements IntersectionObserver {
@@ -74,7 +75,9 @@ afterEach(() => vi.unstubAllGlobals());
 async function openContainerReport() {
   const page = renderPage(<Analytics />, {
     route: "/analytics",
-    api: (api) =>
+    api: (api) => {
+      api.get("/api/reports/net-profit-statement/direct-expenses", DIRECT);
+      api.get("/api/reports/net-profit-statement/indirect-expenses", INDIRECT);
       api.get("/api/reports/containers", {
         containers,
         summary: {
@@ -85,7 +88,8 @@ async function openContainerReport() {
           totalOffloadingCharges: total("offloadingCharges"),
           totalContainerCost: total("totalContainerCost"),
         },
-      }),
+      });
+    },
   });
   await page.user.click(await screen.findByTestId("tab-containers"));
   await screen.findByText(`TOTALS (${N} containers)`);
