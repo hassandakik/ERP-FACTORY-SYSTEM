@@ -7,8 +7,8 @@ import {
   applyQuickAdjustmentCoreTx,
   planQuickAdjustmentCoreTx,
   QuickAdjustmentInvariantError,
-  type QuickAdjustmentPlanInput,
 } from "../server/services/inventory/inventoryQuickAdjustCore";
+import type { QuickAdjustmentPlanInput } from "../server/services/inventory/quickAdjustmentPlanTypes";
 import { startPerpetualInventory } from "./helpers/characterizationStock";
 import { failStatements, stockRows } from "./helpers/money99bStock";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
@@ -132,6 +132,42 @@ describe("planning a quick stock adjustment", () => {
 });
 
 describe("saving a quick stock adjustment", () => {
+  it.each([
+    { zone: null, day: "2027-01-02" },
+    { zone: "America/New_York", day: "2027-01-01" },
+  ])("books a late evening adjustment on the company's own day (zone $zone)", async ({ zone, day }) => {
+    await withFactoryWorld(
+      async (w) => {
+        const s = await adjustWorld(w);
+        await startPerpetualInventory(w);
+        await w.q("DELETE FROM company_settings WHERE company_id = $1", [w.companyId]);
+        if (zone) await w.q("INSERT INTO company_settings (company_id, timezone) VALUES ($1, $2)", [w.companyId, zone]);
+        await db.transaction((tx) =>
+          applyQuickAdjustmentCoreTx(tx, {
+            companyId: w.companyId,
+            stockItem: { id: s.shirts, code: "SHIRTS" },
+            location: { id: w.locationId, name: "Yard" },
+            direction: "add",
+            quantity: "5",
+            actor: { userId: "tester", username: "tester" },
+            operationId: "late-evening",
+            // 00:30 on 2 January in Beirut, still 1 January in UTC and in New York.
+            occurredAt: "2027-01-01T22:30:00.000Z",
+            allowNegative: false,
+          })
+        );
+        const booked = await w.q(
+          `SELECT v.voucher_date::text AS voucher, m.movement_date::text AS movement
+             FROM vouchers v JOIN inventory_value_movements m ON m.company_id = v.company_id AND m.source_id = 'late-evening'
+            WHERE v.company_id = $1 AND v.voucher_number LIKE '%-late-evening'`,
+          [w.companyId]
+        );
+        expect(booked).toEqual([{ voucher: day, movement: day }]);
+      },
+      { companyType: "erp" }
+    );
+  });
+
   it("refuses a quantity below a thousandth and changes nothing", async () => {
     await withFactoryWorld(
       async (w) => {

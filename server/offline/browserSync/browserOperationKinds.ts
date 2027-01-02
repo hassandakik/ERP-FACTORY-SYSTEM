@@ -1,3 +1,5 @@
+import { businessDayOf } from "../../lib/dateUtils";
+import { browserPartyOperations } from "./browserPartyOperations";
 import { decimalOrNull, positiveId, browserStockOperations } from "./browserStockOperations";
 /**
  * Standalone browser offline mode (Phase 13–15): the business operations a
@@ -11,10 +13,12 @@ import { decimalOrNull, positiveId, browserStockOperations } from "./browserStoc
  * figure (prices, costs, balances).
  */
 import { randomUUID } from "node:crypto";
-import { PHASE9_CUSTOMER_CREATE_KIND, phase9CustomerCreateEnvelope } from "../../edge/customerCreateEnvelope.mjs";
-import { PHASE9_SUPPLIER_CREATE_KIND, phase9SupplierCreateEnvelope } from "../../edge/supplierEnvelope.mjs";
 import { PHASE9_FACTORY_REQUEST_KIND, phase9FactoryRequestEnvelope } from "../../edge/factoryRequestEnvelope.mjs";
-import { parseBrowserFactoryScan, BROWSER_RENT_RECEIPT_KIND, parseBrowserRentalReceipt } from "@shared/browserTransactionInput";
+import {
+  parseBrowserFactoryScan,
+  BROWSER_RENT_RECEIPT_KIND,
+  parseBrowserRentalReceipt,
+} from "@shared/browserTransactionInput";
 import { PHASE9_RECEIVING_KIND, phase9ReceivingEnvelope } from "../../edge/receivingEnvelope.mjs";
 import { inventoryMoney, inventoryQuantity } from "../../lib/inventoryMath";
 import { toMoney } from "../../lib/money";
@@ -24,14 +28,14 @@ import { PHASE9_JOURNAL_KIND, phase9JournalEnvelope } from "../../edge/journalEn
 import { PHASE9_PURCHASE_VOUCHER_KIND, PHASE9_SALES_VOUCHER_KIND } from "../../edge/accountingVoucherEnvelope.mjs";
 import { PHASE9_POS_SALE_KIND, phase9PosSaleEnvelope } from "../../edge/posSaleEnvelope.mjs";
 import {
-    BrowserOperationRefusal,
-    body,
-    day,
-    textOrNull,
-    browserInvoiceNumber,
-    accountingVoucherKind,
-    type Body,
-    type BrowserOperationKind,
+  BrowserOperationRefusal,
+  body,
+  day,
+  textOrNull,
+  browserInvoiceNumber,
+  accountingVoucherKind,
+  type Body,
+  type BrowserOperationKind,
 } from "./browserOperationKindsHelpers.ts";
 export {
   BROWSER_LOCAL_REF_BASE,
@@ -111,51 +115,26 @@ export const BROWSER_OPERATION_KINDS: Readonly<Record<string, BrowserOperationKi
   // voucher on the protected central path (USD, active, client request id).
   [PHASE9_SALES_VOUCHER_KIND]: accountingVoucherKind("Sales"),
   [PHASE9_PURCHASE_VOUCHER_KIND]: accountingVoucherKind("Purchase"),
-  // Ordinary master-data creates. Desktop continues to send completed envelopes.
-  [PHASE9_CUSTOMER_CREATE_KIND]: {
-    stream: "payments", route: { method: "POST", path: "/api/customers" }, browserOnly: true,
-    build(raw, { actor, operationId, localRef, capturedAt }) {
-      const input = body(raw);
-      return phase9CustomerCreateEnvelope({
-        requestId: operationId, companyId: actor.companyId, actorUserId: actor.userId,
-        actorUsername: actor.username, businessDate: capturedAt.slice(0,10),
-        localCustomerId: localRef, localLedgerAccountId: null,
-        customer: {
-          legalName: String(input.legalName ?? "").trim(), phone: textOrNull(input.phone),
-          openingBalance: "0", openingBalanceSide: input.openingBalanceSide === "Cr" ? "Cr" : "Dr",
-          active: input.active !== false, ledgerAccountId: null,
-          statementNote: textOrNull(input.statementNote), paymentTermsDays: input.paymentTermsDays == null ? null : Number(input.paymentTermsDays),
-        },
-      });
-    },
-  },
-  [PHASE9_SUPPLIER_CREATE_KIND]: {
-    stream: "payments", route: { method: "POST", path: "/api/suppliers" }, browserOnly: true,
-    build(raw, { actor, operationId, localRef, capturedAt }) {
-      const input = body(raw);
-      return phase9SupplierCreateEnvelope({
-        requestId: operationId, companyId: actor.companyId, actorUserId: actor.userId,
-        actorUsername: actor.username, businessDate: capturedAt.slice(0,10), localSupplierId: localRef,
-        supplier: {
-          legalName: String(input.legalName ?? "").trim(), code: null, email: textOrNull(input.email),
-          phone: textOrNull(input.phone), address: textOrNull(input.address), taxId: textOrNull(input.taxId),
-          paymentTerms: textOrNull(input.paymentTerms), active: input.active !== false, openingBalance: "0",
-        },
-      });
-    },
-  },
+  ...browserPartyOperations,
   // Browser-only receipt. Its private input is not part of LAN/PC authority.
   [BROWSER_RENT_RECEIPT_KIND]: {
-    stream: "payments", route: { method: "POST", path: "/api/offline/queue/properties-rent-receipt" }, browserOnly: true,
+    stream: "payments",
+    route: { method: "POST", path: "/api/offline/queue/properties-rent-receipt" },
+    browserOnly: true,
     build(raw, { actor, operationId, localRef }) {
       const receipt = parseBrowserRentalReceipt(raw);
       if (receipt.companyId !== actor.companyId || receipt.clientRequestId.toLowerCase() !== operationId) {
         throw new BrowserOperationRefusal("OFFLINE_SCOPE_MISMATCH");
       }
       return {
-        kind: BROWSER_RENT_RECEIPT_KIND, requestId: operationId, companyId: actor.companyId,
-        actorUserId: actor.userId, actorUsername: actor.username, businessDate: receipt.paymentDate,
-        localRef, receipt: { ...receipt, clientRequestId: operationId },
+        kind: BROWSER_RENT_RECEIPT_KIND,
+        requestId: operationId,
+        companyId: actor.companyId,
+        actorUserId: actor.userId,
+        actorUsername: actor.username,
+        businessDate: receipt.paymentDate,
+        localRef,
+        receipt: { ...receipt, clientRequestId: operationId },
       };
     },
   },
@@ -167,24 +146,35 @@ export const BROWSER_OPERATION_KINDS: Readonly<Record<string, BrowserOperationKi
     build(raw, { actor, operationId, localRef }) {
       const input = body(raw);
       if (!Array.isArray(input.additionalCharges)) throw new BrowserOperationRefusal("OFFLINE_BROWSER_INPUT_INVALID");
-      const ref = (value: unknown) => value == null ? null : positiveId(value, "OFFLINE_BROWSER_ACCOUNT_INVALID");
+      const ref = (value: unknown) => (value == null ? null : positiveId(value, "OFFLINE_BROWSER_ACCOUNT_INVALID"));
       const money = (value: unknown) => toMoney(String(value)).toFixed();
       return phase9ReceivingEnvelope({
-        companyId: actor.companyId, actorUserId: actor.userId, actorUsername: actor.username,
-        requestId: operationId, localOffloadId: localRef,
+        companyId: actor.companyId,
+        actorUserId: actor.userId,
+        actorUsername: actor.username,
+        requestId: operationId,
+        localOffloadId: localRef,
         containerId: positiveId(input.containerId, "OFFLINE_BROWSER_INPUT_INVALID"),
         locationId: positiveId(input.locationId, "OFFLINE_BROWSER_LOCATION_INVALID"),
-        offloadDate: day(input.offloadDate, ""), mode: "create",
+        offloadDate: day(input.offloadDate, ""),
+        mode: "create",
         // Browser replay interprets this immutable envelope field as the full
         // prepared PO/cost fingerprint, NOT the LAN quantity-only digest.
         lineDigest: String(input.receivingFingerprint ?? ""),
         offload: {
-          duties: money(input.duties), dutiesAccountId: ref(input.dutiesAccountId),
-          transportFees: money(input.transportFees), transportAccountId: ref(input.transportAccountId),
-          officeCharges: "0", officeChargesAccountId: null, officeChargesCashAccountId: null,
-          transferCharges: "0", inventoryCostCorrections: [], agentChargeLines: [],
-          additionalCharges: (input.additionalCharges as Body[]).map(line => ({
-            description: String(line.description ?? ""), amount: money(line.amount),
+          duties: money(input.duties),
+          dutiesAccountId: ref(input.dutiesAccountId),
+          transportFees: money(input.transportFees),
+          transportAccountId: ref(input.transportAccountId),
+          officeCharges: "0",
+          officeChargesAccountId: null,
+          officeChargesCashAccountId: null,
+          transferCharges: "0",
+          inventoryCostCorrections: [],
+          agentChargeLines: [],
+          additionalCharges: (input.additionalCharges as Body[]).map((line) => ({
+            description: String(line.description ?? ""),
+            amount: money(line.amount),
             ledgerAccountId: positiveId(line.ledgerAccountId, "OFFLINE_BROWSER_ACCOUNT_INVALID"),
           })),
         },
@@ -204,10 +194,21 @@ export const BROWSER_OPERATION_KINDS: Readonly<Record<string, BrowserOperationKi
       const route = daily ? "/api/factory/daily-bale-scans" : "/api/factory/dispatch-truck-rides/:id/scan-bale";
       const path = daily ? route : `/api/factory/dispatch-truck-rides/${input.rideId}/scan-bale`;
       return phase9FactoryRequestEnvelope({
-        requestId: operationId, companyId: actor.companyId, factoryCompanyId: actor.companyId,
-        actorUserId: actor.userId, actorUsername: actor.username, businessDate: input.businessDate,
-        method: "POST", route, path, query: "", headers: {}, bodyJson: JSON.stringify(input),
-        localRef, localRefs: [], writes: [],
+        requestId: operationId,
+        companyId: actor.companyId,
+        factoryCompanyId: actor.companyId,
+        actorUserId: actor.userId,
+        actorUsername: actor.username,
+        businessDate: input.businessDate,
+        method: "POST",
+        route,
+        path,
+        query: "",
+        headers: {},
+        bodyJson: JSON.stringify(input),
+        localRef,
+        localRefs: [],
+        writes: [],
       });
     },
   },
@@ -245,7 +246,7 @@ export const BROWSER_OPERATION_KINDS: Readonly<Record<string, BrowserOperationKi
         requestId: operationId,
         currency,
         exchangeRate: currency === "USD" ? null : String(input.exchangeRate),
-        voucherDate: day(input.voucherDate, capturedAt.slice(0, 10)),
+        voucherDate: day(input.voucherDate, businessDayOf(capturedAt)),
         notes: textOrNull(input.notes),
         items: (input.items as Body[]).map((item) => ({
           stockItemId: positiveId(item.stockItemId, "OFFLINE_BROWSER_ITEM_INVALID"),

@@ -1,3 +1,4 @@
+import { companyBusinessDayOf } from "../accounting/companyBusinessDate";
 import { utcToday } from "../../lib/dateUtils";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { companies, glInventoryCutovers, inventory, ledgerAccounts, locations, stockItems } from "@shared/schema";
@@ -14,6 +15,11 @@ import {
 import { writeAuditEvent } from "../audit";
 import { InventoryRouteError } from "./inventoryErrors";
 import type { InventoryAuditActor } from "./inventoryInput";
+import type {
+  QuickAdjustmentPlanInput,
+  QuickAdjustmentPlanReady,
+  QuickAdjustmentPlanResult,
+} from "./quickAdjustmentPlanTypes";
 import { parseMoneyInput, toMoney } from "../../lib/money";
 import { costMemory, issueOutcome, receiptOutcome } from "../../inventoryHelperReceiptOutcome";
 import { money, toDecimal } from "../../inventoryHelperCreateNegativeLayer";
@@ -43,45 +49,6 @@ export interface QuickAdjustmentCoreResult {
   normalizedQuantity: string;
   movementId: number;
 }
-
-export interface QuickAdjustmentPlanInput {
-  companyId: number;
-  stockItemId: number;
-  locationId: number;
-  direction: "add" | "subtract";
-  quantity: number | string;
-  businessDate: string;
-}
-
-export interface QuickAdjustmentPlanReady {
-  status: "ready";
-  stockItem: { id: number; code: string };
-  location: { id: number; name: string };
-  beforeQuantity: string;
-  afterQuantity: string;
-  beforeValue: string;
-  afterValue: string;
-  valueDelta: string;
-  journal: null | {
-    inventoryAccountId: number;
-    adjustmentAccountId: number;
-    amount: string;
-    inventorySide: "debit" | "credit";
-  };
-}
-
-export type QuickAdjustmentPlanResult =
-  | QuickAdjustmentPlanReady
-  | {
-      status: "blocked";
-      code:
-        | "invalid_location"
-        | "invalid_item"
-        | "invalid_period"
-        | "insufficient_stock"
-        | "invalid_account"
-        | "unsupported_workflow";
-    };
 
 /** Thrown when a subtraction would take this location's stock below zero. */
 /** An internal invariant broke (a machine code, never shown to users verbatim). */
@@ -199,7 +166,7 @@ export async function applyQuickAdjustmentCoreTx(
     companyId,
     sourceType: "quick-adjust",
     sourceId: input.operationId,
-    date: input.occurredAt.slice(0, 10),
+    date: await companyBusinessDayOf(companyId, input.occurredAt, tx),
     reference: `${stockItem.code} @ ${location.name}`,
     lines: [inventoryMovementLine(adjustment, { stockItemId: stockItem.id, locationId: location.id })],
     offsetAccountCode: "INVENTORY_ADJUSTMENT",

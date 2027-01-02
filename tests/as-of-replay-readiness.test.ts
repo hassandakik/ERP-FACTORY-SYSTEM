@@ -41,10 +41,11 @@ import { createPurchaseOrder } from "../server/storage/containers-store/purchase
 import { deleteAuditLogRowsForTests } from "./helpers/auditLogCleanup";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
 import { defined } from "@shared/defined";
+import { businessToday } from "../server/lib/dateUtils";
 
 const TEST_PREFIX = "w15a";
 const day = (offset: number) => {
-  const date = new Date();
+  const date = new Date(`${businessToday()}T00:00:00Z`);
   date.setUTCDate(date.getUTCDate() + offset);
   return date.toISOString().slice(0, 10);
 };

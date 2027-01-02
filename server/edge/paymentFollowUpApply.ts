@@ -17,6 +17,7 @@
  *   transfer leg (PHASE9_PAYMENT_INTERCOMPANY), a closed period, or any other
  *   refusal of the posting code can only be rejected.
  */
+import { companyBusinessDayOf } from "../services/accounting/companyBusinessDate";
 import { NO_BACK_OFFICE_WRITE_ROLES } from "@shared/roleGroups";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { PoolClient } from "pg";
@@ -226,7 +227,7 @@ async function applyDelete(client: Queryable, event: Phase9PaymentDeleteEvent, c
       companyId: event.companyId,
       voucher,
       occurredAt,
-      asOfDate: occurredAt.slice(0, 10),
+      asOfDate: await companyBusinessDayOf(event.companyId, occurredAt, txOf(client)),
       actor: { userId: event.actorUserId, username: p.actorUsername },
       retirementActor: { userId: event.actorUserId, username: p.actorUsername },
     });
