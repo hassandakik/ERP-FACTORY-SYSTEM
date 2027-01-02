@@ -142,14 +142,12 @@ export async function restoreGoldenCoastOffloadSalesTx(
 /** Marks the container offloaded, then posts again the sales its reversed offload was holding. */
 export async function completeGoldenCoastOffloadTx(
   tx: DbTransaction,
-  offload: { companyId: number; containerId: number; actor: PostingActor }
+  offload: { companyId: number; containerId: number },
+  actor: PostingActor
 ): Promise<RestoredOffloadSales> {
   await tx
     .update(spContainers)
     .set({ status: "offloaded" })
     .where(and(eq(spContainers.id, offload.containerId), eq(spContainers.companyId, offload.companyId)));
-  return restoreGoldenCoastOffloadSalesTx(tx, {
-    companyId: offload.companyId,
-    actor: offloadSalesActor(offload.actor),
-  });
+  return restoreGoldenCoastOffloadSalesTx(tx, { companyId: offload.companyId, actor: offloadSalesActor(actor) });
 }

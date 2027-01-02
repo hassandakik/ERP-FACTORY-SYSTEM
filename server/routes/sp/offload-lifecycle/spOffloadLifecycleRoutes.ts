@@ -120,19 +120,16 @@ export function registerSpOffloadLifecycleRoutes(app: Express): void {
           `)
               ).rows;
 
-          const reversalVoucherIds: number[] = [];
-          const goldenCoast = gcJournal
-            ? await reverseGoldenCoastOffloadTx(tx, {
-                companyId,
-                offloadId,
-                voucher: gcJournal,
-                lots: movements,
-                reversalDate,
-                reason,
-                actor: actorFromRequest(req),
-              })
-            : null;
-          if (goldenCoast) reversalVoucherIds.push(goldenCoast.reversalVoucherId);
+          const goldenCoast = await reverseGoldenCoastOffloadTx(tx, {
+            companyId,
+            offloadId,
+            voucher: gcJournal,
+            lots: movements,
+            reversalDate,
+            reason,
+            actor: actorFromRequest(req),
+          });
+          const reversalVoucherIds: number[] = [...goldenCoast.reversalVoucherIds];
           for (const originalVoucherId of gcJournal ? [] : originalVoucherIds) {
             reversalVoucherIds.push(
               await createExactVoucherReversal(tx, {
@@ -210,7 +207,7 @@ export function registerSpOffloadLifecycleRoutes(app: Express): void {
             reversedMovementCount: movements.length,
             originalVoucherIds,
             reversalVoucherIds,
-            heldSales: goldenCoast?.heldSales ?? null,
+            heldSales: goldenCoast.heldSales,
           };
         });
 

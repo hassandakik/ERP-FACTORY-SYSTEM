@@ -230,11 +230,7 @@ async function handleOffload(req: Request, res: Response): Promise<void> {
           sourceVoucherId: Number(posted.voucher.id),
         });
       }
-      const restoredSales = await completeGoldenCoastOffloadTx(tx, {
-        companyId: selectedCompany,
-        containerId: offloadInput.containerId,
-        actor,
-      });
+      const restoredSales = await completeGoldenCoastOffloadTx(tx, offloadInput, actor);
       return { offload, movements: movementRows, posting: posted, plan, restoredSales, replayed: false };
     });
     res.json(result);

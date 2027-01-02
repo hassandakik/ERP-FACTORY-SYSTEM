@@ -18,8 +18,8 @@ import { holdGoldenCoastOffloadSalesTx } from "./holdGoldenCoastOffloadSalesTx";
 export interface GoldenCoastOffloadReversal {
   companyId: number;
   offloadId: number;
-  /** The offload's own journal, already verified. */
-  voucher: typeof vouchers.$inferSelect;
+  /** The offload's own journal, already verified; null for an offload that is not Golden Coast's. */
+  voucher: typeof vouchers.$inferSelect | null;
   lots: (typeof spStockMovements.$inferSelect)[];
   reversalDate: string;
   reason: string;
@@ -82,12 +82,17 @@ async function assertStockNotHeldByPostedSalesTx(
   }
 }
 
-/** Returns the mirror journal's id and what happened to the till sales of the container's stock. */
+/**
+ * Returns the mirror journal and what happened to the till sales of the
+ * container's stock. An offload that is not Golden Coast's is left to its own
+ * reversal: nothing is posted here and no sales are held.
+ */
 export async function reverseGoldenCoastOffloadTx(
   tx: DbTransaction,
   reversal: GoldenCoastOffloadReversal
-): Promise<{ reversalVoucherId: number; heldSales: SuspendedOffloadSales }> {
+): Promise<{ reversalVoucherIds: number[]; heldSales: SuspendedOffloadSales | null }> {
   const { companyId, offloadId, voucher, reason } = reversal;
+  if (!voucher) return { reversalVoucherIds: [], heldSales: null };
   const heldSales = await holdSalesOfLotsTx(tx, reversal);
   if (heldSales.leftPosted > 0) await assertStockNotHeldByPostedSalesTx(tx, reversal, heldSales.leftPosted);
   const reversalVoucherId = await reverseGoldenCoastJournal(tx, {
@@ -99,5 +104,5 @@ export async function reverseGoldenCoastOffloadTx(
     actor: reversal.actor,
   });
   await reverseGoldenCoastStock(tx, { companyId, offloadId, voucherId: voucher.id, reason, lots: reversal.lots });
-  return { reversalVoucherId, heldSales };
+  return { reversalVoucherIds: [reversalVoucherId], heldSales };
 }
