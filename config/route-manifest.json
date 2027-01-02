@@ -1986,7 +1986,7 @@
     "GET /api/reports/stock-summary-profitability/options [requireAuth > requireNonPOS > <anonymous> > <anonymous>]",
     "GET /api/reports/stock-summary-profitability/detail [requireAuth > requireNonPOS > <anonymous> > <anonymous>]",
     "GET /api/reports/stock-summary-profitability [requireAuth > requireNonPOS > <anonymous> > <anonymous>]",
-    "POST /api/reports/item-market-analysis/proformas/sync [requireAuth > requireNonPOS > <anonymous> > <anonymous>]",
+    "POST /api/reports/item-market-analysis/proformas/sync [requireAuth > requireNonPOS > <anonymous> > validateRequest > <anonymous>]",
     "GET /api/reports/item-market-analysis/sale-prices [requireAuth > requireNonPOS > <anonymous> > <anonymous>]",
     "POST /api/reports/item-market-analysis/export-sale-prices [requireAuth > requireNonPOS > <anonymous> > validateRequest > <anonymous>]",
     "GET /api/reports/item-market-analysis [requireAuth > requireNonPOS > <anonymous> > <anonymous>]",

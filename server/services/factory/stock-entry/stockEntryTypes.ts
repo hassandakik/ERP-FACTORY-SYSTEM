@@ -1,3 +1,8 @@
+import type { Request } from "express";
+import type Decimal from "decimal.js";
+import type { FactoryBale } from "@shared/schema";
+import type { DbTransaction } from "../../../db";
+
 /** One line of a stock entry, as the entry forms send it. */
 export interface StockEntryItem {
   productId: number;
@@ -19,3 +24,16 @@ export interface StockEntry {
   items: StockEntryItem[];
   entryDate?: string | null;
 }
+
+/** Stocks one entry inside the caller's transaction; the stock entry route supplies it. */
+export type FinalizeStockEntry = (
+  tx: DbTransaction,
+  entry: StockEntry,
+  req: Request,
+  effectiveDate: string
+) => Promise<{
+  bales: FactoryBale[];
+  totalWeight: Decimal;
+  autoPriorityAllocations: unknown[];
+  automaticPriorityModeEnabled: boolean;
+}>;

@@ -1,6 +1,6 @@
 import type { Express } from "express";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
-import { accountRequest } from "@shared/mhdAccount";
+import { accountRequestBody } from "@shared/mhdAccount";
 import { syncMhdProformas } from "../../services/stats/syncMhdProformas";
 import { requireAuth, requireNonPOS } from "../../auth";
 import { requirePageAccess } from "../../lib/permissionMiddleware";
@@ -10,6 +10,9 @@ import {
   sendCompanyAccessError,
 } from "../../security/companyAccessBoundary";
 import { sendHttpError } from "../../lib/httpHandlers";
+import { emptyQuery, validatedInput, validateRequest, type RequestSchemas } from "../../lib/validateRequest";
+
+const syncInput = { query: emptyQuery, body: accountRequestBody } satisfies RequestSchemas;
 
 export function registerMhdAccount(app: Express) {
   app.post(
@@ -17,12 +20,11 @@ export function registerMhdAccount(app: Express) {
     requireAuth,
     requireNonPOS,
     requirePageAccess("page_sales_report"),
+    validateRequest(syncInput),
     async (req, res) => {
       const { userId, currentCompanyId: company, currentRole: role } = req.session;
       if (!userId || !company || !role || hasRolePermission(role, "restricted.view_only")) return res.sendStatus(403);
-      const parsed = accountRequest.safeParse(req.body);
-      if (!parsed.success) return res.sendStatus(400);
-      const data = parsed.data;
+      const data = validatedInput(req, syncInput).body;
       const scope = "mhd:v1:" + encodeURIComponent(userId) + ":" + company + ":";
       if (data.scope !== scope) return res.sendStatus(409);
       try {

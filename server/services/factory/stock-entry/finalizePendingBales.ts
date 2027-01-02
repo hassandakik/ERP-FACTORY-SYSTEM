@@ -5,11 +5,17 @@ import { db, type DbTransaction } from "../../../db";
 import { lockCompany } from "../../../lib/companyLocks";
 import { isFactorySessionLocation } from "../../helpers/companyOwnership";
 import { factoryOperationalLocationRefusal } from "../operationalLocationPolicy";
-import { finalizeStockEntryTx } from "./finalizeStockEntryTx";
 import { pendingRow } from "./pendingBaleStore";
+import type { FinalizeStockEntry } from "./stockEntryTypes";
 
 /** Turns the chosen pending bales into stock, all or none. */
-export async function finalizePendingBales(req: Request, companyId: number, date: string, ids: number[]) {
+export async function finalizePendingBales(
+  req: Request,
+  companyId: number,
+  date: string,
+  ids: number[],
+  finalize: FinalizeStockEntry
+) {
   return db.transaction(async (tx) => {
     await lockCompany(tx, "priorityScan", companyId);
     const rows = await tx
@@ -22,7 +28,7 @@ export async function finalizePendingBales(req: Request, companyId: number, date
     const groups = groupPendingRows(rows);
     const batches = [];
     for (const group of groups.values()) {
-      batches.push(await finalizePendingGroup(tx, req, companyId, date, group));
+      batches.push(await finalizePendingGroup(tx, { req, companyId, date, finalize }, group));
     }
     return { batches };
   });
@@ -48,13 +54,11 @@ async function validatePendingSelection(req: Request, rows: FactoryPendingBale[]
 }
 async function finalizePendingGroup(
   tx: DbTransaction,
-  req: Request,
-  companyId: number,
-  date: string,
+  { req, companyId, date, finalize }: { req: Request; companyId: number; date: string; finalize: FinalizeStockEntry },
   group: FactoryPendingBale[]
 ) {
   const first = group[0];
-  const result = await finalizeStockEntryTx(
+  const result = await finalize(
     tx,
     {
       companyId,

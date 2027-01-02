@@ -1,18 +1,30 @@
-import { countBalesPerStockItem } from "./countBalesPerStockItem";
-import { currentUser, shouldAllocate, verifyWeight } from "./stockEntryValues";
+import { resolveFactoryStockGroup } from "../bales/resolveFactoryStockGroup";
+import {
+  currentUser,
+  shouldAllocate,
+  addQuantity,
+  optionalGroup,
+  shouldSetGroup,
+  rememberGroup,
+  resolveGroupCode,
+  groupCacheKey,
+  verifyWeight,
+} from "./stockEntryValues";
+
+// Extracted from ./registerStockEntryRoute.ts
 import type { Request } from "express";
-import { allocateAutomaticPriorityBaleTx } from "../customer-orders/priority-auto-allocation/priorityAutoAllocation";
-import { recordAutomaticDailyScansTx } from "../daily-scan/factoryDailyScanPolicy";
+import { allocateAutomaticPriorityBaleTx } from "../../../services/factory/customer-orders/priority-auto-allocation/priorityAutoAllocation";
+import { recordAutomaticDailyScansTx } from "../../../services/factory/daily-scan/factoryDailyScanPolicy";
 import { adjustInventory } from "../../../inventoryHelper";
-import { postStockMovementTx } from "../../inventory/stockMovementIntegrityService";
-import { writeDaybookEntry } from "../helpers/factoryRecordHelpers";
-import { factoryMixBatches, type factoryBaleProducts } from "@shared/schema";
-import { eq, sql } from "drizzle-orm";
+import { postStockMovementTx } from "../../../services/inventory/stockMovementIntegrityService";
+import { writeDaybookEntry } from "../../../services/factory/helpers/factoryRecordHelpers";
+import { factoryMixBatches, stockItems } from "@shared/schema";
+import { and, eq, sql } from "drizzle-orm";
 import { sumMoney, toMoney } from "../../../lib/money";
 import { canonicalStockMovementAdapter } from "./canonicalStockMovementAdapter";
 import type { DbTransaction } from "../../../db";
 import type { insertStockEntryBalesTx } from "./insertStockEntryBalesTx";
-import type { StockEntry } from "./stockEntryTypes";
+import type { StockEntry } from "../../../services/factory/stock-entry/stockEntryTypes";
 
 type DescribedBale = {
   productName: string | null;
@@ -90,7 +102,79 @@ export async function postStockEntryInventoryTx(
       .where(eq(factoryMixBatches.id, mixBatch.id));
   }
 
-  const inventoryAdjMap = await countBalesPerStockItem(tx, companyId, bales, productMap, categoryMap);
+  const stockGroupCache = new Map<string, number>();
+  const stockItemCache = new Map<string, number>();
+  // Accumulate inventory adjustments per stockItemId instead of per bale.
+  // The ERP mirror of factory bales is quantity only (wave 11): the factory
+  // values its bales, so the mirror receives at rate 0.
+  const buildAdjustments = async () => {
+    const inventoryAdjMap = new Map<number, { qty: number }>();
+
+    for (const bale of bales) {
+      const factoryProduct = productMap.get(bale.productId as number);
+      if (!factoryProduct) continue;
+
+      const itemCode: string = factoryProduct.articleCode || factoryProduct.code;
+      if (!itemCode) continue;
+
+      const resolveStockGroup = async () => {
+        let stockGroupId: number | null = null;
+        if (factoryProduct.categoryId) {
+          const cat = categoryMap.get(factoryProduct.categoryId);
+          if (cat) {
+            const catName = cat.name as string;
+            const catId = cat.id as number;
+            const { cacheKey, cached } = groupCacheKey(catId, catName, stockGroupCache);
+            if (cached) {
+              stockGroupId = cached;
+            } else {
+              stockGroupId = await resolveFactoryStockGroup(tx, companyId, catName, () =>
+                resolveGroupCode(catId, catName)
+              );
+              rememberGroup(stockGroupId, stockGroupCache, cacheKey);
+            }
+          }
+        }
+        return stockGroupId;
+      };
+      const stockGroupId = await resolveStockGroup();
+
+      let erpStockItemId: number | undefined = stockItemCache.get(itemCode);
+
+      if (!erpStockItemId) {
+        const [existing] = await tx
+          .select({ id: stockItems.id, stockGroupId: stockItems.stockGroupId })
+          .from(stockItems)
+          .where(and(eq(stockItems.companyId, companyId), eq(stockItems.code, itemCode)));
+
+        if (existing) {
+          erpStockItemId = existing.id;
+          if (shouldSetGroup(stockGroupId, existing)) {
+            await tx.update(stockItems).set({ stockGroupId }).where(eq(stockItems.id, existing.id));
+          }
+        } else {
+          const [created] = await tx
+            .insert(stockItems)
+            .values({
+              companyId,
+              code: itemCode,
+              name: factoryProduct.name as string,
+              uom: "BALE",
+              active: true,
+              ...optionalGroup(stockGroupId),
+            })
+            .returning({ id: stockItems.id });
+          erpStockItemId = created.id;
+        }
+        stockItemCache.set(itemCode, erpStockItemId);
+      }
+
+      // Accumulate instead of calling adjustInventory per bale
+      addQuantity(inventoryAdjMap, erpStockItemId);
+    }
+    return inventoryAdjMap;
+  };
+  const inventoryAdjMap = await buildAdjustments();
 
   // A stock entry has no header row of its own — it writes a batch of
   // bales — so the canonical journal keys its evidence on the smallest
@@ -101,7 +185,34 @@ export async function postStockEntryInventoryTx(
     ? String(Math.min(...insertedBales.map((bale: { id: number }) => Number(bale.id))))
     : null;
 
-  await receiveStockEntry(tx, { companyId, erpLocationId, canonicalBatchKey, inventoryAdjMap });
+  // ── One adjustInventory call per unique stock item ──
+  for (const [stockItemId, { qty }] of inventoryAdjMap) {
+    await adjustInventory(tx, erpLocationId, stockItemId, qty, companyId, 0);
+
+    // Canonical evidence for the stock this entry received, on the same
+    // transaction that applied it, at the rate the mirror received (0).
+    if (shouldAllocate(canonicalBatchKey, qty)) {
+      await postStockMovementTx(
+        tx,
+        {
+          companyId,
+          stockItemId,
+          kind: "receipt",
+          quantity: String(qty),
+          unitCost: "0",
+          toLocationId: erpLocationId,
+          occurredAt: new Date().toISOString(),
+          source: {
+            sourceType: "factory-stock-entry",
+            sourceId: canonicalBatchKey,
+            idempotencyKey: `factory-stock-entry:${canonicalBatchKey}:${stockItemId}`,
+          },
+          allowNegativeStock: true,
+        },
+        canonicalStockMovementAdapter
+      );
+    }
+  }
 
   // Stock creation, priority assignment, scan history and totals share
   // one transaction. A printer error can only require a reprint; it cannot
@@ -136,64 +247,7 @@ export async function postStockEntryInventoryTx(
   // Keep the daybook evidence atomic with inventory receipt and
   // auto-allocation. A failure must roll back the entire Stock Entry,
   // rather than return a retryable 400 after bales already committed.
-  await writeStockEntryDaybook(tx, companyId, effectiveDateStr, bales);
-  return { bales, autoPriorityAllocations };
-}
-
-type Inserted = Awaited<ReturnType<typeof insertStockEntryBalesTx>>;
-type Product = typeof factoryBaleProducts.$inferSelect;
-
-async function receiveStockEntry(
-  tx: DbTransaction,
-  {
-    companyId,
-    erpLocationId,
-    canonicalBatchKey,
-    inventoryAdjMap,
-  }: {
-    companyId: number;
-    erpLocationId: number;
-    canonicalBatchKey: string | null;
-    inventoryAdjMap: Map<number, { qty: number }>;
-  }
-) {
-  // ── One adjustInventory call per unique stock item ──
-  for (const [stockItemId, { qty }] of inventoryAdjMap) {
-    await adjustInventory(tx, erpLocationId, stockItemId, qty, companyId, 0);
-
-    // Canonical evidence for the stock this entry received, on the same
-    // transaction that applied it, at the rate the mirror received (0).
-    if (shouldAllocate(canonicalBatchKey, qty)) {
-      await postStockMovementTx(
-        tx,
-        {
-          companyId,
-          stockItemId,
-          kind: "receipt",
-          quantity: String(qty),
-          unitCost: "0",
-          toLocationId: erpLocationId,
-          occurredAt: new Date().toISOString(),
-          source: {
-            sourceType: "factory-stock-entry",
-            sourceId: canonicalBatchKey,
-            idempotencyKey: `factory-stock-entry:${canonicalBatchKey}:${stockItemId}`,
-          },
-          allowNegativeStock: true,
-        },
-        canonicalStockMovementAdapter
-      );
-    }
-  }
-}
-
-type DaybookBale = Inserted["insertedBales"][number] & {
-  _product: Product;
-  productionPositionId: number | null;
-  productionPositionName: string | null;
-};
-
-async function writeStockEntryDaybook(tx: DbTransaction, companyId: number, txDate: string, bales: DaybookBale[]) {
+  const today = effectiveDateStr;
   const stockEntryDesc = describeStockEntryBales(bales);
   // The daybook shows the entry's selling value: the catalogue production
   // price per bale (not the bales' cost, which is in factory_bales.total_cost).
@@ -214,11 +268,12 @@ async function writeStockEntryDaybook(tx: DbTransaction, companyId: number, txDa
   });
   await writeDaybookEntry(tx, {
     companyId,
-    txDate,
+    txDate: today,
     txType: "BALE_STOCK_ENTRY",
     description: stockEntryDesc,
     amountCurrency: totalBaleValue,
     amountUsd: totalBaleValue,
     metaJson: baleMetaJson,
   });
+  return { bales, autoPriorityAllocations };
 }

@@ -1,35 +1,52 @@
 import { z } from "zod";
 
 const uuid = z.string().uuid();
-const line = z.object({
+const lineFields = {
   stockItemId: z.number().int().positive(),
   stockItemName: z.string().max(2000),
   stockItemCode: z.string().max(1000),
   article: z.string().max(1000).optional(),
   price: z.string().max(100).optional(),
   qty: z.number().int().positive().max(999999999),
-});
+};
+const proformaFields = {
+  id: uuid,
+  revision: uuid,
+  updated: z.number().int().nonnegative(),
+  name: z.string().max(100),
+  customer: z.number().int().positive().optional(),
+  destination: z.string().max(3000).optional(),
+};
+const lineId = z.string().regex(/^[1-9]\d*$/);
+const linesMatchTheirItem = (d: { lines: Record<string, { stockItemId: number }> }) =>
+  Object.entries(d.lines).every(([id, l]) => id === String(l.stockItemId));
 export const savedProforma = z
-  .object({
-    id: uuid,
-    revision: uuid,
-    updated: z.number().int().nonnegative(),
-    name: z.string().max(100),
-    customer: z.number().int().positive().optional(),
-    destination: z.string().max(3000).optional(),
-    lines: z.record(z.string().regex(/^[1-9]\d*$/), line),
-  })
-  .refine((d) => Object.entries(d.lines).every(([id, l]) => id === String(l.stockItemId)));
+  .object({ ...proformaFields, lines: z.record(lineId, z.object(lineFields)) })
+  .refine(linesMatchTheirItem);
 export type SavedProforma = z.infer<typeof savedProforma>;
-const point = z.object({ x: z.number().finite(), y: z.number().finite() });
+const pointFields = { x: z.number().finite(), y: z.number().finite() };
+const point = z.object(pointFields);
+const requestFields = { scope: z.string(), known: z.record(uuid, uuid), deletes: z.record(uuid, uuid) };
+/** What a browser sends: fields an older saved draft still carries are dropped here. */
 export const accountRequest = z.object({
-  scope: z.string(),
-  known: z.record(uuid, uuid),
+  ...requestFields,
   changes: z.array(z.object({ base: uuid.nullable(), draft: savedProforma })),
-  deletes: z.record(uuid, uuid),
   position: z.object({ point: point.nullable(), initial: z.boolean() }).optional(),
 });
 export type AccountRequest = z.infer<typeof accountRequest>;
+/** What the server accepts: the same request, and nothing else. */
+export const accountRequestBody = z.strictObject({
+  ...requestFields,
+  changes: z.array(
+    z.strictObject({
+      base: uuid.nullable(),
+      draft: z
+        .strictObject({ ...proformaFields, lines: z.record(lineId, z.strictObject(lineFields)) })
+        .refine(linesMatchTheirItem),
+    })
+  ),
+  position: z.strictObject({ point: z.strictObject(pointFields).nullable(), initial: z.boolean() }).optional(),
+});
 export const accountResponse = z.object({
   scope: z.string(),
   drafts: z.array(savedProforma),

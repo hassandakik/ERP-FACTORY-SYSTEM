@@ -4,8 +4,7 @@ import { factoryPendingBales } from "@shared/schema";
 import { db } from "../../../db";
 import { lockCompany } from "../../../lib/companyLocks";
 import { savePendingBales } from "./pendingBaleStore";
-import { finalizeStockEntryTx } from "./finalizeStockEntryTx";
-import type { StockEntry } from "./stockEntryTypes";
+import type { FinalizeStockEntry, StockEntry } from "./stockEntryTypes";
 
 type EntryItem = { pending?: boolean };
 
@@ -17,7 +16,12 @@ export function splitPendingEntryItems<T extends EntryItem>(items: T[]) {
   };
 }
 
-export async function savePendingStockEntry(req: Request, entry: StockEntry, date: string) {
+export async function savePendingStockEntry(
+  req: Request,
+  entry: StockEntry,
+  date: string,
+  finalize: FinalizeStockEntry
+) {
   const requestId: string = req.body.pendingRequestId;
   const { pending, regular } = splitPendingEntryItems(entry.items);
   if (!pending.length) throw new Error("At least one pending bale is required");
@@ -42,7 +46,7 @@ export async function savePendingStockEntry(req: Request, entry: StockEntry, dat
     if (!regular.length) return { pending: true, bales };
 
     const effectiveDate = entry.entryDate && /^\d{4}-\d{2}-\d{2}$/.test(entry.entryDate) ? entry.entryDate : date;
-    const result = await finalizeStockEntryTx(tx, { ...entry, items: regular }, req, effectiveDate);
+    const result = await finalize(tx, { ...entry, items: regular }, req, effectiveDate);
     return {
       ...result,
       totalWeight: result.totalWeight.toNumber(),

@@ -11,9 +11,10 @@ import { sendHttpError, getErrorMessage } from "../../../lib/httpHandlers";
 import { parseStockEntryRequest, StockEntryRefusal } from "./parseStockEntryRequest";
 import { finalizePendingBales } from "../../../services/factory/stock-entry/finalizePendingBales";
 import { listPendingBales, pendingRow } from "../../../services/factory/stock-entry/pendingBaleStore";
+import type { FinalizeStockEntry } from "../../../services/factory/stock-entry/stockEntryTypes";
 import { savePendingStockEntry } from "../../../services/factory/stock-entry/savePendingStockEntry";
 
-export function registerPendingBaleRoutes(app: Express) {
+export function registerPendingBaleRoutes(app: Express, finalize: FinalizeStockEntry) {
   app.get("/api/factory/stock-entry/pending", requireAuth, async (req, res) => {
     try {
       const companyId = resolveActiveCompanyId(req);
@@ -35,7 +36,7 @@ export function registerPendingBaleRoutes(app: Express) {
     validateRequest(pendingStockEntryInput),
     async (req, res) => {
       try {
-        return await handlePendingStockEntry(req, res);
+        return await handlePendingStockEntry(req, res, finalize);
       } catch (error) {
         if (sendFactoryCostBasisRefusal(res, error)) return;
         const status = error instanceof StockEntryRefusal ? error.statusCode : 400;
@@ -45,17 +46,17 @@ export function registerPendingBaleRoutes(app: Express) {
   );
 }
 
-async function handlePendingStockEntry(req: Request, res: Response) {
+async function handlePendingStockEntry(req: Request, res: Response, finalize: FinalizeStockEntry) {
   const companyId = resolveActiveCompanyId(req);
   if (!companyId) return sendNoCompanySelected(res);
   const date = await companyBusinessDate(companyId);
   if (req.body.pendingIds) {
     if (req.body.pending) return res.status(400).json({ message: "Choose one pending bale action" });
-    const result = await finalizePendingBales(req, companyId, date, req.body.pendingIds);
+    const result = await finalizePendingBales(req, companyId, date, req.body.pendingIds, finalize);
     return res.json(result);
   }
   if (!req.body.pending) return res.status(400).json({ message: "Choose a pending bale action" });
   const entry = await parseStockEntryRequest(req, companyId);
   if (!req.body.pendingRequestId) return res.status(400).json({ message: "Pending entry request ID is required" });
-  return res.json(await savePendingStockEntry(req, entry, date));
+  return res.json(await savePendingStockEntry(req, entry, date, finalize));
 }

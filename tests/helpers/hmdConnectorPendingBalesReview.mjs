@@ -14,11 +14,11 @@ export const pendingBalesReview = {
   sources: [
     {
       path: "config/route-manifest.json",
-      blobSha: "deb592d6ab6cb9cff9e1931ce00c2f30325bc8fa",
+      blobSha: "74378df4db31a3703ee4e4af5ee3cf8f49d48551",
     },
     {
       path: "config/route-access-manifest.json",
-      blobSha: "bd9082aa8384a2230c905abe11765fe1024a8980",
+      blobSha: "0a6a4e45e80e32690699ced8ff0573acd35d4dc0",
     },
   ],
 };

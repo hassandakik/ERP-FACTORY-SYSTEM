@@ -16,7 +16,7 @@ import { validChargeInput } from "../server/routes/factory/customer-orders/loadi
 import { resolvePostOffloadChargeFx } from "../server/routes/factory/raw-stock/registerContainerDutyConfirmRoute";
 import { withCommittedStock } from "../server/routes/factory/stock-allocation-v5/container-plan-optimizer-parts";
 import { defaultPlanName } from "../server/routes/factory/stock-allocation-v5/container-planner-data";
-import { verifyWeight } from "../server/services/factory/stock-entry/stockEntryValues";
+import { verifyWeight } from "../server/routes/factory/stock/stockEntryValues";
 import { parseLocationIdQuery } from "../server/routes/factory/stock/stockQueryRouteHelpers";
 import { computeSettlementCurrencyGroups } from "../server/services/factory/suppliers/balance/computeSettlementCurrencyGroups";
 import { canonicalFactoryTripPayloadFingerprint } from "../server/services/import/factoryDispatchPoImportReceipt";

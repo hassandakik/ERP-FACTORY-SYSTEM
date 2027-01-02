@@ -1,5 +1,5 @@
 import { it, expect, vi, afterEach } from "vitest";
-import { accountRequest, mergeProformas, type SavedProforma } from "@shared/mhdAccount";
+import { accountRequestBody, mergeProformas, type SavedProforma } from "@shared/mhdAccount";
 import { syncAccount, positionKey } from "@/pages/location-inventory/mhd/mhdAccountSync";
 import {
   draftScope,
@@ -18,7 +18,7 @@ function server() {
   let drafts: SavedProforma[] = [];
   let position: { x: number; y: number } | null | undefined;
   vi.stubGlobal("fetch", async (_url: RequestInfo | URL, init?: RequestInit) => {
-    const r = accountRequest.parse(JSON.parse(String(init?.body)));
+    const r = accountRequestBody.parse(JSON.parse(String(init?.body)));
     const next = mergeProformas(drafts, r);
     drafts = Array.from(next.values());
     if (r.position && (!r.position.initial || position === undefined)) position = r.position.point;
