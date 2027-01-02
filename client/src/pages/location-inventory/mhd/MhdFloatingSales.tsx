@@ -1,3 +1,4 @@
+import { panelChanged, panelLoaded } from "./mhdAccountSync";
 import { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { GripHorizontal, RotateCcw } from "lucide-react";
@@ -39,16 +40,24 @@ export function MhdFloatingSales({
     };
   }
   useLayoutEffect(() => {
-    const fit = () => setPoint(clamp(readPosition(storageKey)));
+    const fit = () => {
+      if (!drag.current) setPoint(clamp(readPosition(storageKey)));
+    };
     fit();
     window.addEventListener("resize", fit);
-    return () => window.removeEventListener("resize", fit);
+    window.addEventListener(panelLoaded, fit);
+    return () => {
+      window.removeEventListener("resize", fit);
+      window.removeEventListener(panelLoaded, fit);
+    };
   }, [storageKey]);
   function save(p: Point | null) {
     setPoint(p ?? clamp(origin));
     try {
       if (p) localStorage.setItem(storageKey, JSON.stringify(p));
       else localStorage.removeItem(storageKey);
+      localStorage.setItem(storageKey + ":pending", crypto.randomUUID());
+      window.dispatchEvent(new Event(panelChanged));
     } catch {
       /* Keep the panel usable even when persistence is blocked. */
     }

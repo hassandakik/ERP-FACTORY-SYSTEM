@@ -1,3 +1,4 @@
+import { syncAccount, panelChanged } from "./mhdAccountSync";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { MhdRow } from "./MhdCoverage";
 import { deleteDraft, setQuantity, checkpoint, commitDraft, listDrafts, newDraft, type Draft } from "./mhdDraftStorage";
@@ -40,6 +41,30 @@ export function useMhdDraft(scope: string) {
   const current = useRef(state.draft);
   const dirty = useRef(false);
   const pending = useRef<Promise<boolean> | null>(null);
+  const [syncStatus, setSyncStatus] = useState("");
+  const refresh = useCallback(() => {
+    setSyncStatus(locationInventoryText("location-inventory.syncingAccount"));
+    void syncAccount(scope)
+      .then(() => {
+        const list = listDrafts(scope);
+        setState((s) => ({ ...s, list }));
+        setSyncStatus(locationInventoryText("location-inventory.accountSynced"));
+      })
+      .catch(() => setSyncStatus(locationInventoryText("location-inventory.syncRetry")));
+  }, [scope]);
+  useEffect(() => {
+    refresh();
+    const timer = window.setInterval(refresh, 60000);
+    window.addEventListener("online", refresh);
+    window.addEventListener("focus", refresh);
+    window.addEventListener(panelChanged, refresh);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("online", refresh);
+      window.removeEventListener("focus", refresh);
+      window.removeEventListener(panelChanged, refresh);
+    };
+  }, [refresh]);
   const edit = useCallback(
     (next: Draft) => {
       const draft = { ...next, updated: Date.now() };
@@ -68,6 +93,7 @@ export function useMhdDraft(scope: string) {
         if (dirty.current) checkpoint(scope, tab, draft);
         const list = listDrafts(scope);
         setState({ draft, list, status: savedStatus(conflict, dirty.current) });
+        refresh();
         return !dirty.current;
       })
       .catch(() => {
@@ -130,11 +156,12 @@ export function useMhdDraft(scope: string) {
         dirty.current = false;
         setState({ list, draft: current.current, status: openedStatus(current.current) });
       } else setState((s) => ({ ...s, list }));
+      refresh();
       return true;
     } catch {
       setState((s) => ({ ...s, status: locationInventoryText("location-inventory.deleteFailed") }));
       return false;
     }
   }
-  return { ...state, edit, quantity, save, open, remove };
+  return { ...state, syncStatus, edit, quantity, save, open, remove };
 }

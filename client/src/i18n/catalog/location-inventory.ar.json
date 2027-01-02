@@ -1,4 +1,7 @@
 {
+  "location-inventory.syncingAccount": "تجري المزامنة…",
+  "location-inventory.accountSynced": "تمت مزامنة الحساب",
+  "location-inventory.syncRetry": "المزامنة معلقة · ستتم إعادة المحاولة",
   "location-inventory.deleteDraft": "حذف الفاتورة الأولية «{name}»؟",
   "location-inventory.movePanel": "اسحب للتحريك",
   "location-inventory.resetPanel": "إعادة ضبط الموضع",
