@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { DirectoryOption } from "./factoryAttendanceDirectory";
 
 export const FACTORY_ATTENDANCE_DEVICE_PATH = "/api/factory/settings/attendance-devices";
 const positiveId = z.number().int().positive();
@@ -71,4 +72,6 @@ export type AttendanceDeviceView = {
   mappings: AttendanceMappingRow[];
   mappingsMore: boolean;
   unknownPins: { deviceUserId: string; count: number }[];
+  directoryUsers?: DirectoryOption[];
+  directorySyncedAt?: string | null;
 };

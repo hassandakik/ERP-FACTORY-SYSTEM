@@ -16,7 +16,7 @@ import {
   runWithDatabaseScopeRuntimeContext,
   runWithDatabaseMaintenanceScope,
 } from "../server/services/security/databaseScopeRuntimeContext";
-import { changeAttendanceDevice } from "../server/services/factory-attendance/deviceManagement";
+import { changeAttendanceDevice, loadAttendanceDevices } from "../server/services/factory-attendance/deviceManagement";
 import {
   saveMachineSchedule,
   lockMachineAttendanceCompany,
@@ -149,6 +149,29 @@ describeDatabase("Factory machine attendance end-to-end on disposable PostgreSQL
         async () => await db.select().from(factoryAttendance).where(eq(factoryAttendance.companyId, ctx.companyId))
       )
     ).toHaveLength(0);
+  });
+
+  it("requests and receives only authenticated directory IDs and display names", async () => {
+    const poll = (token: string) =>
+      request(ctx.app)
+        .get("/iclock/getrequest")
+        .query({ SN: serial, directory: "1" })
+        .set("Authorization", "Bearer " + token)
+        .set("X-Forwarded-Proto", "https");
+    expect((await poll("0".repeat(64))).status).toBe(401);
+    expect((await poll(credential)).text).toMatch(/^C:\d+:DATA QUERY USERINFO\n$/);
+    expect((await poll(credential)).text).toBe("OK");
+    const users = [
+      { deviceUserId: "0007", name: "Synthetic worker" },
+      { deviceUserId: "0012", name: "Synthetic employee" },
+    ];
+    expect((await push(JSON.stringify(users), "0".repeat(64), "USERDIRECTORY")).status).toBe(401);
+    expect(
+      (await push(JSON.stringify([{ ...users[0], password: "secret" }]), credential, "USERDIRECTORY")).status
+    ).toBe(400);
+    expect((await push(JSON.stringify(users), credential, "USERDIRECTORY")).text).toBe("OK: 2");
+    const view = await scoped(() => loadAttendanceDevices(db, ctx.companyId, deviceId, "", 0));
+    expect(view.directoryUsers?.map(({ deviceUserId, name }) => ({ deviceUserId, name }))).toEqual(users);
   });
 
   it("requires reviewed shifts and rejects stale approval and stale payroll evidence", async () => {
