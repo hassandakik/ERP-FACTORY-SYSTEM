@@ -1,3 +1,4 @@
+import { resumeReadback } from "../server/services/factory-attendance/terminalNameUpdate";
 import { expect, it } from "vitest";
 import { displayName, displayUpdate } from "../server/services/factory-attendance/terminalDisplayName";
 import {
@@ -70,4 +71,20 @@ it("stops on stale or mismatched evidence", () => {
     expect(advanceLabel({}, job, rename.result === -1 || !rename.originalMatched ? 15 : 61000)).toBeNull();
     expect(job.rename?.verified).toBe(false);
   }
+});
+it("reconciles a disconnected terminal with one read and no second write", () => {
+  const job: ProvisionJob = {
+    pin: "10003",
+    key: "worker:3",
+    name: arabic,
+    displayName: alias,
+    state: "verified",
+    attempts: 1,
+    rename: { checkedAt: 1, originalMatched: true, sentAt: 3, result: 0, verified: false },
+  };
+  const s = { jobs: [job] };
+  expect(resumeReadback(s, 70000)).toBe("C:10000001:DATA QUERY USERINFO PIN=10003\n");
+  expect(resumeReadback(s, 70001)).toBeNull();
+  acceptDisplayResponse(s, { kind: "upsert", users: [{ deviceUserId: job.pin, name: alias }] });
+  expect(job.rename?.verified).toBe(true);
 });
