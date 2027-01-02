@@ -53,6 +53,11 @@ export const SERVER_MESSAGES = {
     ar: "لم يتم إعداد شركة أم",
     fr: "Aucune société mère configurée",
   },
+  CONTAINER_HAS_HELD_POS_SALES: {
+    en: "POS sales of this container's stock are optional until it is offloaded again ({count}). Offload the container again, or post or delete those sales, before deleting it.",
+    ar: "عمليات بيع من نقطة البيع لبضاعة هذه الحاوية اختيارية إلى أن تُفرَّغ من جديد ({count}). فرِّغ الحاوية من جديد، أو رحِّل تلك المبيعات أو احذفها، قبل حذف الحاوية.",
+    fr: "Des ventes au point de vente du stock de ce conteneur sont facultatives jusqu’à son prochain déchargement ({count}). Déchargez de nouveau le conteneur, ou comptabilisez ou supprimez ces ventes, avant de le supprimer.",
+  },
   CODE_AGENT_DISABLED: {
     en: "The code assistant is turned off on this server.",
     ar: "مساعد البرمجة متوقف على هذا الخادم.",

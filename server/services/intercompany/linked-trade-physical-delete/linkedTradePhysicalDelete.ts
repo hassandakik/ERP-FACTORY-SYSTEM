@@ -27,6 +27,7 @@ import {
 } from "@shared/schema";
 import { db } from "../../../db";
 import { INTERCOMPANY_PAYMENT_LOCK_NAMESPACE } from "../payment-core/paymentAllocationCore";
+import { assertNoHeldOffloadSalesTx } from "../../containers/offload-suspended-sales/assertNoHeldOffloadSalesTx";
 import {
   assertTradeAccess,
   loadTradeTx,
@@ -162,7 +163,8 @@ export async function deletePristineLinkedTrade(tradeId: number, expectedVersion
       validateNormalization(normalization, normalizationVoucherId);
       const voucherIds = [...originalVoucherIds, ...(normalization ? [Number(normalizationVoucherId)] : [])];
       const expectedVoucherIds = linkedPos.map((po) => po.voucherId);
-      const matchesSourceAuditLegacyImports = () => !sourceAudit ||
+      const matchesSourceAuditLegacyImports = () =>
+        !sourceAudit ||
         // Legacy imports: one Purchase per source PO + Sales + Journal + destination.
         // Current imports: one combined source Purchase + destination.
         originalVoucherIds.length !==
@@ -217,6 +219,7 @@ export async function deletePristineLinkedTrade(tradeId: number, expectedVersion
       // Existing tracking documents or later container references are
       // protected by FK constraints; abort rather than forcing CASCADE.
       await tx.delete(importLogs).where(eq(importLogs.containerId, data.physical.id));
+      await assertNoHeldOffloadSalesTx(tx, data.physical.id);
       await tx.delete(containers).where(eq(containers.id, data.physical.id));
 
       const remainingBatch = await tx

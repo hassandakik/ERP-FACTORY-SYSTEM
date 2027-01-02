@@ -1,6 +1,9 @@
 /** Reversing a container's offload parks the POS sales of its items; offloading it again posts them back at the new cost. */
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
+import { db } from "../server/db";
+import { auditPhase3Accounting } from "../server/services/accounting/accounting-audit/accountingAudit";
+import { loadDatabasePhase3AccountingAudit } from "../server/services/accounting/scheduled-convergence-reconciliation/databaseAccountingAudit";
 import { startPerpetualInventory } from "./helpers/characterizationStock";
 import { containerWorld, DAY, tenBales, type ContainerWorld } from "./helpers/money99CContainer";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
@@ -68,6 +71,24 @@ const ledgerInventory = async (w: FactoryWorld) =>
     )[0].net
   );
 
+/** What the scheduled accounting reconciliation reports about the sale. */
+async function saleAuditIssues(w: FactoryWorld, voucherId: number) {
+  const input = await db.transaction((tx) => loadDatabasePhase3AccountingAudit({ tx, companyId: w.companyId }));
+  return auditPhase3Accounting(input)
+    .issues.filter((issue) => issue.identity === `sale:${voucherId}`)
+    .map((issue) => issue.code);
+}
+
+/** The sale's stock history, oldest first: where each movement came from, its quantity and its unit cost. */
+async function stockHistory(w: FactoryWorld, voucherId: number) {
+  const rows = await w.q(
+    `SELECT source_type, quantity_delta::float8 AS quantity, unit_cost::float8 AS cost
+       FROM canonical_stock_movements WHERE company_id = $1 AND source_id = $2 ORDER BY id`,
+    [w.companyId, String(voucherId)]
+  );
+  return rows.map((row) => `${row.source_type} ${row.quantity} @ ${row.cost}`);
+}
+
 const holds = (w: FactoryWorld, containerId: number) =>
   w.q<{ voucher_id: number; open: boolean }>(
     "SELECT voucher_id, restored_at IS NULL AS open FROM container_offload_suspended_sales WHERE container_id = $1 ORDER BY id",
@@ -118,6 +139,15 @@ describe("reversing an offload whose stock the tills already sold", () => {
       expect(await cogs(w, voucherId)).toEqual(["280.00"]);
       expect(await c.stock()).toEqual({ quantity: 6, value: 420 });
       expect(await ledgerInventory(w)).toBe(420);
+      // Parked, posted again, then corrected from the old cost to the new one.
+      expect(await stockHistory(w, voucherId)).toEqual([
+        "pos-sale -4 @ 60",
+        "voucher-optional-toggle-sale 4 @ 60",
+        "voucher-optional-toggle-sale -4 @ 60",
+        "pos-sale 4 @ 60",
+        "pos-sale -4 @ 70",
+      ]);
+      expect(await saleAuditIssues(w, voucherId)).toEqual([]);
       expect(await holds(w, containerId)).toEqual([{ voucher_id: voucherId, open: false }]);
     }));
 
@@ -199,6 +229,38 @@ describe("reversing an offload whose stock the tills already sold", () => {
         { voucher_id: voucherId, open: false },
         { voucher_id: voucherId, open: true },
       ]);
+    }));
+
+  it("refuses to delete the container while a sale waits for it, and deletes it once none does", () =>
+    erp(async (w, c) => {
+      const { containerId } = await tenBales(c);
+      await c.offload(containerId);
+      const voucherId = await sell(w, c, 4);
+      await reverse(w, containerId);
+      const [order] = await w.q<{ id: number }>("SELECT id FROM purchase_orders WHERE container_id = $1", [
+        containerId,
+      ]);
+
+      // Directly, and by deleting its only purchase order: both would lose the list of waiting sales.
+      for (const path of [`/api/containers/${containerId}`, `/api/purchase-orders/${order.id}`]) {
+        const refused = await w.agent.delete(path);
+        expect(refused.status, JSON.stringify(refused.body)).toBe(409);
+        expect(refused.body).toMatchObject({ code: "CONTAINER_HAS_HELD_POS_SALES", params: { count: 1 } });
+      }
+      expect(await holds(w, containerId)).toEqual([{ voucher_id: voucherId, open: true }]);
+      expect(await c.status(containerId)).toEqual({ status: "OTW", date: null });
+
+      // Posted again by hand, the sale no longer waits for the container.
+      await w.q("UPDATE inventory SET quantity = 4, average_rate = 60, total_value = 240 WHERE stock_item_id = $1", [
+        c.item,
+      ]);
+      const byHand = await w.agent.patch(`/api/vouchers/${voucherId}/optional`).send({ optional: false });
+      expect(byHand.status, JSON.stringify(byHand.body)).toBe(200);
+      const deleted = await w.agent.delete(`/api/containers/${containerId}`);
+
+      expect(deleted.status, JSON.stringify(deleted.body)).toBe(200);
+      expect((await sale(w, voucherId)).optional).toBe(false);
+      expect(await w.q("SELECT id FROM containers WHERE id = $1", [containerId])).toEqual([]);
     }));
 
   it("leaves posted a sale the books refuse to change, and still reverses the offload", () =>

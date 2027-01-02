@@ -15,7 +15,7 @@ import type { DbTransaction } from "../../../db";
 import { assertVoucherEditableTx } from "../../accounting/voucherCorrection";
 import { syncEmployeeBalancesFromEntries } from "../../helpers/employeeHelpers";
 import { readVoucherAuditState, writeVoucherAuditTx } from "../../helpers/voucherAuditTrail";
-import { nextCanonicalSourceRevision } from "../../inventory/canonicalSourceRevision";
+import { nextOptionalToggleRevision } from "../../inventory/canonicalSourceRevision";
 import { assertPosOptionalSettlementSafeTx } from "../../pos/posOptionalSafety";
 import { assertOptionalVoucherActivationTx } from "./assertOptionalVoucherActivationTx";
 import {
@@ -50,12 +50,7 @@ function toggleVoucherOf(voucher: LockedVoucher): OptionalToggleVoucher {
 
 /** Moves the voucher's stock for the change and returns what the ledger must still follow. */
 async function moveVoucherStockTx(tx: DbTransaction, change: VoucherOptionalChange, voucher: OptionalToggleVoucher) {
-  const evidenceRevision = await nextCanonicalSourceRevision(
-    tx,
-    change.companyId,
-    "voucher-optional-toggle",
-    String(change.voucherId)
-  );
+  const evidenceRevision = await nextOptionalToggleRevision(tx, change.companyId, change.voucherId);
   const deltas = await toggleVoucherStockTx(tx, {
     voucher,
     willBeOptional: change.optional,

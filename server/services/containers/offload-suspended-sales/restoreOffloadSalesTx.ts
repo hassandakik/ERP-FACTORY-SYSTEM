@@ -20,6 +20,7 @@ import {
 } from "../../../lib/inventoryMath";
 import { setVoucherOptionalTx } from "../../vouchers/sales-update/setVoucherOptionalTx";
 import { isSaleChangeRefusal, type OffloadSalesActor } from "./offloadSaleRefusal";
+import { restateSaleCostEvidenceTx } from "./restateSaleCostEvidenceTx";
 
 export interface RestoreOffloadSalesInput {
   companyId: number;
@@ -33,7 +34,14 @@ export interface RestoredOffloadSales {
   stillOptional: number;
 }
 
-type HeldSale = { holdId: number; voucherId: number; optional: boolean; deleted: boolean; containerNumber: string };
+type HeldSale = {
+  holdId: number;
+  voucherId: number;
+  locationId: number | null;
+  optional: boolean;
+  deleted: boolean;
+  containerNumber: string;
+};
 
 /** Open holds whose container is offloaded again, oldest sale first. */
 async function heldSalesTx(tx: DbTransaction, companyId: number): Promise<HeldSale[]> {
@@ -42,6 +50,7 @@ async function heldSalesTx(tx: DbTransaction, companyId: number): Promise<HeldSa
     .select({
       holdId: containerOffloadSuspendedSales.id,
       voucherId: vouchers.id,
+      locationId: vouchers.locationId,
       optional: vouchers.optional,
       deleted: sql<boolean>`${vouchers.deletedAt} IS NOT NULL`,
       containerNumber: containers.containerNumber,
@@ -59,9 +68,12 @@ async function heldSalesTx(tx: DbTransaction, companyId: number): Promise<HeldSa
     .orderBy(asc(saleDate), asc(vouchers.id));
 }
 
-/** The sale's lines take the cost its stock was issued at this time, and the profit that leaves. */
-async function recostSaleLinesTx(tx: DbTransaction, voucherId: number) {
-  const lines = await tx.select().from(salesItems).where(eq(salesItems.voucherId, voucherId));
+/**
+ * The sale's lines take the cost its stock was issued at this time, and the
+ * profit that leaves; its stock history then follows the new cost.
+ */
+async function recostSaleLinesTx(tx: DbTransaction, companyId: number, sale: HeldSale) {
+  const lines = await tx.select().from(salesItems).where(eq(salesItems.voucherId, sale.voucherId));
   for (const line of lines) {
     if (line.valueMoved == null) continue;
     const cost = toInventoryDecimal(line.valueMoved);
@@ -74,6 +86,8 @@ async function recostSaleLinesTx(tx: DbTransaction, voucherId: number) {
       })
       .where(eq(salesItems.id, line.id));
   }
+  if (sale.locationId == null) return;
+  await restateSaleCostEvidenceTx(tx, { companyId, voucherId: sale.voucherId, locationId: sale.locationId });
 }
 
 async function closeHoldTx(tx: DbTransaction, holdId: number, actor: OffloadSalesActor) {
@@ -94,7 +108,7 @@ async function restoreSaleTx(tx: DbTransaction, input: RestoreOffloadSalesInput,
         actor: input.actor,
         reason: `Container ${sale.containerNumber} offloaded again`,
       });
-      await recostSaleLinesTx(step, sale.voucherId);
+      await recostSaleLinesTx(step, input.companyId, sale);
       await closeHoldTx(step, sale.holdId, input.actor);
     });
     return true;

@@ -6,6 +6,7 @@ import {
   retireVouchersTx,
   type VoucherRetirementActor,
 } from "../../services/accounting/voucher-retirement/voucherRetirement";
+import { assertNoHeldOffloadSalesTx } from "../../services/containers/offload-suspended-sales/assertNoHeldOffloadSalesTx";
 import {
   removeContainerStockInJournalsTx,
   removePurchaseOrderGitTx,
@@ -33,6 +34,7 @@ export async function deleteContainerTx(
 ): Promise<void> {
   const [container] = await tx.select().from(schema.containers).where(eq(schema.containers.id, id)).limit(1);
   if (!container) throw new Error("Container not found");
+  await assertNoHeldOffloadSalesTx(tx, id);
   const [linked] = await tx
     .select({ id: schema.intercompanyTrades.id })
     .from(schema.intercompanyTrades)

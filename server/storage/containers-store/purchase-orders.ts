@@ -3,6 +3,7 @@ import {
   retireVouchersTx,
   type VoucherRetirementActor,
 } from "../../services/accounting/voucher-retirement/voucherRetirement";
+import { assertNoHeldOffloadSalesTx } from "../../services/containers/offload-suspended-sales/assertNoHeldOffloadSalesTx";
 import { eq, and, sql } from "drizzle-orm";
 import { db, type DbTransaction } from "../../db";
 import * as schema from "@shared/schema";
@@ -129,6 +130,7 @@ export async function deletePurchaseOrderTx(
     .limit(1);
 
   if (remainingPOs.length === 0 && container) {
+    await assertNoHeldOffloadSalesTx(tx, containerId);
     const chargeVouchers = await tx
       .select({ id: schema.vouchers.id })
       .from(schema.vouchers)
