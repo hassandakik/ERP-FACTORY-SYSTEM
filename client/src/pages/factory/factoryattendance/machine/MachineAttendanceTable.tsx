@@ -22,27 +22,34 @@ type SelectionProps = {
 };
 type Props = SelectionProps & { rows: MachineAttendanceRow[]; from: string; to: string };
 
+function useReviewColumn({ selected, onSelect, disabled }: SelectionProps): DataTableColumn<MachineAttendanceRow> {
+  const { t } = useModuleTranslation(factoryCatalog);
+  return {
+    id: "review",
+    header: t("factory.machineAttendanceTable.review"),
+    cell: (row) =>
+      row.dayKind === "face" ? (
+        "—"
+      ) : row.approval ? (
+        t("factory.machineAttendance.approved")
+      ) : (
+        <Checkbox
+          aria-label={t("factory.machineAttendance.selectDay", { name: row.name, date: row.date })}
+          checked={selected[row.id] === row.fingerprint}
+          disabled={disabled || !row.canApprove}
+          onCheckedChange={(value) => onSelect(row, value === true)}
+        />
+      ),
+  };
+}
 function useAttendanceColumns(
   { selected, onSelect, disabled }: SelectionProps,
   toggleDetail: (row: MachineAttendanceRow) => void
 ): DataTableColumn<MachineAttendanceRow>[] {
   const { t } = useModuleTranslation(factoryCatalog);
+  const review = useReviewColumn({ selected, onSelect, disabled });
   return [
-    {
-      id: "review",
-      header: t("factory.machineAttendanceTable.review"),
-      cell: (row) =>
-        row.approval ? (
-          t("factory.machineAttendance.approved")
-        ) : (
-          <Checkbox
-            aria-label={t("factory.machineAttendance.selectDay", { name: row.name, date: row.date })}
-            checked={selected[row.id] === row.fingerprint}
-            disabled={disabled || !row.canApprove}
-            onCheckedChange={(value) => onSelect(row, value === true)}
-          />
-        ),
-    },
+    review,
     {
       id: "person",
       header: t("factory.machineAttendanceTable.datePerson"),
@@ -72,7 +79,7 @@ function useAttendanceColumns(
       id: "status",
       header: t("factory.machineAttendanceTable.statusOfficial"),
       cell: (row) => {
-        const attention = row.changedAfterApproval || (!row.canApprove && !row.approval);
+        const attention = row.changedAfterApproval || (row.dayKind !== "face" && !row.canApprove && !row.approval);
         return (
           <>
             <span className={attention ? "text-warning-soft-foreground" : "font-medium"}>
