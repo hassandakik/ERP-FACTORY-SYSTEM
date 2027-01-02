@@ -17,5 +17,10 @@ export type Provisioning = {
   countAt?: number;
   snapshot?: string[];
   snapshotAt?: number;
+  infoId?: number;
+  infoAt?: number;
+  capacity?: number;
+  readId?: number;
+  readAt?: number;
   sequence?: number;
 };

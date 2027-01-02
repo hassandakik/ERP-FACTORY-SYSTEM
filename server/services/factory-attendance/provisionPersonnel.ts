@@ -1,3 +1,4 @@
+import { acceptInfo, nextProbe, recordVerifiedPin } from "./terminalInventory";
 import { and, eq } from "drizzle-orm";
 import {
   factoryAttendanceDevices as devices,
@@ -123,9 +124,7 @@ async function readback(
 ) {
   const s = d.provisioning;
   if (!d.directoryRequestedAt || now - d.directoryRequestedAt.getTime() > 60000) return;
-  const pins = op.users.map((u) => u.deviceUserId).sort();
-  s.snapshot = pins;
-  s.snapshotAt = now;
+
   const inFlight = s.jobs?.filter((j) => j.state === "sent" || j.state === "acknowledged") ?? [];
   if (!inFlight.length) return;
   const c = await context(tx, d);
@@ -154,6 +153,8 @@ function prepare(job: ProvisionJob, c: Context, d: Device, now: number) {
   }
   const s = d.provisioning;
   s.sequence = (s.sequence ?? 10000000) + 1;
+  s.readAt = undefined;
+  s.readId = undefined;
   job.commandId = s.sequence;
   job.sentAt = now;
   job.attempts++;
@@ -180,14 +181,12 @@ async function dispatch(tx: DbTransaction, d: Device, now: number) {
 
 export async function processPersonnel(tx: DbTransaction, d: Device, op: DirectoryOperation, now: number) {
   const s = d.provisioning;
+  if (op.kind === "info") acceptInfo(d, op, now);
   if (op.kind === "receipt") receipt(s, op.id, op.result);
   if (op.kind === "upsert") await readback(tx, d, op, now);
   if (op.kind !== "poll" || !op.personnel) return null;
-  if (op.count !== undefined) {
-    s.count = op.count;
-    s.countAt = now;
-  }
-  if (s.jobs?.some((j) => j.state === "sent" || j.state === "acknowledged")) return null;
+  const probe = nextProbe(d, now);
+  if (probe !== undefined) return probe;
   return dispatch(tx, d, now);
 }
 
@@ -209,7 +208,9 @@ async function reconcile({
   s: Provisioning;
 }) {
   const row = op.users.find((u) => u.deviceUserId === job.pin);
-  if (row && row.name === job.name) await confirm(tx, d, c, job);
-  else if (row) job.state = "review";
+  if (row && row.name === job.name) {
+    await confirm(tx, d, c, job);
+    recordVerifiedPin(s, job, now);
+  } else if (row) job.state = "review";
   else if (now - (job.sentAt ?? now) > 90000 && complete(s, now)) job.state = job.attempts < 3 ? "queued" : "review";
 }

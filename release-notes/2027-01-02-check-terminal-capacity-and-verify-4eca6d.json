@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2027-01-02T08:48:05.953Z",
+  "changes": [
+    "Check terminal capacity and verify each newly sent attendance PIN individually."
+  ]
+}
