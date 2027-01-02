@@ -1,3 +1,4 @@
+import { defined } from "@shared/defined";
 import { accountRequest, accountResponse, type AccountRequest } from "@shared/mhdAccount";
 import { apiRequest } from "@/lib/queryClient";
 import { listDrafts } from "./mhdDraftStorage";
@@ -34,8 +35,7 @@ async function exchange(scope: string) {
   for (const k of Object.keys(localStorage)) {
     if (k.startsWith("delete:" + scope)) {
       const id = k.slice(("delete:" + scope).length);
-      const revision = localStorage.getItem(k);
-      if (revision && !request.known[id]) request.deletes[id] = revision;
+      if (!request.known[id]) request.deletes[id] = defined(localStorage.getItem(k), "deleted draft");
     }
   }
   if (pending || (position && !localStorage.getItem(key + ":loaded"))) {

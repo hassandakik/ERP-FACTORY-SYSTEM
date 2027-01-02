@@ -1,3 +1,4 @@
+import { StopRowActivation } from "@/components/StopRowActivation";
 import { positionKey } from "./mhdAccountSync";
 import { DeleteConfirmDialog } from "@/components/DeleteConfirmDialog";
 import { MhdFloatingSales } from "./MhdFloatingSales";
@@ -5,7 +6,7 @@ import { ChevronDown, X } from "lucide-react";
 import { formatQuantity } from "@/lib/format";
 import { formatDateTime } from "@/lib/format/dates";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
-import { navigateQuantity } from "./quantityNavigation";
+import { navigateQuantity, WHOLE_NUMBER_INPUT } from "./quantityNavigation";
 import { MhdReview } from "./MhdReview";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { MhdSales } from "./MhdSales";
@@ -39,7 +40,6 @@ export function DraftCell({ row }: { row?: MhdRow }) {
   if (!row) return <td />;
   return <Quantity row={row} value={editor.draft.lines[row.stockItemId]?.qty} update={editor.quantity} />;
 }
-const WHOLE_NUMBER_INPUT = { type: "text", inputMode: "numeric", autoComplete: "off", maxLength: 9 } as const;
 const Quantity = memo(function Quantity({
   row,
   value,
@@ -90,7 +90,9 @@ const Quantity = memo(function Quantity({
         }}
       />
       {showSales && (
-        <MhdFloatingSales storageKey={positionKey} view={view} id={row.stockItemId} name={row.stockItemName} />
+        <StopRowActivation>
+          <MhdFloatingSales storageKey={positionKey} view={view} id={row.stockItemId} name={row.stockItemName} />
+        </StopRowActivation>
       )}
       {target > 0 && (
         <div>
