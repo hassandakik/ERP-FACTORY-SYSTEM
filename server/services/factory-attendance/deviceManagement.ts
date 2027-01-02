@@ -15,12 +15,11 @@ import { validDeviceTimezone } from "./taPushProtocol";
 import { writeAuditEvent } from "../audit";
 import { loadDeviceMappings } from "./deviceMappingReads";
 import { loadDeviceDirectory } from "./deviceDirectory";
-
 import { searchPersonnel } from "./attendancePersonnel";
-import { queuePersonnel, checkReservations } from "./provisionPersonnel";
+import { prepareManualLink } from "./manualPersonnelLink";
+import { queuePersonnel } from "./provisionPersonnel";
 const devices = factoryAttendanceDevices;
 const people = factoryAttendanceDevicePeople;
-
 export class AttendanceDeviceError extends Error {
   constructor(
     message: string,
@@ -29,7 +28,6 @@ export class AttendanceDeviceError extends Error {
     super(message);
   }
 }
-
 export async function loadAttendanceDevices(
   db: Database,
   companyId: number,
@@ -81,9 +79,7 @@ export async function loadAttendanceDevices(
   ]);
   return { ...base, ...personnel, ...mappings, ...directory };
 }
-
 type AuditActor = { userId: string; username: string };
-
 async function mapPeople(
   tx: DbTransaction,
   companyId: number,
@@ -156,7 +152,6 @@ async function mapPeople(
   }
   return { added: newRows.length, existing: action.mappings.length - newRows.length };
 }
-
 export async function changeAttendanceDevice(
   db: Database,
   companyId: number,
@@ -206,7 +201,6 @@ export async function changeAttendanceDevice(
     }
   });
 }
-
 export async function getActiveFactoryType(db: AttendanceDatabase, companyId: number): Promise<string | null> {
   const [company] = await db
     .select({ companyType: companies.companyType })
@@ -215,7 +209,6 @@ export async function getActiveFactoryType(db: AttendanceDatabase, companyId: nu
     .limit(1);
   return company && ["factory", "factory_v2"].includes(company.companyType) ? company.companyType : null;
 }
-
 async function registerTerminal(
   tx: DbTransaction,
   {
@@ -266,7 +259,6 @@ async function registerTerminal(
   );
   return { deviceId: row.id, credential };
 }
-
 async function updatePersonnel(
   tx: DbTransaction,
   device: typeof devices.$inferSelect,
@@ -283,7 +275,7 @@ async function updatePersonnel(
       return result;
     }
     case "map": {
-      if (!checkReservations(device.provisioning, action.mappings))
+      if (!(await prepareManualLink(tx, device, action.mappings)))
         throw new AttendanceDeviceError("PIN or person already reserved", 409);
       const result = await mapPeople(tx, companyId, action);
       await audit("map people", result.added);

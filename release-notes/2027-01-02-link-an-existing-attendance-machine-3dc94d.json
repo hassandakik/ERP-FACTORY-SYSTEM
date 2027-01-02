@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2027-01-02T10:07:32.096Z",
+  "changes": [
+    "Link an existing attendance machine user when automatic sync has reserved a different PIN but never sent it."
+  ]
+}
