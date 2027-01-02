@@ -1,3 +1,4 @@
+import { ProfitSupplierPicker } from "./ProfitSupplierPicker";
 import { HiddenFileInput } from "@/components/ui/hidden-file-input";
 import {
   BarChart2,
@@ -154,24 +155,7 @@ export function SupplierProfitCheckSetup({ model, embedded = false }: { model: P
               <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                 {t("supplierprofitcheck.supplier")}
               </label>
-              <Select
-                value={model.supplierId}
-                onValueChange={(value) => {
-                  model.setSupplierId(value);
-                  model.setOtwContainerIds([]);
-                }}
-              >
-                <SelectTrigger aria-label={t("supplierprofitcheck.supplier")} data-testid="select-supplier">
-                  <SelectValue placeholder={t("supplierprofitcheck.selectSupplier")} />
-                </SelectTrigger>
-                <SelectContent>
-                  {model.suppliers.map((supplier) => (
-                    <SelectItem key={supplier.id} value={String(supplier.id)}>
-                      {supplier.legalName || supplier.legal_name || supplier.code}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <ProfitSupplierPicker model={model} />
             </div>
 
             <div className="space-y-1.5 shrink-0">
