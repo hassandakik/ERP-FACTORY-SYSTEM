@@ -1,5 +1,6 @@
 // Extracted from ./useFactoryVisibleSections.ts: the role, feature-flag and per-company grant checks.
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
+import { isHiddenPage } from "@shared/hiddenPages";
 import {
   factoryPageAllowsRole,
   factoryPageFeatureEnabled,
@@ -36,6 +37,7 @@ export function isFactoryPageUrlVisible(
   url: string,
   { myAccess, settings, role, isAdmin }: FactoryPageVisibilityInput
 ): boolean {
+  if (isHiddenPage(url)) return false;
   const page = resolveFactoryPage(url);
   if (!page || !myAccess) return false; // Never show destinations before company grants resolve.
   if (url.includes("tab=sale-returns") && !isAdmin) return false;

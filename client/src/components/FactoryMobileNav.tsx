@@ -140,9 +140,11 @@ export function FactoryMobileNav({ user }: { user?: FactorySidebarUser }) {
       (page) => ({ title: page.label, url: page.route, icon: FACTORY_NAV_ICONS[page.key] ?? FileText })
     );
     const tools: ShellNavSheetItem[] = [{ title: "Help & Training", url: "/factory/help-training", icon: BookOpen }];
+    if (isPinnedVisible({ url: "/factory/accounting/toolbox" })) {
+      tools.push({ title: "Accounting Toolbox", url: "/factory/accounting/toolbox", icon: FileText });
+    }
     if (isDeveloper) {
       tools.push(
-        { title: "Accounting Toolbox", url: "/factory/accounting/toolbox", icon: FileText },
         { title: "Spreadsheet", url: "/factory/spreadsheet", icon: TableProperties },
         { title: "Chat", url: "/factory/chat", icon: MessageCircle }
       );

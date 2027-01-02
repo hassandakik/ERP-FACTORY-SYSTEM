@@ -14,6 +14,7 @@ import {
   Truck,
   Users,
 } from "lucide-react";
+import { isHiddenPage } from "@shared/hiddenPages";
 import { getAccountingToolLinks, getDeveloperMaintenanceLinks } from "@/lib/accountingToolboxNavigation";
 import type { NavItem } from "@/components/sidebar/sidebarPrimitives";
 import { ERP_STOCK_REPORT_ITEMS } from "@/components/commandPaletteStockReports";
@@ -227,6 +228,9 @@ export const ERP_ACCOUNTING_CONTEXT_ITEMS: NavItem[] = getAccountingToolLinks("e
   icon: ShieldCheck,
 }));
 
+const toolEntries = (links: ReturnType<typeof getDeveloperMaintenanceLinks>): PageEntry[] =>
+  links.map(({ label, description, path }) => ({ label, description, path, icon: ShieldCheck }));
+
 export const FACTORY_ACCOUNTING_CONTEXT: PageEntry[] = [
   {
     get label() {
@@ -238,34 +242,14 @@ export const FACTORY_ACCOUNTING_CONTEXT: PageEntry[] = [
     path: "/factory/accounting/toolbox",
     icon: ShieldCheck,
   },
-  ...getAccountingToolLinks("factory").map((item) => ({
-    label: item.label,
-    description: item.description,
-    path: item.path,
-    icon: ShieldCheck,
-  })),
-];
+  ...toolEntries(getAccountingToolLinks("factory")),
+].filter((entry) => !isHiddenPage(entry.path));
 
-export const PROPERTIES_ACCOUNTING_CONTEXT: PageEntry[] = getAccountingToolLinks("properties").map((item) => ({
-  label: item.label,
-  description: item.description,
-  path: item.path,
-  icon: ShieldCheck,
-}));
+export const PROPERTIES_ACCOUNTING_CONTEXT: PageEntry[] = toolEntries(getAccountingToolLinks("properties"));
 
-export const FACTORY_MAINTENANCE_CONTEXT: PageEntry[] = getDeveloperMaintenanceLinks("factory").map((item) => ({
-  label: item.label,
-  description: item.description,
-  path: item.path,
-  icon: ShieldCheck,
-}));
+export const FACTORY_MAINTENANCE_CONTEXT: PageEntry[] = toolEntries(getDeveloperMaintenanceLinks("factory"));
 
-export const PROPERTIES_MAINTENANCE_CONTEXT: PageEntry[] = getDeveloperMaintenanceLinks("properties").map((item) => ({
-  label: item.label,
-  description: item.description,
-  path: item.path,
-  icon: ShieldCheck,
-}));
+export const PROPERTIES_MAINTENANCE_CONTEXT: PageEntry[] = toolEntries(getDeveloperMaintenanceLinks("properties"));
 
 /** Factory routes that aren't in FACTORY_NAV_SECTIONS but were historically in the palette. */
 export const FACTORY_EXTRAS_ALWAYS: PageEntry[] = [

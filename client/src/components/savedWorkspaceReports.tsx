@@ -1,3 +1,4 @@
+import { isHiddenPage } from "@shared/hiddenPages";
 import type { useOfflineWorkspaceSession } from "./useOfflineWorkspaceSession";
 import { OfflineClosingStockSummary } from "@/pages/OfflineClosingStockSummary";
 import { OfflineClosingStockDetail, parseOfflineClosingStockDetailRoute } from "@/pages/OfflineClosingStockDetail";
@@ -30,7 +31,7 @@ export function stockAndFinancialRoutes({ path, queryString, workspace, now }: R
     new URLSearchParams(queryString).get("view") === "combined";
   const netPosition = path === "/net-position-details";
   const netProfit = path === "/net-profit-report" || path === "/analytics";
-  const supplierProfit = path === "/supplier-profit-reconciliation";
+  const supplierProfit = path === "/supplier-profit-reconciliation" && !isHiddenPage(path);
   return [
     {
       name: "closingStock",

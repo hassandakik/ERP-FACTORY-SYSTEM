@@ -1,7 +1,7 @@
 // Extracted from ./FactoryContacts.tsx to keep that module under the source-size cap.
 import { tonePillClass } from "@/lib/statusColors";
 import { searchAny } from "@shared/searchNormalization";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
@@ -36,11 +36,13 @@ export function roleAccent(role: string): string {
 export function CopyButton({ text }: { text: string }) {
   const { t } = useModuleTranslation(factoryStaffCatalog);
   const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 1500);
+    return () => clearTimeout(timer);
+  }, [copied]);
   const handleCopy = () => {
-    void navigator.clipboard.writeText(text).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    });
+    void navigator.clipboard.writeText(text).then(() => setCopied(true));
   };
   return (
     <button

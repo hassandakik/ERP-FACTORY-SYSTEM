@@ -144,7 +144,7 @@ export function FactorySidebar({
             label={t("shell.helpTraining")}
             testId="link-factory-help-training"
           />
-          {isDeveloper && (
+          {isPinnedVisible({ url: "/factory/accounting/toolbox" }) && (
             <SidebarFlatLink
               href="/factory/accounting/toolbox"
               icon={FileText}

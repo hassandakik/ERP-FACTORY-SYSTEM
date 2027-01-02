@@ -52,7 +52,7 @@ This registry defines canonical ERP routes, their owning hub or parent page, int
 | Sales Report | `/sales-report` | `/tracking` |
 | Stock In & Sales | `/stock-in-sales-report` | `/sales-report` |
 | Stock Summary & Profitability | `/stock-summary-profitability` | `/sales-report` |
-| Item Market Analysis | `/item-market-analysis` | `/sales-report` |
+| Item Market Analysis (hidden) | `/item-market-analysis` | `/sales-report` |
 | Analytics | `/analytics` | `/financial-overview` |
 | Net Profit Report | `/net-profit-report` | `/financial-overview` |
 | Shops | `/erp/rental/shops` | `/tracking` |
@@ -284,3 +284,9 @@ These redirects must use replacement and must continue to pass through Factory a
 - Phase 3: standardize Escape priority and add missing ERP parent mappings.
 - Phase 4: align visible Back controls, deep links, and redirects with this registry.
 - Phase 5: regression verification across roles, direct links, refresh, Back/Forward, Escape, and responsive layouts.
+
+## Hidden pages
+
+Tickets, Cost Centers, the Accounting Toolbox, Supplier Profit Review and Market Price Analysis are hidden from every
+role. The list is `shared/hiddenPages.ts`; removing a line brings a page back. Accounting tools other than the Toolbox
+page itself stay in command search and in the Unified Accounting menu on Accounts.

@@ -60,10 +60,10 @@ function bell(options: RenderPageOptions = {}) {
         notice({ id: 12 }),
         notice({
           id: 11,
-          eventType: "TICKET_CREATED",
-          entityType: "support_ticket",
+          eventType: "ERP_VOUCHER_CREATED",
+          entityType: "voucher",
           entityId: 44,
-          title: "New ticket",
+          title: "New voucher",
         }),
       ]);
       api.get("/api/intercompany-requests", REQUESTS);
@@ -107,7 +107,7 @@ describe("Notifications", () => {
     await page.user.click(
       within(await screen.findByTestId("notif-item-11")).getByRole("button", { name: "Go to record" })
     );
-    expect(page.path()).toBe("/tickets?ticketId=44");
+    expect(page.path()).toBe("/daybook");
     await waitFor(() => expect(page.sent("POST", "/api/notifications/11/read")).toEqual([{}]));
     expect(screen.queryByTestId("popover-notifications")).not.toBeInTheDocument();
   });

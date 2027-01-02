@@ -146,6 +146,16 @@ describe("Closing by itself", () => {
 });
 
 describe("Saved pages", () => {
+  it.each(["/item-market-analysis", "/supplier-profit-reconciliation"])(
+    "does not offer the hidden page %s",
+    async (route) => {
+      await prepare(1, "Harness Trading", SAVED);
+      await open(route);
+      expect(screen.queryByRole("link", { name: "Item Market" })).not.toBeInTheDocument();
+      expect(screen.getByRole("combobox", { name: "Saved records" })).toBeInTheDocument();
+    }
+  );
+
   it.each([
     ["/stock?tab=query", "Stock Query", "Stock Query page 1 was not saved"],
     ["/stock?tab=items", "Stock Items", "Stock Items page 1 wasn’t saved"],
@@ -160,7 +170,6 @@ describe("Saved pages", () => {
     ["/pos-daybook?date=2026-06-14", "POS Daybook", "one exact authorized date window"],
     ["/pos-price-list", "Price List", "Saved read-only price lists"],
     ["/stock-in-sales-report", "Stock & Sales", "Stock & Sales Report"],
-    ["/item-market-analysis", "Item Market", "Saved single-active-company summaries only"],
     ["/sales-tools?tab=transfers", "Transfer History", "No exact saved transfer history"],
     ["/vouchers", "Vouchers", "No exact saved voucher-history period"],
     ["/closing-stock-summary", "Closing Stock", "Saved quantity-only summary"],
@@ -182,7 +191,6 @@ describe("Saved pages", () => {
 
   it.each([
     ["/net-profit-report", "No authorized Net Profit statement was saved"],
-    ["/supplier-profit-reconciliation", "No complete authorized Supplier Profit report was saved"],
     ["/sales-report", "An exact aggregate Sales Report wasn’t saved"],
     ["/sales-report/comparison", "No exact authorized Sales Comparison was saved"],
     ["/sales-report/detail?startDate=2026-06-01&endDate=2026-06-14", "No exact bounded detail page was saved"],

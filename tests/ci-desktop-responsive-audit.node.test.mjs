@@ -140,6 +140,21 @@ test("mobile focus is exercised without assigning a transient selector", () => {
   assert.equal(document.activeElement, null);
 });
 
+test("the route inventory leaves out hidden and retired pages and keeps their neighbours", async () => {
+  const { discoverDuoRouteInventory } = await import("../scripts/lib/iphone-duo-route-inventory.mjs");
+  const { groups } = await discoverDuoRouteInventory();
+  const routes = groups.flatMap((group) => [...group.static, ...group.parameterized]);
+  const hidden =
+    /\/(tickets|cost-centers|accounting\/toolbox|supplier-profit-reconciliation|item-market-analysis)(\/|$)/;
+  assert.deepEqual(
+    routes.filter((route) => hidden.test(route) || route === "/create"),
+    []
+  );
+  for (const kept of ["/accounting/open-items", "/factory/create", "/properties/accounting/open-items", "/accounts"]) {
+    assert.ok(routes.includes(kept), `${kept} must stay in the inventory`);
+  }
+});
+
 test("desktop fixture routes bind every declared dynamic route to the appropriate record key", async () => {
   const { discoverDuoRouteInventory } = await import("../scripts/lib/iphone-duo-route-inventory.mjs");
   const { desktopSeededRoutes } = await import("../scripts/lib/duo-desktop-fixtures.mjs");

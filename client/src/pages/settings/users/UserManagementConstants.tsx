@@ -1,9 +1,10 @@
+import { isHiddenPage } from "@shared/hiddenPages";
 import { FACTORY_SETTINGS_PAGES } from "@/app/factoryAccessRegistry";
 import { FACTORY_TAB_REGISTRY } from "@shared/factoryPermissionCatalog";
 import { FEATURE_KEYS, FEATURE_PAGE_INFO } from "@shared/schema";
 import { settingsUsersText } from "@/i18n/catalog/settings-users";
 
-export const ALL_FACTORY_PAGES = FACTORY_SETTINGS_PAGES;
+export const ALL_FACTORY_PAGES = FACTORY_SETTINGS_PAGES.filter((page) => !isHiddenPage(page.route));
 export const FACTORY_PAGE_GROUPS = Array.from(new Set(ALL_FACTORY_PAGES.map((p) => p.group)));
 export const ALL_ERP_PAGES: { key: string; label: string; group: string }[] = FEATURE_KEYS.map((key) => ({
   key,

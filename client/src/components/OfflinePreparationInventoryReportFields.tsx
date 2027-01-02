@@ -1,3 +1,4 @@
+import { isHiddenPage } from "@shared/hiddenPages";
 import { PreparationScopeInput } from "./PreparationScopeInput";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { offlineWorkspaceCatalog } from "@/i18n/catalog/offline-workspace";
@@ -252,12 +253,14 @@ export function InventoryReportPreparationFields({
         singleCaptureReady={readiness.singleCaptureReady}
         setSaved={setSaved}
       />
-      <ItemMarketPreparationFields
-        draft={model.itemMarket}
-        disabled={disabled}
-        singleCaptureReady={readiness.singleCaptureReady}
-        setSaved={setSaved}
-      />
+      {!isHiddenPage("/item-market-analysis") && (
+        <ItemMarketPreparationFields
+          draft={model.itemMarket}
+          disabled={disabled}
+          singleCaptureReady={readiness.singleCaptureReady}
+          setSaved={setSaved}
+        />
+      )}
     </>
   );
 }
