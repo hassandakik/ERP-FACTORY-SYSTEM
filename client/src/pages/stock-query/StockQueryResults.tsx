@@ -120,7 +120,7 @@ function StockQueryRow({
       className={cn(
         "border-t",
         onItemClick && "cursor-pointer transition-colors hover:bg-muted/30",
-        selected && "bg-primary/10 [&>td:first-child]:border-s-4 [&>td:first-child]:border-primary"
+        selected && "[&>td]:bg-primary/10! [&>td:first-child]:border-s-4 [&>td:first-child]:border-primary"
       )}
       aria-selected={selected || undefined}
       onClick={onItemClick ? () => onItemClick(item) : undefined}

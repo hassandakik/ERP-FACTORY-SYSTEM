@@ -148,7 +148,7 @@ export function InventoryPicker({
         id={listboxId}
         role="listbox"
         aria-label={t("pos.inventoryPicker.matchingInventoryItems")}
-        className="grid min-h-0 flex-1 auto-rows-min grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-3 overflow-y-auto overscroll-contain p-4"
+        className="grid max-h-none! min-h-0 flex-1 auto-rows-min grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-3 overflow-y-auto overscroll-contain p-4"
         ref={itemListRef as React.RefObject<HTMLDivElement>}
       >
         {filteredInventory.map((item, index) => (

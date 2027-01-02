@@ -230,7 +230,7 @@ export function ChatCardSection({
                 </Button>
               </div>
             )}
-            <div className="flex items-center gap-2">
+            <div className="flex flex-nowrap items-center gap-2">
               <input
                 ref={fileInputRef}
                 type="file"

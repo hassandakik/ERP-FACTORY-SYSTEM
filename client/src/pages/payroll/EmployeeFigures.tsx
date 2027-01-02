@@ -12,7 +12,7 @@ import { NativeSalaryDisplay } from "./NativeSalaryDisplay";
 import type { PayrollEmployee } from "./payrollContracts";
 
 /** Columns shared by the heading, the rows and the total of the employees list. */
-export const EMPLOYEE_GRID = "sm:grid-cols-[minmax(200px,1.5fr)_130px_110px_110px_110px_110px_90px_170px]";
+export const EMPLOYEE_GRID = "sm:grid-cols-[minmax(180px,1.5fr)_110px_100px_100px_100px_100px_80px_140px]";
 
 type FormatAmount = ReturnType<typeof useCurrencyContext>["formatAmount"];
 

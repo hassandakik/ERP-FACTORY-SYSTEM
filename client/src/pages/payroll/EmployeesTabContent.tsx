@@ -63,7 +63,7 @@ export function EmployeesTabContent({
   const { t } = useModuleTranslation(payrollCatalog);
   return (
     <div className="overflow-x-auto" data-testid="employee-list">
-      <div className="sm:min-w-[1120px]">
+      <div className="sm:min-w-[1034px]">
         <EmployeesTableHeading />
 
         {filteredEmployeeStaff.map((employee) => {

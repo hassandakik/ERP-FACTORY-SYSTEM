@@ -48,7 +48,7 @@ export function PosCartGrid({
       <div className="table-responsive">
         <div className={minWidthClassName}>
           <div className="flex bg-foreground/6 dark:bg-muted/40 border-b border-border sticky top-0 z-30">
-            <div className="w-8 sm:w-12 shrink-0 flex items-center justify-center border-e border-border/50 h-9 text-[11px] font-semibold text-muted-foreground">
+            <div className="w-8 shrink-0 flex items-center justify-center border-e border-border/50 h-9 text-[11px] font-semibold text-muted-foreground">
               #
             </div>
             {columns.map((column) => (
@@ -72,7 +72,7 @@ export function PosCartGrid({
           </div>
           {emptyMessage ? (
             <div className="flex min-h-14 items-center border-b text-sm text-muted-foreground">
-              <span className="w-8 sm:w-12 shrink-0 text-center text-xs">1</span>
+              <span className="w-8 shrink-0 text-center text-xs">1</span>
               <span className="px-3">{emptyMessage}</span>
             </div>
           ) : null}
@@ -91,7 +91,7 @@ interface PosCartRowProps extends HTMLAttributes<HTMLDivElement> {
 export function PosCartRow({ index, className, children, ...rowProps }: PosCartRowProps) {
   return (
     <div className={cn("group flex border-b border-muted/50 hover-elevate", className)} {...rowProps}>
-      <div className="w-8 sm:w-12 shrink-0 self-stretch flex items-center justify-center border-e border-muted/50 min-h-9 text-xs text-muted-foreground">
+      <div className="w-8 shrink-0 self-stretch flex items-center justify-center border-e border-muted/50 min-h-9 text-xs text-muted-foreground">
         {index + 1}
       </div>
       {children}

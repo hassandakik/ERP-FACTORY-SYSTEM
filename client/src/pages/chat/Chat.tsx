@@ -61,7 +61,7 @@ export default function Chat() {
   return (
     // Below md the conversation list is a bounded pane above the thread, and the thread keeps its
     // own scroll inside the viewport so long histories never push the composer off screen.
-    <div className="h-[calc(100dvh-6rem)] flex flex-col max-md:h-[calc(var(--app-viewport-height)-7rem)] max-md:max-h-[calc(var(--app-viewport-height)-7rem)] max-md:min-h-0 max-md:w-full max-md:min-w-0 max-md:overflow-hidden">
+    <div className="h-[calc(100dvh-8rem)] flex flex-col max-md:h-[calc(var(--app-viewport-height)-7rem)] max-md:max-h-[calc(var(--app-viewport-height)-7rem)] max-md:min-h-0 max-md:w-full max-md:min-w-0 max-md:overflow-hidden">
       <QuietPageHeader title={t("chat.messages")} subtitle={t("chat.talkToYourTeam")}>
         <Button onClick={() => setNewChatOpen(true)} data-testid="button-new-chat">
           <Plus className="h-4 w-4" />

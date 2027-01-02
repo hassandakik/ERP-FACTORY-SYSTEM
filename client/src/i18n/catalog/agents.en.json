@@ -167,6 +167,8 @@
   "agents.difference": "Difference",
   "agents.inYourFavour": "in your favour",
   "agents.againstYou": "against you",
-  "agents.companiesCount": "{count, plural, one {# company} other {# companies}}",
-  "agents.accountsCount": "{count, plural, one {# account} other {# accounts}}"
+  "agents.companiesCount_one": "{count} company",
+  "agents.companiesCount_other": "{count} companies",
+  "agents.accountsCount_one": "{count} account",
+  "agents.accountsCount_other": "{count} accounts"
 }

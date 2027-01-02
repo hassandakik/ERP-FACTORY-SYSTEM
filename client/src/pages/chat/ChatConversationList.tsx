@@ -34,7 +34,8 @@ export function ChatConversationList(props: Props) {
     <section
       className={cn(
         SURFACE_CLASS,
-        "flex w-72 shrink-0 flex-col max-md:max-h-[min(36dvh,20rem)] max-md:w-full max-md:flex-none"
+        "flex w-72 shrink-0 flex-col max-md:w-full max-md:flex-none",
+        props.selectedUserId ? "max-md:max-h-[min(24dvh,20rem)]" : "max-md:max-h-[min(36dvh,20rem)]"
       )}
     >
       {props.conversationUsers.length > 0 && (

@@ -40,5 +40,6 @@
   "optional-vouchers.voucherFinalized": "Voucher Finalized",
   "optional-vouchers.voucherType": "Voucher type",
   "optional-vouchers.oldestDraft": "Oldest draft",
-  "optional-vouchers.daysOld": "{count, plural, one {# day} other {# days}}"
+  "optional-vouchers.daysOld_one": "{count} day",
+  "optional-vouchers.daysOld_other": "{count} days"
 }

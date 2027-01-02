@@ -167,6 +167,16 @@
   "agents.difference": "الفرق",
   "agents.inYourFavour": "لصالحك",
   "agents.againstYou": "عليك",
-  "agents.companiesCount": "{count, plural, zero {# شركة} one {شركة واحدة} two {شركتان} few {# شركات} many {# شركة} other {# شركة}}",
-  "agents.accountsCount": "{count, plural, zero {# حساب} one {حساب واحد} two {حسابان} few {# حسابات} many {# حسابًا} other {# حساب}}"
+  "agents.companiesCount_zero": "{count} شركة",
+  "agents.companiesCount_one": "شركة واحدة",
+  "agents.companiesCount_two": "شركتان",
+  "agents.companiesCount_few": "{count} شركات",
+  "agents.companiesCount_many": "{count} شركة",
+  "agents.companiesCount_other": "{count} شركة",
+  "agents.accountsCount_zero": "{count} حساب",
+  "agents.accountsCount_one": "حساب واحد",
+  "agents.accountsCount_two": "حسابان",
+  "agents.accountsCount_few": "{count} حسابات",
+  "agents.accountsCount_many": "{count} حسابًا",
+  "agents.accountsCount_other": "{count} حساب"
 }

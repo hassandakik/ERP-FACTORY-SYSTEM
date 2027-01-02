@@ -46,5 +46,6 @@
   "item-replacement.matchingSalesCount": "Ventes correspondantes",
   "item-replacement.balesSold": "Balles vendues",
   "item-replacement.toReplace": "À remplacer",
-  "item-replacement.onSales": "{count, plural, one {sur # vente} other {sur # ventes}}"
+  "item-replacement.onSales_one": "sur {count} vente",
+  "item-replacement.onSales_other": "sur {count} ventes"
 }

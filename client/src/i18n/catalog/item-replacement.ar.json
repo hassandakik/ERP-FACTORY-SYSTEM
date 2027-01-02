@@ -46,5 +46,8 @@
   "item-replacement.matchingSalesCount": "مبيعات مطابقة",
   "item-replacement.balesSold": "البالات المباعة",
   "item-replacement.toReplace": "للاستبدال",
-  "item-replacement.onSales": "{count, plural, one {في عملية بيع واحدة} two {في عمليتي بيع} few {في # عمليات بيع} other {في # عملية بيع}}"
+  "item-replacement.onSales_one": "في عملية بيع واحدة",
+  "item-replacement.onSales_two": "في عمليتي بيع",
+  "item-replacement.onSales_few": "في {count} عمليات بيع",
+  "item-replacement.onSales_other": "في {count} عملية بيع"
 }

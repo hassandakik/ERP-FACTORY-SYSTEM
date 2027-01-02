@@ -36,9 +36,9 @@ describe("account balances", () => {
     expect(screen.queryByText("Insurance - Sam")).toBeNull();
     expect(rowText(/^Total/)).toBe("Total | 100% | -$1,200");
     await section(page, "cash");
-    expect(rowText(/^Total Cash/)).toBe("Total Cash | 100% | $55.25");
+    expect(rowText(/^Total Cash/)).toBe("Total Cash | $55.25");
     await section(page, "loans-banks");
-    expect(rowText(/^Total Balance/)).toBe("Total Balance | 100% | $4,180");
+    expect(rowText(/^Total Balance/)).toBe("Total Balance | $4,180");
     await page.user.keyboard("{Escape}");
     expect(await findAccount("Buildings")).toBeInTheDocument();
   });

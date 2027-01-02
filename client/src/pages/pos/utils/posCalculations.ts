@@ -18,32 +18,32 @@ export const POS_COLUMNS: POSColumn[] = [
     get label() {
       return posText("pos.item2");
     },
-    width: "flex-1",
+    width: "flex-1 min-w-28",
   },
   {
     key: "quantity",
     get label() {
       return posText("pos.qty");
     },
-    width: "w-20",
+    width: "w-16 shrink-0",
   },
   {
     key: "rate",
     get label() {
       return posText("pos.rate");
     },
-    width: "w-24",
+    width: "w-20 shrink-0",
   },
   {
     key: "amount",
     get label() {
       return posText("pos.amt");
     },
-    width: "w-28",
+    width: "w-24 shrink-0",
   },
-  { key: "plBale", label: "P/L", width: "w-20" },
-  { key: "totalPL", label: "T.P/L", width: "w-20" },
-  { key: "delete", label: "", width: "w-12" },
+  { key: "plBale", label: "P/L", width: "w-16 shrink-0" },
+  { key: "totalPL", label: "T.P/L", width: "w-16 shrink-0" },
+  { key: "delete", label: "", width: "w-8 shrink-0" },
 ];
 
 /** Keep the native line and total on the posting engine's ngwee boundary. */
