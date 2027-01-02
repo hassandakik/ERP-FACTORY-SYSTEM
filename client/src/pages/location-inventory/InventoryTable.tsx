@@ -35,9 +35,10 @@ interface InventoryTableProps {
 }
 
 /** The sales, Beirut stock and draft columns, each shown only for some companies. */
-function useExtraColumnCount() {
+function useInventoryColumnCount(canViewCost: boolean, showMovement: boolean) {
   const mhd = useContext(MhdSales);
-  return [mhd, mhd?.data?.beirutStock, useDraftColumn()].filter(Boolean).length;
+  const draft = useDraftColumn();
+  return mhd ? 7 + Number(canViewCost) + Number(draft) : inventoryColSpan(canViewCost, showMovement);
 }
 
 export function InventoryTable({
@@ -56,11 +57,10 @@ export function InventoryTable({
   inventory,
   selectedGroup,
 }: InventoryTableProps) {
-  const { t, tNode } = useModuleTranslation(locationInventoryCatalog);
+  const { tNode } = useModuleTranslation(locationInventoryCatalog);
   const mobileCards = useMobileCardTable();
   const mhd = useContext(MhdSales);
-  const colSpan = inventoryColSpan(canViewCost, showMovement) + useExtraColumnCount();
-  const totals = useInventoryTotals(filteredStockItems, openingInventoryMap);
+  const colSpan = useInventoryColumnCount(canViewCost, showMovement);
   const groupItemCount = useMemo(
     () => (selectedGroup ? inventory.filter((i) => i.stockGroupId === selectedGroup.groupId).length : 0),
     [inventory, selectedGroup]
@@ -81,30 +81,14 @@ export function InventoryTable({
       exactQuantity={Boolean(renderColumnHeader)}
     />
   );
-  const renderMovementCells = () =>
-    showMovement ? (
-      <>
-        <td className="px-3 text-end font-mono font-bold text-muted-foreground">
-          {Math.floor(totals.opening).toLocaleString()} BL
-        </td>
-        <td className="px-3 text-end font-mono font-bold">{Math.floor(totals.closing).toLocaleString()} BL</td>
-        <td className="px-3 text-end font-mono font-bold">
-          {`${totals.movement > 0 ? "+" : ""}${Math.floor(totals.movement).toLocaleString()} BL`}
-        </td>
-      </>
-    ) : (
-      <td className="px-3 text-end font-mono font-bold">
-        {renderColumnHeader
-          ? formatNumber(locationQuantityTotal(filteredStockItems), { maximumFractionDigits: 6 })
-          : Math.floor(totals.closing).toLocaleString()}
-        <span className="ms-3">BL</span>
-      </td>
-    );
   return (
     <Card className="overflow-hidden rounded-2xl border border-brand-soft-border bg-card shadow-sm">
       {mobileCards.cards && renderColumnHeader && <LocationInventoryItemMobileHeaders render={renderColumnHeader} />}
       <div className="overflow-x-auto">
-        <table {...mobileCards.tableProps} className="w-full border-collapse text-sm sm:min-w-[620px]">
+        <table
+          {...mobileCards.tableProps}
+          className={`w-full border-collapse text-sm ${mhd ? "min-w-[1000px]" : "sm:min-w-[620px]"}`}
+        >
           <LocationInventoryItemTableHead
             showMovement={showMovement}
             canViewCost={canViewCost}
@@ -124,25 +108,17 @@ export function InventoryTable({
               }
             />
           )}
-          {filteredStockItems.length > 0 && (
-            <tfoot className="border-t-2 border-brand-soft-border bg-brand-soft/70 font-semibold">
-              <tr className="h-12">
-                <td className="px-3 font-bold">
-                  {filteredLabel ? t("location-inventory.filteredTotal") : t("location-inventory.total")}
-                </td>
-                <td className="px-3"></td>
-                {renderMovementCells()}
-                {canViewCost && (
-                  <>
-                    <td className="px-3"></td>
-                    <td className="px-3 text-end font-mono font-bold">{formatAmount(totals.value)}</td>
-                  </>
-                )}
-                <SoldCell rows={filteredStockItems} />
-                <DraftCell />
-              </tr>
-            </tfoot>
-          )}
+          <InventoryFooter
+            {...{
+              filteredStockItems,
+              openingInventoryMap,
+              filteredLabel,
+              showMovement,
+              renderColumnHeader,
+              canViewCost,
+              formatAmount,
+            }}
+          />
         </table>
       </div>
       {filteredStockItems.length > 0 && selectedGroup && (
@@ -151,6 +127,77 @@ export function InventoryTable({
         </div>
       )}
     </Card>
+  );
+}
+
+function InventoryFooter({
+  filteredStockItems,
+  openingInventoryMap,
+  filteredLabel,
+  showMovement,
+  renderColumnHeader,
+  canViewCost,
+  formatAmount,
+}: Pick<
+  InventoryTableProps,
+  | "filteredStockItems"
+  | "openingInventoryMap"
+  | "filteredLabel"
+  | "showMovement"
+  | "renderColumnHeader"
+  | "canViewCost"
+  | "formatAmount"
+>) {
+  const { t } = useModuleTranslation(locationInventoryCatalog);
+  const mhd = useContext(MhdSales);
+  const totals = useInventoryTotals(filteredStockItems, openingInventoryMap);
+  if (!filteredStockItems.length) return null;
+  const renderMovementCells = () =>
+    showMovement && !mhd ? (
+      <>
+        <td className="px-3 text-end font-mono font-bold text-muted-foreground">
+          {Math.floor(totals.opening).toLocaleString()} BL
+        </td>
+        <td className="px-3 text-end font-mono font-bold">{Math.floor(totals.closing).toLocaleString()} BL</td>
+        <td className="px-3 text-end font-mono font-bold">
+          {`${totals.movement > 0 ? "+" : ""}${Math.floor(totals.movement).toLocaleString()} BL`}
+        </td>
+      </>
+    ) : (
+      <td className="px-3 text-end font-mono font-bold">
+        {renderColumnHeader
+          ? formatNumber(locationQuantityTotal(filteredStockItems), { maximumFractionDigits: 6 })
+          : Math.floor(totals.closing).toLocaleString()}
+        <span className="ms-3">BL</span>
+      </td>
+    );
+  return (
+    <tfoot className="border-t-2 border-brand-soft-border bg-brand-soft/70 font-semibold">
+      <tr className="h-12">
+        <td className="px-3 font-bold">
+          {filteredLabel ? t("location-inventory.filteredTotal") : t("location-inventory.total")}
+        </td>
+        {mhd ? (
+          <>
+            {canViewCost && <td />}
+            {renderMovementCells()}
+            <DraftCell />
+            <SoldCell rows={filteredStockItems} />
+          </>
+        ) : (
+          <>
+            <td className="px-3"></td>
+            {renderMovementCells()}
+            {canViewCost && (
+              <>
+                <td className="px-3"></td>
+                <td className="px-3 text-end font-mono font-bold">{formatAmount(totals.value)}</td>
+              </>
+            )}
+          </>
+        )}
+      </tr>
+    </tfoot>
   );
 }
 

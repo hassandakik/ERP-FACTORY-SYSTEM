@@ -515,5 +515,9 @@
   "location-inventory.beirutFactoryAvailable": "البالات المتوفرة حاليًا في مصنع بيروت",
   "location-inventory.beirutFactoryStockBl": "المخزون المتوفر (BL)",
   "location-inventory.beirutFactoryUnavailable": "مخزون مصنع بيروت غير متوفر.",
-  "location-inventory.matchedItemsOf": "الأصناف المطابقة: {matched} / {total}"
+  "location-inventory.matchedItemsOf": "الأصناف المطابقة: {matched} / {total}",
+  "location-inventory.avgSellingPrice": "متوسط سعر البيع",
+  "location-inventory.highestSellingPrice": "أعلى سعر بيع",
+  "location-inventory.lowestSellingPrice": "أدنى سعر بيع",
+  "location-inventory.qtySold": "الكمية المباعة"
 }

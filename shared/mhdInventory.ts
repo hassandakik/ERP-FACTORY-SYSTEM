@@ -14,6 +14,8 @@ export interface MhdPerformance {
   low: number | null;
   high: number | null;
   average: number | null;
+  minSellingPrice?: number | null;
+  maxSellingPrice?: number | null;
   sold: number;
   otw?: number | null;
   stock: number;

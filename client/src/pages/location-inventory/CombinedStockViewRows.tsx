@@ -1,5 +1,6 @@
 import { DraftCell } from "./mhd/MhdDraftEditor";
-import { MhdName, SoldCell } from "./mhd/MhdSales";
+import { useContext } from "react";
+import { MhdName, MhdSales, SoldCell } from "./mhd/MhdSales";
 import { sumFinancialInventoryRows } from "@shared/financialErpStockValue";
 // Extracted from ./CombinedStockViewContent.tsx
 import { StockGroupHeading } from "./stockViewPresentation";
@@ -61,7 +62,7 @@ function CombinedStockLocationCell({
           e.stopPropagation();
           openMovement(loc.id, loc.name, row.stockItemId, row.stockItemName);
         },
-        { role: null },
+        { role: null }
       )}
     >
       {cellQty !== 0 ? (
@@ -93,11 +94,12 @@ export function CombinedStockItemRow({
   formatAmount: CombinedStockViewProps["formatAmount"];
 }) {
   const { t } = useModuleTranslation(locationInventoryCatalog);
+  const mhd = useContext(MhdSales);
   return (
     <tr
       className={cn(
         "transition-colors has-[td[data-mhd-selected=true]]:bg-success/10",
-        isSelected ? "bg-accent text-accent-foreground" : "hover-elevate",
+        isSelected ? "bg-accent text-accent-foreground" : "hover-elevate"
       )}
       data-testid={`row-allstock-${row.stockItemId}`}
       data-allstock-row-index={rowIndex}
@@ -105,7 +107,7 @@ export function CombinedStockItemRow({
       <td
         className={cn(
           "px-4 py-2 font-medium whitespace-nowrap sticky start-0 z-10 transition-colors cursor-pointer",
-          isSelected ? "bg-accent" : "bg-background",
+          isSelected ? "bg-accent" : "bg-background"
         )}
         title={t("location-inventory.viewStockMovementAcross")}
         {...activationProps(() => openMovement(null, null, row.stockItemId, row.stockItemName), {
@@ -117,28 +119,53 @@ export function CombinedStockItemRow({
           <MhdName id={row.stockItemId} name={row.stockItemName} />
         </span>
       </td>
-      {showCategory && <StockCategoryCell row={row} />}
-      {visibleLocations.map((loc) => (
-        <CombinedStockLocationCell key={loc.name} row={row} loc={loc} openMovement={openMovement} />
-      ))}
-      <td className="px-4 py-2 text-end font-mono font-semibold whitespace-nowrap border-s">
-        {formatNumber(row.totalQty, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
-      </td>
-      <td className="px-4 py-2 text-end font-mono text-muted-foreground whitespace-nowrap">
-        {row.avgCost > 0 ? formatAmount(row.avgCost) : <span className="text-muted-foreground/30">—</span>}
-      </td>
-      <td className="px-4 py-2 text-end font-mono whitespace-nowrap">
-        {row.totalValue !== 0 ? (
-          <span className={cn("font-medium", row.totalValue < 0 && "text-destructive-soft-foreground")}>
-            {formatAmount(row.totalValue)}
-          </span>
-        ) : (
-          <span className="text-muted-foreground/30">—</span>
-        )}
-      </td>
-      <SoldCell id={row.stockItemId} />
-      <DraftCell row={row} />
+      {mhd ? (
+        <MhdCombinedStockCells row={row} formatAmount={formatAmount} />
+      ) : (
+        <>
+          {showCategory && <StockCategoryCell row={row} />}
+          {visibleLocations.map((loc) => (
+            <CombinedStockLocationCell key={loc.name} row={row} loc={loc} openMovement={openMovement} />
+          ))}
+          <td className="px-4 py-2 text-end font-mono font-semibold whitespace-nowrap border-s">
+            {formatNumber(row.totalQty, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+          </td>
+          <td className="px-4 py-2 text-end font-mono text-muted-foreground whitespace-nowrap">
+            {row.avgCost > 0 ? formatAmount(row.avgCost) : <span className="text-muted-foreground/30">—</span>}
+          </td>
+          <td className="px-4 py-2 text-end font-mono whitespace-nowrap">
+            {row.totalValue !== 0 ? (
+              <span className={cn("font-medium", row.totalValue < 0 && "text-destructive-soft-foreground")}>
+                {formatAmount(row.totalValue)}
+              </span>
+            ) : (
+              <span className="text-muted-foreground/30">—</span>
+            )}
+          </td>
+        </>
+      )}
     </tr>
+  );
+}
+
+function MhdCombinedStockCells({
+  row,
+  formatAmount,
+}: {
+  row: CombinedRow;
+  formatAmount: CombinedStockViewProps["formatAmount"];
+}) {
+  return (
+    <>
+      <td className="px-4 py-2 text-end font-mono whitespace-nowrap">
+        {row.avgCost > 0 ? formatAmount(row.avgCost) : "—"}
+      </td>
+      <td className="px-4 py-2 text-end font-mono font-semibold">
+        {formatNumber(row.totalQty, { maximumFractionDigits: 2 })}
+      </td>
+      <DraftCell row={row} />
+      <SoldCell id={row.stockItemId} />
+    </>
   );
 }
 
