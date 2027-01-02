@@ -49,7 +49,7 @@ export function FactoryAttendanceCardSectionContent({
           <tbody>
             {visibleWorkers.map((worker) => {
               const idx = workers.findIndex((item) => item.id === worker.id);
-              const status = attendanceMap[worker.id] ?? "Present";
+              const status = attendanceMap[worker.id];
               return (
                 <tr
                   key={worker.id}
@@ -72,14 +72,14 @@ export function FactoryAttendanceCardSectionContent({
                     )}
                   </td>
                   <td className="px-4 py-2">
-                    <Select value={status} onValueChange={(v) => setStatus(worker.id, v as AttendanceStatus)}>
+                    <Select value={status ?? ""} onValueChange={(v) => setStatus(worker.id, v as AttendanceStatus)}>
                       <SelectTrigger
                         aria-label={worker.fullName}
                         data-testid={`select-status-${worker.id}`}
                         data-attendance-status={status}
                         className={`text-xs font-semibold ${STATUS_COLORS[status] ?? ""}`}
                       >
-                        <SelectValue />
+                        <SelectValue placeholder="—" />
                       </SelectTrigger>
                       <SelectContent>
                         {STATUS_OPTIONS.map((s) => (
@@ -111,7 +111,7 @@ export function FactoryAttendanceCardSectionContent({
       <div className="space-y-2.5 p-3 sm:hidden">
         {visibleWorkers.map((worker) => {
           const idx = workers.findIndex((item) => item.id === worker.id);
-          const status = attendanceMap[worker.id] ?? "Present";
+          const status = attendanceMap[worker.id];
           return (
             <div
               key={worker.id}
@@ -127,14 +127,14 @@ export function FactoryAttendanceCardSectionContent({
                 </div>
                 <span className="text-xs text-muted-foreground shrink-0">{idx + 1}</span>
               </div>
-              <Select value={status} onValueChange={(v) => setStatus(worker.id, v as AttendanceStatus)}>
+              <Select value={status ?? ""} onValueChange={(v) => setStatus(worker.id, v as AttendanceStatus)}>
                 <SelectTrigger
                   aria-label={worker.fullName}
                   data-testid={`select-status-mobile-${worker.id}`}
                   data-attendance-status={status}
                   className={`h-11 text-sm font-semibold ${STATUS_COLORS[status] ?? ""}`}
                 >
-                  <SelectValue />
+                  <SelectValue placeholder="—" />
                 </SelectTrigger>
                 <SelectContent>
                   {STATUS_OPTIONS.map((s) => (
