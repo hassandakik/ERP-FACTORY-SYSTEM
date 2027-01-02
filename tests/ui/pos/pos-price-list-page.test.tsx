@@ -3,7 +3,6 @@
  * harness: real queries, real editor, real toasts. Complements
  * tests/ui/pos-price-list-page-behavior.test.tsx, which mocks the UI kit.
  */
-import { defined } from "@shared/defined";
 import React from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import POSPriceList from "@/pages/pos/POSPriceList";
