@@ -40,21 +40,23 @@ export default function SalesReport() {
           >
             {t("sales-report.stockSalesReport")}
           </Link>
-          <Link
-            href="/stock-summary-profitability"
-            className="inline-flex min-h-10 items-center text-sm font-medium text-muted-foreground hover:text-primary"
-            data-testid="link-sales-report-stock-summary"
-          >
-            {t("sales-report.stockSummaryProfitability")}
-          </Link>
           {selectedCompany?.companyType === "erp" && (
-            <Link
-              href="/item-market-analysis"
-              className="inline-flex min-h-10 items-center text-sm font-medium text-muted-foreground hover:text-primary"
-              data-testid="link-sales-report-market-analysis"
-            >
-              {t("sales-report.marketPriceAnalysis")}
-            </Link>
+            <>
+              <Link
+                href="/stock-summary-profitability"
+                className="inline-flex min-h-10 items-center text-sm font-medium text-muted-foreground hover:text-primary"
+                data-testid="link-sales-report-stock-summary"
+              >
+                {t("sales-report.stockSummaryProfitability")}
+              </Link>
+              <Link
+                href="/item-market-analysis"
+                className="inline-flex min-h-10 items-center text-sm font-medium text-muted-foreground hover:text-primary"
+                data-testid="link-sales-report-market-analysis"
+              >
+                {t("sales-report.marketPriceAnalysis")}
+              </Link>
+            </>
           )}
         </nav>
       )}
