@@ -147,7 +147,7 @@
   "factory-setup.doubleStickerByColor": "حسب لون الملصق",
   "factory-setup.doubleStickerByItem": "حسب صنف البالة",
   "factory-setup.doubleStickerClearColors": "إلغاء تحديد كل الألوان",
-  "factory-setup.doubleStickerColorHelp": "حدّد الألوان لتشمل جميع أصنافها الحالية والمستقبلية، ويمكنك أيضاً تحديد الأصناف بشكل فردي أدناه.",
+  "factory-setup.doubleStickerColorHelp": "حدّد الألوان لتشمل الأصناف الحالية والمستقبلية. أزل علامة الاختيار عن أي صنف أدناه لطباعة ملصق واحد فقط له.",
   "factory-setup.doubleStickerEligibleCount": "{count} صنف مؤهّل لطباعة ملصقين",
   "factory-setup.doubleStickerItemsSaved": "حُفظت أصناف الملصقين بشكل دائم",
   "factory-setup.doubleStickerNoColor": "بلا لون ملصق معيّن",

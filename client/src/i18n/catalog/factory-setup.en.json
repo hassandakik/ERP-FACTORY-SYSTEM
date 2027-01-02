@@ -147,7 +147,7 @@
   "factory-setup.doubleStickerByColor": "By label color",
   "factory-setup.doubleStickerByItem": "By individual bale item",
   "factory-setup.doubleStickerClearColors": "Deselect all colors",
-  "factory-setup.doubleStickerColorHelp": "Select colors to include all their current and future items. Select individual items below as well.",
+  "factory-setup.doubleStickerColorHelp": "Select colors to include current and future items. Uncheck individual items below to print only one sticker for them.",
   "factory-setup.doubleStickerEligibleCount": "{count} items qualify for two stickers",
   "factory-setup.doubleStickerItemsSaved": "Double sticker items saved permanently",
   "factory-setup.doubleStickerNoColor": "No assigned label color",
