@@ -8,9 +8,9 @@ import type { MachineAttendanceRow } from "../shared/factoryMachineAttendanceCon
 it("starts processing face scans at Monday midnight Beirut time", async () => {
   const execute = vi.fn();
   const device = { companyId: 12, id: 1, timezone: "Asia/Beirut" };
-  await recordFacePresence({ execute } as never, device, new Date("2027-01-03T21:59:59Z"));
+  await recordFacePresence({ execute }, device, new Date("2027-01-03T21:59:59Z"));
   expect(execute).not.toHaveBeenCalled();
-  await recordFacePresence({ execute } as never, device, new Date("2027-01-03T22:00:00Z"));
+  await recordFacePresence({ execute }, device, new Date("2027-01-03T22:00:00Z"));
   expect(execute).toHaveBeenCalledOnce();
 });
 it("leaves other companies and device timezones alone", async () => {
@@ -45,7 +45,7 @@ it("shows one read-only day with the first face time and no inferred hours", () 
     code: "E3",
     active: true,
     deletedAt: null,
-    joinDate: null,
+    joinDate: "2026-01-01",
   };
   const index = {
     workersById: new Map<number, MachineReportData["workerRows"][number]>(),
