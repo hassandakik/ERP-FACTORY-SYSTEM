@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2027-01-02T10:22:59.995Z",
+  "changes": [
+    "Fix FIN sticker printing and show pending bales in production reporting without adding them to inventory."
+  ]
+}

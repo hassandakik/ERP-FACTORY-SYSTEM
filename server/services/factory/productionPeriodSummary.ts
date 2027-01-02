@@ -2,6 +2,7 @@
  * Read-only weekly/monthly Production Targets rollup.
  * Targets and attendance are DAILY even when the requested report is weekly.
  */
+import { loadPendingProductionCredits } from "./pendingProductionReporting";
 import { sql } from "drizzle-orm";
 import { db } from "../../db";
 import { resultRows } from "../../lib/queryResult";
@@ -194,6 +195,6 @@ export async function loadProductionPeriodSummary(
     }));
   return aggregateProductionPeriodDays(
     targetDays,
-    credits.filter((row) => ids.has(row.workerId))
+    [...credits, ...(await loadPendingProductionCredits(companyId, start, end))].filter((row) => ids.has(row.workerId))
   );
 }

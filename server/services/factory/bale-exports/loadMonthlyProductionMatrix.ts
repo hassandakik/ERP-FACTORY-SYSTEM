@@ -1,3 +1,4 @@
+import { productionReportingSource } from "../pendingProductionReporting";
 import { db } from "../../../db";
 import { sql, eq } from "drizzle-orm";
 import { factorySettings } from "@shared/schema";
@@ -16,7 +17,7 @@ export async function loadMonthlyProductionMatrix(companyId: number) {
           SELECT p.id AS "productId",
                  TO_CHAR(DATE_TRUNC('month', COALESCE(b.stock_entry_date::date, b.created_at::date)), 'YYYY-MM') AS month,
                  COUNT(*)::int AS quantity
-          FROM factory_bales b
+          FROM ${await productionReportingSource(companyId)} b
           JOIN factory_bale_products p ON p.company_id = b.company_id AND p.deleted_at IS NULL AND p.active = TRUE
             AND (p.id = b.product_id OR (b.product_id IS NULL AND p.article_code = b.article_code))
           WHERE b.company_id = ${companyId}

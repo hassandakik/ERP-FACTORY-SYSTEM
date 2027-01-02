@@ -24,6 +24,8 @@ describe("pending barcode sticker", () => {
       "text/html"
     );
     expect(doc.querySelectorAll(".sticker-page")).toHaveLength(2);
+    expect(doc.querySelectorAll(".article-row,.metadata,.brand-panel")).toHaveLength(0);
+    expect(doc.querySelectorAll("[data-fit-text]")).toHaveLength(4);
     expect(doc.querySelectorAll("[data-print-barcode]")).toHaveLength(2);
     expect(doc.querySelectorAll(".a4-page,.a5-page1,.a5-page2")).toHaveLength(0);
     expect([...doc.querySelectorAll(".reference-number")].map((node) => node.textContent)).toEqual([

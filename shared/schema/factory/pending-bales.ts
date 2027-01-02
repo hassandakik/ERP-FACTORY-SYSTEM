@@ -1,6 +1,7 @@
 import { pgTable, serial, integer, text, timestamp, jsonb, unique, index } from "drizzle-orm/pg-core";
 
 export interface PendingBaleDetails {
+  productionDate?: string;
   productId: number;
   productName: string;
   articleCode: string;

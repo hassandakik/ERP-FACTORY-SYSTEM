@@ -34,3 +34,9 @@ export function _setKpiCached(key: string, data: unknown, ttlMs = 30_000): void 
   _kpiCache.set(key, { data, expiresAt: Date.now() + ttlMs });
   pruneCache();
 }
+
+export function invalidateFactoryKpis(companyId: number) {
+  for (const key of _kpiCache.keys()) {
+    if (key.startsWith(`factory-kpis:${companyId}:`)) _kpiCache.delete(key);
+  }
+}

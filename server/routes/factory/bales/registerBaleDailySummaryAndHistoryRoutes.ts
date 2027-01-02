@@ -6,6 +6,7 @@ import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../../lib/httpHandlers";
 import { logger } from "../../../lib/logger";
 import { getClientDate } from "../../../lib/dateUtils";
+import { productionReportingSource } from "../../../services/factory/pendingProductionReporting";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { resultRows } from "../../../lib/queryResult";
@@ -13,6 +14,8 @@ import { toMoney } from "../../../lib/money";
 import { sqlArray } from "../../../lib/sqlArray";
 import { sql } from "drizzle-orm";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+
+const historyGroupBaleCount = sql`COUNT(*)::int AS "baleCount", BOOL_AND(fb.id > 0) AS "canEditDate"`;
 
 export function registerBaleDailySummaryAndHistoryRoutes(app: Express) {
   // Lightweight daily summary — counts and weights by category for a single date.
@@ -29,7 +32,7 @@ export function registerBaleDailySummaryAndHistoryRoutes(app: Express) {
           LOWER(TRIM(COALESCE(category, ''))) AS "category",
           COUNT(*)::int                        AS "count",
           ROUND(COALESCE(SUM(CAST(weight_kg AS numeric)), 0), 3)::text AS "totalKg"
-        FROM factory_bales
+        FROM ${await productionReportingSource(companyId)} b
         WHERE company_id = ${companyId}
           AND COALESCE(stock_entry_date, created_at::date)::text = ${date}
           AND status NOT IN ('DELETED', 'REMOVED', 'REPACKED', 'PENDING_PRESSING')
@@ -110,7 +113,7 @@ export function registerBaleDailySummaryAndHistoryRoutes(app: Express) {
       const orderByClause = sql`ORDER BY COALESCE(fb.stock_entry_date, fb.created_at::date) DESC, l.name NULLS LAST, fw.full_name NULLS LAST, fbp.name NULLS LAST`;
 
       const joinClause = sql`
-        FROM factory_bales fb
+        FROM ${await productionReportingSource(companyId)} fb
         LEFT JOIN factory_workers fw ON fb.finalized_by = fw.id AND fw.company_id = ${companyId}
         LEFT JOIN factory_bale_products fbp ON fb.product_id = fbp.id AND fbp.company_id = ${companyId}
         LEFT JOIN locations l ON fb.erp_location_id = l.id AND l.company_id = ${companyId}`;
@@ -157,7 +160,7 @@ export function registerBaleDailySummaryAndHistoryRoutes(app: Express) {
               fb.product_id AS "productId",
               fbp.name AS "productName",
               fbp.article_code AS "articleCode",
-              COUNT(*)::int AS "baleCount",
+              ${historyGroupBaleCount},
               ROUND(SUM(CAST(fb.weight_kg AS numeric)), 3) AS "totalWeight",
               ROUND(AVG(CAST(fb.weight_kg AS numeric)), 3) AS "avgWeight",
               MIN(fb.finalized_at) AS "firstFinalizedAt",
@@ -189,13 +192,13 @@ export function registerBaleDailySummaryAndHistoryRoutes(app: Express) {
             fb.product_id AS "productId",
             fbp.name AS "productName",
             fbp.article_code AS "articleCode",
-            COUNT(*)::int AS "baleCount",
+            ${historyGroupBaleCount},
             ROUND(SUM(CAST(fb.weight_kg AS numeric)), 3) AS "totalWeight",
             ROUND(AVG(CAST(fb.weight_kg AS numeric)), 3) AS "avgWeight",
             MIN(fb.finalized_at) AS "firstFinalizedAt",
             MAX(fb.finalized_at) AS "lastFinalizedAt",
             JSON_AGG(JSON_BUILD_OBJECT(
-              'id', fb.id,
+              'id', fb.id, 'canEditDate', fb.id > 0,
               'referenceNumber', fb.reference_number,
               'weightKg', fb.weight_kg,
               'status', fb.status,

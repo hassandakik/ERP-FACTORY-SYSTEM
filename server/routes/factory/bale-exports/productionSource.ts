@@ -1,4 +1,5 @@
 // Extracted from ./monthly-production-drilldown.ts
+import { productionReportingSource } from "../../../services/factory/pendingProductionReporting";
 import { sql } from "drizzle-orm";
 
 export type Period = { productId: number; months: string[] };
@@ -6,13 +7,13 @@ export type Period = { productId: number; months: string[] };
 // IMPORTANT: This is deliberately identical to the matrix counting rule.
 // One active, non-deleted bale = one produced bale, even if its stock status
 // has subsequently changed or it was imported without a worker.
-export function productionSource(companyId: number, period: Period) {
+export async function productionSource(companyId: number, period: Period) {
   const monthParams = sql.join(
     period.months.map((month) => sql`${month}`),
     sql`, `
   );
   return sql`
-    FROM factory_bales b
+    FROM ${await productionReportingSource(companyId)} b
     JOIN factory_bale_products p
       ON p.company_id = b.company_id AND p.deleted_at IS NULL AND p.active = TRUE
       AND (p.id = b.product_id OR (b.product_id IS NULL AND p.article_code = b.article_code))

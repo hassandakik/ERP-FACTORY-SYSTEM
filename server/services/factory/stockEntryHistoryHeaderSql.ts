@@ -80,15 +80,15 @@ export async function readStockEntryHistoryFacet(
   conditions: string[],
   values: unknown[],
   bind: HeaderBind,
-  options: { companyParam: string; facet: NonNullable<StockEntryHistoryHeaderRequest["facet"]> }
+  options: { companyParam: string; source: string; facet: NonNullable<StockEntryHistoryHeaderRequest["facet"]> }
 ) {
-  const { companyParam, facet } = options;
+  const { companyParam, facet, source } = options;
   const keys = groupKeyColumns.expressions;
   const facetSql = columnFacetSql(projectedColumns, { ...facet, source: "filtered" }, bind);
   const query = `WITH filtered AS (
       SELECT ${keys.date} AS h_date, ${keys.location} AS h_location, ${keys.worker} AS h_worker,
         ${keys.product} AS h_product, ${keys.article} AS h_article
-      FROM factory_bales fb
+      FROM ${source} fb
       LEFT JOIN factory_workers fw ON fb.finalized_by = fw.id AND fw.company_id = ${companyParam}
       LEFT JOIN factory_bale_products fbp ON fb.product_id = fbp.id AND fbp.company_id = ${companyParam}
       LEFT JOIN locations l ON fb.erp_location_id = l.id AND l.company_id = ${companyParam}

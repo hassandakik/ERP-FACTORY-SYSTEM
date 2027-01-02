@@ -116,6 +116,7 @@ function BaleWorkerPicker({
   onAssignWorker: (baleId: number, workerId: number) => void;
 }) {
   const { t } = useModuleTranslation(stockItemsCatalog);
+  if (bale.id < 0) return <span>{bale.workerName ?? "—"}</span>;
   return (
     <HistoryWorkerPicker
       workers={workers}
