@@ -128,5 +128,6 @@
   "stock-summary-profitability.value": "Valeur",
   "stock-summary-profitability.verification": "Vérification des chiffres",
   "stock-summary-profitability.verificationHint": "Chaque contrôle porte sur toute la société pour ces dates et emplacements. Les filtres d'articles ne le changent pas.",
-  "stock-summary-profitability.workInProgress": "En-cours de production"
+  "stock-summary-profitability.workInProgress": "En-cours de production",
+  "stock-summary-profitability.erpOnly": "Ce rapport concerne les sociétés ERP. Choisissez une société ERP pour l'ouvrir."
 }

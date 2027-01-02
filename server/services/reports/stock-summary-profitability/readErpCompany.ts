@@ -67,6 +67,18 @@ export function negativeStockCheck(rows: readonly { quantity: string; carryingVa
   return coverageCheck("negative-stock", negative.length, sumMoney(negative.map((row) => row.carryingValue)));
 }
 
+/** Movements that carry no cost. Goods entered without one and taken back out on the same day cancel out. */
+export function movedWithoutCost(movements: readonly ScopedMovement[]): number {
+  const places = new Map<string, { lines: number; quantity: ReturnType<typeof toMoney> }>();
+  for (const row of movements) {
+    if (toMoney(row.quantity).isZero() || !toMoney(row.value).isZero()) continue;
+    const key = [row.day, row.locationId, row.stockItemId].join(":");
+    const place = places.get(key) ?? { lines: 0, quantity: toMoney(0) };
+    places.set(key, { lines: place.lines + 1, quantity: place.quantity.plus(row.quantity) });
+  }
+  return [...places.values()].reduce((count, place) => count + (place.quantity.isZero() ? 0 : place.lines), 0);
+}
+
 function stockChecks(closing: Closing): StockReportCheck[] {
   const { rows } = closing;
   const total = (values: string[]) => sumMoney(values.map((value) => toMoney(value)));
@@ -74,9 +86,6 @@ function stockChecks(closing: Closing): StockReportCheck[] {
     rows.filter((row) => !toMoney(row[field]).isZero()).length;
   const { unitemized } = closing;
   const missing = sumMoney([closing.calculatedTotals.missingCostRows]).toNumber();
-  const movedWithoutCost = closing.rawMovements.filter(
-    (row) => !toMoney(row.quantity).isZero() && toMoney(row.value).isZero()
-  ).length;
   return [
     compareAmounts(
       "stock-quantity",
@@ -94,7 +103,7 @@ function stockChecks(closing: Closing): StockReportCheck[] {
       ? notApplicable("unitemized-value")
       : compareAmounts("unitemized-value", toMoney(unitemized.calculated), toMoney(unitemized.historical), 0),
     costOfSalesCheck(closing.rawMovements),
-    coverageCheck("cost-coverage", missing + movedWithoutCost),
+    coverageCheck("cost-coverage", missing + movedWithoutCost(closing.rawMovements)),
     coverageCheck("history-coverage", closing.exclusions.period.otherUnallocatedLines),
     coverageCheck(
       "valuation-anomalies",

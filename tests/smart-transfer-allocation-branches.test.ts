@@ -14,7 +14,6 @@ vi.mock("../server/services/stock-transfer-analysis/stockTransferAnalysis", () =
   loadOtwStockByItem: otwMock,
 }));
 
-import { businessToday } from "../server/lib/dateUtils";
 import { db } from "../server/db";
 import * as schema from "../shared/schema";
 import { buildSmartTransferPreview } from "../server/services/smart-target-mix/smartTransferAllocation";
@@ -25,6 +24,7 @@ import type {
 } from "../server/services/smart-target-mix/smartTransferHistoryAnalysis";
 import type { OtwContainerDetail } from "../server/services/stock-transfer-analysis/stockTransferAnalysis";
 import { defined } from "@shared/defined";
+import { businessToday } from "../server/lib/dateUtils";
 
 const RUN_ID = `stab-${Date.now()}`;
 const AS_OF = "2026-08-31";

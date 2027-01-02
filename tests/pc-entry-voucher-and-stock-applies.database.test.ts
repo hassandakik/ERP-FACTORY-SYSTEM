@@ -5,7 +5,6 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { businessToday } from "../server/lib/dateUtils";
 import { PHASE9_HANDLERS } from "../server/edge/eventStreamOperatorApply";
 import { phase9JournalApplyHandler } from "../server/edge/journalApply";
 import { phase9JournalEditApplyHandler } from "../server/edge/journalEditApply";
@@ -32,6 +31,7 @@ import { rowInserter } from "./helpers/insertRow";
 import { expectHeld, PC_SITE, pcActor, pcEvent, recordAppliedEntry } from "./helpers/pcEvents";
 import { MISSING_ID } from "./helpers/routeReplies";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
+import { businessToday } from "../server/lib/dateUtils";
 
 const DAY = "2026-05-04";
 const SHA = "c".repeat(64);

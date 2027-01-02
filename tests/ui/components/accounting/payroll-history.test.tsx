@@ -1,8 +1,9 @@
 /** Saved payroll runs: paying a draft in USD or kwacha, deleting a draft and undoing a paid run. */
-import { screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { act, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 import ERPRunPayroll from "@/components/ERPRunPayroll";
 import type { PayrollRun, PayrollRunItem } from "@/components/erprunpayroll/types";
+import { clearAllToasts } from "@/hooks/use-toast";
 import { renderPage, respond, type RenderPageOptions } from "../../pageHarness";
 
 const RUNS = "/api/payroll/runs";
@@ -54,6 +55,9 @@ async function pickCash(page: ReturnType<typeof renderPage>) {
   await page.user.click(screen.getByTestId("select-pay-account"));
   await page.user.click(await screen.findByRole("option", { name: /Petty Cash/ }));
 }
+/** Paying prints the run a moment later. Wait for it, so its message does not replace one of the next test. */
+const printed = () => screen.findByText("Pop-up blocked");
+afterEach(() => act(clearAllToasts));
 const zmw = (rate: string | null): RenderPageOptions => ({
   currency: { base: "USD", display: "ZMW", rate: 20 },
   api: (api) => {
@@ -84,6 +88,7 @@ describe("Paying a payroll draft", () => {
     await page.user.click(dialog.getByTestId("button-confirm-pay"));
     await screen.findByText("Payroll paid");
     expect(page.sent("PATCH", `${RUNS}/5`)[1]).toMatchObject({ action: "pay", advanceReview, paymentAccountId: 70 });
+    await printed();
   });
   it("shows the breakdown, needs a cash account and posts the payment once", async () => {
     const page = await openHistory([run(5, "DRAFT", { notes: "May wages" })], {
@@ -99,6 +104,7 @@ describe("Paying a payroll draft", () => {
     expect(await screen.findByText("Payroll paid")).toBeInTheDocument();
     expect(page.sent("PATCH", `${RUNS}/5`)).toEqual([{ action: "pay", currency: "USD", paymentAccountId: 70 }]);
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await printed();
   });
 
   it("sends nothing when cancelled and keeps the draft when the server refuses", async () => {
@@ -135,6 +141,7 @@ describe("Paying a payroll draft", () => {
         { action: "pay", currency: "ZMW", exchangeRate: "20", paymentAccountId: 70 },
       ])
     );
+    await printed();
   });
 
   it.each([

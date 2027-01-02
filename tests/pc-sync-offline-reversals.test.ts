@@ -16,7 +16,6 @@ import request from "supertest";
 import { Client } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
 import * as schema from "@shared/schema";
-import { businessToday } from "../server/lib/dateUtils";
 import { pool } from "../server/db";
 import {
   phase9VoucherReversalEnvelope,
@@ -29,6 +28,7 @@ import { prepareLocalDatabase } from "../scripts/pc-sync/local/localStore.mjs";
 import { applyMigrations, databaseUrlFor } from "./helpers/migrateDisposableDatabase.mjs";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
 import { defined } from "@shared/defined";
+import { businessToday } from "../server/lib/dateUtils";
 
 const PREFIX = `pcrev_${Date.now()}`;
 const DEVICE = randomUUID();
@@ -37,7 +37,7 @@ const CHANGED = "PHASE9_REVERSAL_CHANGED";
 let ctx: TestContext;
 let agent: ReturnType<typeof request.agent>;
 let localId = 1_000_002_000;
-const today = () => businessToday();
+const today = businessToday;
 
 function journal(amount: string) {
   return {

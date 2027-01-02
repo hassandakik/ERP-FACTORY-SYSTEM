@@ -6,7 +6,6 @@
  */
 import type { PoolClient } from "pg";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { businessToday } from "../server/lib/dateUtils";
 import { withRolledBackPool } from "./helpers/routedPoolClient";
 
 const h = vi.hoisted(() => ({ pdf: vi.fn(), send: vi.fn(), release: vi.fn() }));
@@ -25,6 +24,7 @@ import {
   recoverStaleLocationStockDeliveries,
   type LocationStockDeliveryRequest,
 } from "../server/services/location-stock-whats-app-delivery/locationStockWhatsAppDelivery";
+import { businessToday } from "../server/lib/dateUtils";
 
 let seq = 0;
 const PDF = Buffer.from("%PDF-stock");

@@ -100,6 +100,12 @@ describe("ERP role and navigation policy", () => {
     expect(isErpNavigationItemVisible({ role: "Admin", companyType: "retail", path: "/global-ledger" })).toBe(false);
   });
 
+  it("offers the stock summary report in ERP companies only", () => {
+    const visible = (companyType: string) =>
+      isErpNavigationItemVisible({ role: "Admin", companyType, path: "/stock-summary-profitability" });
+    expect(["erp", "supplier_partner", "retail", "factory"].filter(visible)).toEqual(["erp"]);
+  });
+
   it("keeps retail menu exclusions and company feature grants", () => {
     expect(ERP_RETAIL_HIDDEN_ROUTES.has("/stock")).toBe(true);
     expect(isErpNavigationItemVisible({ role: "Admin", companyType: "retail", path: "/stock" })).toBe(false);

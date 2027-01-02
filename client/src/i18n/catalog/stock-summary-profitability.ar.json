@@ -128,5 +128,6 @@
   "stock-summary-profitability.value": "القيمة",
   "stock-summary-profitability.verification": "التحقق من الأرقام",
   "stock-summary-profitability.verificationHint": "تقارن كل عملية تحقق الشركة كاملة لهذه التواريخ والمواقع. مرشحات الأصناف لا تغيرها.",
-  "stock-summary-profitability.workInProgress": "تحت التشغيل"
+  "stock-summary-profitability.workInProgress": "تحت التشغيل",
+  "stock-summary-profitability.erpOnly": "هذا التقرير لشركات ERP. اختر شركة ERP لفتحه."
 }
