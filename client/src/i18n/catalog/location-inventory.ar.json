@@ -1,4 +1,7 @@
 {
+  "location-inventory.deleteDraft": "حذف الفاتورة الأولية «{name}»؟",
+  "location-inventory.movePanel": "اسحب للتحريك",
+  "location-inventory.resetPanel": "إعادة ضبط الموضع",
   "location-inventory.companyOnly": "هذه الشركة فقط",
   "location-inventory.companyChoose": "اختيار الشركات",
   "location-inventory.companyAll": "كل شركات ERP",
