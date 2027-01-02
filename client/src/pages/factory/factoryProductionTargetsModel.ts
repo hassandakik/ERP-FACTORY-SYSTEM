@@ -31,6 +31,7 @@ export interface ProductionRow {
   defaultTargetBales?: number | null;
   targetBalesOverridden?: boolean;
   producedBales: number | null;
+  pendingBales?: number;
   status: TrackingStatus;
   notes: string;
   active: boolean;
@@ -148,6 +149,7 @@ export function collapseLinkedProductionRows(sourceRows: ProductionRow[]): Produ
       ...representative,
       targetBales: hasTarget ? combinedTarget : null,
       producedBales: sharedProduced,
+      pendingBales: teamMembers.find((member) => (member.producedBales ?? 0) === sharedProduced)?.pendingBales,
       status,
       active: teamMembers.some((member) => member.active),
       linkedWorkerIds: teamMembers.map((member) => member.personId),

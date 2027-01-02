@@ -1,3 +1,4 @@
+import { ProductionProducedCount } from "./ProductionProducedCount";
 import { DailyProductionNote } from "./DailyProductionNote";
 import {
   productionNotes,
@@ -199,7 +200,7 @@ function resultColumns({ heading, periodType, tr }: ColumnContext): TargetColumn
       headerClassName: `w-[120px] ${HEAD}`,
       className: NUMBER_CELL,
       colSpan: coveredByGroup,
-      cell: (row) => row.kind === "worker" && (row.row.producedBales ?? 0),
+      cell: (row) => row.kind === "worker" && <ProductionProducedCount row={row.row} />,
     },
     {
       ...heading("difference"),

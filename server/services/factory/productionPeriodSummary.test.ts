@@ -11,6 +11,18 @@ const day = (
 ): PeriodTargetDay => ({ date, workerId, target, status, category });
 
 describe("weekly and monthly Production Targets rollup", () => {
+  it("keeps pending FIN bale credits distinct while preserving the produced total", () => {
+    const summary = aggregateProductionPeriodDays(
+      [day("2026-10-26", 7, 10), day("2026-10-27", 7, 10)],
+      [
+        { date: "2026-10-26", workerId: 7, producedBales: 8 },
+        { date: "2026-10-26", workerId: 7, producedBales: 2, pendingBales: 2 },
+        { date: "2026-10-27", workerId: 7, producedBales: 3, pendingBales: 3 },
+      ]
+    );
+    expect(summary.get(7)).toMatchObject({ producedBales: 13, pendingBales: 5 });
+  });
+
   it("adds daily targets across a week and does not treat all produced as extra", () => {
     const summary = aggregateProductionPeriodDays(
       [
