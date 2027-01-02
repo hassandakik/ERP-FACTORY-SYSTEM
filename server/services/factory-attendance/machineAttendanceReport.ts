@@ -1,3 +1,5 @@
+import { addFacePresenceRows } from "./facePresenceRows";
+import { BEIRUT_FACTORY_ID } from "./facePresence";
 import type { DatabaseOrTransaction } from "../../db";
 import type { MachineAttendanceReport, MachineAttendanceRow } from "@shared/factoryMachineAttendanceContract";
 import { AttendanceDeviceError } from "./deviceManagement";
@@ -31,7 +33,6 @@ function buildRows(index: MachineReportIndex, from: string, to: string, workerId
       if (inPeriod && wanted) rows.push(buildAttendanceRow(day, person, selected, index, now));
     }
   }
-  rows.sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name));
   return { rows, assigned };
 }
 
@@ -76,6 +77,9 @@ export async function loadMachineAttendanceReport(
   const data = await loadMachineReportData(db, companyId, from, to);
   const index = indexReportData(data);
   const { rows, assigned } = buildRows(index, from, to, options.workerIds);
+  if (companyId === BEIRUT_FACTORY_ID && options.includePickers !== false && !options.workerIds)
+    addFacePresenceRows(index, from, to, rows, assigned);
+  rows.sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name));
   const unassigned = data.eventRows.filter(
     (event) => event.localAt.slice(0, 10) >= from && event.localAt.slice(0, 10) <= to && !assigned.has(String(event.id))
   );

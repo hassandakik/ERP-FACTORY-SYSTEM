@@ -1,9 +1,6 @@
+import { toPunch } from "./machinePunch";
 /** Turns one scheduled day and its scans into a reviewable attendance row. */
-import type {
-  MachineAttendanceRow,
-  MachineDayCalculation,
-  MachinePunch,
-} from "@shared/factoryMachineAttendanceContract";
+import type { MachineAttendanceRow, MachineDayCalculation } from "@shared/factoryMachineAttendanceContract";
 import { defined } from "@shared/defined";
 import { toMoney } from "../../lib/money";
 import type { MachineReportData, ScanEvent, ScheduleDay } from "./machineAttendanceReportData";
@@ -172,15 +169,6 @@ function unresolvedScans(day: ScheduleDay, window: ShiftWindow, unlinked: readon
     )
     .map((event) => String(event.id));
 }
-
-const toPunch = (event: ScanEvent): MachinePunch => ({
-  id: String(event.id),
-  deviceId: event.deviceId,
-  localAt: event.localAt,
-  occurredAt: event.occurredAt?.toISOString() ?? null,
-  punchState: event.punchState,
-  verifyMode: event.verifyMode,
-});
 
 const needsReview = (calculation: MachineDayCalculation, issue: string): MachineDayCalculation => ({
   ...calculation,

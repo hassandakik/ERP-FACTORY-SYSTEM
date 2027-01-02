@@ -1,7 +1,8 @@
+import { changedEmployeeRows } from "../factoryattendance/dailyAttendanceChanges";
 // Extracted from ./FactoryEmployeeAttendanceTab.tsx to keep that module under the source-size cap.
 import { useSaveAction } from "@/hooks/use-save-action";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -157,14 +158,10 @@ export function useFactoryEmployeeAttendanceTabState() {
     errorTitle: t("factory-payroll.saveFailed"),
   });
 
-  const handleSave = useCallback(() => {
+  const handleSave = () => {
     if (!selectedCompany?.id || !data?.employees?.length) return;
-    const records = data.employees.map((e) => ({
-      employeeId: e.id,
-      attendanceDate: selectedDate,
-      status: attendanceMap[e.id] ?? "Present",
-      notes: notesMap[e.id] || undefined,
-    }));
+    const records = employeeEdits(data, selectedDate, attendanceMap, notesMap);
+    if (!records.length) return void refetch();
     const priorDates = attendancePastDates(records.map((record) => record.attendanceDate));
     if (priorDates.length && !canEditPastWithoutPassword) {
       setApprovalDates(priorDates);
@@ -173,7 +170,7 @@ export function useFactoryEmployeeAttendanceTabState() {
     } else {
       saveMutation.mutate({ records });
     }
-  }, [data, selectedDate, attendanceMap, notesMap, saveMutation, selectedCompany?.id, canEditPastWithoutPassword]);
+  };
   const approveAttendanceSave = (credentials: AttendanceAdminCredentials) => {
     if (selectedCompany?.id && pendingApprovalRecords)
       saveMutation.mutate({ records: pendingApprovalRecords, credentials });
@@ -243,4 +240,21 @@ function createSaveRequest({ recordChanges }: { recordChanges: ReturnType<typeof
       ...payload.credentials,
     });
   };
+}
+
+function employeeEdits(
+  data: { employees: EmpRow[]; attendance: AttRecord[] },
+  selectedDate: string,
+  attendanceMap: Record<number, AttendanceStatus>,
+  notesMap: Record<number, string>
+) {
+  return changedEmployeeRows(
+    data.employees.map((e) => ({
+      employeeId: e.id,
+      attendanceDate: selectedDate,
+      status: attendanceMap[e.id] ?? "Present",
+      notes: notesMap[e.id] || undefined,
+    })),
+    data.attendance
+  );
 }
