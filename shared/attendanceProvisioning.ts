@@ -10,6 +10,7 @@ export type ProvisionJob = {
 };
 export type Provisioning = {
   jobs?: ProvisionJob[];
+  reservationsChecked?: boolean;
   auto?: boolean;
   baseline?: string[];
   checkedAt?: number;
