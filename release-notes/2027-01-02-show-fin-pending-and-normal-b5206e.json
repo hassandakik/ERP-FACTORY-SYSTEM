@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2027-01-02T10:44:02.461Z",
+  "changes": [
+    "Show FIN pending and normal REF bale counts on production target totals, and include the bale product name on FIN stickers."
+  ]
+}

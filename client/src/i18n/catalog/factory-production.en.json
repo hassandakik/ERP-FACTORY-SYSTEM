@@ -1629,5 +1629,7 @@
   "factory-production.pendingCondensed": "Condensed view",
   "factory-production.reprintPending": "Reprint FIN",
   "factory-production.finalizePending": "Finalize & print labels",
-  "factory-production.pendingRetry": "Retry loading pending bales"
+  "factory-production.pendingRetry": "Retry loading pending bales",
+  "factory-production.pendingFinCount": "Pending (FIN): {count}",
+  "factory-production.normalRefCount": "Normal (REF): {count}"
 }

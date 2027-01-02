@@ -1647,5 +1647,7 @@
   "factory-production.pendingCondensed": "عرض مختصر",
   "factory-production.reprintPending": "إعادة طباعة FIN",
   "factory-production.finalizePending": "تأكيد وطباعة الملصقات",
-  "factory-production.pendingRetry": "إعادة تحميل البالات المعلقة"
+  "factory-production.pendingRetry": "إعادة تحميل البالات المعلقة",
+  "factory-production.pendingFinCount": "قيد الانتظار (FIN): {count}",
+  "factory-production.normalRefCount": "عادية (REF): {count}"
 }
