@@ -15,7 +15,9 @@ const erpShell = await read("client/src/app/ErpShell.tsx");
 const agentsList = await read("client/src/pages/agents/AgentListPanel.tsx");
 const agentsStatement = await read("client/src/pages/agents/AgentStatementPanel.tsx");
 const accountGroups = await read("client/src/pages/account-groups/AccountGroups.tsx");
+const agentsPage = await read("client/src/pages/agents/Agents.tsx");
 const chat = await read("client/src/pages/chat/Chat.tsx");
+const chatList = await read("client/src/pages/chat/ChatConversationList.tsx");
 const rawStock = await read("client/src/pages/factory/production-raw-stock/RawStockTable.tsx");
 const indexCss = await read("client/src/index.css");
 
@@ -41,11 +43,16 @@ for (const [name, source, tokens] of [
     "Chat",
     chat,
     [
-      "max-md:max-h-[min(36dvh,20rem)]",
       "max-md:h-[calc(var(--app-viewport-height)-7rem)]",
       "max-md:overflow-hidden",
       "max-md:flex-col",
     ],
+  ],
+  // The list gives the open conversation more of the phone screen.
+  [
+    "Chat (conversation list)",
+    chatList,
+    ["max-md:max-h-[min(36dvh,20rem)]", "max-md:max-h-[min(24dvh,20rem)]", "max-md:flex-none"],
   ],
 ]) {
   for (const token of tokens) {
@@ -86,10 +93,13 @@ for (const token of ['data-workspace-route={routePath}', 'data-erp-route={routeP
 
 for (const [name, source, tokens] of [
   // The approved agent list redesign widened the desktop panel (w-72 -> w-80).
-  ["Agents (list panel)", agentsList, ['data-testid="button-add-agent"', '"flex h-full w-80 shrink-0']],
+  ["Agents (list panel)", agentsList, ['"flex h-full w-80 shrink-0']],
+  ["Agents (page heading)", agentsPage, ['data-testid="button-add-agent"']],
   ["Agents (statement panel)", agentsStatement, ['data-testid="text-agent-account-name"']],
   ["Account Groups", accountGroups, ['data-testid="button-create-group"', '"w-72 border-e flex flex-col shrink-0']],
-  ["Chat", chat, ['data-testid="chat-page"', '"w-64 shrink-0 flex flex-col']],
+  ["Chat", chat, ['data-testid="chat-page"']],
+  // The approved refresh widened the desktop list (w-64 -> w-72).
+  ["Chat (conversation list)", chatList, ['"flex w-72 shrink-0 flex-col']],
 ]) {
   for (const token of tokens) {
     if (!source.includes(token)) failures.push(`${name} selector anchor changed or disappeared: ${token}`);
