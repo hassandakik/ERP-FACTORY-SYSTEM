@@ -1,4 +1,4 @@
-import { and, asc, eq, ilike, inArray, isNull, or } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import {
   companies,
   employees,
@@ -16,6 +16,8 @@ import { writeAuditEvent } from "../audit";
 import { loadDeviceMappings } from "./deviceMappingReads";
 import { loadDeviceDirectory } from "./deviceDirectory";
 
+import { searchPersonnel } from "./attendancePersonnel";
+import { queuePersonnel, checkReservations } from "./provisionPersonnel";
 const devices = factoryAttendanceDevices;
 const people = factoryAttendanceDevicePeople;
 
@@ -26,57 +28,6 @@ export class AttendanceDeviceError extends Error {
   ) {
     super(message);
   }
-}
-
-/** Active workers and office employees matching the search, at most 100 of each kind. */
-async function searchPersonnel(db: Database, companyId: number, q: string) {
-  const pattern = `%${q.replace(/[\\%_]/g, "\\$&")}%`;
-  const [workerRows, employeeRows] = await Promise.all([
-    db
-      .select({ id: factoryWorkers.id, name: factoryWorkers.fullName, code: factoryWorkers.employeeCode })
-      .from(factoryWorkers)
-      .where(
-        and(
-          eq(factoryWorkers.companyId, companyId),
-          eq(factoryWorkers.active, true),
-          q ? or(ilike(factoryWorkers.fullName, pattern), ilike(factoryWorkers.employeeCode, pattern)) : undefined
-        )
-      )
-      .orderBy(asc(factoryWorkers.fullName))
-      .limit(101),
-    db
-      .select({ id: employees.id, firstName: employees.firstName, lastName: employees.lastName, code: employees.code })
-      .from(employees)
-      .where(
-        and(
-          eq(employees.companyId, companyId),
-          eq(employees.active, true),
-          eq(employees.employeeType, "Employee"),
-          isNull(employees.deletedAt),
-          q
-            ? or(
-                ilike(employees.firstName, pattern),
-                ilike(employees.lastName, pattern),
-                ilike(employees.code, pattern)
-              )
-            : undefined
-        )
-      )
-      .orderBy(asc(employees.firstName))
-      .limit(101),
-  ]);
-  return {
-    people: [
-      ...workerRows.slice(0, 100).map((row) => ({ ...row, kind: "worker" as const })),
-      ...employeeRows.slice(0, 100).map((row) => ({
-        id: row.id,
-        name: `${row.firstName} ${row.lastName}`,
-        code: row.code,
-        kind: "employee" as const,
-      })),
-    ],
-    peopleTruncated: workerRows.length > 100 || employeeRows.length > 100,
-  };
 }
 
 export async function loadAttendanceDevices(
@@ -214,43 +165,7 @@ export async function changeAttendanceDevice(
   action: AttendanceDeviceAction
 ) {
   return db.transaction(async (tx) => {
-    if (action.action === "register") {
-      if (!validDeviceTimezone(action.timezone)) throw new AttendanceDeviceError("Invalid IANA timezone");
-      const [location] = await tx
-        .select({ id: locations.id })
-        .from(locations)
-        .where(and(eq(locations.companyId, companyId), eq(locations.id, action.locationId), eq(locations.active, true)))
-        .limit(1);
-      if (!location) throw new AttendanceDeviceError("Location not active in this Factory");
-      const credential = createDeviceCredential();
-      const [row] = await tx
-        .insert(devices)
-        .values({
-          companyId,
-          companyType,
-          locationId: action.locationId,
-          name: action.name,
-          serialNumber: action.serialNumber,
-          model: action.model,
-          timezone: action.timezone,
-          credentialHash: hashDeviceCredential(credential),
-        })
-        .onConflictDoNothing({ target: devices.serialNumber })
-        .returning({ id: devices.id });
-      if (!row) throw new AttendanceDeviceError("Serial already registered", 409);
-      await writeAuditEvent(
-        {
-          ...actor,
-          companyId,
-          action: "create",
-          tableName: "factory_attendance_devices",
-          recordId: row.id,
-          changes: { serialNumber: { new: action.serialNumber }, name: { new: action.name } },
-        },
-        tx
-      );
-      return { deviceId: row.id, credential };
-    }
+    if (action.action === "register") return registerTerminal(tx, { companyId, companyType, actor, action });
     const [device] = await tx
       .select()
       .from(devices)
@@ -286,21 +201,8 @@ export async function changeAttendanceDevice(
         await audit("rotate credential; disable");
         return { credential, deviceId: device.id };
       }
-      case "map": {
-        const result = await mapPeople(tx, companyId, action);
-        await audit("map people", result.added);
-        return result;
-      }
-      case "retire": {
-        const result = await tx
-          .update(people)
-          .set({ active: false, updatedAt: new Date() })
-          .where(and(eq(people.id, action.mappingId), eq(people.companyId, companyId), eq(people.deviceId, device.id)))
-          .returning({ id: people.id });
-        if (!result.length) throw new AttendanceDeviceError("Mapping not found", 404);
-        await audit("retire mapping", 1);
-        return { ok: true };
-      }
+      default:
+        return updatePersonnel(tx, device, action, audit);
     }
   });
 }
@@ -312,4 +214,90 @@ export async function getActiveFactoryType(db: AttendanceDatabase, companyId: nu
     .where(and(eq(companies.id, companyId), eq(companies.active, true)))
     .limit(1);
   return company && ["factory", "factory_v2"].includes(company.companyType) ? company.companyType : null;
+}
+
+async function registerTerminal(
+  tx: DbTransaction,
+  {
+    companyId,
+    companyType,
+    actor,
+    action,
+  }: {
+    companyId: number;
+    companyType: string;
+    actor: AuditActor;
+    action: Extract<AttendanceDeviceAction, { action: "register" }>;
+  }
+) {
+  if (!validDeviceTimezone(action.timezone)) throw new AttendanceDeviceError("Invalid IANA timezone");
+  const [location] = await tx
+    .select({ id: locations.id })
+    .from(locations)
+    .where(and(eq(locations.companyId, companyId), eq(locations.id, action.locationId), eq(locations.active, true)))
+    .limit(1);
+  if (!location) throw new AttendanceDeviceError("Location not active in this Factory");
+  const credential = createDeviceCredential();
+  const [row] = await tx
+    .insert(devices)
+    .values({
+      companyId,
+      companyType,
+      locationId: action.locationId,
+      name: action.name,
+      serialNumber: action.serialNumber,
+      model: action.model,
+      timezone: action.timezone,
+      credentialHash: hashDeviceCredential(credential),
+    })
+    .onConflictDoNothing({ target: devices.serialNumber })
+    .returning({ id: devices.id });
+  if (!row) throw new AttendanceDeviceError("Serial already registered", 409);
+  await writeAuditEvent(
+    {
+      ...actor,
+      companyId,
+      action: "create",
+      tableName: "factory_attendance_devices",
+      recordId: row.id,
+      changes: { serialNumber: { new: action.serialNumber }, name: { new: action.name } },
+    },
+    tx
+  );
+  return { deviceId: row.id, credential };
+}
+
+async function updatePersonnel(
+  tx: DbTransaction,
+  device: typeof devices.$inferSelect,
+  action: Exclude<AttendanceDeviceAction, { action: "register" | "rotate" | "enable" }>,
+  audit: (operation: string, count?: number) => Promise<unknown>
+) {
+  const companyId = device.companyId;
+  switch (action.action) {
+    case "syncPersonnel":
+    case "autoPersonnel": {
+      if (!device.enabled) throw new AttendanceDeviceError("Device disabled", 409);
+      const result = await queuePersonnel(tx, device, action);
+      await audit(action.action, result.added);
+      return result;
+    }
+    case "map": {
+      if (!checkReservations(device.provisioning, action.mappings))
+        throw new AttendanceDeviceError("PIN or person already reserved", 409);
+      const result = await mapPeople(tx, companyId, action);
+      await audit("map people", result.added);
+      return result;
+    }
+    case "retire": {
+      const result = await tx
+        .update(people)
+        .set({ active: false, updatedAt: new Date() })
+        .where(and(eq(people.id, action.mappingId), eq(people.companyId, companyId), eq(people.deviceId, device.id)))
+        .returning({ id: people.id });
+      if (!result.length) throw new AttendanceDeviceError("Mapping not found", 404);
+      await audit("retire mapping", 1);
+      return { ok: true };
+    }
+  }
 }
