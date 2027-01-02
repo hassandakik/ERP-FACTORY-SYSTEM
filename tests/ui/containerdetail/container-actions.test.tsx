@@ -129,6 +129,20 @@ describe("undoing", () => {
     expect(page.path()).toBe("/offloads/15");
   });
 
+  it("says which POS sales the reversal made optional and which still count", async () => {
+    const page = await openContainer((api) => {
+      api.get(CONTAINER, container({ status: "OFFLOADED" }, { offloadId: 15 }));
+      api.post(`${CONTAINER}/reverse-offload`, { success: true, heldSales: { suspended: 2, leftPosted: 1 } });
+    });
+    await pick(page, "Actions", "Reverse Offload");
+    await confirmDelete(page);
+    expect(
+      await screen.findByText(
+        "2 POS sales of this container's stock were made optional and no longer count. They are posted again when the container is offloaded again. 1 POS sale of this container's stock could not be made optional and still counts. Review it."
+      )
+    ).toBeInTheDocument();
+  });
+
   it("deletes one order or the whole container", async () => {
     const page = await openContainer((api) => {
       api.delete("/api/purchase-orders/9", respond(409, { message: "Order is paid" }));

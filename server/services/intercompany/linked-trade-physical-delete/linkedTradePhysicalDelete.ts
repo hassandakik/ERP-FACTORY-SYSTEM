@@ -6,9 +6,6 @@
  */
 import { and, eq, inArray, sql } from "drizzle-orm";
 import {
-  containerCharges,
-  containers,
-  importLogs,
   intercompanyAuditEvents,
   intercompanyDestinationReceipts,
   intercompanyImportBatchContainers,
@@ -35,7 +32,11 @@ import {
   type EditIdentity,
   withTradeScope,
 } from "../tradeSync";
-import { deletionVoucherIds, effectiveImportPayload } from "./linkedTradePhysicalDeleteHelpers";
+import {
+  deletionVoucherIds,
+  effectiveImportPayload,
+  removePhysicalContainerTx,
+} from "./linkedTradePhysicalDeleteHelpers";
 export { deletionVoucherIds, daybookLinkedVoucherTrades } from "./linkedTradePhysicalDeleteHelpers";
 
 export async function findLinkedTradeForPo(poId: number): Promise<number | null> {
@@ -162,7 +163,8 @@ export async function deletePristineLinkedTrade(tradeId: number, expectedVersion
       validateNormalization(normalization, normalizationVoucherId);
       const voucherIds = [...originalVoucherIds, ...(normalization ? [Number(normalizationVoucherId)] : [])];
       const expectedVoucherIds = linkedPos.map((po) => po.voucherId);
-      const matchesSourceAuditLegacyImports = () => !sourceAudit ||
+      const matchesSourceAuditLegacyImports = () =>
+        !sourceAudit ||
         // Legacy imports: one Purchase per source PO + Sales + Journal + destination.
         // Current imports: one combined source Purchase + destination.
         originalVoucherIds.length !==
@@ -213,11 +215,7 @@ export async function deletePristineLinkedTrade(tradeId: number, expectedVersion
       const deleted = await tx.delete(vouchers).where(inArray(vouchers.id, voucherIds)).returning({ id: vouchers.id });
       if (deleted.length !== voucherIds.length) rejectEdit("Voucher deletion was incomplete", "IC_DELETE_PARTIAL");
 
-      await tx.delete(containerCharges).where(eq(containerCharges.containerId, data.physical.id));
-      // Existing tracking documents or later container references are
-      // protected by FK constraints; abort rather than forcing CASCADE.
-      await tx.delete(importLogs).where(eq(importLogs.containerId, data.physical.id));
-      await tx.delete(containers).where(eq(containers.id, data.physical.id));
+      await removePhysicalContainerTx(tx, data.physical.id);
 
       const remainingBatch = await tx
         .select({ id: intercompanyImportBatchContainers.id })

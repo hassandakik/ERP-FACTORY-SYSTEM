@@ -12,8 +12,8 @@ import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { storage } from "../../../storage";
 import { requireAuth, requireRole } from "../../../auth";
-import { containers, containerOffloads, containerOffloadItems, vouchers } from "@shared/schema";
-import { eq, and, sql } from "drizzle-orm";
+import { containers, containerOffloads, containerOffloadItems } from "@shared/schema";
+import { eq, and } from "drizzle-orm";
 
 import { validateRequest } from "../../../lib/validateRequest";
 import Decimal from "decimal.js";
@@ -26,10 +26,9 @@ import {
   postPreCutoverOffloadMovementTx,
   syncContainerStockInTx,
 } from "../../../services/accounting/perpetualInventory/stockReceipts";
-import {
-  retireVouchersTx,
-  sessionRetirementActor,
-} from "../../../services/accounting/voucher-retirement/voucherRetirement";
+import { sessionRetirementActor } from "../../../services/accounting/voucher-retirement/voucherRetirement";
+import { retireOffloadVouchers } from "../../../services/containers/offload-lifecycle/reverse";
+import { holdReversedOffloadSalesTx } from "../../../services/containers/offload-suspended-sales/holdReversedOffloadSalesTx";
 import { assertNoLinkedSupplierReturnsTx } from "../../../services/containers/offload-lifecycle/assertNoLinkedSupplierReturnsTx";
 import { getSessionCompanyId } from "../../../lib/requestContext";
 import {
@@ -86,7 +85,7 @@ export function registerContainerOffloadRecalcRoutes(app: Express) {
         // The date the offload is booked at, before the reversal clears it (wave 15, C1).
         const offloadBookedOn = bookedOffloadDate(container, offloadRecord);
 
-        await db.transaction(async (tx) => {
+        const heldSales = await db.transaction(async (tx) => {
           const [locked] = await tx
             .select()
             .from(containers)
@@ -198,66 +197,25 @@ export function registerContainerOffloadRecalcRoutes(app: Express) {
               }
             }
           };
+          // The POS sales of these items stop counting until the container is offloaded again.
+          const heldSales = await holdReversedOffloadSalesTx(tx, {
+            container,
+            offload: offloadRecord,
+            offloadDate: offloadBookedOn,
+            actor: { userId: req.session.userId, username: req.session.username },
+          });
           await reverseContainerPostings();
 
-          // Include already-soft-deleted voucher shells. Older reverse-offload
-          // runs removed their entries and hid the voucher but left the durable
-          // accounting posting identity behind. Cleaning both active and stale
-          // shells here makes the next offload a genuinely new posting cycle.
-          const containerVouchers =
-            verifiedChargeIds !== null
-              ? verifiedChargeIds.map((id) => ({ id }))
-              : await tx
-                  .select()
-                  .from(vouchers)
-                  .where(
-                    and(
-                      eq(vouchers.companyId, getSessionCompanyId(req)),
-                      sql`(
-                  (
-                    LOWER(${vouchers.description}) LIKE LOWER(${"%container " + (container.containerNumber || "") + "%"})
-                    AND (
-                      ${vouchers.voucherNumber} LIKE 'DUTY-%' OR
-                      ${vouchers.voucherNumber} LIKE 'OFFICE-%' OR
-                      ${vouchers.voucherNumber} LIKE 'TRANS-%' OR
-                      ${vouchers.voucherNumber} LIKE 'CHG-%' OR
-                      ${vouchers.voucherNumber} LIKE 'XFER-%'
-                    )
-                  )
-                  OR ${vouchers.voucherNumber} LIKE ${"SP-OTW-REV-ERP-" + containerId + "-%"}
-                  OR ${vouchers.voucherNumber} LIKE ${"SP-STOCK-ERP-" + containerId + "-%"}
-                  OR ${vouchers.voucherNumber} LIKE ${"SP-AGENT-SETTLE-" + containerId + "-%"}
-                )`
-                    )
-                  );
-
-          // Wave 16 (A): retired — soft-deleted with their lines (they used to be
-          // stripped of them), audited, numbers and posting identities released,
-          // so the next offload is a new posting cycle.
-          await retireVouchersTx(tx, {
-            companyId: getSessionCompanyId(req),
-            voucherIds: containerVouchers.map((voucher) => voucher.id),
-            reason: "container-offload-recalc-reverse",
-            actor: sessionRetirementActor(req),
-          });
-
-          const hadiSpVouchers = receiptPolicy.enrolled
-            ? []
-            : await tx
-                .select()
-                .from(vouchers)
-                .where(
-                  and(
-                    eq(vouchers.companyId, 1),
-                    sql`${vouchers.voucherNumber} LIKE ${"SP-AGENT-ERP-" + containerId + "-%"}`
-                  )
-                );
-          await retireVouchersTx(tx, {
-            companyId: 1,
-            voucherIds: hadiSpVouchers.map((voucher) => voucher.id),
-            reason: "container-offload-recalc-reverse",
-            actor: sessionRetirementActor(req),
-          });
+          // Retired with their lines, audited, numbers and posting identities
+          // released (already soft-deleted shells too), so the next offload is
+          // a new posting cycle.
+          await retireOffloadVouchers(
+            tx,
+            container,
+            { actor: sessionRetirementActor(req), retirementReason: "container-offload-recalc-reverse" },
+            verifiedChargeIds,
+            receiptPolicy
+          );
 
           await tx.delete(containerOffloads).where(eq(containerOffloads.id, offloadRecord.id));
           // Back on the way: no offload date, so the container's POs read as in
@@ -278,9 +236,10 @@ export function registerContainerOffloadRecalcRoutes(app: Express) {
             reason: "Offload reversed",
             actor: { userId: String(req.session.userId ?? "unknown"), username: req.session.username || "unknown" },
           });
+          return heldSales;
         });
 
-        res.json({ success: true, message: "Container offload reversed successfully" });
+        res.json({ success: true, message: "Container offload reversed successfully", heldSales });
       } catch (error: unknown) {
         const refusal = reverseOffloadRefusal(error);
         if (refusal) return res.status(refusal.status).json({ code: refusal.code, message: refusal.message });

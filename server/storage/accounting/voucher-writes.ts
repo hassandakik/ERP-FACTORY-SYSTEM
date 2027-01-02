@@ -4,7 +4,11 @@ import { db } from "../../db";
 import * as schema from "@shared/schema";
 import { MoneyDecimal, toMoney } from "../../lib/money";
 import { reverseVoucherStockTx } from "../../services/inventory/voucher-stock-reversal/voucherStockReversal";
-import { retireVouchersTx, type VoucherRetirementActor } from "../../services/accounting/voucher-retirement/voucherRetirement";
+import {
+  retireVouchersTx,
+  type VoucherRetirementActor,
+} from "../../services/accounting/voucher-retirement/voucherRetirement";
+import { deleteContainerRowTx } from "../../services/containers/offload-suspended-sales/deleteContainerRowTx";
 
 /**
  * Deletes a voucher the storage way: its stock moves back, its linked POs and
@@ -83,7 +87,7 @@ export async function deleteVoucher(id: number, actor?: VoucherRetirementActor |
             .limit(1);
           if (remainingPOs.length === 0) {
             await tx.delete(schema.containerCharges).where(eq(schema.containerCharges.containerId, containerId));
-            await tx.delete(schema.containers).where(eq(schema.containers.id, containerId));
+            await deleteContainerRowTx(tx, containerId);
           } else {
             await tx
               .update(schema.containers)

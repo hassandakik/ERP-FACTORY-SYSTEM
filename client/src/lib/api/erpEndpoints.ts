@@ -11,6 +11,7 @@ export const erpEndpoints = {
   customerLogoImage: (logoId: string | number) => `/api/factory/customer-logos/${logoId}/image`,
   container: (containerId: string | number | null | undefined) => `/api/containers/${containerId}`,
   containerSyncVoucher: (containerId: string | number) => `/api/containers/${containerId}/sync-voucher`,
+  containerReverseOffload: (containerId: string | number) => `/api/containers/${containerId}/reverse-offload`,
   purchaseOrder: (orderId: string | number | null) => `/api/purchase-orders/${orderId}`,
   syncParentVoucher: (orderId: string | number | null) => `/api/purchase-orders/${orderId}/sync-parent-voucher`,
   orderLoadingDispatches: (orderId: string | number | null | undefined) =>

@@ -1,7 +1,5 @@
 import { RequestRefusal } from "../../../lib/requestRefusal";
 import type { Request as HttpRequest } from "express";
-import { assertOptionalVoucherActivationTx } from "../../../services/vouchers/sales-update/assertOptionalVoucherActivationTx";
-import { syncOptionalVoucherTx } from "../../../services/vouchers/sales-update/syncOptionalVoucherTx";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 /**
  * voucherSalesUpdateRoutes: VoucherOptionalUpdate endpoints.
@@ -21,20 +19,9 @@ import {
   assertNotIntercompanyTransferLeg,
   sendIntercompanyTransferLegRefusal,
 } from "../../../services/accounting/intercompanyTransferLegGuard";
-import { syncEmployeeBalancesFromEntries } from "../../helpers/_helpers";
-import { readVoucherAuditState, writeVoucherAuditTx } from "../../../services/helpers/voucherAuditTrail";
-import type Decimal from "decimal.js";
-import { vouchers } from "@shared/schema";
-import { eq } from "drizzle-orm";
-import { nextCanonicalSourceRevision } from "../../../services/inventory/canonicalSourceRevision";
-import { assertPosOptionalSettlementSafeTx } from "../../../services/pos/posOptionalSafety";
-import {
-  postOptionalToggleResidualTx,
-  toggleVoucherStockTx,
-  voucherInventoryLedgerTx,
-} from "../../../services/vouchers/sales-update/optionalStockToggle";
 import { sendBaleMirrorMovementRefusal } from "../../../services/accounting/perpetualInventory/cutoverRefusal";
-import { assertVoucherEditableTx, sendVoucherCorrectionRefusal } from "../../../services/accounting/voucherCorrection";
+import { sendVoucherCorrectionRefusal } from "../../../services/accounting/voucherCorrection";
+import { setVoucherOptionalTx } from "../../../services/vouchers/sales-update/setVoucherOptionalTx";
 import { replacementErrorStatus } from "../../../services/accounting/voucher/voucherEntryReplacement";
 
 const toggleOptionalInput = {
@@ -54,102 +41,15 @@ export function registerVoucherOptionalUpdateRoutes(app: Express) {
       try {
         const { id, optional, existingVoucher } = await validateOptionalVoucherChange(req);
 
-        const willBeOptional = optional;
-
-        // The lock and fresh optional flag MUST be read in the transaction.
-        // A second simultaneous click must never restore or deduct the same
-        // inventory a second time based on an earlier, stale HTTP read.
-        await db.transaction(async (tx) => {
-          const { voucher: lockedVoucher, before: auditBefore } = await assertVoucherEditableTx(tx, id, {
-            companyId: existingVoucher.companyId,
-          });
-          const wasOptional = lockedVoucher.optional;
-          if (wasOptional === willBeOptional) return;
-          await assertPosOptionalSettlementSafeTx(tx, lockedVoucher);
-
-          // Re-check balanced lines while the voucher is locked, not against the
-          // pre-transaction snapshot. A failed activation changes no inventory.
-          if (wasOptional && !willBeOptional) {
-            await assertOptionalVoucherActivationTx(tx, lockedVoucher);
-          }
-
-          const toggleVoucher = {
-            id,
-            companyId: lockedVoucher.companyId,
-            voucherNumber: lockedVoucher.voucherNumber,
-            voucherDate: String(lockedVoucher.voucherDate),
-            voucherType: lockedVoucher.voucherType,
-            locationId: lockedVoucher.locationId,
-          };
-          const ledgerBefore = await voucherInventoryLedgerTx(tx, toggleVoucher);
-          let toggleDeltas: Decimal[] = [];
-          let toggleRevision: number | null = null;
-
-          // Handle inventory changes when toggling optional status
-          // If changing from false→true: reverse inventory changes
-          // If changing from true→false: apply inventory changes
-          if (wasOptional !== willBeOptional) {
-            const evidenceRevision = await nextCanonicalSourceRevision(
-              tx,
-              existingVoucher.companyId,
-              "voucher-optional-toggle",
-              String(id)
-            );
-            const occurredAt = new Date().toISOString();
-            const evidenceActor = {
-              userId: req.session.userId,
-              username: req.session.username,
-              reason: `${willBeOptional ? "Suspend" : "Activate"} voucher ${existingVoucher.voucherNumber}`,
-            };
-
-            // Wave 11: value-exact (see optionalStockToggle).
-            toggleDeltas = await toggleVoucherStockTx(tx, {
-              voucher: toggleVoucher,
-              willBeOptional,
-              evidenceRevision,
-              occurredAt,
-              evidenceActor,
-            });
-            toggleRevision = evidenceRevision;
-          }
-
-          // Update the optional field inside the same stock/accounting transaction.
-          await tx.update(vouchers).set({ optional }).where(eq(vouchers.id, id));
-          await syncOptionalVoucherTx(tx, lockedVoucher, existingVoucher.companyId, id);
-          if (toggleRevision !== null) {
-            await postOptionalToggleResidualTx(tx, {
-              voucher: toggleVoucher,
-              evidenceRevision: toggleRevision,
-              deltas: toggleDeltas,
-              ledgerBefore,
-              actor: req.session.userId
-                ? { userId: req.session.userId, username: req.session.username || "unknown" }
-                : null,
-            });
-          }
-
-          // Wave 12: employee balances move in this transaction, and the toggle is
-          // audited with the full voucher snapshot before it commits.
-          if (wasOptional !== willBeOptional) {
-            await syncEmployeeBalancesFromEntries(auditBefore.entries, existingVoucher.companyId, willBeOptional, tx);
-          }
-          const auditAfter = await readVoucherAuditState(tx, id);
-          await writeVoucherAuditTx(tx, {
-            actor: {
-              userId: req.session.userId,
-              username: req.session.username,
-              companyId: existingVoucher.companyId,
-            },
-            action: "update",
+        // The lock and fresh optional flag are read inside the transaction.
+        await db.transaction((tx) =>
+          setVoucherOptionalTx(tx, {
             voucherId: id,
-            before: auditBefore,
-            after: auditAfter,
-            extra: {
-              optional: { old: wasOptional, new: willBeOptional },
-              ...(wasOptional !== willBeOptional ? { correctionPolicy: { new: "open-period-edit" } } : {}),
-            },
-          });
-        });
+            companyId: existingVoucher.companyId,
+            optional,
+            actor: { userId: req.session.userId, username: req.session.username },
+          })
+        );
 
         // Fetch updated voucher outside transaction
         const updated = await storage.getVoucherById(id);

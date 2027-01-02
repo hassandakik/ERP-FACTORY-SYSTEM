@@ -185,7 +185,7 @@ async function reverseLegacyItems(
   return subLedgerDelta;
 }
 
-async function retireOffloadVouchers(
+export async function retireOffloadVouchers(
   tx: DbTransaction,
   container: typeof schema.containers.$inferSelect,
   options: ReverseExistingOffloadOptions,

@@ -1,7 +1,8 @@
 // Extracted from ./linkedTradePhysicalDelete.ts
 import { and, eq, inArray, or } from "drizzle-orm";
-import { intercompanyAuditEvents, intercompanyTrades } from "@shared/schema";
-import { db } from "../../../db";
+import { containerCharges, importLogs, intercompanyAuditEvents, intercompanyTrades } from "@shared/schema";
+import { db, type DbTransaction } from "../../../db";
+import { deleteContainerRowTx } from "../../containers/offload-suspended-sales/deleteContainerRowTx";
 import { rejectEdit, type EditIdentity, withTradeScope } from "../tradeSync";
 
 const idsOf = (value: unknown): number[] =>
@@ -93,4 +94,16 @@ export async function daybookLinkedVoucherTrades(voucherIds: readonly number[], 
       return output;
     }
   );
+}
+
+/**
+ * Removes the physical container and the rows that belong only to it. Existing
+ * tracking documents and later references to the container are protected by
+ * foreign keys, and POS sales still waiting for its next offload refuse the
+ * delete: the transaction aborts rather than forcing a cascade.
+ */
+export async function removePhysicalContainerTx(tx: DbTransaction, containerId: number): Promise<void> {
+  await tx.delete(containerCharges).where(eq(containerCharges.containerId, containerId));
+  await tx.delete(importLogs).where(eq(importLogs.containerId, containerId));
+  await deleteContainerRowTx(tx, containerId);
 }
