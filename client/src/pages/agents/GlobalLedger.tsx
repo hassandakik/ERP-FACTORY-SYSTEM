@@ -14,7 +14,7 @@ import { getDefaultPeriodValue, type PeriodFilterValue } from "@/components/ui/p
 
 import { fetchGlobalLedger, useGlobalLedger, type GlobalLedgerAccess, type GlobalAccount } from "./useGlobalLedger";
 import { GlobalLedgerListPanel } from "./GlobalLedgerListPanel";
-import { GlobalLedgerFigures, GlobalLedgerHeading } from "./GlobalLedgerHeading";
+import { GlobalLedgerTop, UnavailableAccountsNote, ledgerLoadError } from "./GlobalLedgerTop";
 import { LedgerEmptyDetail } from "./LedgerEmptyDetail";
 import { buildGlobalLedgerStatement, useGlobalLedgerActions } from "./useGlobalLedgerActions";
 import { GlobalLedgerSplitPane } from "./GlobalLedgerSplitPane";
@@ -98,16 +98,12 @@ function GlobalLedgerWorkspace({ activeCompanyId, access }: { activeCompanyId: n
 
   const list = renderLedgerList();
   const heading = (
-    <>
-      <GlobalLedgerHeading
-        canManage={ledger.canManage}
-        canAdd={ledger.canManage && mutableCompanies.length > 0}
-        busy={busy}
-        onManageGroups={() => setGroupsOpen(true)}
-        onOpenAddDialog={() => setAddOpen(true)}
-      />
-      {!ledger.loading && <GlobalLedgerFigures accounts={ledger.pinned} formatAmount={formatAmount} />}
-    </>
+    <GlobalLedgerTop
+      {...{ ledger, busy, formatAmount }}
+      canAdd={mutableCompanies.length > 0}
+      onManageGroups={() => setGroupsOpen(true)}
+      onOpenAddDialog={() => setAddOpen(true)}
+    />
   );
   const detail = selected ? (
     <Suspense fallback={<LoadingState title={t("agents.openingAccount")} />}>
@@ -163,11 +159,7 @@ function GlobalLedgerWorkspace({ activeCompanyId, access }: { activeCompanyId: n
           agentAccounts={visibleGlobalAccounts(ledger.pinned, effectiveGroupFilter, search, formatAmount)}
           hasAnyAgents={ledger.pins.length > 0}
           loading={ledger.loading}
-          loadError={
-            ledger.loadError ? (
-              <ErrorState title={t("agents.unableLoadSome")} actionLabel={t("agents.retry")} onAction={ledger.retry} />
-            ) : undefined
-          }
+          loadError={ledgerLoadError(ledger)}
           {...accountSelection}
           onRemove={(id) => actions.changePin(id, false)}
           onMove={actions.moveAccount}
@@ -178,9 +170,7 @@ function GlobalLedgerWorkspace({ activeCompanyId, access }: { activeCompanyId: n
           formatAmount={formatAmount}
           phone={phone}
         />
-        {!ledger.loading && ledger.unavailableCount > 0 && (
-          <p className="text-xs text-muted-foreground px-2">{t("agents.someSavedAccounts")}</p>
-        )}
+        <UnavailableAccountsNote ledger={ledger} />
       </div>
     );
   }

@@ -100,9 +100,13 @@ export function ProfitLossList({ profit, action }: { profit: SpProfitReport; act
   );
 }
 
-export function FinalizedProfitSplits({ splits }: Pick<ReturnType<typeof useSpReportsState>, "splits">) {
+export function FinalizedProfitSplits({
+  splits,
+  loading,
+}: Pick<ReturnType<typeof useSpReportsState>, "splits"> & { loading: boolean }) {
   const { t } = useModuleTranslation(spCatalog);
   const usd = useSignedUsd();
+  if (loading || splits.length === 0) return null;
   return (
     <section className={cn(SURFACE_CLASS, BLUE_HEAD_CLASS)}>
       <div className="p-4">

@@ -1,3 +1,5 @@
+import type { GroupedStockItem } from "../../lib/stockOtwWirePayload";
+import type { Currency } from "../../contexts/CurrencyContextValueProvider";
 // Extracted from ./StockOTW.tsx to keep that module under the source-size cap.
 import { ErrorState, LoadingState } from "@/components/ui/page-state";
 import { Button } from "@/components/ui/button";
@@ -107,41 +109,13 @@ export function StockOTWContent(props: { showCombined: boolean; onToggleCombined
 
       {/* Stats bar */}
       {hasLoadedSources && otwContainerCount > 0 && (
-        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-          <StatCard
-            filled
-            icon={Layers}
-            title={t("stockotw.uniqueItems")}
-            value={<span data-testid="text-total-items">{groupedItems.length}</span>}
-          />
-          <StatCard
-            filled
-            tone="info"
-            icon={Package}
-            title={t("stockotw.totalQty")}
-            value={
-              <span data-testid="text-total-quantity">
-                {Math.round(groupedItems.reduce((s, i) => s + i.totalQuantity, 0)).toLocaleString()}
-              </span>
-            }
-          />
-          {columnCostFieldsAllowed && (
-            <StatCard
-              filled
-              tone="success"
-              icon={DollarSign}
-              title={t("stockotw.totalValue")}
-              value={<span data-testid="text-summary-value">{formatAmount(containerGrandTotal)}</span>}
-            />
-          )}
-          <StatCard
-            filled
-            tone="warning"
-            icon={Ship}
-            title={t("stockotw.containersOtw")}
-            value={<span data-testid="text-containers-count">{otwContainerCount}</span>}
-          />
-        </div>
+        <StockOtwFigures
+          groupedItems={groupedItems}
+          columnCostFieldsAllowed={columnCostFieldsAllowed}
+          formatAmount={formatAmount}
+          containerGrandTotal={containerGrandTotal}
+          otwContainerCount={otwContainerCount}
+        />
       )}
 
       <section className={cn(SURFACE_CLASS, BLUE_HEAD_CLASS)}>
@@ -184,5 +158,58 @@ function renderCombinedViewToggle(onToggleCombined: () => void) {
       <Layers className="h-4 w-4" />
       <StockotwMessage k="stockotw.combined" />
     </Button>
+  );
+}
+
+function StockOtwFigures({
+  groupedItems,
+  columnCostFieldsAllowed,
+  formatAmount,
+  containerGrandTotal,
+  otwContainerCount,
+}: {
+  groupedItems: GroupedStockItem[];
+  columnCostFieldsAllowed: boolean;
+  formatAmount: (amount: number | string | null | undefined, currency?: Currency) => string;
+  containerGrandTotal: number;
+  otwContainerCount: number;
+}) {
+  const { t } = useModuleTranslation(stockotwCatalog);
+  return (
+    <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+      <StatCard
+        filled
+        icon={Layers}
+        title={t("stockotw.uniqueItems")}
+        value={<span data-testid="text-total-items">{groupedItems.length}</span>}
+      />
+      <StatCard
+        filled
+        tone="info"
+        icon={Package}
+        title={t("stockotw.totalQty")}
+        value={
+          <span data-testid="text-total-quantity">
+            {Math.round(groupedItems.reduce((s, i) => s + i.totalQuantity, 0)).toLocaleString()}
+          </span>
+        }
+      />
+      {columnCostFieldsAllowed && (
+        <StatCard
+          filled
+          tone="success"
+          icon={DollarSign}
+          title={t("stockotw.totalValue")}
+          value={<span data-testid="text-summary-value">{formatAmount(containerGrandTotal)}</span>}
+        />
+      )}
+      <StatCard
+        filled
+        tone="warning"
+        icon={Ship}
+        title={t("stockotw.containersOtw")}
+        value={<span data-testid="text-containers-count">{otwContainerCount}</span>}
+      />
+    </div>
   );
 }

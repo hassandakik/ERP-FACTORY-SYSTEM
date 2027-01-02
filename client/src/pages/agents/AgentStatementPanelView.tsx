@@ -125,8 +125,6 @@ function AgentStatementBody({
   periodLabel: string;
   printRef: React.RefObject<HTMLDivElement | null>;
 }) {
-  const { t } = useModuleTranslation(agentsCatalog);
-
   const { openingBalance, periodDebit, periodCredit, closingBalance } = statement;
   const openingSide = balanceSideLabel(openingBalance, selectedAccount.type);
   const closingSide = balanceSideLabel(closingBalance, selectedAccount.type);

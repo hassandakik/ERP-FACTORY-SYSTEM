@@ -20,10 +20,11 @@ import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { voucherListsCatalog } from "@/i18n/catalog/voucher-lists";
 
 type LedgerVouchersState = ReturnType<typeof useLedgerVouchersState>;
+type LedgerRows = ReturnType<typeof prepareLedgerVoucherLines>;
 type ExportLine = { date: string; type: string; particulars: string; debit: number; credit: number; balance: number };
 
 export default function LedgerVouchers() {
-  const { t, tNode } = useModuleTranslation(voucherListsCatalog);
+  const { t } = useModuleTranslation(voucherListsCatalog);
   const {
     navigate,
     readScope,
@@ -51,8 +52,7 @@ export default function LedgerVouchers() {
     JSON.stringify([readScope, routePrefix, accountId, year, month, periodFilter.fromDate, periodFilter.toDate]),
     "ledger-vouchers-column"
   );
-  const visibleRows = menus.filteredRows.filter((row) => searchAny(search, row.particulars, row.voucherType));
-  const narrowed = menus.active || search.trim() !== "";
+  const visibleRows = searchLedgerRows(menus.filteredRows, search);
   const matchesAccountId = () => !accountId || !year || !month;
   if (matchesAccountId()) {
     return (
@@ -110,22 +110,13 @@ export default function LedgerVouchers() {
             {/* Vouchers Table */}
             <LedgerVoucherFigures data={data} formatAmount={formatAmount} />
             <section className={SURFACE_CLASS} aria-label={t("voucher-lists.accountStatement")}>
-              <div className="flex flex-wrap items-center gap-3 p-4">
-                <SearchField
-                  value={search}
-                  onValueChange={setSearch}
-                  placeholder={t("voucher-lists.searchParticulars")}
-                  wrapperClassName="min-w-[12rem] flex-1"
-                  data-testid="input-ledger-search"
-                />
-                <p className="text-sm text-muted-foreground">
-                  {tNode("voucher-lists.voucherS", {
-                    count: visibleRows.length,
-                    value: narrowed ? ` ${t("voucher-lists.of", { count: String(fullRows.length) })}` : "",
-                  })}
-                  {narrowed && <span className="block">{t("voucher-lists.totalsAndExportStay")}</span>}
-                </p>
-              </div>
+              <LedgerSearchRow
+                search={search}
+                setSearch={setSearch}
+                visibleRows={visibleRows}
+                columnsFiltered={menus.active}
+                fullRows={fullRows}
+              />
               <LedgerVouchersTable
                 data={data}
                 formatAmount={formatAmount}
@@ -149,6 +140,17 @@ export default function LedgerVouchers() {
   );
 }
 
+function StatementPeriod({ data }: Pick<LedgerVouchersState, "data">) {
+  const { t } = useModuleTranslation(voucherListsCatalog);
+  const { formatShortDate } = useDateFormat();
+  return (
+    <span>
+      {t("voucher-lists.accountStatement")}
+      {data && ` · ${formatShortDate(data.startDate)} – ${formatShortDate(data.endDate)}`}
+    </span>
+  );
+}
+
 function LedgerVouchersHeader({
   accountId,
   data,
@@ -161,17 +163,11 @@ function LedgerVouchersHeader({
   exportLines: ExportLine[];
 }) {
   const { t } = useModuleTranslation(voucherListsCatalog);
-  const { formatShortDate } = useDateFormat();
   return (
     <QuietPageHeader
       title={data?.account?.name || t("voucher-lists.loading")}
       onBack={() => navigate(`${routePrefix}/ledger-monthly/${accountId}`)}
-      meta={
-        <span>
-          {t("voucher-lists.accountStatement")}
-          {data && ` · ${formatShortDate(data.startDate)} – ${formatShortDate(data.endDate)}`}
-        </span>
-      }
+      meta={<StatementPeriod data={data} />}
     >
       <ReportPeriodFilter
         jumpMode="day"
@@ -218,5 +214,45 @@ function LedgerVouchersHeader({
         resource="erp.accounts"
       />
     </QuietPageHeader>
+  );
+}
+
+function searchLedgerRows(rows: LedgerRows, search: string) {
+  return rows.filter((row) => searchAny(search, row.particulars, row.voucherType));
+}
+
+/** Search inside the statement. Its totals and export keep covering the whole period. */
+function LedgerSearchRow({
+  search,
+  setSearch,
+  visibleRows,
+  columnsFiltered,
+  fullRows,
+}: {
+  search: string;
+  setSearch: (value: string) => void;
+  visibleRows: LedgerRows;
+  columnsFiltered: boolean;
+  fullRows: LedgerRows;
+}) {
+  const { t, tNode } = useModuleTranslation(voucherListsCatalog);
+  const narrowed = columnsFiltered || search.trim() !== "";
+  return (
+    <div className="flex flex-wrap items-center gap-3 p-4">
+      <SearchField
+        value={search}
+        onValueChange={setSearch}
+        placeholder={t("voucher-lists.searchParticulars")}
+        wrapperClassName="min-w-[12rem] flex-1"
+        data-testid="input-ledger-search"
+      />
+      <p className="text-sm text-muted-foreground">
+        {tNode("voucher-lists.voucherS", {
+          count: visibleRows.length,
+          value: narrowed ? ` ${t("voucher-lists.of", { count: String(fullRows.length) })}` : "",
+        })}
+        {narrowed && <span className="block">{t("voucher-lists.totalsAndExportStay")}</span>}
+      </p>
+    </div>
   );
 }

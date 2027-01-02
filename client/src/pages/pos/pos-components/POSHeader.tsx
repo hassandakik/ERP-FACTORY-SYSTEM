@@ -98,7 +98,7 @@ export function POSHeader({
     <div className="hidden px-4 pt-4 lg:block" data-pos-desktop-header="true">
       <PosSaleHeader
         title={editVoucherId ? mt("pos.editTransaction") : mt("pos.pointOfSale")}
-        subtitle={editVoucherId ? t("pos.modern.reviewSale") : (locationName ?? t("pos.modern.createSale"))}
+        subtitle={editVoucherId ? t("pos.modern.reviewSale") : locationName}
         decoration={
           showSeasonalArtwork && (
             <div data-pos-seasonal-banner="true" aria-hidden="true">

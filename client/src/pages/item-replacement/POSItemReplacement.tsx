@@ -192,9 +192,7 @@ export default function POSItemReplacement() {
         )}
       </section>
 
-      {locationId && sourceItem && rows.length > 0 && (
-        <ReplacementFigures rows={rows} toReplace={totalReplaceQty} vouchers={affectedVoucherCount} />
-      )}
+      <ReplacementFigures rows={rows} toReplace={totalReplaceQty} vouchers={affectedVoucherCount} />
 
       <POSItemReplacementCardSection
         candidatesLoading={candidatesLoading}

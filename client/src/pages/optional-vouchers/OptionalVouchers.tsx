@@ -110,7 +110,6 @@ export default function OptionalVouchers() {
     );
   return (
     <div className="flex flex-col gap-4 sm:p-4 md:p-6">
-      {/* ── Header ── */}
       <OptionalVouchersHeading />
 
       {!isLoading && !isError && vouchers.length > 0 && (
@@ -118,7 +117,6 @@ export default function OptionalVouchers() {
       )}
 
       <section className={cn(SURFACE_CLASS, "space-y-3 py-4")}>
-        {/* Shared ERP search, desktop filters and phone filter sheet. */}
         <div className="px-4">
           <ErpListFilters
             search={search}
@@ -163,10 +161,8 @@ export default function OptionalVouchers() {
           />
         </div>
 
-        {/* ── States ── */}
         {renderOptionalVouchersContent()}
       </section>
-
       <OptionalVoucherDetailsDialog
         voucher={viewVoucher}
         open={viewVoucher !== null}
@@ -178,7 +174,6 @@ export default function OptionalVouchers() {
           handleEdit(voucher);
         }}
       />
-
       <ErpConfirmDialog
         open={finalizeVoucherId !== null}
         onOpenChange={(open) => !open && setFinalizeVoucherId(null)}
@@ -190,7 +185,6 @@ export default function OptionalVouchers() {
           if (finalizeVoucherId) finalizeMutation.mutate(finalizeVoucherId);
         }}
       />
-
       <ErpConfirmDialog
         open={deleteVoucherId !== null}
         onOpenChange={(open) => !open && setDeleteVoucherId(null)}

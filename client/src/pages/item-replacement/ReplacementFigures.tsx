@@ -16,6 +16,7 @@ export function ReplacementFigures({
   vouchers: number;
 }) {
   const { t } = useModuleTranslation(itemReplacementCatalog);
+  if (rows.length === 0) return null;
   return (
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-3" data-testid="replacement-figures">
       <StatCard filled icon={ShoppingCart} title={t("item-replacement.matchingSalesCount")} value={rows.length} />

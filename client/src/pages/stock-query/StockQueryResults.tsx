@@ -60,33 +60,7 @@ export function StockQueryResults({
             </TableRow>
           )}
           {items.map((item) => (
-            <TableRow
-              key={item.id}
-              className={cn(
-                "border-t",
-                onItemClick && "cursor-pointer transition-colors hover:bg-muted/30",
-                item.id === selectedId &&
-                  "bg-primary/10 [&>td:first-child]:border-s-4 [&>td:first-child]:border-primary"
-              )}
-              aria-selected={item.id === selectedId || undefined}
-              onClick={onItemClick ? () => onItemClick(item) : undefined}
-              data-testid={`row-stock-item-${item.id}`}
-            >
-              <TableCell className="px-4 py-3 text-muted-foreground font-mono text-xs" data-testid={`code-${item.id}`}>
-                {item.code}
-              </TableCell>
-              <TableCell className="px-4 py-3 font-medium" data-testid={`button-item-name-${item.id}`}>
-                <div className="flex items-center gap-2">
-                  <Package className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                  {item.name}
-                </div>
-              </TableCell>
-              <TableCell className="px-4 py-3" data-testid={`status-${item.id}`}>
-                <Badge variant={item.active ? "success" : "secondary"} className="text-xs">
-                  {item.active ? t("stockDirectory.active") : t("stockDirectory.inactive")}
-                </Badge>
-              </TableCell>
-            </TableRow>
+            <StockQueryRow key={item.id} item={item} selected={item.id === selectedId} onItemClick={onItemClick} />
           ))}
         </TableBody>
       </ErpListTable>
@@ -128,5 +102,44 @@ function StockQueryMobileList({
         </div>
       ))}
     </div>
+  );
+}
+
+function StockQueryRow({
+  item,
+  selected,
+  onItemClick,
+}: {
+  item: StockQueryItem;
+  selected: boolean;
+  onItemClick?: (item: StockQueryItem) => void;
+}) {
+  const { t } = useModuleTranslation(stockDirectoryCatalog);
+  return (
+    <TableRow
+      className={cn(
+        "border-t",
+        onItemClick && "cursor-pointer transition-colors hover:bg-muted/30",
+        selected && "bg-primary/10 [&>td:first-child]:border-s-4 [&>td:first-child]:border-primary"
+      )}
+      aria-selected={selected || undefined}
+      onClick={onItemClick ? () => onItemClick(item) : undefined}
+      data-testid={`row-stock-item-${item.id}`}
+    >
+      <TableCell className="px-4 py-3 text-muted-foreground font-mono text-xs" data-testid={`code-${item.id}`}>
+        {item.code}
+      </TableCell>
+      <TableCell className="px-4 py-3 font-medium" data-testid={`button-item-name-${item.id}`}>
+        <div className="flex items-center gap-2">
+          <Package className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+          {item.name}
+        </div>
+      </TableCell>
+      <TableCell className="px-4 py-3" data-testid={`status-${item.id}`}>
+        <Badge variant={item.active ? "success" : "secondary"} className="text-xs">
+          {item.active ? t("stockDirectory.active") : t("stockDirectory.inactive")}
+        </Badge>
+      </TableCell>
+    </TableRow>
   );
 }

@@ -109,7 +109,7 @@ export function SpReportsTabsSectionTabsContent({
   | "startDate"
 >) {
   const { t } = useModuleTranslation(spCatalog);
-  const canCorrect = recordChanges.allowed && isDeveloper && completeMonth && developerCorrection;
+  const correction = recordChanges.allowed && isDeveloper && completeMonth ? developerCorrection : undefined;
   return (
     <TabsContent value="profit" className="mt-4 space-y-4">
       <div className="flex items-center gap-3 flex-wrap">
@@ -133,14 +133,14 @@ export function SpReportsTabsSectionTabsContent({
             <ProfitLossList
               profit={profit}
               action={
-                canCorrect && (
+                correction && (
                   <Button
                     size="sm"
                     variant="outline"
-                    disabled={developerCorrection.finalized === true}
+                    disabled={correction.finalized}
                     data-testid="button-sp-developer-edit-profit"
                     onClick={() => {
-                      setCorrectedProfit(String(developerCorrection.effectiveNetProfit ?? profit.netProfit ?? "0"));
+                      setCorrectedProfit(String(correction.effectiveNetProfit));
                       setCorrectionReason("");
                       setEditProfitOpen(true);
                     }}
@@ -155,7 +155,7 @@ export function SpReportsTabsSectionTabsContent({
         </>
       ) : null}
 
-      {!splitsLoading && splits.length > 0 && <FinalizedProfitSplits splits={splits} />}
+      <FinalizedProfitSplits splits={splits} loading={splitsLoading} />
     </TabsContent>
   );
 }

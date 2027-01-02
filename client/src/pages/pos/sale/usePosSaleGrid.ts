@@ -113,9 +113,7 @@ export function usePosSaleGrid({ cart, inventory, currency, user, editing, toast
   };
   const pickerProps: InventoryPickerProps = {
     inventory: inventory.inventory,
-    // Preserve the row the cashier was typing into. The item-name input
-    // blurs when the sidebar is clicked, so activeRow can clear before
-    // the click completes; selectedCell is the stable row fallback.
+    // The item input blurs on the click, clearing activeRow; selectedCell still holds its row.
     selectItem: (item) => selectItem(item, activeRow ?? selectedCell.row),
     onSearchTermChange: setSearchTerm,
     searchInputRef: inventoryPickerSearchRef,
@@ -125,10 +123,7 @@ export function usePosSaleGrid({ cart, inventory, currency, user, editing, toast
     setHighlightedIndex,
     canSellNegativeStock: user.canSellNegativeStock,
     syncTerm: searchTerm,
-    priceOf: (item) => {
-      const { displayRate } = resolveItemRate(item);
-      return displayRate > 0 ? formatAmount(displayRate) : "";
-    },
+    priceOf: (item) => startingPrice(resolveItemRate(item).displayRate, formatAmount),
   };
   return {
     lines,
@@ -141,3 +136,6 @@ export function usePosSaleGrid({ cart, inventory, currency, user, editing, toast
     },
   };
 }
+
+/** The price shown on an item to pick; an item without one shows nothing rather than zero. */
+const startingPrice = (rate: number, format: (amount: number) => string) => (rate > 0 ? format(rate) : "");

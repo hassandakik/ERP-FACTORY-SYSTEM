@@ -24,20 +24,12 @@ import { PeriodFilterValue, getDefaultPeriodValue } from "@/components/ui/period
 import { useEscapeBack } from "@/hooks/use-escape-back";
 import { ErrorState, LoadingState } from "@/components/ui/page-state";
 import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
-import {
-  groupTransactions,
-  computeOpeningBalance,
-  computeRunningBalances,
-  computeClosingBalance,
-  computePeriodTotals,
-  withPartyDisplayBalance,
-  type Account,
-} from "./agentStatementMath";
+import { withPartyDisplayBalance, type Account } from "./agentStatementMath";
+import { useAgentStatement } from "./useAgentStatement";
 import { useAgentLedger } from "./useAgentLedger";
 import { AgentListPanel } from "./AgentListPanel";
 import { LedgerEmptyDetail } from "./LedgerEmptyDetail";
 import { voidAsync } from "@/lib/voidAsync";
-import { buildStatementError } from "./buildStatementError";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { agentsCatalog } from "@/i18n/catalog/agents";
 const AgentStatementPanel = lazy(() =>
@@ -97,43 +89,11 @@ export default function Agents() {
     return displayAccounts.filter((a) => !agentIds.has(a.id) && searchAny(addSearch, a.name, a.code, a.type));
   }, [displayAccounts, agentIds, addSearch]);
 
-  const openingBalanceRequired = true;
-  const statement = useMemo(() => {
-    if (
-      !selectedAccount ||
-      transactionsQuery.isError ||
-      !transactionsQuery.data ||
-      (openingBalanceRequired && (openingBalanceQuery.isError || !openingBalanceQuery.data))
-    ) {
-      return undefined;
-    }
-    const openingBalance = computeOpeningBalance(selectedAccount, openingBalanceRequired, openingBalanceQuery.data);
-    const vouchersWithBalance = computeRunningBalances(
-      groupTransactions(transactionsQuery.data),
-      openingBalance,
-      selectedAccount.type
-    );
-    return {
-      vouchersWithBalance,
-      openingBalance,
-      closingBalance: computeClosingBalance(vouchersWithBalance, openingBalance),
-      ...computePeriodTotals(vouchersWithBalance),
-    };
-  }, [
-    openingBalanceQuery.data,
-    openingBalanceQuery.isError,
-    openingBalanceRequired,
+  const { statement, statementError, retryStatement, statementLoading, retryingStatement } = useAgentStatement(
     selectedAccount,
-    transactionsQuery.data,
-    transactionsQuery.isError,
-  ]);
-
-  const openingBalanceFailed = openingBalanceRequired && openingBalanceQuery.isError;
-  const statementError = buildStatementError(transactionsQuery, openingBalanceFailed);
-  const retryStatement = () => {
-    if (transactionsQuery.isError) void transactionsQuery.refetch();
-    else if (openingBalanceFailed) void openingBalanceQuery.refetch();
-  };
+    transactionsQuery,
+    openingBalanceQuery
+  );
 
   const handlePeriodChange = useCallback((v: PeriodFilterValue) => setPeriodFilter(v), []);
 
@@ -199,18 +159,12 @@ export default function Agents() {
   );
   const listPanel = resolveListPanel();
   const heading = (
-    <QuietPageHeader title={t("agents.agentListPanel.agentLedger")} subtitle={t("agents.agentLedgerSubtitle")}>
-      <Button
-        onClick={() => {
-          setAddSearch("");
-          setAddDialogOpen(true);
-        }}
-        data-testid="button-add-agent"
-      >
-        <Plus className="h-4 w-4" aria-hidden="true" />
-        {t("agents.addAccount")}
-      </Button>
-    </QuietPageHeader>
+    <AgentsHeading
+      onAddAccount={() => {
+        setAddSearch("");
+        setAddDialogOpen(true);
+      }}
+    />
   );
   const statementPanel = selectedAccount ? (
     <Suspense fallback={<LoadingState title={t("agents.openingAgent")} />}>
@@ -221,10 +175,10 @@ export default function Agents() {
         periodFilter={periodFilter}
         onPeriodChange={handlePeriodChange}
         statement={statement}
-        statementLoading={transactionsQuery.isLoading || (openingBalanceRequired && openingBalanceQuery.isLoading)}
+        statementLoading={statementLoading}
         statementError={statementError}
         retryStatement={retryStatement}
-        retryingStatement={transactionsQuery.isFetching || (openingBalanceRequired && openingBalanceQuery.isFetching)}
+        retryingStatement={retryingStatement}
         onExportExcel={voidAsync(handleExportExcel)}
         onClearAccount={() => setSelectedAccount(null)}
         formatAmount={formatAmount}
@@ -282,5 +236,17 @@ export default function Agents() {
       {/* ── Add account dialog ──────────────────────────────────────────── */}
       {addDialog}
     </div>
+  );
+}
+
+function AgentsHeading({ onAddAccount }: { onAddAccount: () => void }) {
+  const { t } = useModuleTranslation(agentsCatalog);
+  return (
+    <QuietPageHeader title={t("agents.agentListPanel.agentLedger")} subtitle={t("agents.agentLedgerSubtitle")}>
+      <Button onClick={onAddAccount} data-testid="button-add-agent">
+        <Plus className="h-4 w-4" aria-hidden="true" />
+        {t("agents.addAccount")}
+      </Button>
+    </QuietPageHeader>
   );
 }

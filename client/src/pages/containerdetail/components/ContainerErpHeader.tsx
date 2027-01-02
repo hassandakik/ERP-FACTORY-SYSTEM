@@ -40,21 +40,12 @@ export function ContainerErpHeader({
   const { t, tNode } = useModuleTranslation(containersCatalog);
   return (
     <QuietPageHeader
-      title={
-        <span data-testid="text-container-number">
-          {tNode("containers.container", { containerNumber: v.container.containerNumber })}
-        </span>
-      }
+      title={<ContainerNumber container={v.container} />}
       backTarget={m.backUrl}
       meta={
         <>
           <StatusSection v={v} />
-          {v.supplier && (
-            <span data-testid="text-supplier">
-              {v.supplier.legalName}
-              {v.supplier.code && ` · ${v.supplier.code}`}
-            </span>
-          )}
+          <SupplierName supplier={v.supplier} />
           <span>{tNode("containers.imported", { importDate: m.formatDisplayDate(v.container.importDate) })}</span>
         </>
       }
@@ -110,6 +101,25 @@ export function ContainerErpHeader({
         </Button>
       )}
     </QuietPageHeader>
+  );
+}
+
+function ContainerNumber({ container }: Pick<ContainerErpView, "container">) {
+  const { tNode } = useModuleTranslation(containersCatalog);
+  return (
+    <span data-testid="text-container-number">
+      {tNode("containers.container", { containerNumber: container.containerNumber })}
+    </span>
+  );
+}
+
+function SupplierName({ supplier }: Pick<ContainerErpView, "supplier">) {
+  if (!supplier) return null;
+  return (
+    <span data-testid="text-supplier">
+      {supplier.legalName}
+      {supplier.code && ` · ${supplier.code}`}
+    </span>
   );
 }
 
