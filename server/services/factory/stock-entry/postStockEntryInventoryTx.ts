@@ -1,7 +1,6 @@
 import { resolveFactoryStockGroup } from "../bales/resolveFactoryStockGroup";
 import {
   currentUser,
-  shouldAllocate,
   addQuantity,
   optionalGroup,
   shouldSetGroup,
@@ -11,17 +10,14 @@ import {
   verifyWeight,
 } from "./stockEntryValues";
 
-// Extracted from ./registerStockEntryRoute.ts
 import type { Request } from "express";
 import { allocateAutomaticPriorityBaleTx } from "../customer-orders/priority-auto-allocation/priorityAutoAllocation";
 import { recordAutomaticDailyScansTx } from "../daily-scan/factoryDailyScanPolicy";
-import { adjustInventory } from "../../../inventoryHelper";
-import { postStockMovementTx } from "../../inventory/stockMovementIntegrityService";
 import { writeDaybookEntry } from "../helpers/factoryRecordHelpers";
 import { factoryMixBatches, stockItems } from "@shared/schema";
 import { and, eq, sql } from "drizzle-orm";
 import { sumMoney, toMoney } from "../../../lib/money";
-import { canonicalStockMovementAdapter } from "./canonicalStockMovementAdapter";
+import { receiveBaleStockTx } from "./receiveBaleStockTx";
 import type { DbTransaction } from "../../../db";
 import type { insertStockEntryBalesTx } from "./insertStockEntryBalesTx";
 import type { StockEntryRequest } from "./stockEntryRequest";
@@ -104,43 +100,13 @@ export async function postStockEntryInventoryTx(
 
   const inventoryAdjMap = await buildStockAdjustmentsTx(tx, companyId, bales, { productMap, categoryMap });
 
-  // A stock entry has no header row of its own — it writes a batch of
-  // bales — so the canonical journal keys its evidence on the smallest
-  // bale id in the batch. That is unique to this entry, deterministic
-  // from the rows written in this transaction, and stable afterwards
-  // because bale ids are never reused.
-  const canonicalBatchKey = insertedBales.length
-    ? String(Math.min(...insertedBales.map((bale: { id: number }) => Number(bale.id))))
-    : null;
-
-  // ── One adjustInventory call per unique stock item ──
-  for (const [stockItemId, { qty }] of inventoryAdjMap) {
-    await adjustInventory(tx, erpLocationId, stockItemId, qty, companyId, 0);
-
-    // Canonical evidence for the stock this entry received, on the same
-    // transaction that applied it, at the rate the mirror received (0).
-    if (shouldAllocate(canonicalBatchKey, qty)) {
-      await postStockMovementTx(
-        tx,
-        {
-          companyId,
-          stockItemId,
-          kind: "receipt",
-          quantity: String(qty),
-          unitCost: "0",
-          toLocationId: erpLocationId,
-          occurredAt: new Date().toISOString(),
-          source: {
-            sourceType: "factory-stock-entry",
-            sourceId: canonicalBatchKey,
-            idempotencyKey: `factory-stock-entry:${canonicalBatchKey}:${stockItemId}`,
-          },
-          allowNegativeStock: true,
-        },
-        canonicalStockMovementAdapter
-      );
-    }
-  }
+  await receiveBaleStockTx(tx, {
+    companyId,
+    locationId: erpLocationId,
+    sourceType: "factory-stock-entry",
+    baleIds: insertedBales.map((bale) => bale.id),
+    quantities: inventoryAdjMap,
+  });
 
   // Stock creation, priority assignment, scan history and totals share
   // one transaction. A printer error can only require a reprint; it cannot

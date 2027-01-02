@@ -59,6 +59,16 @@ describe("importing historical bales", () => {
       ]);
       const [counted] = await w.q(`SELECT quantity::float AS qty FROM inventory WHERE stock_item_id = $1`, [item]);
       expect(counted.qty).toBe(2);
+      // Each stock item received is journalled once, with the quantity its balance moved by.
+      const moved = await w.q(
+        `SELECT quantity_delta::float AS qty, location_id AS location FROM canonical_stock_movements
+          WHERE company_id = $1 AND source_type = 'factory-bale-import' ORDER BY id`,
+        [w.companyId]
+      );
+      expect(moved).toEqual([
+        { qty: 2, location: w.locationId },
+        { qty: 2, location: w.locationId },
+      ]);
     }));
 });
 
