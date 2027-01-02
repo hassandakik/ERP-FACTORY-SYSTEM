@@ -8,6 +8,7 @@ const DIRECTORY_FRESH_MS = 24 * 60 * 60 * 1000;
 
 export type DirectoryOperation =
   | { kind: "poll"; personnel?: boolean; count?: number; firmware?: string }
+  | { kind: "info"; id: number; count: number; capacity: number; firmware: string }
   | { kind: "receipt"; id: number; result: number }
   | { kind: "upsert"; users: DirectoryUser[] };
 

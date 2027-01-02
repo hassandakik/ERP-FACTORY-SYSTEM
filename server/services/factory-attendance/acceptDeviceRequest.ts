@@ -139,6 +139,14 @@ async function syncDevice(
     provisioning: device.provisioning,
     firmwareVersion: op.kind === "poll" ? (op.firmware ?? device.firmwareVersion) : device.firmwareVersion,
   };
-  if (command) return { command, patch: { ...metadata, directoryRequestedAt: null } };
+  if (op.kind === "info") metadata.firmwareVersion = device.firmwareVersion;
+  if (op.kind === "poll" && op.personnel)
+    return {
+      command,
+      patch: {
+        ...metadata,
+        directoryRequestedAt: command?.includes("QUERY USERINFO PIN=") ? now : device.directoryRequestedAt,
+      },
+    };
   return { ...standard, patch: { ...standard.patch, ...metadata } };
 }

@@ -74,9 +74,9 @@ function decodePush(
   | { punches?: ReturnType<typeof parseAttendanceLog>; directory?: DirectoryOperation }
   | { status: number; message: string } {
   if (req.method !== "POST") {
-    const poll = req.query.directory === "1" && /\/getrequest(?:\.aspx)?$/.test(req.path);
-    return poll ? { directory: decodePoll(req) } : {};
+    return devicePoll(req);
   }
+  if (req.query.table === "PERSONNELINFO") return decodeInfo(req);
   if (req.query.table === "PERSONNELACK") {
     return decodeReceipt(req);
   }
@@ -126,4 +126,23 @@ function decodeReceipt(req: Request): ReturnType<typeof decodePush> {
   } catch {
     return { status: 400, message: "Invalid receipt" };
   }
+}
+
+const terminalInfo = z.strictObject({
+  id: z.number().int().positive(),
+  count: z.number().int().nonnegative().max(1000000),
+  capacity: z.number().int().positive().max(1000000),
+  firmware: z.string().regex(/^[\w. +:-]{1,70}$/),
+});
+function decodeInfo(req: Request): ReturnType<typeof decodePush> {
+  try {
+    return { directory: { kind: "info", ...terminalInfo.parse(JSON.parse(req.body)) } };
+  } catch {
+    return { status: 400, message: "Invalid terminal information" };
+  }
+}
+
+function devicePoll(req: Request): ReturnType<typeof decodePush> {
+  const poll = req.query.directory === "1" && /\/getrequest(?:\.aspx)?$/.test(req.path);
+  return poll ? { directory: decodePoll(req) } : {};
 }
