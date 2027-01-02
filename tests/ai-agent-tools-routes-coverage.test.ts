@@ -3,7 +3,7 @@
  * routes, against PostgreSQL inside one rolled-back transaction per test.
  * No LLM is involved: these paths only touch the database.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { runTool, TOOL_REGISTRY_MAP } from "../server/aiAgentTools";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
@@ -139,6 +139,19 @@ describe("runTool draft tools", () => {
     );
     expect(full.previewJson).toMatchObject({ voucherType: "Payment", date: "2026-01-02", amount: "12.50" });
     expect(full.actionLabel).toBe("Post Payment voucher — Rent (12.50)");
+  });
+
+  it("dates a voucher draft by the company's day, not the UTC day", async () => {
+    // 00:30 on 2 January in Beirut, still 1 January in UTC.
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-01-01T22:30:00Z") });
+    try {
+      await withFactoryWorld(async (w) => {
+        const draft = await runTool(w.companyId, "u", "prepareVoucherDraft", {}, FULL_ACCESS);
+        expect(draft.previewJson).toMatchObject({ date: "2027-01-02" });
+      });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("totals purchase order lines and tolerates a missing item list", async () => {

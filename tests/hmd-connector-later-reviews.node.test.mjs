@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { verifyAiAssistantDates } from "../scripts/lib/hmd-connector-ai-dates.mjs";
 import { verifyConnectorAdministrationDelta, verifySplitVoucherDelta } from "../scripts/lib/hmd-connector-contract.mjs";
 import { verifyStockSummaryDelta } from "../scripts/lib/hmd-connector-stock-summary.mjs";
 import { administrationReview } from "./helpers/hmdConnectorAdministrationReview.mjs";
@@ -48,4 +49,29 @@ test("the stock report stays a page for people: read-only and with its own guard
   refuses({ additions: stockSummaryReview.additions.slice(1) });
   refuses({ sourceChanges: [] });
   refuses({}, (file) => readErp(file).replace("stock-summary-profitability/detail", "stock-summary-profitability/all"));
+});
+
+const aiChange = (path, from, to) => ({ path, previousBlobSha: from.repeat(40), blobSha: to.repeat(40) });
+const aiDates = {
+  enabled: false,
+  sourceChanges: [aiChange("server/aiAgentTools.ts", "a", "b"), aiChange("server/aiTools.ts", "c", "d")],
+};
+const aiEvidence = () => aiDates.sourceChanges.map(({ path, previousBlobSha }) => ({ path, blobSha: previousBlobSha }));
+
+test("the AI assistant's dates move only its two reviewed sources", () => {
+  const sources = aiEvidence();
+  verifyAiAssistantDates(aiDates).apply(sources);
+  assert.deepEqual(
+    sources.map((source) => source.blobSha),
+    aiDates.sourceChanges.map((reviewed) => reviewed.blobSha)
+  );
+});
+
+test("another source, an enabled tool or unreviewed earlier bytes are refused", () => {
+  assert.throws(() => verifyAiAssistantDates({ ...aiDates, enabled: true }));
+  const extra = [...aiDates.sourceChanges, aiChange("server/routes.ts", "e", "f")];
+  assert.throws(() => verifyAiAssistantDates({ ...aiDates, sourceChanges: extra }));
+  const drifted = aiEvidence();
+  drifted[0].blobSha = "0".repeat(40);
+  assert.throws(() => verifyAiAssistantDates(aiDates).apply(drifted));
 });

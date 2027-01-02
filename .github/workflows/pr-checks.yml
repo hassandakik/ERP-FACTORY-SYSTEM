@@ -778,6 +778,7 @@ jobs:
             config/route-access-manifest.json
             config/ratchets.json
             scripts/hmd-connector-contract-check.mjs
+            scripts/lib/hmd-connector-ai-dates.mjs
             scripts/lib/hmd-connector-contract.mjs
             scripts/lib/hmd-connector-stock-summary.mjs
             tests/hmd-connector-contract.node.test.mjs
