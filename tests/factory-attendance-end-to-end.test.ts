@@ -171,7 +171,8 @@ describeDatabase("Factory machine attendance end-to-end on disposable PostgreSQL
     ).toBe(400);
     expect((await push(JSON.stringify(users), credential, "USERDIRECTORY")).text).toBe("OK: 2");
     const view = await scoped(() => loadAttendanceDevices(db, ctx.companyId, deviceId, "", 0));
-    expect(view.directoryUsers?.map(({ deviceUserId, name }) => ({ deviceUserId, name }))).toEqual(users);
+    const directory = "directoryUsers" in view ? view.directoryUsers : undefined;
+    expect(directory?.map(({ deviceUserId, name }) => ({ deviceUserId, name }))).toEqual(users);
   });
 
   it("requires reviewed shifts and rejects stale approval and stale payroll evidence", async () => {

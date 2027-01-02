@@ -1,37 +1,41 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { factoryPendingBales, factoryBaleProducts, type FactoryPendingBale } from "@shared/schema";
 import { pendingBaleReference, PENDING_BALE_LIMIT } from "@shared/pendingBaleReferences";
-import type { DbTransaction } from "../../../db";
-import { resolveStockEntryProductionAttributions } from "../../../services/factory/stockEntryProductionAttribution";
+import { db, type DbTransaction } from "../../../db";
+import { resolveStockEntryProductionAttributions } from "../stockEntryProductionAttribution";
 import { parseMoneyInput } from "../../../lib/money";
-import type { parseStockEntryRequest } from "./parseStockEntryRequest";
+import type { StockEntry, StockEntryItem } from "./stockEntryTypes";
 import { lockCompany } from "../../../lib/companyLocks";
-
-type Entry = Extract<Awaited<ReturnType<typeof parseStockEntryRequest>>, { done: false }>;
-type Item = {
-  productId?: number | string | null;
-  qty?: number | string | null;
-  quantity?: number | string | null;
-  weightPerBale?: number | string | null;
-  weightPerBaleKg?: number | string | null;
-  finalizedBy?: number | string | null;
-  productionPositionId?: number | string | null;
-  overrideLogoId?: number | string | null;
-};
 
 export function pendingRow(row: FactoryPendingBale) {
   return { ...row, referenceNumber: pendingBaleReference(row.id) };
 }
 
+/** The company's bales that wait to be stocked, oldest first. */
+export function listPendingBales(companyId: number) {
+  return db
+    .select()
+    .from(factoryPendingBales)
+    .where(and(eq(factoryPendingBales.companyId, companyId), isNull(factoryPendingBales.finalizedAt)))
+    .orderBy(factoryPendingBales.id);
+}
+
+export async function findPendingBale(companyId: number, id: number) {
+  const [row] = await db
+    .select()
+    .from(factoryPendingBales)
+    .where(and(eq(factoryPendingBales.companyId, companyId), eq(factoryPendingBales.id, id)));
+  return row;
+}
+
 export async function savePendingBales(
   tx: DbTransaction,
-  entry: Entry,
+  entry: StockEntry,
   requestId: string,
   logoId: number | null,
   date: string
 ) {
-  const { companyId, erpLocationId, mixBatchId } = entry;
-  const items: Item[] = entry.items;
+  const { companyId, erpLocationId, mixBatchId, items } = entry;
   await lockCompany(tx, "priorityScan", companyId);
   const existing = await tx
     .select()
@@ -77,7 +81,7 @@ export async function savePendingBales(
 }
 
 function buildPendingDetails(
-  item: Item,
+  item: StockEntryItem,
   products: (typeof factoryBaleProducts.$inferSelect)[],
   attribution: Awaited<ReturnType<typeof resolveStockEntryProductionAttributions>>[number],
   logoId: number | null,

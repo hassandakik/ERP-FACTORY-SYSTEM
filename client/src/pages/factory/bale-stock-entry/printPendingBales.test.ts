@@ -1,6 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
-vi.mock("@/lib/baleLabelPrinterRouting", () => ({ routeBaleLabelJobs: vi.fn() }));
-vi.mock("@/lib/zebraPrint", () => ({ isZebraMode: () => false, printRawZpl: vi.fn() }));
+import { describe, expect, it } from "vitest";
 import { pendingStickerHtml } from "./printPendingBales";
 
 describe("pending barcode sticker", () => {

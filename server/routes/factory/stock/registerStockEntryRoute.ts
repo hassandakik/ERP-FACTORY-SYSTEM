@@ -1,16 +1,17 @@
 // Extracted from ./stockEntryRoutes.ts to keep that module under the source-size cap.
 import type { Express, Request, Response } from "express";
 import { getErrorMessage } from "../../../lib/httpHandlers";
+import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import { logger } from "../../../lib/logger";
-import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { companyBusinessDate } from "../../../services/accounting/companyBusinessDate";
 import { sendFactoryCostBasisRefusal } from "../../../services/factory/bale-cost-basis/baleCostBasis";
-import { parseStockEntryRequest } from "./parseStockEntryRequest";
+import { parseStockEntryRequest, StockEntryRefusal } from "./parseStockEntryRequest";
 import { validateRequest } from "../../../lib/validateRequest";
 import { stockEntryInput } from "./stockEntryRoutesSchemas";
 
-import { finalizeStockEntryTx } from "./finalizeStockEntryTx";
+import { finalizeStockEntry } from "../../../services/factory/stock-entry/finalizeStockEntryTx";
 import { registerPendingBaleRoutes } from "./pendingBaleRoutes";
 
 export function registerStockEntryRoute(app: Express) {
@@ -21,9 +22,10 @@ export function registerStockEntryRoute(app: Express) {
     validateRequest(stockEntryInput),
     async (req: Request, res: Response) => {
       try {
-        const stockEntryRequest = await parseStockEntryRequest(req, res);
-        if (stockEntryRequest.done) return stockEntryRequest.value;
-        const { companyId, entryDate } = stockEntryRequest;
+        const companyId = resolveActiveCompanyId(req);
+        if (!companyId) return sendNoCompanySelected(res);
+        const stockEntry = await parseStockEntryRequest(req, companyId);
+        const { entryDate } = stockEntry;
 
         // Parse optional backdated entry date; default to the company's business
         // date (wave 18 C: the server's, not the client's) so history is always
@@ -34,9 +36,7 @@ export function registerStockEntryRoute(app: Express) {
           effectiveDateStr = entryDate;
         }
 
-        const result = await db.transaction(async (tx) => {
-          return finalizeStockEntryTx(tx, stockEntryRequest, req, effectiveDateStr);
-        });
+        const result = await finalizeStockEntry(stockEntry, req, effectiveDateStr);
 
         res.json({
           bales: result.bales,
@@ -49,6 +49,7 @@ export function registerStockEntryRoute(app: Express) {
           },
         });
       } catch (error: unknown) {
+        if (error instanceof StockEntryRefusal) return res.status(error.statusCode).json({ message: error.message });
         if (sendFactoryCostBasisRefusal(res, error)) return;
         logger.error("Error in stock entry:", { error: error });
         res.status(400).json({ message: getErrorMessage(error) });
