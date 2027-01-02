@@ -1,5 +1,7 @@
 import { SP_OFFLOAD_PATHS } from "@/lib/api/spOffloadPaths";
+import { offloadText } from "@/i18n/catalog/offload";
 import { apiRequest } from "@/lib/queryClient";
+import { restoredSalesText } from "./restoredOffloadSalesText";
 import type { ChargeLine } from "./spOffloadDialogTypes";
 
 export function chargePaymentAccountKey(charge: ChargeLine): string {
@@ -35,13 +37,21 @@ export function postSpOffload({ containerId, offloadDate, selectedLocationId, ch
   });
 }
 
-/** Fresh-start goods post through their own endpoint; the request id makes a retry safe. */
-export function postFreshStartOffload(
+/** The message after an offload: what it did to the POS sales a reversal had made optional, else the plain line. */
+export function spOffloadSavedMessage(reply: unknown) {
+  return {
+    title: offloadText("offload.offloadRecorded"),
+    description: restoredSalesText(reply) || offloadText("offload.goodsOtwReversedAnd"),
+  };
+}
+
+/** Fresh-start goods post through their own endpoint; the request id makes a retry safe. Resolves to the reply. */
+export async function postFreshStartOffload(
   { containerId, offloadDate, selectedLocationId, chargeLines }: OffloadEntry,
   clientRequestId: string
-) {
+): Promise<unknown> {
   const active = chargeLines.filter((charge) => Number(charge.amountUsd) > 0);
-  return apiRequest("POST", SP_OFFLOAD_PATHS.goldenCoast, {
+  const response = await apiRequest("POST", SP_OFFLOAD_PATHS.goldenCoast, {
     clientRequestId,
     containerId,
     locationId: Number(selectedLocationId),
@@ -56,4 +66,5 @@ export function postFreshStartOffload(
       };
     }),
   });
+  return response.json();
 }

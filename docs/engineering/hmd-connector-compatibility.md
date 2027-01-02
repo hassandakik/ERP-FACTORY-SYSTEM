@@ -163,3 +163,16 @@ committing. Exposing either effect to an AI needs its own approval-bound contrac
 Deleting a container is refused with `409 CONTAINER_HAS_HELD_POS_SALES` while such sales still wait for its next
 offload, on every path that removes a container. The connector's purchasing delete only removes a container that was
 never offloaded, which holds no such sales, and it fails closed on any refusal, so its contract is unchanged.
+
+### Till sales of a reversed Golden Coast offload (2027-01-02)
+
+Reversing a Golden Coast (Supplier Partner) container's offload (`POST /api/sp/offloads/:id/reverse`) now makes the till
+sales of that container's stock optional and retires their cash settlement in Golden Coast and in the parent company.
+The next offload of the container (`POST /api/sp/golden-coast/phase8/offload`) posts the sales and the same settlement
+again at the new cost. No route, permission or page changed; the two routes only add counts to their replies
+(`heldSales`, `restoredSales`), and the reversal adds one refusal, `409 GC_OFFLOAD_STOCK_HELD_BY_POSTED_SALES`, when a
+sale it could not change still holds stock the container must give back. Both routes may now write in the parent
+company on their own: the parent is the company's `parent_company_id` and the user must be a member of it, as for a
+till request that names the parent. Non-tool exclusion: the connector has no Supplier Partner offload, reversal or till
+operation, so no contract, service or permission changes. Exposing either effect to an AI needs its own
+approval-bound contract and qualification.

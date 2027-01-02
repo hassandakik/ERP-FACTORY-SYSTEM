@@ -18,7 +18,12 @@ import type {
 } from "./spOffloadDialogTypes";
 import type { SpOffloadDialogProps } from "./SpOffloadDialog";
 import { spContainerInvoiceChargeLines } from "@shared/spContainerInvoiceCharges";
-import { chargePaymentAccountKey, postFreshStartOffload, postSpOffload } from "./spOffloadPosting";
+import {
+  chargePaymentAccountKey,
+  postFreshStartOffload,
+  postSpOffload,
+  spOffloadSavedMessage,
+} from "./spOffloadPosting";
 import { API } from "@/lib/api/endpoints";
 import { offloadText } from "@/i18n/catalog/offload";
 import { refreshLists } from "@/lib/refreshGroups";
@@ -155,7 +160,7 @@ export function useSpOffloadDialogModel({
       return postFreshStartOffload(offload, phase8RequestId);
     },
     invalidate: [["/api/sp/containers"], ["/api/sp/stock"]],
-    success: { title: offloadText("offload.offloadRecorded"), description: offloadText("offload.goodsOtwReversedAnd") },
+    success: spOffloadSavedMessage,
     onSaved: () => {
       if (freshStartOtw) refreshAfterFreshStartOffload();
       onOpenChange(false);

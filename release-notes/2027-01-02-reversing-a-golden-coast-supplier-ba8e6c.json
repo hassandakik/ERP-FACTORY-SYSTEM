@@ -1,0 +1,7 @@
+{
+  "bump": "minor",
+  "created": "2027-01-02T08:22:16.475Z",
+  "changes": [
+    "Reversing a Golden Coast (Supplier Partner) container offload now makes the POS sales of its stock optional, so they stop counting, and takes their cash settlement back out of both companies. Offloading the container again posts those sales and their settlement again at the new cost."
+  ]
+}

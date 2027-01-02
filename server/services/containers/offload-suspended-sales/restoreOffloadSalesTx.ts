@@ -72,7 +72,11 @@ async function heldSalesTx(tx: DbTransaction, companyId: number): Promise<HeldSa
  * The sale's lines take the cost its stock was issued at this time, and the
  * profit that leaves; its stock history then follows the new cost.
  */
-async function recostSaleLinesTx(tx: DbTransaction, companyId: number, sale: HeldSale) {
+export async function recostSaleLinesTx(
+  tx: DbTransaction,
+  companyId: number,
+  sale: Pick<HeldSale, "voucherId" | "locationId">
+) {
   const lines = await tx.select().from(salesItems).where(eq(salesItems.voucherId, sale.voucherId));
   for (const line of lines) {
     if (line.valueMoved == null) continue;

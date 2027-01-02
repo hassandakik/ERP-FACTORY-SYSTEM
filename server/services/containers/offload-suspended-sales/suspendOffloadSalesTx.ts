@@ -38,14 +38,30 @@ export interface SuspendedOffloadSales {
   leftPosted: number;
 }
 
-type SaleCandidate = { id: number; sourceModule: string | null; voucherNumber: string };
+/** The stock an offload received: where, from which day, and which items. */
+export type OffloadStock = Pick<SuspendOffloadSalesInput, "companyId" | "locationId" | "offloadDate" | "stockItemIds">;
+
+export type SaleCandidate = {
+  id: number;
+  sourceModule: string | null;
+  voucherNumber: string;
+  clientSaleId: string | null;
+  /** The day the sale counts in (YYYY-MM-DD). */
+  saleDate: string;
+};
 
 /** Posted sales from the offload's location, on or after its date, with a line for one of its items; newest first. */
-async function postedSalesOfOffloadTx(tx: DbTransaction, input: SuspendOffloadSalesInput): Promise<SaleCandidate[]> {
+export async function postedSalesOfOffloadTx(tx: DbTransaction, input: OffloadStock): Promise<SaleCandidate[]> {
   if (input.stockItemIds.length === 0) return [];
   const saleDate = sql<string>`COALESCE(${vouchers.effectiveDate}, ${vouchers.voucherDate})`;
   return tx
-    .select({ id: vouchers.id, sourceModule: vouchers.sourceModule, voucherNumber: vouchers.voucherNumber })
+    .select({
+      id: vouchers.id,
+      sourceModule: vouchers.sourceModule,
+      voucherNumber: vouchers.voucherNumber,
+      clientSaleId: vouchers.clientSaleId,
+      saleDate: sql<string>`${saleDate}::text`,
+    })
     .from(vouchers)
     .where(
       and(

@@ -22,6 +22,7 @@ import type { useLinkedOffloadCorrection } from "./useLinkedOffloadCorrection";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { offloadCatalog, offloadText } from "@/i18n/catalog/offload";
 import { useSaveAction } from "@/hooks/use-save-action";
+import { restoredSalesText } from "./restoredOffloadSalesText";
 
 function prepareOffloadSubmission(
   containerId: number,
@@ -163,17 +164,6 @@ function queuedOffloadPayload(
         ledgerAccountId: Number(c.ledgerAccountId),
       })),
   };
-}
-
-/** What offloading a container again did to the POS sales its reversal had made optional. */
-function restoredSalesText(reply: unknown): string {
-  const restored = (reply as { restoredSales?: { restored?: number; stillOptional?: number } } | null)?.restoredSales;
-  const sentences: string[] = [];
-  if (Number(restored?.restored) > 0)
-    sentences.push(offloadText("offload.heldSalesPostedAgain", { count: Number(restored?.restored) }));
-  if (Number(restored?.stillOptional) > 0)
-    sentences.push(offloadText("offload.heldSalesStillOptional", { count: Number(restored?.stillOptional) }));
-  return sentences.join(" ");
 }
 
 function offloadSuccessToast(correcting: boolean, correctionAction: string, containerNumber: string, reply: unknown) {

@@ -11,11 +11,9 @@ import {
   respondToSpLifecycleError,
   SpLifecycleError,
 } from "../../../services/sp/spLifecyclePolicy";
-import {
-  loadGoldenCoastReversalJournal,
-  reverseGoldenCoastJournal,
-  reverseGoldenCoastStock,
-} from "../../../services/sp/golden-coast-offload/reverseGoldenCoastOffload";
+import { loadGoldenCoastReversalJournal } from "../../../services/sp/golden-coast-offload/reverseGoldenCoastOffload";
+import { reverseGoldenCoastOffloadTx } from "../../../services/sp/offload-suspended-sales/reverseGoldenCoastOffloadTx";
+import { authorizeGoldenCoastParent } from "../goldenCoastParentScope";
 import { actorFromRequest } from "../spGoldenCoastRouteSupport";
 import { respondKnownError } from "../../../services/sp/spGoldenCoastSupport";
 import { requireSpCompany } from "../spHelpers";
@@ -41,6 +39,7 @@ export function registerSpOffloadLifecycleRoutes(app: Express): void {
     requireAuth,
     requireRole("Admin"),
     validateRequest(reverseSpOffloadInput),
+    authorizeGoldenCoastParent,
     async (req: Request, res: Response) => {
       try {
         const companyId = await requireSpCompany(req, res);
@@ -122,25 +121,18 @@ export function registerSpOffloadLifecycleRoutes(app: Express): void {
               ).rows;
 
           const reversalVoucherIds: number[] = [];
-          if (gcJournal) {
-            reversalVoucherIds.push(
-              await reverseGoldenCoastJournal(tx, {
+          const goldenCoast = gcJournal
+            ? await reverseGoldenCoastOffloadTx(tx, {
                 companyId,
                 offloadId,
                 voucher: gcJournal,
+                lots: movements,
                 reversalDate,
                 reason,
                 actor: actorFromRequest(req),
               })
-            );
-            await reverseGoldenCoastStock(tx, {
-              companyId,
-              offloadId,
-              voucherId: gcJournal.id,
-              reason,
-              lots: movements,
-            });
-          }
+            : null;
+          if (goldenCoast) reversalVoucherIds.push(goldenCoast.reversalVoucherId);
           for (const originalVoucherId of gcJournal ? [] : originalVoucherIds) {
             reversalVoucherIds.push(
               await createExactVoucherReversal(tx, {
@@ -218,6 +210,7 @@ export function registerSpOffloadLifecycleRoutes(app: Express): void {
             reversedMovementCount: movements.length,
             originalVoucherIds,
             reversalVoucherIds,
+            heldSales: goldenCoast?.heldSales ?? null,
           };
         });
 

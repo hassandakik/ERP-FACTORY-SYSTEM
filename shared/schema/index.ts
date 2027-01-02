@@ -16,6 +16,7 @@ export * from "./retailOnlineOrders";
 export * from "./erp";
 export * from "./containers";
 export * from "./containerOffloadSuspendedSales";
+export * from "./spOffloadSuspendedSales";
 export * from "./intercompanyTrading";
 export * from "./supplierTrackingDefaults";
 export * from "./supplierMasters";

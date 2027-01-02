@@ -12,6 +12,7 @@ import type { OffloadDetailData } from "./OffloadDetailChargeRow";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { offloadDetailCatalog } from "@/i18n/catalog/offload-detail";
 import { useSaveAction } from "@/hooks/use-save-action";
+import { reversedDescription } from "./goldenCoastReversedText";
 
 export function GoldenCoastReverseOffload({ offload }: { offload: OffloadDetailData }) {
   const { t } = useModuleTranslation(offloadDetailCatalog);
@@ -41,7 +42,7 @@ export function GoldenCoastReverseOffload({ offload }: { offload: OffloadDetailD
       },
     ],
     waitForRefresh: true,
-    success: { title: t("offload-detail.offloadReversed"), description: t("offload-detail.offloadContainer") },
+    success: (reply) => ({ title: t("offload-detail.offloadReversed"), description: reversedDescription(reply) }),
     onSaved: () => navigate("/tracking"),
     errorTitle: t("offload-detail.offloadNotReversed"),
   });
