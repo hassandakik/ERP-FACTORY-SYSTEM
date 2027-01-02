@@ -10,6 +10,7 @@
  * and without cost visibility cost, profit and margin figures are removed from every result.
  */
 
+import { companyBusinessDate } from "./services/accounting/companyBusinessDate";
 import { db } from "./db";
 import { getErrorMessage } from "./lib/httpHandlers";
 import * as schema from "@shared/schema";
@@ -112,7 +113,7 @@ async function runToolUnchecked(
 
       // ── Draft tools ───────────────────────────────────────────────────────
       case "prepareVoucherDraft":
-        return voucherDraft(params);
+        return await voucherDraft(companyId, params);
 
       case "preparePurchaseOrderDraft":
         return purchaseOrderDraft(params);
@@ -210,10 +211,10 @@ async function validateCompanyImport(companyId: number, params: ToolParams): Pro
   return { ok: true, data: job };
 }
 
-function voucherDraft(params: ToolParams): ToolResult {
+async function voucherDraft(companyId: number, params: ToolParams): Promise<ToolResult> {
   const preview = {
     voucherType: params.voucherType || "Journal",
-    date: params.date || new Date().toISOString().split("T")[0],
+    date: params.date || (await companyBusinessDate(companyId)),
     description: params.description || "",
     debitAccountId: params.debitAccountId ?? null,
     creditAccountId: params.creditAccountId ?? null,

@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2027-01-02T03:08:35.962Z",
+  "changes": [
+    "The AI assistant's \"today\" and \"this month\" figures and its voucher drafts use the company's own day after midnight instead of the day before."
+  ]
+}
