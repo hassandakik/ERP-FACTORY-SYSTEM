@@ -1,0 +1,7 @@
+{
+  "bump": "minor",
+  "created": "2027-01-02T10:33:25.477Z",
+  "changes": [
+    "Close Beirut Factory attendance at local midnight and reconcile delayed face scans without overwriting manual corrections."
+  ]
+}
