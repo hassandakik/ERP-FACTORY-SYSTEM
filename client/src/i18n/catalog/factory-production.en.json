@@ -1619,6 +1619,7 @@
   "factory-production.exportSnapshotNote": "This sheet is part of the exported production snapshot. Click underlined quantities to open the next worksheet.",
   "factory-production.pendingBales": "Pending Bales",
   "factory-production.savePending": "Save Pending & Print FIN",
+  "factory-production.mixedEntrySummary": "{pendingQty} pending bale(s) will print FIN only. {readyQty} ready bale(s) will follow normal stock and priority routing.",
   "factory-production.pendingSaved": "Pending bales saved",
   "factory-production.pendingBarcode": "FIN barcode",
   "factory-production.pendingWorker": "Worker",

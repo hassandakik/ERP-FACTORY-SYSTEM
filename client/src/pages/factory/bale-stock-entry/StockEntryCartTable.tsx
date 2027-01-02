@@ -5,18 +5,11 @@ import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
 
 import { NumericInput } from "@/components/ui/numeric-input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { StockEntryWorkerPicker, type WorkerSelection } from "./StockEntryWorkerPicker";
 import { Badge } from "@/components/ui/badge";
 import { BaleLogoPickerPopover } from "./BaleLogoPickerPopover";
 
-import {
-  qtyInputProps,
-  qtyMinusProps,
-  qtyPlusProps,
-  removeItemProps,
-  weightInputProps,
-  workerTriggerProps,
-} from "./stockEntryA11y";
+import { qtyInputProps, qtyMinusProps, qtyPlusProps, removeItemProps, weightInputProps } from "./stockEntryA11y";
 import type { FactoryBaleProduct } from "@shared/schema";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryProductionCatalog, FactoryProductionMessage } from "@/i18n/catalog/factory-production";
@@ -33,6 +26,7 @@ export interface CartItem {
   weightPerBaleKg: number;
   finalizedBy: number | null;
   overrideLogoId: number | null;
+  pending?: boolean;
 }
 
 export interface WorkerOption {
@@ -95,7 +89,7 @@ export function StockEntryCartTable({
   onSetQty: (productId: number, qty: number) => void;
   handleCellKeyDown: (e: React.KeyboardEvent<HTMLInputElement>, productId: number, col: "qty" | "weight") => void;
   onUpdateWeight: (productId: number, weight: number) => void;
-  onAssignWorker: (productId: number, workerId: number | null) => void;
+  onAssignWorker: (productId: number, workerId: WorkerSelection) => void;
   filteredWorkers: WorkerOption[];
   allCustomers: CustomerOption[];
   onSetLogoOverride: (productId: number, logoId: number | null) => void;
@@ -169,22 +163,7 @@ export function StockEntryCartTable({
             headerClassName: "w-[20%]",
             cell: (item) => (
               <div className="flex items-center gap-1">
-                <Select
-                  value={item.finalizedBy ? String(item.finalizedBy) : "none"}
-                  onValueChange={(val) => onAssignWorker(item.productId, val === "none" ? null : parseInt(val))}
-                >
-                  <SelectTrigger className="h-7 py-0 text-xs" {...workerTriggerProps(item)}>
-                    <SelectValue placeholder={t("factory-production.selectWorker")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">{t("factory-production.unassigned")}</SelectItem>
-                    {filteredWorkers.map((w) => (
-                      <SelectItem key={w.id} value={String(w.id)}>
-                        {w.fullName || w.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <StockEntryWorkerPicker item={item} workers={filteredWorkers} onSelect={onAssignWorker} />
                 <BaleLogoPickerPopover
                   productId={item.productId}
                   overrideLogoId={item.overrideLogoId}

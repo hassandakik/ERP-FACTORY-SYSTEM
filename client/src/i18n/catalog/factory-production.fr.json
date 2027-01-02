@@ -1619,6 +1619,7 @@
   "factory-production.exportSnapshotNote": "Cette feuille fait partie de l’instantané de production exporté. Cliquez sur les quantités soulignées pour ouvrir la feuille suivante.",
   "factory-production.pendingBales": "Balles en attente",
   "factory-production.savePending": "Mettre en attente et imprimer FIN",
+  "factory-production.mixedEntrySummary": "{pendingQty} balle(s) en attente auront uniquement une étiquette FIN. {readyQty} balle(s) prêtes suivront le circuit normal de stock et de priorité.",
   "factory-production.pendingSaved": "Balles en attente enregistrées",
   "factory-production.pendingBarcode": "Code-barres FIN",
   "factory-production.pendingWorker": "Ouvrier",

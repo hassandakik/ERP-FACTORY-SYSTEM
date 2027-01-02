@@ -26,6 +26,7 @@ export interface CartItem {
   weightPerBaleKg: number;
   finalizedBy: number | null;
   overrideLogoId: number | null;
+  pending?: boolean;
 }
 
 export const MAX_ITEMS_PER_ENTRY = 2;
@@ -175,15 +176,7 @@ export function useStockEntryTabFormState() {
     canSave: cart.length > 0,
     toast,
     snapshot: () => ({
-      cart: cart.map(({ productId, product, qty, weightPerBaleKg, finalizedBy, overrideLogoId }) => ({
-        productId,
-        productName: product.name,
-        qty,
-        weightPerBaleKg,
-        finalizedBy,
-        overrideLogoId,
-        productionPositionId: productionPositionByProduct[productId] ?? null,
-      })),
+      cart: snapshotStockEntryCart(cart, productionPositionByProduct),
       selectedLocationId,
       entryDate,
       selectedCustomerId,
@@ -278,4 +271,17 @@ function chooseProductionPosition(
   eligible: StockEntryProductionPosition[]
 ) {
   return existingIsValid ? existing : eligible.length === 1 ? eligible[0].id : null;
+}
+
+function snapshotStockEntryCart(cart: CartItem[], positions: Record<number, number | null>) {
+  return cart.map(({ productId, product, qty, weightPerBaleKg, finalizedBy, overrideLogoId, pending }) => ({
+    productId,
+    productName: product.name,
+    qty,
+    weightPerBaleKg,
+    finalizedBy,
+    overrideLogoId,
+    ...(pending ? { pending: true } : {}),
+    productionPositionId: positions[productId] ?? null,
+  }));
 }

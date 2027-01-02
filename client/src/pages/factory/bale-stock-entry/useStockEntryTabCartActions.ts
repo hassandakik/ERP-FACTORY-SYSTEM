@@ -1,5 +1,7 @@
 // Extracted from ./StockEntryTab.tsx to keep that module under the source-size cap.
 import { useState } from "react";
+import type { CartItem } from "./useStockEntryTabFormState";
+import type { WorkerSelection } from "./StockEntryWorkerPicker";
 import type { FactoryBaleProduct } from "@shared/schema";
 import { eligibleProductionPositions } from "./StockEntryProductionPositions";
 import { MAX_ITEMS_PER_ENTRY, useStockEntryTabFormState } from "./useStockEntryTabFormState";
@@ -168,10 +170,10 @@ export function useStockEntryTabCartActions({
     });
   };
 
-  const assignWorker = (productId: number, workerId: number | null) => {
-    const eligible = eligibleProductionPositions(productionPositions, workerId);
-    const autoPositionId = eligible.length === 1 ? eligible[0].id : null;
-    setCart((prev) => prev.map((item) => (item.productId === productId ? { ...item, finalizedBy: workerId } : item)));
+  const assignWorker = (productId: number, selection: WorkerSelection) => {
+    const workerId = selection === "pending" ? null : selection;
+    const autoPositionId = onlyEligiblePosition(productionPositions, workerId);
+    setCart((prev) => applyWorkerSelection(prev, productId, selection));
     setProductionPositionByProduct((prev) => ({ ...prev, [productId]: autoPositionId }));
   };
 
@@ -204,4 +206,16 @@ export function useStockEntryTabCartActions({
     updateQty,
     updateWeight,
   };
+}
+
+function onlyEligiblePosition(positions: Parameters<typeof eligibleProductionPositions>[0], workerId: number | null) {
+  const eligible = eligibleProductionPositions(positions, workerId);
+  return eligible.length === 1 ? eligible[0].id : null;
+}
+function applyWorkerSelection(cart: CartItem[], productId: number, selection: WorkerSelection) {
+  return cart.map((item) =>
+    item.productId === productId
+      ? { ...item, finalizedBy: selection === "pending" ? null : selection, pending: selection === "pending" }
+      : item
+  );
 }

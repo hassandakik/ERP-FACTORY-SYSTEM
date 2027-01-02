@@ -2,7 +2,7 @@ import { warmLabelPrintIntent } from "@/lib/baleLabelWarmup";
 import { balePrefix } from "@shared/baleArticleCodes";
 import { useCompany } from "@/contexts/CompanyContext";
 // Extracted from ./StockEntryTab.tsx to keep that module under the source-size cap.
-import { submitStockEntry, printEntryResult } from "./stockEntrySubmissionHelpers";
+import { submitStockEntry, printEntryResult, type StockEntryPrintWindows } from "./stockEntrySubmissionHelpers";
 import { useRef } from "react";
 import { OFFLINE_MODE_ENABLED } from "@/lib/featureFlags";
 import { isKnownOffline } from "@/lib/offline/connectivityState";
@@ -75,7 +75,7 @@ export function useStockEntryTabSubmission({
       setConfirmDialogOpen,
     });
 
-  const preOpenedWindowsRef = useRef<{ a4: Window | null; sticker: Window | null } | null>(null);
+  const preOpenedWindowsRef = useRef<StockEntryPrintWindows | null>(null);
 
   const pendingRequest = useRef<string | null>(null);
   const stockEntryMutation = useSaveAction({
@@ -104,12 +104,7 @@ export function useStockEntryTabSubmission({
         defaultLogo: balePrefix(selectedCompany?.name) === "H&M" ? ("H&M" as const) : undefined,
       };
     },
-    invalidate: ({ data }) =>
-      data.pending
-        ? [["/api/factory/stock-entry/pending"]]
-        : data.automaticPriorityModeEnabled && Number(data.autoPrioritySummary?.allocated ?? 0) > 0
-          ? [...STOCK_ENTRY_LISTS, ...PRIORITY_SCAN_LISTS]
-          : STOCK_ENTRY_LISTS,
+    invalidate: ({ data }) => entryInvalidations(data),
     success: ({ data }) => {
       if (data.pending) return { title: t("factory-production.pendingSaved") };
       const allocated = Number(data.autoPrioritySummary?.allocated ?? 0);
@@ -150,6 +145,7 @@ export function useStockEntryTabSubmission({
       preOpenedWindowsRef.current = null;
       if (preOpened?.a4 && !preOpened.a4.closed) preOpened.a4.close();
       if (preOpened?.sticker && !preOpened.sticker.closed) preOpened.sticker.close();
+      if (preOpened?.pendingSticker && !preOpened.pendingSticker.closed) preOpened.pendingSticker.close();
     },
     errorTitle: t("factory-production.stockEntryFailedLabels"),
   });
@@ -262,4 +258,18 @@ function checkProductionPositions({
     }
   }
   return true;
+}
+
+function entryInvalidations(data: {
+  pending?: boolean;
+  pendingBales?: unknown[];
+  automaticPriorityModeEnabled?: boolean;
+  autoPrioritySummary?: { allocated?: number };
+}) {
+  if (data.pending) return [["/api/factory/stock-entry/pending"]];
+  if (data.pendingBales?.length)
+    return [...STOCK_ENTRY_LISTS, ...PRIORITY_SCAN_LISTS, ["/api/factory/stock-entry/pending"]];
+  return data.automaticPriorityModeEnabled && Number(data.autoPrioritySummary?.allocated ?? 0) > 0
+    ? [...STOCK_ENTRY_LISTS, ...PRIORITY_SCAN_LISTS]
+    : STOCK_ENTRY_LISTS;
 }

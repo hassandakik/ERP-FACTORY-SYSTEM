@@ -7,6 +7,7 @@ import { StockEntrySidebar } from "./StockEntrySidebar";
 import type { StockEntryTabProps } from "./useStockEntryTabFormState";
 import { useStockEntryTabState } from "./useStockEntryTabState";
 import { StockEntryTabSection } from "./StockEntryTabSection";
+import type { StockEntryPrintWindows } from "./stockEntrySubmissionHelpers";
 import { factoryProductionText } from "@/i18n/catalog/factory-production";
 
 export function StockEntryTab(props: StockEntryTabProps) {
@@ -145,8 +146,7 @@ export function StockEntryTab(props: StockEntryTabProps) {
         totalKg={totalKg}
         selectedLogoId={selectedLogoId}
         isPending={stockEntryMutation.isPending}
-        onPending={() => submitEntryPrint(true, preOpenedWindowsRef, stockEntryMutation.mutate)}
-        onConfirm={() => submitEntryPrint(false, preOpenedWindowsRef, stockEntryMutation.mutate)}
+        onConfirm={() => submitEntryPrint(cart, preOpenedWindowsRef, stockEntryMutation.mutate)}
       />
 
       <QuickCreateProductDialog
@@ -184,16 +184,19 @@ export function StockEntryTab(props: StockEntryTabProps) {
 }
 
 function submitEntryPrint(
-  pending: boolean,
-  windows: React.MutableRefObject<{ a4: Window | null; sticker: Window | null } | null>,
+  cart: readonly { pending?: boolean }[],
+  windows: React.MutableRefObject<StockEntryPrintWindows | null>,
   submit: (pending: boolean) => void
 ) {
+  const pending = cart.some((item) => item.pending);
+  const ready = cart.some((item) => !item.pending);
   if (OFFLINE_MODE_ENABLED && isKnownOffline()) return submit(pending);
   windows.current = isAutomaticPrinterMode()
     ? null
     : {
-        a4: pending ? null : window.open("", "_blank"),
+        a4: ready ? window.open("", "_blank") : null,
         sticker: window.open("", "_blank"),
+        pendingSticker: pending && ready ? window.open("", "_blank") : null,
       };
   submit(pending);
 }
