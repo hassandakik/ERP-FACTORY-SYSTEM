@@ -47,18 +47,43 @@ async function context(tx: DbTransaction, d: Device) {
 }
 type Context = Awaited<ReturnType<typeof context>>;
 
+export function allocationPins(occupied: ReadonlySet<string>, jobs: ProvisionJob[]) {
+  return new Set([...occupied, ...jobs.map((j) => canonical(j.pin))]);
+}
+
+function safeUnsent(j: ProvisionJob) {
+  return (
+    j.state === "review" &&
+    j.attempts === 0 &&
+    !j.commandId &&
+    !j.sentAt &&
+    /^1[0-9]{4}$/.test(j.pin) &&
+    validPersonnelName(j.name, 48)
+  );
+}
+
+// Recheck only unsent reservations from the original automatic hire sweep.
+// prepare still checks current payroll, directory, mapping and scan history.
+export function recoverUnsent(s: Provisioning) {
+  if (!s.auto || s.reservationsChecked) return;
+  s.reservationsChecked = true;
+  for (const j of s.jobs ?? []) {
+    if (safeUnsent(j)) j.state = "queued";
+  }
+}
+
 function reserve(d: Device, c: Context, selection: string[] | "all") {
   const state = d.provisioning;
   const jobs = (state.jobs ??= []);
   const keys = new Set([...jobs.map((j) => j.key), ...c.mapped.map(keyForLink)]);
   const names = new Set(d.userDirectory.map((u) => normalize(u.name)));
-  for (const job of jobs) c.used.add(job.pin);
+  const allocated = allocationPins(c.used, jobs);
   let pin = 10001;
   const before = jobs.length;
   for (const p of c.people) {
     const key = keyOf(p);
     if (keys.has(key) || (selection !== "all" && !selection.includes(key))) continue;
-    while (c.used.has(String(pin))) pin++;
+    while (allocated.has(String(pin))) pin++;
     const review = names.has(normalize(p.name)) || !validPersonnelName(p.name, 48);
     jobs.push({ key, pin: String(pin++), name: p.name, state: review ? "review" : "queued", attempts: 0 });
   }
@@ -174,6 +199,7 @@ async function dispatch(tx: DbTransaction, d: Device, now: number) {
     s.baseline = [...baseline, ...fresh];
     s.checkedAt = now;
   }
+  recoverUnsent(s);
   const pending = s.jobs?.find((j) => j.state === "queued");
   if (!pending) return null;
   return prepare(pending, c, d, now);

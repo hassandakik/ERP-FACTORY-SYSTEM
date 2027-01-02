@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2027-01-02T09:16:08.993Z",
+  "changes": [
+    "Keep queued attendance PINs available when new hires sync and retain confirmed terminal inventory."
+  ]
+}
