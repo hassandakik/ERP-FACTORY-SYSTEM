@@ -1,4 +1,10 @@
 {
+  "location-inventory.syncingAccount": "Synchronisation…",
+  "location-inventory.accountSynced": "Compte synchronisé",
+  "location-inventory.syncRetry": "En attente · nouvel essai automatique",
+  "location-inventory.deleteDraft": "Supprimer la proforma « {name} » ?",
+  "location-inventory.movePanel": "Faire glisser pour déplacer",
+  "location-inventory.resetPanel": "Réinitialiser la position",
   "location-inventory.companyOnly": "Cette société uniquement",
   "location-inventory.companyChoose": "Choisir les sociétés",
   "location-inventory.companyAll": "Toutes les sociétés ERP",

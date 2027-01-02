@@ -1,12 +1,16 @@
+import { positionKey } from "./mhdAccountSync";
+import { DeleteConfirmDialog } from "@/components/DeleteConfirmDialog";
+import { MhdFloatingSales } from "./MhdFloatingSales";
+import { ChevronDown, X } from "lucide-react";
 import { formatQuantity } from "@/lib/format";
 import { formatDateTime } from "@/lib/format/dates";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { navigateQuantity } from "./quantityNavigation";
 import { MhdReview } from "./MhdReview";
-import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
-import { MhdSales, SalesPanel } from "./MhdSales";
+import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
+import { MhdSales } from "./MhdSales";
 import { suggestion } from "./mhdOrder";
-import { memo, createContext, useContext, useRef, useState, type ReactNode } from "react";
+import { memo, createContext, useContext, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import type { MhdRow } from "./MhdCoverage";
 import { draftTotals, newDraft, type Draft } from "./mhdDraftStorage";
@@ -14,6 +18,7 @@ import { useMhdDraft } from "./useMhdDraft";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { locationInventoryText, locationInventoryCatalog } from "@/i18n/catalog/location-inventory";
 
+const PositionKey = createContext("");
 const Coverage = createContext<number | null>(null);
 const Editor = createContext<ReturnType<typeof useMhdDraft> | null>(null);
 export function useDraftColumn() {
@@ -47,7 +52,7 @@ const Quantity = memo(function Quantity({
   const target = useContext(Coverage) ?? 0;
   const view = useContext(MhdSales);
   const offer = view && target ? suggestion(view, row.stockItemId, target) : null;
-  const input = useRef<HTMLInputElement>(null);
+  const positionKey = useContext(PositionKey);
   const [focused, setFocused] = useState(false);
   const showSales = focused && !!view?.data;
   const selected = !!value;
@@ -57,7 +62,6 @@ const Quantity = memo(function Quantity({
       className={"sticky end-0 px-3 py-1 text-end " + (selected ? "bg-success-soft" : "bg-background")}
     >
       <input
-        ref={input}
         aria-haspopup="dialog"
         aria-expanded={showSales}
         type="text"
@@ -77,7 +81,10 @@ const Quantity = memo(function Quantity({
         }}
         onBlur={() => setFocused(false)}
         onClick={(e) => e.stopPropagation()}
-        onKeyDown={navigateQuantity}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") setFocused(false);
+          navigateQuantity(e);
+        }}
         onChange={(e) => {
           const raw = e.target.value;
           if (!/^\d{0,9}$/.test(raw)) return;
@@ -85,23 +92,7 @@ const Quantity = memo(function Quantity({
         }}
       />
       {showSales && (
-        <Popover open onOpenChange={setFocused}>
-          <PopoverAnchor virtualRef={input} />
-          <PopoverContent
-            side="left"
-            sideOffset={12}
-            aria-label={locationInventoryText("location-inventory.nameSales", { name: row.stockItemName })}
-            className="w-[96vw] sm:w-[460px] max-w-[96vw] p-3 text-xs"
-            onOpenAutoFocus={(e) => e.preventDefault()}
-            onCloseAutoFocus={(e) => e.preventDefault()}
-            onInteractOutside={(e) => {
-              if (e.target === input.current) e.preventDefault();
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <SalesPanel id={row.stockItemId} view={view} name={row.stockItemName} />
-          </PopoverContent>
-        </Popover>
+        <MhdFloatingSales storageKey={positionKey} view={view} id={row.stockItemId} name={row.stockItemName} />
       )}
       {target > 0 && (
         <div>
@@ -186,7 +177,16 @@ export function MhdDraftEditor({ scope, children }: { scope: string; children: R
         >
           {t("location-inventory.new")}
         </Button>
-        <OpenDraftSelect list={list} open={open} />
+        <OpenDraftSelect
+          list={list}
+          open={open}
+          remove={async (target) => {
+            if ((await editor.remove(target)) && target.id === draft.id) {
+              setSelected(false);
+              setReview(false);
+            }
+          }}
+        />
         <Button
           size="sm"
           variant={selected ? "default" : "outline"}
@@ -232,56 +232,104 @@ export function MhdDraftEditor({ scope, children }: { scope: string; children: R
   }
   return (
     <Coverage.Provider value={offers ? target : 0}>
-      <Editor.Provider value={editor}>
-        {renderDraftFields()}
-        {review && <MhdReview editor={editor} scope={scope} />}
-        <div hidden={selected || review} className={selected || review ? "hidden" : "contents"}>
-          {children}
-        </div>
-        {selected && <SelectedLines />}
-        <div className="flex flex-wrap items-center gap-3 px-3 py-2 border-t bg-background text-xs tabular-nums">
-          <strong>
-            {tNode("location-inventory.itemsBales", {
-              items: totals.items,
-              bales: formatQuantity(totals.bales),
-              value: !review && ` ${t("location-inventory.kg", { kg: formatQuantity(totals.kg) })}`,
-            })}
-          </strong>
-          {!review && !!totals.unknown && (
-            <span>{tNode("location-inventory.weightUnknownForBales", { unknown: totals.unknown })}</span>
-          )}
-          <span role="status" className="ms-auto">
-            {status}
-          </span>
-          <Button size="sm" onClick={() => void save()}>
-            {t("location-inventory.save")}
-          </Button>
-        </div>
-      </Editor.Provider>
+      <PositionKey.Provider value={positionKey(scope)}>
+        <Editor.Provider value={editor}>
+          {renderDraftFields()}
+          {review && <MhdReview editor={editor} scope={scope} />}
+          <div hidden={selected || review} className={selected || review ? "hidden" : "contents"}>
+            {children}
+          </div>
+          {selected && <SelectedLines />}
+          <div className="flex flex-wrap items-center gap-3 px-3 py-2 border-t bg-background text-xs tabular-nums">
+            <strong>
+              {tNode("location-inventory.itemsBales", {
+                items: totals.items,
+                bales: formatQuantity(totals.bales),
+                value: !review && ` ${t("location-inventory.kg", { kg: formatQuantity(totals.kg) })}`,
+              })}
+            </strong>
+            {!review && !!totals.unknown && (
+              <span>{tNode("location-inventory.weightUnknownForBales", { unknown: totals.unknown })}</span>
+            )}
+            <span role="status" className="ms-auto">
+              <span>{status}</span> · <span>{editor.syncStatus}</span>
+            </span>
+            <Button size="sm" onClick={() => void save()}>
+              {t("location-inventory.save")}
+            </Button>
+          </div>
+        </Editor.Provider>
+      </PositionKey.Provider>
     </Coverage.Provider>
   );
 }
 
-function OpenDraftSelect({ list, open }: { list: Draft[]; open: (next: Draft) => Promise<void> }) {
+function OpenDraftSelect({
+  list,
+  open,
+  remove,
+}: {
+  list: Draft[];
+  open: (next: Draft) => Promise<void>;
+  remove: (target: Draft) => Promise<void>;
+}) {
   const { t } = useModuleTranslation(locationInventoryCatalog);
+  const [visible, setVisible] = useState(false);
+  const [target, setTarget] = useState<Draft | null>(null);
+  const label = (d: Draft) => (d.name.trim() || t("location-inventory.proforma")) + " · " + formatDateTime(d.updated);
+  const prompt = (d: Draft) => t("location-inventory.deleteDraft", { name: label(d) });
   return (
-    <select
-      aria-label={t("location-inventory.openDraft")}
-      className="h-8 max-w-48 bg-background border rounded px-2"
-      value=""
-      onChange={(e) => {
-        const next = list[Number(e.target.value)];
-        if (next) void open(next);
-      }}
-    >
-      <option value="" disabled>
-        {t("location-inventory.openDraft2", { count: String(list.length ?? "") })}
-      </option>
-      {list.map((d, i) => (
-        <option key={i} value={i}>
-          {d.name.trim() || t("location-inventory.proforma")} · {formatDateTime(d.updated)}
-        </option>
-      ))}
-    </select>
+    <>
+      <Popover open={visible} onOpenChange={setVisible}>
+        <PopoverTrigger asChild>
+          <Button type="button" size="sm" variant="outline" disabled={!list.length}>
+            {t("location-inventory.openDraft2", { count: String(list.length) })}
+            <ChevronDown className="size-4" />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent align="start" className="max-h-[50vh] w-80 max-w-[94vw] overflow-auto p-1">
+          {list.map((d) => (
+            <div className="flex items-center" key={d.id}>
+              <button
+                type="button"
+                className="flex-1 min-w-0 text-start break-words p-2 text-sm hover:bg-muted"
+                onClick={() => {
+                  setVisible(false);
+                  void open(d);
+                }}
+              >
+                {label(d)}
+              </button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="text-destructive"
+                aria-label={prompt(d)}
+                onClick={() => {
+                  setVisible(false);
+                  setTarget(d);
+                }}
+              >
+                <X className="size-4" />
+              </Button>
+            </div>
+          ))}
+        </PopoverContent>
+      </Popover>
+      {target && (
+        <DeleteConfirmDialog
+          open
+          title={prompt(target)}
+          onOpenChange={(v) => {
+            if (!v) setTarget(null);
+          }}
+          onConfirm={() => {
+            void remove(target);
+            setTarget(null);
+          }}
+        />
+      )}
+    </>
   );
 }

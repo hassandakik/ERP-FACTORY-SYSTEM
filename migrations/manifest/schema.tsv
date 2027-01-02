@@ -1451,6 +1451,7 @@ column	public.factory_attendance_devices.last_sync_at	{"type":"timestamp with ti
 column	public.factory_attendance_devices.location_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.factory_attendance_devices.model	{"type":"text","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.factory_attendance_devices.name	{"type":"text","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.factory_attendance_devices.provisioning	{"type":"jsonb","notNull":true,"default":"'{}'::jsonb","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.factory_attendance_devices.serial_number	{"type":"text","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.factory_attendance_devices.timezone	{"type":"text","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.factory_attendance_devices.updated_at	{"type":"timestamp with time zone","notNull":true,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}

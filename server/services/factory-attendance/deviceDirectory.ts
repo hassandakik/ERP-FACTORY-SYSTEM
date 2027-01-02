@@ -6,7 +6,11 @@ import type { Database } from "../../db";
 export const DIRECTORY_QUERY_INTERVAL_MS = 120_000;
 const DIRECTORY_FRESH_MS = 24 * 60 * 60 * 1000;
 
-export type DirectoryOperation = { kind: "poll" } | { kind: "upsert"; users: DirectoryUser[] };
+export type DirectoryOperation =
+  | { kind: "poll"; personnel?: boolean; count?: number; firmware?: string }
+  | { kind: "info"; id: number; count: number; capacity: number; firmware: string }
+  | { kind: "receipt"; id: number; result: number }
+  | { kind: "upsert"; users: DirectoryUser[] };
 
 export function mergeDirectory(existing: DirectoryEntry[], incoming: DirectoryUser[], now: Date): DirectoryEntry[] {
   const cutoff = now.getTime() - DIRECTORY_FRESH_MS;
@@ -46,7 +50,11 @@ export async function loadDeviceDirectory(db: Database, companyId: number, devic
   const scope = and(eq(devices.companyId, companyId), eq(devices.id, deviceId));
   const [[device], mappings] = await Promise.all([
     db
-      .select({ entries: devices.userDirectory, syncedAt: devices.directorySyncedAt })
+      .select({
+        provisioning: devices.provisioning,
+        entries: devices.userDirectory,
+        syncedAt: devices.directorySyncedAt,
+      })
       .from(devices)
       .where(scope)
       .limit(1),
@@ -65,6 +73,7 @@ export async function loadDeviceDirectory(db: Database, companyId: number, devic
   const mapped = new Map(mappings.map((row) => [row.deviceUserId, row]));
   const cutoff = Date.now() - DIRECTORY_FRESH_MS;
   return {
+    provisioning: device?.provisioning,
     directorySyncedAt: device?.syncedAt?.toISOString() ?? null,
     directoryUsers: [...entries.values()]
       .filter((row) => Date.parse(row.seenAt) >= cutoff || mapped.has(row.deviceUserId))

@@ -1,4 +1,10 @@
 {
+  "location-inventory.syncingAccount": "Syncing…",
+  "location-inventory.accountSynced": "Account synced",
+  "location-inventory.syncRetry": "Sync pending · will retry",
+  "location-inventory.deleteDraft": "Delete proforma “{name}”?",
+  "location-inventory.movePanel": "Drag to move",
+  "location-inventory.resetPanel": "Reset position",
   "location-inventory.companyOnly": "This company only",
   "location-inventory.companyChoose": "Choose companies",
   "location-inventory.companyAll": "All ERP companies",

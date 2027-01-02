@@ -1,3 +1,4 @@
+import { parsePersonnelCommandReceipt } from "../../services/factory-attendance/personnelSyncProtocol";
 import express, { type Express, type Request, type Response, type NextFunction } from "express";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
@@ -73,8 +74,11 @@ function decodePush(
   | { punches?: ReturnType<typeof parseAttendanceLog>; directory?: DirectoryOperation }
   | { status: number; message: string } {
   if (req.method !== "POST") {
-    const poll = req.query.directory === "1" && /\/getrequest(?:\.aspx)?$/.test(req.path);
-    return poll ? { directory: { kind: "poll" } } : {};
+    return devicePoll(req);
+  }
+  if (req.query.table === "PERSONNELINFO") return decodeInfo(req);
+  if (req.query.table === "PERSONNELACK") {
+    return decodeReceipt(req);
   }
   if (req.query.table !== "ATTLOG" && req.query.table !== "USERDIRECTORY")
     return { status: 415, message: "Only attendance and sanitized directory supported" };
@@ -104,4 +108,41 @@ function replyToPush(
     return sendText(res, 200, attendanceOptions(serial));
   }
   return sendText(res, 200, "OK");
+}
+
+function decodePoll(req: Request): DirectoryOperation {
+  const { userCount, firmware, personnel } = req.query;
+  return {
+    kind: "poll",
+    personnel: personnel === "1",
+    count: typeof userCount === "string" && /^\d{1,5}$/.test(userCount) ? Number(userCount) : undefined,
+    firmware: typeof firmware === "string" && /^[\w. -]{1,70}$/.test(firmware) ? firmware : undefined,
+  };
+}
+
+function decodeReceipt(req: Request): ReturnType<typeof decodePush> {
+  try {
+    return { directory: { kind: "receipt", ...parsePersonnelCommandReceipt(req.body) } };
+  } catch {
+    return { status: 400, message: "Invalid receipt" };
+  }
+}
+
+const terminalInfo = z.strictObject({
+  id: z.number().int().positive(),
+  count: z.number().int().nonnegative().max(1000000),
+  capacity: z.number().int().positive().max(1000000),
+  firmware: z.string().regex(/^[\w. +:-]{1,70}$/),
+});
+function decodeInfo(req: Request): ReturnType<typeof decodePush> {
+  try {
+    return { directory: { kind: "info", ...terminalInfo.parse(JSON.parse(req.body)) } };
+  } catch {
+    return { status: 400, message: "Invalid terminal information" };
+  }
+}
+
+function devicePoll(req: Request): ReturnType<typeof decodePush> {
+  const poll = req.query.directory === "1" && /\/getrequest(?:\.aspx)?$/.test(req.path);
+  return poll ? { directory: decodePoll(req) } : {};
 }

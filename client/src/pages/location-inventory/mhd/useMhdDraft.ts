@@ -1,6 +1,7 @@
+import { syncAccount, panelChanged } from "./mhdAccountSync";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { MhdRow } from "./MhdCoverage";
-import { setQuantity, checkpoint, commitDraft, listDrafts, newDraft, type Draft } from "./mhdDraftStorage";
+import { deleteDraft, setQuantity, checkpoint, commitDraft, listDrafts, newDraft, type Draft } from "./mhdDraftStorage";
 import { locationInventoryText } from "@/i18n/catalog/location-inventory";
 
 function initial(scope: string) {
@@ -8,12 +9,8 @@ function initial(scope: string) {
     const list = listDrafts(scope);
     return {
       list,
-      draft: list[0] ?? newDraft(),
-      status: list[0]?.recovery
-        ? locationInventoryText("location-inventory.recoveredSaveACopy")
-        : list.length
-          ? locationInventoryText("location-inventory.openedOnThisBrowser")
-          : locationInventoryText("location-inventory.newDraft"),
+      draft: newDraft(),
+      status: locationInventoryText("location-inventory.newDraft"),
     };
   } catch {
     return {
@@ -44,6 +41,30 @@ export function useMhdDraft(scope: string) {
   const current = useRef(state.draft);
   const dirty = useRef(false);
   const pending = useRef<Promise<boolean> | null>(null);
+  const [syncStatus, setSyncStatus] = useState("");
+  const refresh = useCallback(() => {
+    setSyncStatus(locationInventoryText("location-inventory.syncingAccount"));
+    void syncAccount(scope)
+      .then(() => {
+        const list = listDrafts(scope);
+        setState((s) => ({ ...s, list }));
+        setSyncStatus(locationInventoryText("location-inventory.accountSynced"));
+      })
+      .catch(() => setSyncStatus(locationInventoryText("location-inventory.syncRetry")));
+  }, [scope]);
+  useEffect(() => {
+    refresh();
+    const timer = window.setInterval(refresh, 60000);
+    window.addEventListener("online", refresh);
+    window.addEventListener("focus", refresh);
+    window.addEventListener(panelChanged, refresh);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("online", refresh);
+      window.removeEventListener("focus", refresh);
+      window.removeEventListener(panelChanged, refresh);
+    };
+  }, [refresh]);
   const edit = useCallback(
     (next: Draft) => {
       const draft = { ...next, updated: Date.now() };
@@ -72,6 +93,7 @@ export function useMhdDraft(scope: string) {
         if (dirty.current) checkpoint(scope, tab, draft);
         const list = listDrafts(scope);
         setState({ draft, list, status: savedStatus(conflict, dirty.current) });
+        refresh();
         return !dirty.current;
       })
       .catch(() => {
@@ -115,5 +137,31 @@ export function useMhdDraft(scope: string) {
     current.current = next;
     setState((s) => ({ ...s, draft: next, status: openedStatus(next) }));
   }
-  return { ...state, edit, quantity, save, open };
+  async function remove(target: Draft) {
+    try {
+      const removed = await deleteDraft(scope, target, () => {
+        if (pending.current) return false;
+        if (current.current.id === target.id && dirty.current) {
+          localStorage.removeItem(scope + "pending:" + tab);
+        }
+        return true;
+      });
+      const list = listDrafts(scope);
+      if (!removed) {
+        setState((s) => ({ ...s, list, status: locationInventoryText("location-inventory.deleteFailed") }));
+        return false;
+      }
+      if (current.current.id === target.id) {
+        current.current = newDraft();
+        dirty.current = false;
+        setState({ list, draft: current.current, status: openedStatus(current.current) });
+      } else setState((s) => ({ ...s, list }));
+      refresh();
+      return true;
+    } catch {
+      setState((s) => ({ ...s, status: locationInventoryText("location-inventory.deleteFailed") }));
+      return false;
+    }
+  }
+  return { ...state, syncStatus, edit, quantity, save, open, remove };
 }

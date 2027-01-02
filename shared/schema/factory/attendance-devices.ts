@@ -35,6 +35,10 @@ export const factoryAttendanceDevices = pgTable(
     credentialHash: text("credential_hash"),
     lastSeenAt: timestamp("last_seen_at", { withTimezone: true }),
     lastSyncAt: timestamp("last_sync_at", { withTimezone: true }),
+    provisioning: jsonb("provisioning")
+      .$type<import("../../attendanceProvisioning").Provisioning>()
+      .notNull()
+      .default({}),
     userDirectory: jsonb("user_directory").$type<DirectoryEntry[]>().notNull().default([]),
     directoryRequestedAt: timestamp("directory_requested_at", { withTimezone: true }),
     directorySyncedAt: timestamp("directory_synced_at", { withTimezone: true }),

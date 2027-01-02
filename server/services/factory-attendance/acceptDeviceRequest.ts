@@ -1,3 +1,4 @@
+import { processPersonnel } from "./provisionPersonnel";
 import { and, eq } from "drizzle-orm";
 import { companies, factoryAttendanceDevices, factoryAttendanceScanEvents, locations } from "@shared/schema";
 import { db as applicationDb, type Database, type DbTransaction } from "../../db";
@@ -71,7 +72,7 @@ export async function acceptAttendanceDeviceRequest(
       if (!location) return false;
       const now = new Date();
       await savePunches(tx, device, punches, now);
-      const update = directoryUpdate(device, directory, now);
+      const update = await syncDevice(tx, device, directory, now);
       await tx
         .update(devices)
         .set({ lastSeenAt: now, ...(punches !== undefined ? { lastSyncAt: now } : {}), ...update.patch })
@@ -123,4 +124,29 @@ async function savePunches(
         ],
       });
   }
+}
+
+async function syncDevice(
+  tx: DbTransaction,
+  device: typeof devices.$inferSelect,
+  op: DirectoryOperation | undefined,
+  now: Date
+) {
+  const standard = directoryUpdate(device, op, now);
+  if (!op) return standard;
+  const command = await processPersonnel(tx, device, op, now.getTime());
+  const metadata = {
+    provisioning: device.provisioning,
+    firmwareVersion: op.kind === "poll" ? (op.firmware ?? device.firmwareVersion) : device.firmwareVersion,
+  };
+  if (op.kind === "info") metadata.firmwareVersion = device.firmwareVersion;
+  if (op.kind === "poll" && op.personnel)
+    return {
+      command,
+      patch: {
+        ...metadata,
+        directoryRequestedAt: command?.includes("QUERY USERINFO PIN=") ? now : device.directoryRequestedAt,
+      },
+    };
+  return { ...standard, patch: { ...standard.patch, ...metadata } };
 }
