@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2027-01-02T10:02:52.236Z",
+  "changes": [
+    "Separate Pending status from worker selection and print the worker name on the FIN sticker."
+  ]
+}

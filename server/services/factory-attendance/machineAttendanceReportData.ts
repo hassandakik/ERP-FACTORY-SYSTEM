@@ -93,6 +93,7 @@ async function loadDeviceEvidence(db: DatabaseOrTransaction, companyId: number, 
     db
       .select({
         id: scans.id,
+        processedAt: scans.processedAt,
         workerId: mappings.workerId,
         employeeId: mappings.employeeId,
         deviceId: scans.deviceId,

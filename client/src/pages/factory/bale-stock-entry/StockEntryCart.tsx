@@ -2,7 +2,7 @@ import { useCallback } from "react";
 import { Trash2, Plus, Minus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { NumericInput } from "@/components/ui/numeric-input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { StockEntryWorkerPicker, StockEntryPendingPicker, type WorkerSelection } from "./StockEntryWorkerPicker";
 import { Badge } from "@/components/ui/badge";
 import {
   ResponsiveDataList,
@@ -41,7 +41,7 @@ export function StockEntryCart({
   onSetQty: (productId: number, qty: number) => void;
   onUpdateWeight: (productId: number, weight: number) => void;
   onRemoveItem: (productId: number) => void;
-  onAssignWorker: (productId: number, workerId: number | null) => void;
+  onAssignWorker: (productId: number, workerId: WorkerSelection) => void;
   onSetLogoOverride: (productId: number, logoId: number | null) => void;
   allCustomers: CustomerOption[];
   logoPickerOpen: number | null;
@@ -160,27 +160,7 @@ export function StockEntryCart({
                       </div>
                     </ResponsiveDataListField>
 
-                    <ResponsiveDataListField label={t("factory-production.finalizedBy")}>
-                      <Select
-                        value={item.finalizedBy ? String(item.finalizedBy) : "none"}
-                        onValueChange={(val) => onAssignWorker(item.productId, val === "none" ? null : parseInt(val))}
-                      >
-                        <SelectTrigger
-                          className="min-h-11 w-full text-sm"
-                          data-testid={`select-worker-${item.productId}-mobile`}
-                        >
-                          <SelectValue placeholder={t("factory-production.selectWorker")} />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="none">{t("factory-production.unassigned")}</SelectItem>
-                          {filteredWorkers.map((w) => (
-                            <SelectItem key={w.id} value={String(w.id)}>
-                              {w.fullName || w.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </ResponsiveDataListField>
+                    <StockEntryPersonnelFields item={item} workers={filteredWorkers} onSelect={onAssignWorker} />
 
                     <ResponsiveDataListField label={t("factory-production.customerLogo")}>
                       <div className="flex min-h-11 items-center">
@@ -257,5 +237,27 @@ function ResponsiveDataListTitleSection({ item }: { item: CartItem }) {
         )}
       </div>
     </div>
+  );
+}
+
+function StockEntryPersonnelFields({
+  item,
+  workers,
+  onSelect,
+}: {
+  item: CartItem;
+  workers: WorkerOption[];
+  onSelect: (id: number, selection: WorkerSelection) => void;
+}) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
+  return (
+    <>
+      <ResponsiveDataListField label={t("factory-production.finalizedBy")}>
+        <StockEntryWorkerPicker item={item} workers={workers} onSelect={onSelect} mobile />
+      </ResponsiveDataListField>
+      <ResponsiveDataListField label={t("factory-production.status")}>
+        <StockEntryPendingPicker item={item} onSelect={onSelect} mobile />
+      </ResponsiveDataListField>
+    </>
   );
 }

@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2027-01-02T11:20:09.223Z",
+  "changes": [
+    "Double Sticker Printing now checks items included by label color and lets you uncheck individual items to print just one sticker."
+  ]
+}

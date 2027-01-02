@@ -1,3 +1,5 @@
+import { displayName, usableDisplayName } from "./terminalDisplayName";
+import { acceptDisplayResponse, nextDisplayCommand } from "./terminalNameUpdate";
 import { acceptInfo, nextProbe, recordVerifiedPin } from "./terminalInventory";
 import { and, eq } from "drizzle-orm";
 import {
@@ -72,6 +74,10 @@ export function recoverUnsent(s: Provisioning) {
   }
 }
 
+function validLabel(original: string, label: string) {
+  return validPersonnelName(original, 256) && validPersonnelName(label, 48) && usableDisplayName(original, label);
+}
+
 function reserve(d: Device, c: Context, selection: string[] | "all") {
   const state = d.provisioning;
   const jobs = (state.jobs ??= []);
@@ -84,8 +90,16 @@ function reserve(d: Device, c: Context, selection: string[] | "all") {
     const key = keyOf(p);
     if (keys.has(key) || (selection !== "all" && !selection.includes(key))) continue;
     while (allocated.has(String(pin))) pin++;
-    const review = names.has(normalize(p.name)) || !validPersonnelName(p.name, 48);
-    jobs.push({ key, pin: String(pin++), name: p.name, state: review ? "review" : "queued", attempts: 0 });
+    const label = displayName(d.serialNumber, p.name);
+    const review = names.has(normalize(label)) || !validLabel(p.name, label);
+    jobs.push({
+      key,
+      pin: String(pin++),
+      name: p.name,
+      displayName: label,
+      state: review ? "review" : "queued",
+      attempts: 0,
+    });
   }
   return jobs.length - before;
 }
@@ -171,7 +185,7 @@ function prepare(job: ProvisionJob, c: Context, d: Device, now: number) {
     person.name !== job.name ||
     c.used.has(job.pin) ||
     c.mapped.some((m) => keyForLink(m) === job.key) ||
-    d.userDirectory.some((u) => normalize(u.name) === normalize(job.name))
+    d.userDirectory.some((u) => normalize(u.name) === normalize(job.displayName ?? job.name))
   ) {
     job.state = "review";
     return null;
@@ -184,7 +198,7 @@ function prepare(job: ProvisionJob, c: Context, d: Device, now: number) {
   job.sentAt = now;
   job.attempts++;
   job.state = "sent";
-  return createNewPersonnelCommand(job.commandId, job.pin, job.name, 48);
+  return createNewPersonnelCommand(job.commandId, job.pin, job.displayName ?? job.name, 48);
 }
 
 async function dispatch(tx: DbTransaction, d: Device, now: number) {
@@ -207,12 +221,14 @@ async function dispatch(tx: DbTransaction, d: Device, now: number) {
 
 export async function processPersonnel(tx: DbTransaction, d: Device, op: DirectoryOperation, now: number) {
   const s = d.provisioning;
+  acceptDisplayResponse(s, op);
   if (op.kind === "info") acceptInfo(d, op, now);
   if (op.kind === "receipt") receipt(s, op.id, op.result);
   if (op.kind === "upsert") await readback(tx, d, op, now);
   if (op.kind !== "poll" || !op.personnel) return null;
   const probe = nextProbe(d, now);
   if (probe !== undefined) return probe;
+  if (op.labels && complete(s, now)) return nextDisplayCommand(tx, d, now);
   return dispatch(tx, d, now);
 }
 
@@ -234,7 +250,7 @@ async function reconcile({
   s: Provisioning;
 }) {
   const row = op.users.find((u) => u.deviceUserId === job.pin);
-  if (row && row.name === job.name) {
+  if (row && row.name === (job.displayName ?? job.name)) {
     await confirm(tx, d, c, job);
     recordVerifiedPin(s, job, now);
   } else if (row) job.state = "review";

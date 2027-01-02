@@ -6,12 +6,12 @@ import { machineStatus } from "./machineAttendanceExport";
 
 const WORKED = ["Present", "Late", "Half Day"];
 const TILES: readonly [FactoryMessageKey, (row: MachineAttendanceRow) => boolean][] = [
-  ["factory.machineAttendance.tileScheduledDays", () => true],
+  ["factory.machineAttendance.tileScheduledDays", (row) => row.dayKind !== "face"],
   ["factory.machineAttendance.tilePresentLate", (row) => WORKED.includes(machineStatus(row))],
   ["factory.machineAttendance.tileAbsentCandidates", (row) => machineStatus(row) === "Absent"],
   [
     "factory.machineAttendance.tilePendingReview",
-    (row) => (!row.approval && !row.canApprove) || row.changedAfterApproval,
+    (row) => (row.dayKind !== "face" && !row.approval && !row.canApprove) || row.changedAfterApproval,
   ],
   ["factory.machineAttendance.approved", (row) => row.approval !== null && !row.changedAfterApproval],
 ];

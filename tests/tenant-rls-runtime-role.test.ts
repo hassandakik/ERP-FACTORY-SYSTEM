@@ -184,7 +184,7 @@ describeDatabase("tenant row security for the erp_app runtime role", () => {
     // (0086-0090, bbdd21c4) and factory_label_design_colors (0093) created with the same policy,
     // the five tables of 0112, worker_masters (0113), product_masters (0114), uploaded_images (0120),
     // import_undo_snapshots (0121), split_voucher_plans (0134), container_offload_suspended_sales (0137)
-    // and sp_offload_suspended_sales (0141).
+    // and sp_offload_suspended_sales (0142).
     expect(covered.rows.length).toBe(332);
     await asRuntime();
     await scope({ companyId: companyA });

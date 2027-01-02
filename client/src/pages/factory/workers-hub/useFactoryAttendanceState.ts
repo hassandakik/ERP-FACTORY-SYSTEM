@@ -53,10 +53,10 @@ function activeWorkersByCode(allWorkers: RosterWorker[]): RosterWorker[] {
 function attendanceCounts(workers: RosterWorker[], attendanceMap: AttendanceMap) {
   return {
     total: workers.length,
-    present: workers.filter((w) => (attendanceMap[w.id] ?? "Present") === "Present").length,
+    present: workers.filter((w) => attendanceMap[w.id] === "Present").length,
     absent: workers.filter((w) => attendanceMap[w.id] === "Absent").length,
     other: workers.filter((w) => {
-      const s = attendanceMap[w.id] ?? "Present";
+      const s = attendanceMap[w.id] ?? "";
       return s !== "Present" && s !== "Absent";
     }).length,
   };
@@ -207,7 +207,7 @@ function useFactoryAttendanceRoster({
   const visibleWorkers = workers.filter(
     (worker) =>
       workerMatchesSearch(worker, workerSearchNeedle) &&
-      statusMatchesFilter(attendanceMap[worker.id] ?? "Present", statusFilter)
+      statusMatchesFilter(attendanceMap[worker.id] ?? "", statusFilter)
   );
   return { attendancePct, counts, handlePrintWithLang, rangeInvalid, reportAbsentWorkers, visibleWorkers, workers };
 }

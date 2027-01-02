@@ -41,7 +41,6 @@ export function CombinedStockViewContent({
     renderColumnHeader: (field: CombinedInventoryField) => ReactNode;
     sortActive: boolean;
   }) {
-  const { tNode } = useModuleTranslation(locationInventoryCatalog);
   const draftColumn = useDraftColumn();
   const mhd = useContext(MhdSales);
   return (
@@ -63,14 +62,10 @@ export function CombinedStockViewContent({
                   groupName={row.stockGroupName}
                   groupRows={filteredCombinedRows.filter((r) => r.stockGroupName === row.stockGroupName)}
                   colSpan={
-                    visibleLocations.length +
-                    4 +
-                    Number(!!mhd) + Number(!!mhd?.data?.beirutStock) +
-                    Number(draftColumn) +
-                    (uniqueCategories.length > 0 ? 1 : 0)
+                    mhd ? 8 + Number(draftColumn) : visibleLocations.length + 4 + Number(uniqueCategories.length > 0)
                   }
                   formatAmount={formatAmount}
-                />,
+                />
               );
             }
             rows.push(
@@ -83,43 +78,67 @@ export function CombinedStockViewContent({
                 visibleLocations={visibleLocations}
                 openMovement={openMovement}
                 formatAmount={formatAmount}
-              />,
+              />
             );
           }
           return rows;
         })()}
       </tbody>
-      {/* Grand total footer */}
-      <tfoot>
-        <tr className={stockFooterClass}>
-          <td className="px-4 py-2.5 whitespace-nowrap sticky start-0 bg-muted/50 z-10">
-            {tNode("location-inventory.totalItems", { count: filteredCombinedRows.length })}
-          </td>
-          {uniqueCategories.length > 0 && <td className="px-4 py-2.5" />}
-          {visibleLocations.map((loc) => {
-            const locTotal = filteredCombinedRows.reduce((s, r) => s + (r.qtyByLocationName[loc.name] || 0), 0);
-            return (
-              <td key={loc.name} className="px-4 py-2.5 text-end font-mono whitespace-nowrap text-muted-foreground">
-                {locTotal !== 0 ? (
-                  <span className={locTotal < 0 ? "text-destructive-soft-foreground" : undefined}>
-                    {formatNumber(locTotal, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
-                  </span>
-                ) : (
-                  <span className="opacity-30">—</span>
-                )}
-              </td>
-            );
-          })}
-          <TotalQuantityCell filteredCombinedRows={filteredCombinedRows} />
-          <td className="px-4 py-2.5 text-end font-mono whitespace-nowrap text-muted-foreground">—</td>
-          <td className="px-4 py-2.5 text-end font-mono whitespace-nowrap">
-            {formatAmount(sumFinancialInventoryRows(filteredCombinedRows))}
-          </td>
-          <SoldCell rows={filteredCombinedRows} />
-          <DraftCell />
-        </tr>
-      </tfoot>
+      <CombinedStockFooter {...{ filteredCombinedRows, formatAmount, uniqueCategories, visibleLocations }} />
     </MobileCardsTable>
+  );
+}
+
+function CombinedStockFooter({
+  filteredCombinedRows,
+  formatAmount,
+  uniqueCategories,
+  visibleLocations,
+}: Pick<
+  Parameters<typeof CombinedStockViewContent>[0],
+  "filteredCombinedRows" | "formatAmount" | "uniqueCategories" | "visibleLocations"
+>) {
+  const { tNode } = useModuleTranslation(locationInventoryCatalog);
+  const mhd = useContext(MhdSales);
+  return (
+    <tfoot>
+      <tr className={stockFooterClass}>
+        <td className="px-4 py-2.5 whitespace-nowrap sticky start-0 bg-muted/50 z-10">
+          {tNode("location-inventory.totalItems", { count: filteredCombinedRows.length })}
+        </td>
+        {mhd ? (
+          <>
+            <td />
+            <TotalQuantityCell filteredCombinedRows={filteredCombinedRows} />
+            <DraftCell />
+            <SoldCell rows={filteredCombinedRows} />
+          </>
+        ) : (
+          <>
+            {uniqueCategories.length > 0 && <td className="px-4 py-2.5" />}
+            {visibleLocations.map((loc) => {
+              const locTotal = filteredCombinedRows.reduce((s, r) => s + (r.qtyByLocationName[loc.name] || 0), 0);
+              return (
+                <td key={loc.name} className="px-4 py-2.5 text-end font-mono whitespace-nowrap text-muted-foreground">
+                  {locTotal !== 0 ? (
+                    <span className={locTotal < 0 ? "text-destructive-soft-foreground" : undefined}>
+                      {formatNumber(locTotal, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+                    </span>
+                  ) : (
+                    <span className="opacity-30">—</span>
+                  )}
+                </td>
+              );
+            })}
+            <TotalQuantityCell filteredCombinedRows={filteredCombinedRows} />
+            <td className="px-4 py-2.5 text-end font-mono whitespace-nowrap text-muted-foreground">—</td>
+            <td className="px-4 py-2.5 text-end font-mono whitespace-nowrap">
+              {formatAmount(sumFinancialInventoryRows(filteredCombinedRows))}
+            </td>
+          </>
+        )}
+      </tr>
+    </tfoot>
   );
 }
 
@@ -141,6 +160,19 @@ function CombinedStockHeadings({
   Parameters<typeof CombinedStockViewContent>[0],
   "renderColumnHeader" | "uniqueCategories" | "visibleLocations"
 >) {
+  const mhd = useContext(MhdSales);
+  if (mhd)
+    return (
+      <thead className={stockHeaderClass}>
+        <tr className={stockHeaderRowClass}>
+          <th className={stockNameHeaderClass}>{renderColumnHeader("name")}</th>
+          <th className={stockNumberHeaderClass}>{renderColumnHeader("avgCost")}</th>
+          <th className={stockNumberHeaderClass}>{renderColumnHeader("totalQty")}</th>
+          <DraftHeader />
+          <SoldHeader />
+        </tr>
+      </thead>
+    );
   return (
     <thead className={stockHeaderClass}>
       <tr className={stockHeaderRowClass}>

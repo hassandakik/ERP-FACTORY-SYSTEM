@@ -2,6 +2,7 @@
  * Read-only weekly/monthly Production Targets rollup.
  * Targets and attendance are DAILY even when the requested report is weekly.
  */
+import { loadPendingProductionCredits } from "./pendingProductionReporting";
 import { sql } from "drizzle-orm";
 import { db } from "../../db";
 import { resultRows } from "../../lib/queryResult";
@@ -22,6 +23,7 @@ export type ProductionPeriodWorker = {
   targetBales: number | null;
   absentTargetBales: number;
   producedBales: number;
+  pendingBales: number;
   category: string;
   status: "Present" | "Absent" | "New";
   absentDays: number;
@@ -39,7 +41,7 @@ type SqlDay = {
 /** Pure reducer: physical bales are credited once per worker/day. */
 export function aggregateProductionPeriodDays(
   days: readonly PeriodTargetDay[],
-  credited: readonly Pick<TargetBonusRow, "date" | "workerId" | "producedBales">[]
+  credited: readonly (Pick<TargetBonusRow, "date" | "workerId" | "producedBales"> & { pendingBales?: number })[]
 ): Map<number, ProductionPeriodWorker> {
   const workers = new Map<number, ProductionPeriodWorker>();
   const latest = new Map<number, string>();
@@ -53,6 +55,7 @@ export function aggregateProductionPeriodDays(
           targetBales: null,
           absentTargetBales: 0,
           producedBales: 0,
+          pendingBales: 0,
           category: "",
           status: "Present",
           absentDays: 0,
@@ -83,7 +86,10 @@ export function aggregateProductionPeriodDays(
   for (const row of credited) {
     if (!isProductionWorkday(row.date)) continue;
     const worker = workers.get(row.workerId);
-    if (worker) worker.producedBales += row.producedBales;
+    if (worker) {
+      worker.producedBales += row.producedBales;
+      worker.pendingBales += row.pendingBales ?? 0;
+    }
   }
   return workers;
 }
@@ -194,6 +200,13 @@ export async function loadProductionPeriodSummary(
     }));
   return aggregateProductionPeriodDays(
     targetDays,
-    credits.filter((row) => ids.has(row.workerId))
+    [...credits, ...(await loadPendingPeriodCredits(companyId, start, end))].filter((row) => ids.has(row.workerId))
   );
+}
+
+async function loadPendingPeriodCredits(companyId: number, start: string, end: string) {
+  return (await loadPendingProductionCredits(companyId, start, end)).map((row) => ({
+    ...row,
+    pendingBales: row.producedBales,
+  }));
 }

@@ -10,13 +10,19 @@ export async function loadDoubleStickerSelectionTx(tx: DbTransaction, companyId:
     .select({ extraSettings: factorySettings.extraSettings })
     .from(factorySettings)
     .where(eq(factorySettings.companyId, companyId));
-  const { productIds, colorSlugs } = readDoubleStickerRules((row?.extraSettings ?? {}) as Record<string, unknown>);
+  const { productIds, colorSlugs, excludedIds } = readDoubleStickerRules(
+    (row?.extraSettings ?? {}) as Record<string, unknown>
+  );
   if (!colorSlugs.some((slug) => slug !== null)) {
-    return doubleStickerSelection(productIds, colorSlugs);
+    return doubleStickerSelection(productIds, colorSlugs, excludedIds);
   }
 
   // Ignore rules referring to removed custom colors; do not silently make an
   // old or invalid slug equivalent to a product with no assigned color.
   const available = new Set((await listCompanyLabelColors(companyId, tx)).map((color) => color.slug));
-  return doubleStickerSelection(productIds, colorSlugs.filter((slug) => slug === null || available.has(slug)));
+  return doubleStickerSelection(
+    productIds,
+    colorSlugs.filter((slug) => slug === null || available.has(slug)),
+    excludedIds
+  );
 }

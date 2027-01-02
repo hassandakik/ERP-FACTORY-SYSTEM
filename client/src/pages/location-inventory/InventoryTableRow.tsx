@@ -1,5 +1,6 @@
 import { DraftCell } from "./mhd/MhdDraftEditor";
-import { MhdName, SoldCell } from "./mhd/MhdSales";
+import { useContext } from "react";
+import { MhdName, MhdSales, SoldCell } from "./mhd/MhdSales";
 // Extracted from ./InventoryTable.tsx
 import { Home, Package, Snowflake, Sun, TrendingUp, TrendingDown } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -198,6 +199,7 @@ export function InventoryTableRow({
   /** Column filters are on: show the exact location quantity instead of whole bales. */
   exactQuantity: boolean;
 }) {
+  const mhd = useContext(MhdSales);
   const { exactQty, closingQty } = rowQuantities(item, exactQuantity);
   const openingQty = showMovement ? openingInventoryMap.get(item.stockItemId) || 0 : 0;
   return (
@@ -207,24 +209,35 @@ export function InventoryTableRow({
       {...activationProps(() => onSelect(index), { role: null })}
     >
       <InventoryItemLinkCell item={item} openMovement={openMovement} navigate={navigate} />
-      <InventoryCategoryCell categoryName={item.categoryName} />
-      {showMovement ? (
-        <InventoryMovementCells openingQty={openingQty} closingQty={closingQty} />
-      ) : (
-        <InventoryQuantityCell closingQty={closingQty} exactQty={exactQty} />
-      )}
-      {canViewCost && (
+      {mhd ? (
         <>
-          <td className="px-3 text-end font-mono text-sm text-muted-foreground">
-            {formatAmount(parseFloat(item.averageRate || "0"))}
-          </td>
-          <td className="px-3 text-end font-mono font-semibold">
-            {formatAmount(closingQty * parseFloat(item.averageRate || "0"))}
-          </td>
+          {canViewCost && (
+            <td className="px-3 text-end font-mono text-sm">{formatAmount(parseFloat(item.averageRate || "0"))}</td>
+          )}
+          <InventoryQuantityCell closingQty={closingQty} exactQty={exactQty} />
+          <DraftCell row={item} />
+          <SoldCell id={item.stockItemId} />
+        </>
+      ) : (
+        <>
+          <InventoryCategoryCell categoryName={item.categoryName} />
+          {showMovement ? (
+            <InventoryMovementCells openingQty={openingQty} closingQty={closingQty} />
+          ) : (
+            <InventoryQuantityCell closingQty={closingQty} exactQty={exactQty} />
+          )}
+          {canViewCost && (
+            <>
+              <td className="px-3 text-end font-mono text-sm text-muted-foreground">
+                {formatAmount(parseFloat(item.averageRate || "0"))}
+              </td>
+              <td className="px-3 text-end font-mono font-semibold">
+                {formatAmount(closingQty * parseFloat(item.averageRate || "0"))}
+              </td>
+            </>
+          )}
         </>
       )}
-      <SoldCell id={item.stockItemId} />
-      <DraftCell row={item} />
     </tr>
   );
 }

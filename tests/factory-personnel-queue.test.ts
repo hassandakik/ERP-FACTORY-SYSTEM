@@ -39,3 +39,27 @@ it("reserves without marking a pending PIN occupied on the same poll", () => {
   recoverUnsent(s);
   expect(s.jobs![0].state).toBe("review");
 });
+
+import { planManualLink } from "../server/services/factory-attendance/manualPersonnelLink";
+describe("manual link after auto-sync found an existing name", () => {
+  const row = { kind: "worker" as const, personId: 5, deviceUserId: "2" };
+  const job = { key: "worker:5", name: "Example", pin: "10072", attempts: 0, state: "review" as const };
+  it("releases only the same person's unused reservation when selecting an existing PIN", () => {
+    const other = { ...job, key: "worker:6", pin: "10073" };
+    const state = { jobs: [job, other] };
+    expect(planManualLink(state, ["2"], [row])?.jobs).toEqual([other]);
+    expect(state.jobs).toHaveLength(2);
+    expect(planManualLink(state, [], [row])).toBeNull();
+    expect(planManualLink(state, ["2"], [row, { ...row, deviceUserId: "3" }])).toBeNull();
+  });
+  it("never releases attempted or verified jobs or another person's reserved PIN", () => {
+    for (const j of [
+      { ...job, attempts: 1 },
+      { ...job, state: "verified" as const },
+      { ...job, commandId: 45 },
+      { ...job, pin: "002", key: "employee:6" },
+    ]) {
+      expect(planManualLink({ jobs: [j] }, ["2"], [row])).toBeNull();
+    }
+  });
+});

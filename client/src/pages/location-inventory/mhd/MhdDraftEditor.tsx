@@ -1,6 +1,4 @@
-import { positionKey } from "./mhdAccountSync";
 import { DeleteConfirmDialog } from "@/components/DeleteConfirmDialog";
-import { MhdFloatingSales } from "./MhdFloatingSales";
 import { ChevronDown, X } from "lucide-react";
 import { formatQuantity } from "@/lib/format";
 import { formatDateTime } from "@/lib/format/dates";
@@ -18,7 +16,6 @@ import { useMhdDraft } from "./useMhdDraft";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { locationInventoryText, locationInventoryCatalog } from "@/i18n/catalog/location-inventory";
 
-const PositionKey = createContext("");
 const Coverage = createContext<number | null>(null);
 const Editor = createContext<ReturnType<typeof useMhdDraft> | null>(null);
 export function useDraftColumn() {
@@ -27,9 +24,7 @@ export function useDraftColumn() {
 export function DraftHeader() {
   const { t } = useModuleTranslation(locationInventoryCatalog);
   return useDraftColumn() ? (
-    <th className="sticky end-0 z-10 bg-muted px-3 text-end whitespace-nowrap">
-      {t("location-inventory.proformaQty")}
-    </th>
+    <th className="bg-muted px-3 text-end whitespace-nowrap">{t("location-inventory.proformaQty")}</th>
   ) : null;
 }
 export function DraftCell({ row }: { row?: MhdRow }) {
@@ -52,18 +47,13 @@ const Quantity = memo(function Quantity({
   const target = useContext(Coverage) ?? 0;
   const view = useContext(MhdSales);
   const offer = view && target ? suggestion(view, row.stockItemId, target) : null;
-  const positionKey = useContext(PositionKey);
-  const [focused, setFocused] = useState(false);
-  const showSales = focused && !!view?.data;
   const selected = !!value;
   return (
     <td
       data-mhd-selected={selected}
-      className={"sticky end-0 px-3 py-1 text-end " + (selected ? "bg-success-soft" : "bg-background")}
+      className={"px-3 py-1 text-end " + (selected ? "bg-success-soft" : "bg-background")}
     >
       <input
-        aria-haspopup="dialog"
-        aria-expanded={showSales}
         type="text"
         inputMode="numeric"
         autoComplete="off"
@@ -75,25 +65,15 @@ const Quantity = memo(function Quantity({
         data-mhd-qty={row.stockItemId}
         placeholder="0"
         value={value ?? ""}
-        onFocus={(e) => {
-          e.currentTarget.select();
-          setFocused(true);
-        }}
-        onBlur={() => setFocused(false)}
+        onFocus={(e) => e.currentTarget.select()}
         onClick={(e) => e.stopPropagation()}
-        onKeyDown={(e) => {
-          if (e.key === "Escape") setFocused(false);
-          navigateQuantity(e);
-        }}
+        onKeyDown={navigateQuantity}
         onChange={(e) => {
           const raw = e.target.value;
           if (!/^\d{0,9}$/.test(raw)) return;
           update(row, Number(raw));
         }}
       />
-      {showSales && (
-        <MhdFloatingSales storageKey={positionKey} view={view} id={row.stockItemId} name={row.stockItemName} />
-      )}
       {target > 0 && (
         <div>
           {offer?.qty ? (
@@ -232,34 +212,32 @@ export function MhdDraftEditor({ scope, children }: { scope: string; children: R
   }
   return (
     <Coverage.Provider value={offers ? target : 0}>
-      <PositionKey.Provider value={positionKey(scope)}>
-        <Editor.Provider value={editor}>
-          {renderDraftFields()}
-          {review && <MhdReview editor={editor} scope={scope} />}
-          <div hidden={selected || review} className={selected || review ? "hidden" : "contents"}>
-            {children}
-          </div>
-          {selected && <SelectedLines />}
-          <div className="flex flex-wrap items-center gap-3 px-3 py-2 border-t bg-background text-xs tabular-nums">
-            <strong>
-              {tNode("location-inventory.itemsBales", {
-                items: totals.items,
-                bales: formatQuantity(totals.bales),
-                value: !review && ` ${t("location-inventory.kg", { kg: formatQuantity(totals.kg) })}`,
-              })}
-            </strong>
-            {!review && !!totals.unknown && (
-              <span>{tNode("location-inventory.weightUnknownForBales", { unknown: totals.unknown })}</span>
-            )}
-            <span role="status" className="ms-auto">
-              <span>{status}</span> · <span>{editor.syncStatus}</span>
-            </span>
-            <Button size="sm" onClick={() => void save()}>
-              {t("location-inventory.save")}
-            </Button>
-          </div>
-        </Editor.Provider>
-      </PositionKey.Provider>
+      <Editor.Provider value={editor}>
+        {renderDraftFields()}
+        {review && <MhdReview editor={editor} scope={scope} />}
+        <div hidden={selected || review} className={selected || review ? "hidden" : "contents"}>
+          {children}
+        </div>
+        {selected && <SelectedLines />}
+        <div className="flex flex-wrap items-center gap-3 px-3 py-2 border-t bg-background text-xs tabular-nums">
+          <strong>
+            {tNode("location-inventory.itemsBales", {
+              items: totals.items,
+              bales: formatQuantity(totals.bales),
+              value: !review && ` ${t("location-inventory.kg", { kg: formatQuantity(totals.kg) })}`,
+            })}
+          </strong>
+          {!review && !!totals.unknown && (
+            <span>{tNode("location-inventory.weightUnknownForBales", { unknown: totals.unknown })}</span>
+          )}
+          <span role="status" className="ms-auto">
+            <span>{status}</span> · <span>{editor.syncStatus}</span>
+          </span>
+          <Button size="sm" onClick={() => void save()}>
+            {t("location-inventory.save")}
+          </Button>
+        </div>
+      </Editor.Provider>
     </Coverage.Provider>
   );
 }

@@ -4,7 +4,10 @@ import { eq, sql } from "drizzle-orm";
 import { db } from "../../../db";
 import { factoryStaffTrackingMessages } from "../../../i18n/factoryStaffTrackingMessages";
 import { isProductionTargetsRosterWorker } from "../../../services/factory/productionTargetsRoster";
-import { loadProductionPeriodSummary } from "../../../services/factory/productionPeriodSummary";
+import {
+  loadProductionPeriodSummary,
+  type ProductionPeriodWorker,
+} from "../../../services/factory/productionPeriodSummary";
 import { resultRows } from "../../../lib/queryResult";
 import { factoryWorkers } from "@shared/schema";
 import {
@@ -121,32 +124,9 @@ export async function loadStaffTrackingPage(req: Request, res: Response) {
       query.periodEnd,
       workers.map((worker) => worker.id)
     );
-    const periodWorkers = workers.filter((worker) => rollup.has(worker.id));
-    const periodRows = periodWorkers.map((worker) => {
+    const periodRows = workers.flatMap((worker) => {
       const total = rollup.get(worker.id);
-      return {
-        personType: "worker" as const,
-        personId: worker.id,
-        name: worker.fullName,
-        code: worker.employeeCode,
-        groupName: workerGroupNames.get(worker.id)?.[0] ?? "",
-        category: total?.category || worker.position || worker.department || "",
-        targetBales: total?.targetBales ?? null,
-        absentTargetBales: total?.absentTargetBales ?? 0,
-        producedBales: total?.producedBales ?? 0,
-        status: total?.status ?? "Present",
-        absentDays: total?.absentDays ?? 0,
-        periodDays: total?.days ?? 0,
-        missingTargetDays: total?.missingTargetDays ?? 0,
-        notes: "",
-        active: worker.active,
-        // A link can change in the middle of the week/month. Credited
-        // worker totals are already distributed by day, so do not
-        // collapse the entire period under a single link group.
-        linkGroupId: null,
-        linkedWorkerIds: [],
-        linkedWorkers: [],
-      };
+      return total ? [productionPeriodRow(worker, total, workerGroupNames.get(worker.id)?.[0] ?? "")] : [];
     });
     res.setHeader("Cache-Control", "private, no-store");
     return {
@@ -172,5 +152,36 @@ export async function loadStaffTrackingPage(req: Request, res: Response) {
     workerGroupNames,
     productionLinkByWorker,
     includedWorkers,
+  };
+}
+
+type PeriodWorker = Pick<
+  typeof factoryWorkers.$inferSelect,
+  "id" | "fullName" | "employeeCode" | "position" | "department" | "active"
+>;
+
+function productionPeriodRow(worker: PeriodWorker, total: ProductionPeriodWorker, groupName: string) {
+  return {
+    personType: "worker" as const,
+    personId: worker.id,
+    name: worker.fullName,
+    code: worker.employeeCode,
+    groupName,
+    category: total.category || worker.position || worker.department || "",
+    targetBales: total.targetBales,
+    absentTargetBales: total.absentTargetBales,
+    producedBales: total.producedBales,
+    pendingBales: total.pendingBales,
+    status: total.status,
+    absentDays: total.absentDays,
+    periodDays: total.days,
+    missingTargetDays: total.missingTargetDays,
+    notes: "",
+    active: worker.active,
+    // A link can change in the middle of the period; each day's unique
+    // worker credits are already distributed, so don't collapse the period.
+    linkGroupId: null,
+    linkedWorkerIds: [],
+    linkedWorkers: [],
   };
 }

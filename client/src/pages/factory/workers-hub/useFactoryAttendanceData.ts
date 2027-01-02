@@ -1,5 +1,7 @@
+import { usesScanAttendance } from "@shared/beirutAttendance";
+import { attendanceDefaults } from "../factoryattendance/dailyAttendanceChanges";
+import { dailyAttendanceChanges } from "../factoryattendance/dailyAttendanceChanges";
 import { useAttendanceApproval } from "../factoryattendance/useAttendanceApproval";
-// Extracted from ./FactoryAttendance.tsx to keep that module under the source-size cap.
 import { useSaveAction } from "@/hooks/use-save-action";
 import { getErrorDetails } from "@shared/errorUtils";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -37,8 +39,6 @@ import type { AttendanceWhatsappSettings } from "./factoryAttendanceTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
 
-// ── Per Worker View ────────────────────────────────────────────────────────────
-
 export function useFactoryAttendanceData() {
   const { t } = useModuleTranslation(factoryStaffCatalog);
   const { toast } = useToast();
@@ -57,14 +57,12 @@ export function useFactoryAttendanceData() {
     setModeInUrl("daily");
   };
 
-  // ── Daily attendance state ────────────────────────────────────
   const [selectedDate, setSelectedDate] = useAttendanceDay();
   const { approvalDialog, pendingApprovalRecords, requestApproval, closeApproval } =
     useAttendanceApproval<AttendanceBulkRecord>();
-  // Shift is no longer user-selectable on this screen. Keep an empty value for existing save/export payloads.
+  // Shift is no longer user-selectable on this screen. Keep an empty value for existing exports.
   const shift = "";
 
-  // ── Range export state ────────────────────────────────────────
   const [rangeStart, setRangeStart] = useState<string>(attendanceToday);
   const [rangeEnd, setRangeEnd] = useState<string>(attendanceToday);
   const [isExportingRange, setIsExportingRange] = useState(false);
@@ -92,20 +90,18 @@ export function useFactoryAttendanceData() {
 
   const { data: attendanceWhatsappSettings } = useAttendanceWhatsappSettings(selectedCompany?.id);
 
+  const scanAttendance = usesScanAttendance(selectedCompany?.id, selectedDate);
   useEffect(() => {
     if (!data) return;
-    const newMap: Record<number, AttendanceStatus> = {};
-    const newNotes: Record<number, string> = {};
-    for (const w of data.workers) {
-      newMap[w.id] = w.active === false ? "Absent" : "Present";
+    const initial = attendanceDefaults(data.workers, scanAttendance);
+    const notes: Record<number, string> = {};
+    for (const row of data.attendance ?? []) {
+      initial[row.workerId] = row.status as AttendanceStatus;
+      notes[row.workerId] = row.notes || "";
     }
-    for (const a of data.attendance) {
-      newMap[a.workerId] = a.status as AttendanceStatus;
-      newNotes[a.workerId] = a.notes || "";
-    }
-    setAttendanceMap(newMap);
-    setNotesMap(newNotes);
-  }, [data]);
+    setAttendanceMap(initial);
+    setNotesMap(notes);
+  }, [data, scanAttendance]);
 
   const attendanceWaGroupId = attendanceWhatsappSettings?.attendanceWhatsappGroupId ?? "";
 
@@ -150,24 +146,20 @@ export function useFactoryAttendanceData() {
     errorTitle: t("factory-staff.saveFailed"),
   });
 
-  const handleSave = useCallback(() => {
+  const handleSave = () => {
     if (!data?.workers.length) return;
-    const records = data.workers
-      .filter((w) => w.active !== false)
-      .map((w) => ({
-        workerId: w.id,
-        attendanceDate: selectedDate,
-        shift: shift || undefined,
-        status: attendanceMap[w.id] ?? "Present",
-        notes: notesMap[w.id] || undefined,
-      }));
+    const records = dailyAttendanceChanges(data, selectedDate, attendanceMap, notesMap);
+    if (!records.length) {
+      void reloadAttendance();
+      return;
+    }
     const priorDates = attendancePastDates(records.map((record) => record.attendanceDate));
     if (priorDates.length && !canEditPastWithoutPassword(priorDates)) {
       requestApproval(priorDates, records);
     } else {
       saveMutation.mutate({ records });
     }
-  }, [data, selectedDate, shift, attendanceMap, notesMap, saveMutation, canEditPastWithoutPassword, requestApproval]);
+  };
 
   const approveAttendanceSave = (credentials: AttendanceAdminCredentials) => {
     if (pendingApprovalRecords) saveMutation.mutate({ records: pendingApprovalRecords, credentials });
@@ -182,9 +174,7 @@ export function useFactoryAttendanceData() {
 
   const reset = () => {
     if (!data?.workers) return;
-    const next: Record<number, AttendanceStatus> = {};
-    for (const w of data.workers.filter((w) => w.active !== false)) next[w.id] = "Present";
-    setAttendanceMap(next);
+    setAttendanceMap(attendanceDefaults(data.workers, scanAttendance));
     setNotesMap({});
   };
 

@@ -115,7 +115,7 @@ it("starts blank, opens a saved draft and requires confirmation to delete it", a
   expect(listDrafts(scope)).toHaveLength(0);
 });
 
-it("restores the user position, follows quantity focus and resets", () => {
+it("keeps quantity focus and keyboard navigation free of sales popups", () => {
   localStorage.setItem("mhd-sales-position:user", JSON.stringify({ x: 110, y: 120 }));
   render(
     <MhdSales.Provider
@@ -135,16 +135,8 @@ it("restores the user position, follows quantity focus and resets", () => {
   );
   const [a, b] = screen.getAllByLabelText(/Proforma quantity/);
   act(() => a.focus());
-  expect(screen.getByRole("dialog").style.left).toBe("110px");
-  const grip = screen.getByTitle("Drag to move");
-  fireEvent.pointerDown(grip, { pointerId: 1, button: 0, clientX: 130, clientY: 125 });
-  fireEvent.pointerMove(grip, { pointerId: 1, clientX: 230, clientY: 225 });
-  fireEvent.pointerUp(grip, { pointerId: 1, clientX: 230, clientY: 225 });
-  expect(document.activeElement).toBe(a);
+  expect(screen.queryByRole("dialog")).toBeNull();
   fireEvent.keyDown(a, { key: "ArrowDown" });
-  expect(screen.getByRole("dialog").textContent).toContain("Shirts");
-  expect(screen.getByRole("dialog").style.top).toBe("220px");
-  fireEvent.click(screen.getByLabelText("Reset position"));
-  expect(localStorage.getItem("mhd-sales-position:user")).toBeNull();
   expect(document.activeElement).toBe(b);
+  expect(screen.queryByRole("dialog")).toBeNull();
 });

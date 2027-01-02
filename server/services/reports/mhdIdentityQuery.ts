@@ -23,7 +23,7 @@ WITH allowed AS (
   WHERE v.voucher_type='Sales' AND s.quantity>0
   GROUP BY v.company_id,s.stock_item_id,v.location_id
 ), sales AS (
-  SELECT company_id,stock_item_id,avg(low) AS low,avg(high) AS high,
+  SELECT company_id,stock_item_id,avg(low) AS low,avg(high) AS high,min(low) AS min_selling_price,max(high) AS max_selling_price,
     sum(gross) AS gross,sum(revenue) AS revenue,min(first_day) AS first_day
   FROM by_location GROUP BY company_id,stock_item_id
 ), notes AS (
@@ -48,7 +48,7 @@ WITH allowed AS (
 )
 SELECT i.id,i.company_id AS "companyId",i.code,COALESCE(a.codes,'{}') AS aliases,
  json_build_object('otw',CASE WHEN i.company_id=ANY($5::int[]) THEN coalesce(v.otw,0) END,'stock',coalesce(v.stock,0),'sold',coalesce(v.gross,0)+coalesce(v.delta,0),
- 'low',v.low,'high',v.high,'average',v.revenue/nullif(v.gross,0),
+ 'low',v.low,'high',v.high,'minSellingPrice',v.min_selling_price,'maxSellingPrice',v.max_selling_price,'average',v.revenue/nullif(v.gross,0),
  'gross',coalesce(v.gross,0),'revenue',coalesce(v.revenue,0),'first',v.first_day::date) AS metrics
 FROM visible v JOIN stock_items i ON i.id=v.stock_item_id AND i.company_id=v.company_id
 LEFT JOIN aliases a ON a.stock_item_id=i.id AND a.company_id=i.company_id`;

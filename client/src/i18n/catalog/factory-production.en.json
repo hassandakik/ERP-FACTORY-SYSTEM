@@ -945,6 +945,7 @@
   "factory-production.paymentWorker": "Payment #{paymentId} · worker #{workerId} · {weekStart}: {issues}",
   "factory-production.paymentsPostedSafeRetries": "{posted} payments posted, {replayed} safe retries. View the payment vouchers and Daybook.",
   "factory-production.payrollOverview": "Payroll Overview — {presetLabel}{value}",
+  "factory-production.notPending": "Not Pending",
   "factory-production.pending": "Pending",
   "factory-production.pending2": "({outstanding} pending)",
   "factory-production.pendingLoading": "Pending Loading",
@@ -1619,6 +1620,7 @@
   "factory-production.exportSnapshotNote": "This sheet is part of the exported production snapshot. Click underlined quantities to open the next worksheet.",
   "factory-production.pendingBales": "Pending Bales",
   "factory-production.savePending": "Save Pending & Print FIN",
+  "factory-production.mixedEntrySummary": "{pendingQty} pending bale(s) will print FIN only. {readyQty} ready bale(s) will follow normal stock and priority routing.",
   "factory-production.pendingSaved": "Pending bales saved",
   "factory-production.pendingBarcode": "FIN barcode",
   "factory-production.pendingWorker": "Worker",
@@ -1627,5 +1629,7 @@
   "factory-production.pendingCondensed": "Condensed view",
   "factory-production.reprintPending": "Reprint FIN",
   "factory-production.finalizePending": "Finalize & print labels",
-  "factory-production.pendingRetry": "Retry loading pending bales"
+  "factory-production.pendingRetry": "Retry loading pending bales",
+  "factory-production.pendingFinCount": "Pending (FIN): {count}",
+  "factory-production.normalRefCount": "Normal (REF): {count}"
 }

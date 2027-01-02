@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2027-01-02T10:14:22.666Z",
+  "changes": [
+    "Save only new or edited daily attendance rows so an older register cannot resubmit unchanged absences over a correction."
+  ]
+}

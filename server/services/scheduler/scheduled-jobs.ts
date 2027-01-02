@@ -1,3 +1,4 @@
+import { registerAttendanceClose } from "./registerAttendanceClose";
 import cron from "node-cron";
 import { getErrorMessage } from "../../lib/httpHandlers";
 import { logger } from "../../lib/logger";
@@ -143,10 +144,7 @@ function registerAccountingPostingCrons(): void {
   );
 }
 
-export function startScheduler() {
-  if (schedulerStarted) return;
-  schedulerStarted = true;
-
+function registerMonthlyNetPosition() {
   // Run on the 1st of every month at 7:00 AM EST — send net-position Excel via WhatsApp
   cron.schedule(
     "0 7 1 * *",
@@ -158,8 +156,15 @@ export function startScheduler() {
       timezone: "America/New_York",
     }
   );
+}
 
+export function startScheduler() {
+  if (schedulerStarted) return;
+  schedulerStarted = true;
+
+  registerMonthlyNetPosition();
   registerAccountingPostingCrons();
+  registerAttendanceClose();
 
   // Keep the hourly maintenance checks isolated. A slow WhatsApp upload/export
   // must never hold one shared in-process lock and suppress every other hourly

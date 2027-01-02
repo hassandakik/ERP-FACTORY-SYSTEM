@@ -33,6 +33,7 @@ interface CartItem {
   weightPerBaleKg: number;
   finalizedBy: number | null;
   overrideLogoId: number | null;
+  pending?: boolean;
 }
 
 const CONFIRM_STOCK_ENTRY_DIALOG_COLUMNS: DataTableColumn<CartItem>[] = [
@@ -41,7 +42,14 @@ const CONFIRM_STOCK_ENTRY_DIALOG_COLUMNS: DataTableColumn<CartItem>[] = [
     header: <FactoryProductionMessage k="factory-production.product" />,
     cell: (item) => (
       <>
-        <div className="font-medium">{item.product?.name}</div>
+        <div className="font-medium">
+          {item.product?.name}{" "}
+          {item.pending && (
+            <span className="text-xs text-warning-soft-foreground">
+              (<FactoryProductionMessage k="factory-production.pending" />)
+            </span>
+          )}
+        </div>
         <div className="text-xs text-muted-foreground font-mono">{item.product?.articleCode || item.product?.code}</div>
       </>
     ),
@@ -92,7 +100,6 @@ export function ConfirmStockEntryDialog({
   selectedLogoId,
   isPending,
   onConfirm,
-  onPending,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -103,16 +110,18 @@ export function ConfirmStockEntryDialog({
   selectedLogoId: number | null;
   isPending: boolean;
   onConfirm: () => void;
-  onPending: () => void;
 }) {
   const { t, tNode } = useModuleTranslation(factoryProductionCatalog);
+  const pendingQty = cart.filter((item) => item.pending).reduce((total, item) => total + item.qty, 0);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[85vh] flex flex-col">
         <DialogHeader>
           <DialogTitle>{t("factory-production.confirmStockEntry")}</DialogTitle>
           <DialogDescription>
-            {tNode("factory-production.baleSWillBe", { totalQty, getPaperFormat: getPaperFormat() })}
+            {pendingQty
+              ? tNode("factory-production.mixedEntrySummary", { pendingQty, readyQty: totalQty - pendingQty })
+              : tNode("factory-production.baleSWillBe", { totalQty, getPaperFormat: getPaperFormat() })}
           </DialogDescription>
         </DialogHeader>
         <div className="text-sm space-y-3 overflow-y-auto flex-1 pe-1">
@@ -140,20 +149,35 @@ export function ConfirmStockEntryDialog({
             </div>
           )}
         </div>
-        <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            {t("factory-production.cancel")}
-          </Button>
-          <Button variant="outline" onClick={onPending} disabled={isPending}>
-            {t("factory-production.savePending")}
-          </Button>
-          <Button onClick={onConfirm} disabled={isPending} data-testid="button-dialog-confirm-entry">
-            <Printer className="h-4 w-4 me-2" />
-            {isPending ? t("factory-production.processing") : t("factory-production.enterStockPrint")}
-          </Button>
-        </DialogFooter>
+        <ConfirmStockEntryActions {...{ onOpenChange, onConfirm, isPending, pendingQty }} />
       </DialogContent>
     </Dialog>
+  );
+}
+
+function ConfirmStockEntryActions({
+  onOpenChange,
+  onConfirm,
+  isPending,
+  pendingQty,
+}: Pick<React.ComponentProps<typeof ConfirmStockEntryDialog>, "onOpenChange" | "onConfirm" | "isPending"> & {
+  pendingQty: number;
+}) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
+  return (
+    <DialogFooter className="gap-2">
+      <Button variant="outline" onClick={() => onOpenChange(false)}>
+        {t("factory-production.cancel")}
+      </Button>
+      <Button onClick={onConfirm} disabled={isPending} data-testid="button-dialog-confirm-entry">
+        <Printer className="h-4 w-4 me-2" />
+        {isPending
+          ? t("factory-production.processing")
+          : pendingQty
+            ? t("factory-production.confirmPrintLabels", { value: "" })
+            : t("factory-production.enterStockPrint")}
+      </Button>
+    </DialogFooter>
   );
 }
 

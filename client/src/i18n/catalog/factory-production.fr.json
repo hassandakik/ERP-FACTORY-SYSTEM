@@ -945,6 +945,7 @@
   "factory-production.paymentWorker": "Paiement n° {paymentId} · ouvrier n° {workerId} · {weekStart} : {issues}",
   "factory-production.paymentsPostedSafeRetries": "{posted} paiements comptabilisés, {replayed} reprises sans doublon. Consultez les pièces de paiement et le journal.",
   "factory-production.payrollOverview": "Vue d’ensemble de la paie — {presetLabel}{value}",
+  "factory-production.notPending": "Pas en attente",
   "factory-production.pending": "En attente",
   "factory-production.pending2": "({outstanding} en attente)",
   "factory-production.pendingLoading": "En attente de chargement",
@@ -1619,6 +1620,7 @@
   "factory-production.exportSnapshotNote": "Cette feuille fait partie de l’instantané de production exporté. Cliquez sur les quantités soulignées pour ouvrir la feuille suivante.",
   "factory-production.pendingBales": "Balles en attente",
   "factory-production.savePending": "Mettre en attente et imprimer FIN",
+  "factory-production.mixedEntrySummary": "{pendingQty} balle(s) en attente auront uniquement une étiquette FIN. {readyQty} balle(s) prêtes suivront le circuit normal de stock et de priorité.",
   "factory-production.pendingSaved": "Balles en attente enregistrées",
   "factory-production.pendingBarcode": "Code-barres FIN",
   "factory-production.pendingWorker": "Ouvrier",
@@ -1627,5 +1629,7 @@
   "factory-production.pendingCondensed": "Vue condensée",
   "factory-production.reprintPending": "Réimprimer FIN",
   "factory-production.finalizePending": "Finaliser et imprimer les étiquettes",
-  "factory-production.pendingRetry": "Réessayer de charger les balles en attente"
+  "factory-production.pendingRetry": "Réessayer de charger les balles en attente",
+  "factory-production.pendingFinCount": "En attente (FIN) : {count}",
+  "factory-production.normalRefCount": "Normales (REF) : {count}"
 }

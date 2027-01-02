@@ -7,13 +7,16 @@ export const automaticPriorityModeInput = {
   body: z.strictObject({ enabled: z.boolean() }),
 } satisfies RequestSchemas;
 
+const productIds = z.array(z.number().int().positive().max(2147483647)).max(20000).optional();
+
 // NonBalePriorityManager sends one of two independent company product lists.
 // Double sticker selection is a human-operated factory print setting, excluded from connector tool activation.
 export const nonBalePriorityItemsInput = {
   query: emptyQuery,
   body: z.strictObject({
-    selectedIds: z.array(z.number()).optional(),
-    doubleStickerIds: z.array(z.number()).optional(),
+    selectedIds: productIds,
+    doubleStickerIds: productIds,
+    doubleStickerExcludedIds: productIds,
     doubleStickerColorSlugs: z
       .array(
         z

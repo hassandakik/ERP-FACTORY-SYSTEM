@@ -953,6 +953,7 @@
   "factory-production.paymentWorker": "الدفعة رقم {paymentId} · العامل رقم {workerId} · {weekStart}: {issues}",
   "factory-production.paymentsPostedSafeRetries": "تم ترحيل {posted} دفعة، و{replayed} إعادة محاولة آمنة. راجع سندات الدفع واليومية.",
   "factory-production.payrollOverview": "نظرة عامة على الرواتب — {presetLabel}{value}",
+  "factory-production.notPending": "ليست قيد الانتظار",
   "factory-production.pending": "قيد الانتظار",
   "factory-production.pending2": "({outstanding} معلّقة)",
   "factory-production.pendingLoading": "بانتظار التحميل",
@@ -1637,6 +1638,7 @@
   "factory-production.exportSnapshotNote": "هذه الورقة جزء من لقطة الإنتاج المصدّرة. انقر على الكميات المسطّرة لفتح ورقة العمل التالية.",
   "factory-production.pendingBales": "بالات قيد الانتظار",
   "factory-production.savePending": "حفظ معلق وطباعة FIN",
+  "factory-production.mixedEntrySummary": "سيتم طباعة FIN فقط لعدد {pendingQty} بالة قيد الانتظار. ستتبع {readyQty} بالة جاهزة مسار المخزون والأولوية المعتاد.",
   "factory-production.pendingSaved": "تم حفظ البالات المعلقة",
   "factory-production.pendingBarcode": "باركود FIN",
   "factory-production.pendingWorker": "العامل",
@@ -1645,5 +1647,7 @@
   "factory-production.pendingCondensed": "عرض مختصر",
   "factory-production.reprintPending": "إعادة طباعة FIN",
   "factory-production.finalizePending": "تأكيد وطباعة الملصقات",
-  "factory-production.pendingRetry": "إعادة تحميل البالات المعلقة"
+  "factory-production.pendingRetry": "إعادة تحميل البالات المعلقة",
+  "factory-production.pendingFinCount": "قيد الانتظار (FIN): {count}",
+  "factory-production.normalRefCount": "عادية (REF): {count}"
 }

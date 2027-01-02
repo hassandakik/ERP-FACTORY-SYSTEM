@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2027-01-02T11:00:02.097Z",
+  "changes": [
+    "Supplier Profit Check now lists each supplier name once."
+  ]
+}

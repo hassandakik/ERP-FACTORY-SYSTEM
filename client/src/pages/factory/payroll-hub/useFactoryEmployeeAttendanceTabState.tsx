@@ -1,7 +1,10 @@
+import { usesScanAttendance } from "@shared/beirutAttendance";
+import { attendanceDefaults } from "../factoryattendance/dailyAttendanceChanges";
+import { changedEmployeeRows } from "../factoryattendance/dailyAttendanceChanges";
 // Extracted from ./FactoryEmployeeAttendanceTab.tsx to keep that module under the source-size cap.
 import { useSaveAction } from "@/hooks/use-save-action";
 import { useExistingRecordChangeAccess } from "@/hooks/useExistingRecordChangeAccess";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -126,18 +129,18 @@ export function useFactoryEmployeeAttendanceTabState() {
     setApprovalOpen(false);
     setPendingApprovalRecords(null);
   }, [selectedCompany?.id, selectedCompany?.role]);
+  const scanAttendance = usesScanAttendance(selectedCompany?.id, selectedDate);
   useEffect(() => {
     if (!data) return;
-    const newMap: Record<number, AttendanceStatus> = {};
-    const newNotes: Record<number, string> = {};
-    for (const e of data.employees ?? []) newMap[e.id] = "Present";
-    for (const a of data.attendance ?? []) {
-      newMap[a.employeeId] = a.status as AttendanceStatus;
-      newNotes[a.employeeId] = a.notes || "";
+    const initial = attendanceDefaults(data.employees, scanAttendance);
+    const notes: Record<number, string> = {};
+    for (const row of data.attendance ?? []) {
+      initial[row.employeeId] = row.status as AttendanceStatus;
+      notes[row.employeeId] = row.notes || "";
     }
-    setAttendanceMap(newMap);
-    setNotesMap(newNotes);
-  }, [data]);
+    setAttendanceMap(initial);
+    setNotesMap(notes);
+  }, [data, scanAttendance]);
 
   const saveMutation = useSaveAction({
     mutationFn: createSaveRequest({ recordChanges }),
@@ -157,14 +160,10 @@ export function useFactoryEmployeeAttendanceTabState() {
     errorTitle: t("factory-payroll.saveFailed"),
   });
 
-  const handleSave = useCallback(() => {
+  const handleSave = () => {
     if (!selectedCompany?.id || !data?.employees?.length) return;
-    const records = data.employees.map((e) => ({
-      employeeId: e.id,
-      attendanceDate: selectedDate,
-      status: attendanceMap[e.id] ?? "Present",
-      notes: notesMap[e.id] || undefined,
-    }));
+    const records = employeeEdits(data, selectedDate, attendanceMap, notesMap);
+    if (!records.length) return void refetch();
     const priorDates = attendancePastDates(records.map((record) => record.attendanceDate));
     if (priorDates.length && !canEditPastWithoutPassword) {
       setApprovalDates(priorDates);
@@ -173,7 +172,7 @@ export function useFactoryEmployeeAttendanceTabState() {
     } else {
       saveMutation.mutate({ records });
     }
-  }, [data, selectedDate, attendanceMap, notesMap, saveMutation, selectedCompany?.id, canEditPastWithoutPassword]);
+  };
   const approveAttendanceSave = (credentials: AttendanceAdminCredentials) => {
     if (selectedCompany?.id && pendingApprovalRecords)
       saveMutation.mutate({ records: pendingApprovalRecords, credentials });
@@ -188,19 +187,17 @@ export function useFactoryEmployeeAttendanceTabState() {
 
   const reset = () => {
     if (!data?.employees) return;
-    const next: Record<number, AttendanceStatus> = {};
-    for (const e of data.employees) next[e.id] = "Present";
-    setAttendanceMap(next);
+    setAttendanceMap(attendanceDefaults(data.employees, scanAttendance));
     setNotesMap({});
   };
 
   const emps = data?.employees ?? [];
   const counts = {
     total: emps.length,
-    present: emps.filter((e) => (attendanceMap[e.id] ?? "Present") === "Present").length,
+    present: emps.filter((e) => attendanceMap[e.id] === "Present").length,
     absent: emps.filter((e) => attendanceMap[e.id] === "Absent").length,
     other: emps.filter((e) => {
-      const s = attendanceMap[e.id] ?? "Present";
+      const s = attendanceMap[e.id];
       return s !== "Present" && s !== "Absent";
     }).length,
   };
@@ -243,4 +240,23 @@ function createSaveRequest({ recordChanges }: { recordChanges: ReturnType<typeof
       ...payload.credentials,
     });
   };
+}
+
+function employeeEdits(
+  data: { employees: EmpRow[]; attendance: AttRecord[] },
+  selectedDate: string,
+  attendanceMap: Record<number, AttendanceStatus>,
+  notesMap: Record<number, string>
+) {
+  return changedEmployeeRows(
+    data.employees
+      .filter((e) => attendanceMap[e.id])
+      .map((e) => ({
+        employeeId: e.id,
+        attendanceDate: selectedDate,
+        status: attendanceMap[e.id],
+        notes: notesMap[e.id] || undefined,
+      })),
+    data.attendance
+  );
 }

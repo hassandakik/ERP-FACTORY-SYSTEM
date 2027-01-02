@@ -515,5 +515,9 @@
   "location-inventory.beirutFactoryAvailable": "Current available bales across Beirut Factory",
   "location-inventory.beirutFactoryStockBl": "Stock in hand (BL)",
   "location-inventory.beirutFactoryUnavailable": "Beirut Factory stock unavailable.",
-  "location-inventory.matchedItemsOf": "Matched items: {matched} / {total}"
+  "location-inventory.matchedItemsOf": "Matched items: {matched} / {total}",
+  "location-inventory.avgSellingPrice": "Avg Selling Price",
+  "location-inventory.highestSellingPrice": "Highest Selling Price",
+  "location-inventory.lowestSellingPrice": "Lowest Selling Price",
+  "location-inventory.qtySold": "Qty Sold"
 }

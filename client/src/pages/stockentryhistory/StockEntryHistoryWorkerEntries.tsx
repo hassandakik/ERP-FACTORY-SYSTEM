@@ -191,6 +191,7 @@ function GroupWorkerPicker({
   seh: ReturnType<typeof useStockEntryHistoryModel>;
 }) {
   const { t } = useModuleTranslation(stockItemsCatalog);
+  if (group.canEditDate === false) return <span>{group.workerName ?? "—"}</span>;
   return (
     <HistoryWorkerPicker
       workers={seh.workers}

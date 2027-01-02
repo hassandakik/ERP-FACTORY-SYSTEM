@@ -1,5 +1,6 @@
 // Extracted from ./registerStaffTrackingReadRoutes.ts (the worker rows of the staff tracking page).
 import { and, eq, inArray } from "drizzle-orm";
+import { loadPendingProductionCredits } from "../../../services/factory/pendingProductionReporting";
 import { db } from "../../../db";
 import { factoryAttendance } from "@shared/schema";
 import {
@@ -22,6 +23,7 @@ type SavedRow = ReturnType<StaffTrackingPage["savedMap"]["get"]>;
 type WorkerRowContext = StaffTrackingPage & {
   workerAttendance: Map<number, string>;
   producedByWorker: Map<number, number>;
+  pendingByWorker: Map<number, number>;
   productionTargetDefaults: Map<number, ProductionTargetDefault>;
 };
 
@@ -75,6 +77,14 @@ export async function loadWorkerRowContext(page: StaffTrackingPage): Promise<Wor
   const { companyId, query, finalized } = page;
   const workerAttendance = await loadDailyAttendance(page);
   const producedByWorker = await loadOpenProducedBales(page);
+  const pendingByWorker = new Map(
+    query.page === "production"
+      ? (await loadPendingProductionCredits(companyId, query.periodStart, query.periodEnd)).map((row) => [
+          row.workerId,
+          row.producedBales,
+        ])
+      : []
+  );
 
   // Daily defaults are the template for every open production day. A saved
   // tracking row only replaces category or target when Edit Targets explicitly
@@ -83,7 +93,7 @@ export async function loadWorkerRowContext(page: StaffTrackingPage): Promise<Wor
     query.page === "production" && query.periodType === "daily" && !finalized
       ? await loadProductionTargetDefaults(companyId, query.periodStart)
       : new Map<number, ProductionTargetDefault>();
-  return { ...page, workerAttendance, producedByWorker, productionTargetDefaults };
+  return { ...page, workerAttendance, producedByWorker, pendingByWorker, productionTargetDefaults };
 }
 
 function workerDefaultStatus(worker: TrackingWorker, query: TrackingQuery, attendanceStatus: string | undefined) {
@@ -143,6 +153,13 @@ function workerTargetBales(
   return { targetBales, defaultTargetBales, targetBalesOverridden };
 }
 
+function pendingWorkerOutput(context: WorkerRowContext, worker: TrackingWorker) {
+  const link = context.productionLinkByWorker.get(worker.id);
+  return link
+    ? link.members.reduce((sum, member) => sum + (context.pendingByWorker.get(member.workerId) ?? 0), 0)
+    : (context.pendingByWorker.get(worker.id) ?? 0);
+}
+
 function workerProducedBales(context: WorkerRowContext, worker: TrackingWorker, savedRow: SavedRow) {
   const { query, finalized, producedByWorker, productionLinkByWorker } = context;
   const productionLink = productionLinkByWorker.get(worker.id);
@@ -151,11 +168,12 @@ function workerProducedBales(context: WorkerRowContext, worker: TrackingWorker, 
       ? null
       : Number(savedRow.producedBales);
   }
-  if (finalized) return Number(savedRow?.producedBales ?? 0);
+  const pending = pendingWorkerOutput(context, worker);
+  if (finalized) return Number(savedRow?.producedBales ?? 0) + pending;
   const linkedProducedBales = productionLink
     ? productionLink.members.reduce((sum, member) => sum + (producedByWorker.get(member.workerId) ?? 0), 0)
     : null;
-  return linkedProducedBales ?? producedByWorker.get(worker.id) ?? 0;
+  return (linkedProducedBales ?? producedByWorker.get(worker.id) ?? 0) + pending;
 }
 
 /** One worker's row of the tracking sheet: saved values when finalized, live defaults while open. */
@@ -177,6 +195,7 @@ export function buildStaffTrackingWorkerRow(context: WorkerRowContext, worker: T
     ...workerCategory(context, worker, savedRow, productionDefault),
     ...workerTargetBales(context, savedRow, productionDefault),
     producedBales: workerProducedBales(context, worker, savedRow),
+    ...(query.page === "production" ? { pendingBales: pendingWorkerOutput(context, worker) } : {}),
     status: query.page === "production" && !finalized ? defaultStatus : (savedRow?.status ?? defaultStatus),
     notes: savedRow?.notes ?? "",
     active: worker.active,

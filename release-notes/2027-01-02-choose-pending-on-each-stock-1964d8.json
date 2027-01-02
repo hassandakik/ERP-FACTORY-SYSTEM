@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2027-01-02T09:26:04.836Z",
+  "changes": [
+    "Choose Pending on each Stock Entry row and save with the existing Confirm & Print Labels action."
+  ]
+}

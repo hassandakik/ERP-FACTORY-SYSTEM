@@ -71,7 +71,7 @@ export function FactoryEmployeeAttendanceTabCard({
                 </thead>
                 <tbody>
                   {emps.map((emp, idx) => {
-                    const status = attendanceMap[emp.id] ?? "Present";
+                    const status = attendanceMap[emp.id];
                     return (
                       <tr
                         key={emp.id}
@@ -86,7 +86,7 @@ export function FactoryEmployeeAttendanceTabCard({
                         <td className="px-4 py-2 text-sm text-muted-foreground">{emp.department || "—"}</td>
                         <td className="px-4 py-2">
                           <Select
-                            value={status}
+                            value={status ?? ""}
                             onValueChange={(v) => setAttendanceMap((p) => ({ ...p, [emp.id]: v as AttendanceStatus }))}
                           >
                             <SelectTrigger
@@ -94,7 +94,7 @@ export function FactoryEmployeeAttendanceTabCard({
                               data-testid={`select-status-${emp.id}`}
                               className={`h-9 rounded-lg text-xs font-semibold shadow-sm ${STATUS_COLORS[status] ?? ""}`}
                             >
-                              <SelectValue />
+                              <SelectValue placeholder="—" />
                             </SelectTrigger>
                             <SelectContent>
                               {STATUS_OPTIONS.map((s) => (
@@ -122,7 +122,7 @@ export function FactoryEmployeeAttendanceTabCard({
             </div>
             <div className="space-y-3 sm:hidden">
               {emps.map((emp, idx) => {
-                const status = attendanceMap[emp.id] ?? "Present";
+                const status = attendanceMap[emp.id];
                 return (
                   <div
                     key={emp.id}
@@ -136,14 +136,14 @@ export function FactoryEmployeeAttendanceTabCard({
                       <span className="text-xs text-muted-foreground shrink-0">{idx + 1}</span>
                     </div>
                     <Select
-                      value={status}
+                      value={status ?? ""}
                       onValueChange={(v) => setAttendanceMap((p) => ({ ...p, [emp.id]: v as AttendanceStatus }))}
                     >
                       <SelectTrigger
                         aria-label={`${emp.firstName} ${emp.lastName}`}
                         className={`h-10 rounded-lg text-sm font-semibold ${STATUS_COLORS[status] ?? ""}`}
                       >
-                        <SelectValue />
+                        <SelectValue placeholder="—" />
                       </SelectTrigger>
                       <SelectContent>
                         {STATUS_OPTIONS.map((s) => (

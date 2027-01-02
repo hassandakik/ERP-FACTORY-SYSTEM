@@ -11,7 +11,6 @@ import type {
   ScanEvent,
   ScheduleDay,
 } from "../server/services/factory-attendance/machineAttendanceReportData";
-
 const DATE = "2026-12-12";
 const NOW = Date.parse("2026-12-12T19:00:00Z");
 const day = (change: Partial<ScheduleDay> = {}): ScheduleDay => ({
@@ -41,6 +40,7 @@ const day = (change: Partial<ScheduleDay> = {}): ScheduleDay => ({
 });
 const scan = (id: number, time: string, punchState: number, change: Partial<ScanEvent> = {}): ScanEvent => ({
   id: BigInt(id),
+  processedAt: null,
   workerId: 7,
   employeeId: null,
   deviceId: 9,
@@ -105,7 +105,6 @@ function report(change: Partial<MachineReportData> = {}, rowIndex = 0) {
   const person = personEvidence(key, index.schedulesByPerson.get(key) ?? [], index.eventsByPerson.get(key) ?? []);
   return buildAttendanceRow(scheduled, person, person.scansOf(scheduled), index, NOW);
 }
-
 describe("machine attendance rows", () => {
   it("offers a complete day for approval with its pay estimates", () => {
     expect(report()).toMatchObject({

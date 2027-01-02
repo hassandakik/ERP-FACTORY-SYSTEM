@@ -147,6 +147,7 @@ export const employeeAttendance = pgTable(
     status: varchar({ length: 20 }).default("Present").notNull(),
     notes: text(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
+    manualEditAt: timestamp("manual_edit_at", { withTimezone: true }),
   },
   (table) => [
     index("employee_attendance_company_date_idx").using("btree", table.companyId, table.attendanceDate),

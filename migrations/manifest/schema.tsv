@@ -1202,6 +1202,7 @@ column	public.employee_attendance.company_id	{"type":"integer","notNull":true,"d
 column	public.employee_attendance.created_at	{"type":"timestamp without time zone","notNull":true,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.employee_attendance.employee_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.employee_attendance.id	{"type":"integer","notNull":true,"default":"nextval('employee_attendance_id_seq'::regclass)","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.employee_attendance.manual_edit_at	{"type":"timestamp with time zone","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.employee_attendance.notes	{"type":"text","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.employee_attendance.status	{"type":"character varying(20)","notNull":true,"default":"'Present'::character varying","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.employee_bale_pct_rates.company_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
