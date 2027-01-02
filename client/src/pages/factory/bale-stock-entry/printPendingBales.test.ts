@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/baleLabelPrinterRouting", () => ({ routeBaleLabelJobs: vi.fn() }));
 vi.mock("@/lib/zebraPrint", () => ({ isZebraMode: () => false, printRawZpl: vi.fn() }));
-import { pendingStickerHtml } from "./printPendingBales";
+import { pendingStickerHtml, pendingStickerZpl } from "./printPendingBales";
 
 describe("pending barcode sticker", () => {
   it("outputs one sticker and one scannable FIN barcode per bale with no paper sheets", () => {
@@ -10,8 +10,8 @@ describe("pending barcode sticker", () => {
       productName: "Example",
       articleCode: "ABC",
       weightKg: "40",
-      finalizedBy: null,
-      workerName: null,
+      finalizedBy: 21,
+      workerName: "علي <حسن> & Ali",
       productionPositionId: null,
       logoId: null,
       mixBatchId: null,
@@ -31,5 +31,10 @@ describe("pending barcode sticker", () => {
       "FIN000002",
     ]);
     expect(doc.querySelector(".reference")?.textContent).toBe("FIN000001");
+    expect(doc.querySelector(".product-name")?.textContent).toBe("علي <حسن> & Ali");
+    expect(doc.querySelector(".product-name")?.getAttribute("dir")).toBe("auto");
+    const raw = pendingStickerZpl({ referenceNumber: "FIN000001", details: { ...details, workerName: "Ali ^XZ" } });
+    expect(raw).toContain("_41_6c_69_20_5e_58_5a");
+    expect(raw.match(/\^XZ/g)).toHaveLength(1);
   });
 });

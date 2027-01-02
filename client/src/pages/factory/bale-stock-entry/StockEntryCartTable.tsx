@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
 
 import { NumericInput } from "@/components/ui/numeric-input";
-import { StockEntryWorkerPicker, type WorkerSelection } from "./StockEntryWorkerPicker";
+import { StockEntryWorkerPicker, StockEntryPendingPicker, type WorkerSelection } from "./StockEntryWorkerPicker";
 import { Badge } from "@/components/ui/badge";
 import { BaleLogoPickerPopover } from "./BaleLogoPickerPopover";
 
@@ -45,7 +45,7 @@ export interface CustomerOption {
 const PRODUCT_COLUMN: DataTableColumn<CartItem> = {
   id: "product",
   header: <FactoryProductionMessage k="factory-production.product" />,
-  headerClassName: "w-[40%]",
+  headerClassName: "w-[34%]",
   cell: (item) => (
     <div className="flex items-center gap-2">
       <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10">
@@ -106,7 +106,7 @@ export function StockEntryCartTable({
           {
             id: "baleQty",
             header: t("factory-production.baleQty"),
-            headerClassName: "text-center w-[15%]",
+            headerClassName: "text-center w-[13%]",
             cell: (item) => (
               <div className="flex items-center justify-center gap-1">
                 <Button
@@ -140,7 +140,7 @@ export function StockEntryCartTable({
           {
             id: "kgBale",
             header: t("factory-production.kgBale"),
-            headerClassName: "text-end w-[15%]",
+            headerClassName: "text-end w-[13%]",
             cell: (item) => (
               <div className="flex items-center justify-end gap-1.5">
                 <NumericInput
@@ -157,30 +157,21 @@ export function StockEntryCartTable({
               </div>
             ),
           },
-          {
-            id: "finalizedBy",
-            header: t("factory-production.finalizedBy2"),
-            headerClassName: "w-[20%]",
-            cell: (item) => (
-              <div className="flex items-center gap-1">
-                <StockEntryWorkerPicker item={item} workers={filteredWorkers} onSelect={onAssignWorker} />
-                <BaleLogoPickerPopover
-                  productId={item.productId}
-                  overrideLogoId={item.overrideLogoId}
-                  allCustomers={allCustomers}
-                  onSelect={(logoId) => onSetLogoOverride(item.productId, logoId)}
-                  open={logoPickerOpen === item.productId}
-                  onOpenChange={(open) => onLogoPickerOpenChange(open ? item.productId : null)}
-                />
-              </div>
-            ),
-          },
+          workerColumn({
+            filteredWorkers,
+            onAssignWorker,
+            allCustomers,
+            onSetLogoOverride,
+            logoPickerOpen,
+            onLogoPickerOpenChange,
+          }),
+          pendingStatusColumn(onAssignWorker),
           {
             id: "actions",
             header: "",
             label: t("factory-production.actions"),
             align: "end",
-            headerClassName: "w-[10%]",
+            headerClassName: "w-[6%]",
             phone: "actions",
             cell: (item) => (
               <Button
@@ -218,4 +209,49 @@ export function StockEntryCartTable({
       />
     </div>
   );
+}
+
+function pendingStatusColumn(onSelect: (id: number, selection: WorkerSelection) => void): DataTableColumn<CartItem> {
+  return {
+    id: "pendingStatus",
+    header: <FactoryProductionMessage k="factory-production.status" />,
+    headerClassName: "w-[14%]",
+    cell: (item) => <StockEntryPendingPicker item={item} onSelect={onSelect} />,
+  };
+}
+
+function workerColumn({
+  filteredWorkers,
+  onAssignWorker,
+  allCustomers,
+  onSetLogoOverride,
+  logoPickerOpen,
+  onLogoPickerOpenChange,
+}: Pick<
+  React.ComponentProps<typeof StockEntryCartTable>,
+  | "filteredWorkers"
+  | "onAssignWorker"
+  | "allCustomers"
+  | "onSetLogoOverride"
+  | "logoPickerOpen"
+  | "onLogoPickerOpenChange"
+>): DataTableColumn<CartItem> {
+  return {
+    id: "finalizedBy",
+    header: <FactoryProductionMessage k="factory-production.finalizedBy2" />,
+    headerClassName: "w-[20%]",
+    cell: (item) => (
+      <div className="flex items-center gap-1">
+        <StockEntryWorkerPicker item={item} workers={filteredWorkers} onSelect={onAssignWorker} />
+        <BaleLogoPickerPopover
+          productId={item.productId}
+          overrideLogoId={item.overrideLogoId}
+          allCustomers={allCustomers}
+          onSelect={(logoId) => onSetLogoOverride(item.productId, logoId)}
+          open={logoPickerOpen === item.productId}
+          onOpenChange={(open) => onLogoPickerOpenChange(open ? item.productId : null)}
+        />
+      </div>
+    ),
+  };
 }

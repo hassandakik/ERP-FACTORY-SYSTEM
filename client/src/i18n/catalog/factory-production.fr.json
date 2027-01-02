@@ -945,6 +945,7 @@
   "factory-production.paymentWorker": "Paiement n° {paymentId} · ouvrier n° {workerId} · {weekStart} : {issues}",
   "factory-production.paymentsPostedSafeRetries": "{posted} paiements comptabilisés, {replayed} reprises sans doublon. Consultez les pièces de paiement et le journal.",
   "factory-production.payrollOverview": "Vue d’ensemble de la paie — {presetLabel}{value}",
+  "factory-production.notPending": "Pas en attente",
   "factory-production.pending": "En attente",
   "factory-production.pending2": "({outstanding} en attente)",
   "factory-production.pendingLoading": "En attente de chargement",

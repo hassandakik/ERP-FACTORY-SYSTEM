@@ -10,7 +10,7 @@ import {
 } from "./stockEntryFixtures";
 
 const PENDING_ENTRY = STOCK_ENTRY + "/pending";
-const fin = { referenceNumber: "FIN000001", details: { weightKg: "45" } };
+const fin = { referenceNumber: "FIN000001", details: { weightKg: "45", workerName: "Ali Presser" } };
 const ref = {
   id: 701,
   productId: 2,
@@ -25,7 +25,13 @@ describe("Stock Entry row-level pending status", () => {
     const { windows } = stubPrintWindows();
     const page = openStockEntry({ api: (api) => api.post(PENDING_ENTRY, { pending: true, bales: [fin] }) });
     await scanProduct(page, "HMD-101");
-    await choose(page, screen.getByTestId("select-worker-1"), "Pending");
+    expect(screen.getByTestId("select-pending-1")).toHaveTextContent("Not Pending");
+    await choose(page, screen.getByTestId("select-worker-1"), "Ali Presser");
+    await choose(page, screen.getByTestId("select-pending-1"), "Pending");
+    expect(screen.getByTestId("select-worker-1")).toHaveTextContent("Ali Presser");
+    await choose(page, screen.getByTestId("select-pending-1"), "Not Pending");
+    expect(screen.getByTestId("select-worker-1")).toHaveTextContent("Ali Presser");
+    await choose(page, screen.getByTestId("select-pending-1"), "Pending");
     await page.user.click(screen.getByTestId("button-confirm-stock-entry"));
     const dialog = await screen.findByRole("dialog", { name: "Confirm Stock Entry" });
     expect(within(dialog).getByText(/1 pending bale\(s\) will print FIN only/)).toBeInTheDocument();
@@ -35,7 +41,9 @@ describe("Stock Entry row-level pending status", () => {
         expect.objectContaining({
           pending: true,
           pendingRequestId: expect.any(String),
-          items: [expect.objectContaining({ productId: 1, qty: 1, pending: true })],
+          items: [
+            expect.objectContaining({ productId: 1, qty: 1, pending: true, finalizedBy: 21, productionPositionId: 31 }),
+          ],
         }),
       ])
     );
@@ -44,6 +52,7 @@ describe("Stock Entry row-level pending status", () => {
     await waitFor(() => expect(windows[0]?.document.write).toHaveBeenCalled());
     expect(windows).toHaveLength(1);
     expect(String(windows[0].document.write.mock.calls[0][0])).toContain("FIN000001");
+    expect(String(windows[0].document.write.mock.calls[0][0])).toContain("Ali Presser");
     await waitFor(() => expect(cartRows()).toEqual([]));
   });
 
@@ -61,7 +70,10 @@ describe("Stock Entry row-level pending status", () => {
     });
     await scanProduct(page, "HMD-101");
     await scanProduct(page, "HMD-202");
-    await choose(page, screen.getByTestId("select-worker-1"), "Pending");
+    await choose(page, screen.getByTestId("select-pending-1"), "Pending");
+    await choose(page, screen.getByTestId("select-worker-1"), "Ali Presser");
+    expect(screen.getByTestId("select-pending-1")).toHaveTextContent("Pending");
+    expect(screen.getByTestId("select-pending-2")).toHaveTextContent("Not Pending");
     expect(screen.getByTestId("select-worker-2")).toHaveTextContent("Unassigned");
     await page.user.click(screen.getByTestId("button-confirm-stock-entry"));
     const dialog = await screen.findByRole("dialog", { name: "Confirm Stock Entry" });
@@ -70,7 +82,7 @@ describe("Stock Entry row-level pending status", () => {
       expect(page.sent("POST", PENDING_ENTRY)).toEqual([
         expect.objectContaining({
           items: [
-            expect.objectContaining({ productId: 1, pending: true }),
+            expect.objectContaining({ productId: 1, pending: true, finalizedBy: 21 }),
             expect.objectContaining({ productId: 2, pending: false }),
           ],
         }),
