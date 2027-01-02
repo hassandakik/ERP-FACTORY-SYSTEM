@@ -73,16 +73,54 @@ describe("non-bale priority items", () => {
     await page.user.click(button("Select All"));
     await page.user.click(button("Save"));
     expect(await screen.findByText("Double sticker items saved permanently")).toBeInTheDocument();
-    expect(page.sent("PUT", URL).at(-1)).toEqual({ doubleStickerIds: [1, 2, 3], doubleStickerColorSlugs: [] });
+    expect(page.sent("PUT", URL).at(-1)).toEqual({
+      doubleStickerIds: [1, 2, 3],
+      doubleStickerColorSlugs: [],
+      doubleStickerExcludedIds: [],
+    });
     await page.user.click(button("Deselect All"));
     await page.user.click(button("Save"));
     await waitFor(() =>
-      expect(page.sent("PUT", URL).at(-1)).toEqual({ doubleStickerIds: [], doubleStickerColorSlugs: [] })
+      expect(page.sent("PUT", URL).at(-1)).toEqual({
+        doubleStickerIds: [],
+        doubleStickerColorSlugs: [],
+        doubleStickerExcludedIds: [],
+      })
     );
     await waitFor(() => expect(button("Non-Bale Priority Items")).toBeEnabled());
     await page.user.clear(screen.getByLabelText("Search name or code"));
     await page.user.click(button("Non-Bale Priority Items"));
     expect(screen.getByRole("checkbox", { name: /Loose/ })).toBeChecked();
+  });
+
+  it("can exclude a filtered item without removing the no-color rule", async () => {
+    const page = renderPage(<NonBalePriorityManager />, {
+      ...factory,
+      api: (api) => {
+        api.get(URL, { selectedIds: [], products, canEdit: true });
+        api.put(URL, {});
+      },
+    });
+    const button = (name: string) => screen.getByRole("button", { name });
+    await page.user.click(button("Manage Non-Bale Priority Items"));
+    await screen.findByRole("checkbox", { name: /Toys/ });
+    await page.user.click(button("Double Sticker Printing"));
+    await page.user.click(screen.getByRole("checkbox", { name: /No assigned label color/ }));
+    expect(screen.getByText("3 selected")).toBeInTheDocument();
+    await page.user.type(screen.getByLabelText("Search name or code"), "toy");
+    const toys = screen.getByRole("checkbox", { name: /Toys/ });
+    expect(toys).toBeChecked();
+    await page.user.click(button("Deselect Filtered"));
+    expect(toys).not.toBeChecked();
+    expect(screen.getByText("2 selected")).toBeInTheDocument();
+    await page.user.click(button("Save"));
+    await waitFor(() =>
+      expect(page.sent("PUT", URL).at(-1)).toEqual({
+        doubleStickerIds: [],
+        doubleStickerColorSlugs: [null],
+        doubleStickerExcludedIds: [1],
+      })
+    );
   });
 
   it("selects a custom label color and combines it with individual items without double counting", async () => {
@@ -102,7 +140,7 @@ describe("non-bale priority items", () => {
           labelColors,
           canEdit: true,
         });
-        api.put(URL, { doubleStickerIds: [1, 3], doubleStickerColorSlugs: ["no-bale"] });
+        api.put(URL, { doubleStickerIds: [3], doubleStickerExcludedIds: [1], doubleStickerColorSlugs: ["no-bale"] });
       },
     });
     await page.user.click(screen.getByRole("button", { name: "Manage Non-Bale Priority Items" }));
@@ -110,14 +148,17 @@ describe("non-bale priority items", () => {
     await page.user.click(screen.getByRole("button", { name: "Double Sticker Printing" }));
     await page.user.click(screen.getByRole("checkbox", { name: /^No Bale 2$/ }));
     expect(screen.getByText("2 items qualify for two stickers")).toBeInTheDocument();
-    await page.user.click(screen.getByRole("checkbox", { name: /Toys/ }));
-    expect(screen.getByText("2 items qualify for two stickers")).toBeInTheDocument();
+    const toys = screen.getByRole("checkbox", { name: /Toys/ });
+    expect(toys).toBeChecked();
+    await page.user.click(toys);
+    expect(toys).not.toBeChecked();
     await page.user.click(screen.getByRole("checkbox", { name: /Loose/ }));
-    expect(screen.getByText("3 items qualify for two stickers")).toBeInTheDocument();
+    expect(screen.getByText("2 items qualify for two stickers")).toBeInTheDocument();
     await page.user.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() =>
       expect(page.sent("PUT", URL).at(-1)).toEqual({
-        doubleStickerIds: [1, 3],
+        doubleStickerIds: [3],
+        doubleStickerExcludedIds: [1],
         doubleStickerColorSlugs: ["no-bale"],
       })
     );

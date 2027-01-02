@@ -91,6 +91,7 @@ async function readNonBalePriorityItems(req: Request, res: Response, db: AppDb) 
     return res.json({
       selectedIds: Array.isArray(flags.nonBalePriorityProductIds) ? flags.nonBalePriorityProductIds : [],
       doubleStickerIds: rules.productIds,
+      doubleStickerExcludedIds: rules.excludedIds,
       doubleStickerColorSlugs: rules.colorSlugs,
       labelColors,
       products,
@@ -101,6 +102,13 @@ async function readNonBalePriorityItems(req: Request, res: Response, db: AppDb) 
   }
 }
 
+function stickerOptions(excluded?: number[], colors?: (string | null)[]) {
+  return {
+    ...(excluded === undefined ? {} : { doubleStickerExcludedIds: [...new Set(excluded)] }),
+    ...(colors === undefined ? {} : { doubleStickerColorSlugs: [...new Set(colors)] }),
+  };
+}
+
 async function saveNonBalePriorityItems(req: Request, res: Response, db: AppDb) {
   try {
     const companyId = resolveActiveCompanyId(req);
@@ -108,12 +116,14 @@ async function saveNonBalePriorityItems(req: Request, res: Response, db: AppDb) 
     const {
       selectedIds: priorityIds,
       doubleStickerIds,
+      doubleStickerExcludedIds,
       doubleStickerColorSlugs,
     } = validatedInput(req, nonBalePriorityItemsInput).body;
     // The two preferences are saved separately so a stale editor cannot overwrite the other list.
     if (
       (priorityIds === undefined) === (doubleStickerIds === undefined) ||
-      (doubleStickerColorSlugs !== undefined && doubleStickerIds === undefined)
+      ((doubleStickerColorSlugs !== undefined || doubleStickerExcludedIds !== undefined) &&
+        doubleStickerIds === undefined)
     ) {
       return res.status(400).json({ message: "Provide exactly one product selection" });
     }
@@ -122,32 +132,28 @@ async function saveNonBalePriorityItems(req: Request, res: Response, db: AppDb) 
       return res.status(403).json({ message: "Only Admin or Developer can change double sticker items" });
     }
     const ids = doubleStickerIds ?? priorityIds;
-    if (
-      !Array.isArray(ids) ||
-      ids.length > 20000 ||
-      ids.some((id) => !Number.isSafeInteger(id) || id <= 0 || id > 2147483647)
-    )
-      return res.status(400).json({ message: "Invalid product IDs" });
+    if (!ids) return res.status(400).json({ message: "Invalid product IDs" });
     const selectedIds = [...new Set(ids)].sort((a, b) => a - b);
-    const colorSlugs = doubleStickerColorSlugs === undefined ? undefined : [...new Set(doubleStickerColorSlugs)];
+    const excluded = new Set(doubleStickerExcludedIds);
+    const checkedIds = [...new Set([...selectedIds, ...excluded])];
+    if (selectedIds.some((id) => excluded.has(id))) return res.status(400).json({ message: "Conflicting product IDs" });
+    const options = stickerOptions(doubleStickerExcludedIds, doubleStickerColorSlugs);
+    const colorSlugs = options.doubleStickerColorSlugs;
     const result = await db.transaction(async (tx) => {
       await lockCompany(tx, "priorityScan", companyId);
       const valid = await tx.execute(
         sql`SELECT id FROM factory_bale_products WHERE company_id=${companyId} AND deleted_at IS NULL AND id = ANY(ARRAY[${sql.join(
-          selectedIds.map((id) => sql`${id}`),
+          checkedIds.map((id) => sql`${id}`),
           sql`,`
         )}]::int[])`
       );
       const found = Array.isArray(valid) ? valid : (valid as { rows: unknown[] }).rows;
-      if (found.length !== selectedIds.length) return false;
+      if (found.length !== checkedIds.length) return false;
       if (colorSlugs !== undefined) {
         const available = new Set((await listCompanyLabelColors(companyId, tx)).map((color) => color.slug));
         if (colorSlugs.some((slug) => slug !== null && !available.has(slug))) return "invalid-color" as const;
       }
-      const patch = {
-        [settingKey]: selectedIds,
-        ...(colorSlugs === undefined ? {} : { doubleStickerColorSlugs: colorSlugs }),
-      };
+      const patch = { [settingKey]: selectedIds, ...options };
       const [saved] = await tx
         .insert(factorySettings)
         .values({ companyId, ...INITIAL_FACTORY_FEATURES, updatedAt: new Date(), extraSettings: patch })
@@ -169,10 +175,7 @@ async function saveNonBalePriorityItems(req: Request, res: Response, db: AppDb) 
             tableName: "factory_settings",
             recordId: saved.id,
             recordIdentifier: settingKey,
-            changes: {
-              [settingKey]: { new: selectedIds },
-              ...(colorSlugs === undefined ? {} : { doubleStickerColorSlugs: { new: colorSlugs } }),
-            },
+            changes: Object.fromEntries(Object.entries(patch).map(([key, value]) => [key, { new: value }])),
           },
           tx
         );
@@ -185,14 +188,7 @@ async function saveNonBalePriorityItems(req: Request, res: Response, db: AppDb) 
     if (!result) return res.status(400).json({ message: "A selected product was not found for this company" });
     clearCompanySettingsCacheEverywhere(companyId);
     res.set("Cache-Control", "private, no-store");
-    return res.json(
-      doubleStickerIds === undefined
-        ? { selectedIds }
-        : {
-            doubleStickerIds: selectedIds,
-            ...(colorSlugs === undefined ? {} : { doubleStickerColorSlugs: colorSlugs }),
-          }
-    );
+    return res.json(doubleStickerIds === undefined ? { selectedIds } : { doubleStickerIds: selectedIds, ...options });
   } catch (error) {
     return sendHttpError(res, error);
   }

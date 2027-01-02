@@ -147,7 +147,7 @@
   "factory-setup.doubleStickerByColor": "Par couleur d’étiquette",
   "factory-setup.doubleStickerByItem": "Par article de balle",
   "factory-setup.doubleStickerClearColors": "Désélectionner toutes les couleurs",
-  "factory-setup.doubleStickerColorHelp": "Sélectionnez les couleurs pour inclure leurs articles actuels et futurs. Vous pouvez aussi sélectionner les articles individuellement ci-dessous.",
+  "factory-setup.doubleStickerColorHelp": "Sélectionnez les couleurs pour inclure les articles actuels et futurs. Décochez les articles ci-dessous pour imprimer une seule étiquette pour chacun.",
   "factory-setup.doubleStickerEligibleCount": "{count} articles admissibles à deux étiquettes",
   "factory-setup.doubleStickerItemsSaved": "Articles à deux étiquettes enregistrés définitivement",
   "factory-setup.doubleStickerNoColor": "Aucune couleur d’étiquette attribuée",
