@@ -51,7 +51,7 @@ function Metrics({ m }: { m: MhdPerformance }) {
     </>
   );
 }
-function Panel({ view, id, name }: { view: Comparison; id: number; name: string }) {
+export function SalesPanel({ view, id, name }: { view: Comparison; id: number; name: string }) {
   const { t, tNode } = useModuleTranslation(locationInventoryCatalog);
   const d = details(view, id);
   return (
@@ -136,7 +136,9 @@ export function MhdName({ id, name }: { id: number; name: string }) {
           tabIndex={0}
           aria-haspopup="dialog"
           aria-expanded={open}
-          onMouseEnter={show}
+          onMouseEnter={() => {
+            if (!document.activeElement?.matches("input[data-mhd-qty]")) show();
+          }}
           onMouseLeave={close}
           onFocus={show}
           onBlur={close}
@@ -166,7 +168,7 @@ export function MhdName({ id, name }: { id: number; name: string }) {
         onMouseLeave={close}
         onClick={(e) => e.stopPropagation()}
       >
-        <Panel id={id} view={view} name={name} />
+        <SalesPanel id={id} view={view} name={name} />
       </PopoverContent>
     </Popover>
   );

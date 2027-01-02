@@ -3,9 +3,10 @@ import { formatDateTime } from "@/lib/format/dates";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { navigateQuantity } from "./quantityNavigation";
 import { MhdReview } from "./MhdReview";
-import { MhdSales } from "./MhdSales";
+import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
+import { MhdSales, SalesPanel } from "./MhdSales";
 import { suggestion } from "./mhdOrder";
-import { memo, createContext, useContext, useState, type ReactNode } from "react";
+import { memo, createContext, useContext, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import type { MhdRow } from "./MhdCoverage";
 import { draftTotals, newDraft, type Draft } from "./mhdDraftStorage";
@@ -46,6 +47,9 @@ const Quantity = memo(function Quantity({
   const target = useContext(Coverage) ?? 0;
   const view = useContext(MhdSales);
   const offer = view && target ? suggestion(view, row.stockItemId, target) : null;
+  const input = useRef<HTMLInputElement>(null);
+  const [focused, setFocused] = useState(false);
+  const showSales = focused && !!view?.data;
   const selected = !!value;
   return (
     <td
@@ -53,6 +57,9 @@ const Quantity = memo(function Quantity({
       className={"sticky end-0 px-3 py-1 text-end " + (selected ? "bg-success-soft" : "bg-background")}
     >
       <input
+        ref={input}
+        aria-haspopup="dialog"
+        aria-expanded={showSales}
         type="text"
         inputMode="numeric"
         autoComplete="off"
@@ -64,7 +71,11 @@ const Quantity = memo(function Quantity({
         data-mhd-qty={row.stockItemId}
         placeholder="0"
         value={value ?? ""}
-        onFocus={(e) => e.currentTarget.select()}
+        onFocus={(e) => {
+          e.currentTarget.select();
+          setFocused(true);
+        }}
+        onBlur={() => setFocused(false)}
         onClick={(e) => e.stopPropagation()}
         onKeyDown={navigateQuantity}
         onChange={(e) => {
@@ -73,6 +84,25 @@ const Quantity = memo(function Quantity({
           update(row, Number(raw));
         }}
       />
+      {showSales && (
+        <Popover open onOpenChange={setFocused}>
+          <PopoverAnchor virtualRef={input} />
+          <PopoverContent
+            side="left"
+            sideOffset={12}
+            aria-label={locationInventoryText("location-inventory.nameSales", { name: row.stockItemName })}
+            className="w-[96vw] sm:w-[460px] max-w-[96vw] p-3 text-xs"
+            onOpenAutoFocus={(e) => e.preventDefault()}
+            onCloseAutoFocus={(e) => e.preventDefault()}
+            onInteractOutside={(e) => {
+              if (e.target === input.current) e.preventDefault();
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <SalesPanel id={row.stockItemId} view={view} name={row.stockItemName} />
+          </PopoverContent>
+        </Popover>
+      )}
       {target > 0 && (
         <div>
           {offer?.qty ? (
