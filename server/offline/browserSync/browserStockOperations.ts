@@ -9,17 +9,18 @@
  * once, so a browser can never assert another user, company or a computed
  * figure (prices, costs, balances).
  */
+import { businessDayOf } from "../../lib/dateUtils";
 import { inventoryQuantity } from "../../lib/inventoryMath";
 import { toMoney } from "../../lib/money";
 import {
-    PHASE9_STOCK_ADJUST_KIND,
-    PHASE9_STOCK_TRANSFER_KIND,
-    phase9StockAdjustEnvelope,
-    phase9StockTransferEnvelope,
+  PHASE9_STOCK_ADJUST_KIND,
+  PHASE9_STOCK_TRANSFER_KIND,
+  phase9StockAdjustEnvelope,
+  phase9StockTransferEnvelope,
 } from "../../edge/stockEnvelope.mjs";
 import {
-    PHASE9_STOCK_ITEM_CREATE_KIND,
-    phase9StockItemCreateEnvelope,
+  PHASE9_STOCK_ITEM_CREATE_KIND,
+  phase9StockItemCreateEnvelope,
 } from "../../edge/stockItemLifecycleEnvelope.mjs";
 import { stockTransferEvidence } from "../../routes/fiscal-transfers/stockTransferOfflineEvidence";
 import { BrowserOperationRefusal, body, day, type BrowserOperationKind } from "./browserOperationKindsHelpers.ts";
@@ -76,7 +77,7 @@ export const browserStockOperations: Readonly<Record<string, BrowserOperationKin
             items: input.items as Array<{ stockItemId: unknown; quantity: unknown }>,
             sourceLocationId: input.sourceLocationId,
             destinationLocationId: input.destinationLocationId,
-            effectiveDate: day(input.effectiveDate ?? input.transferDate, capturedAt.slice(0, 10)),
+            effectiveDate: day(input.effectiveDate ?? input.transferDate, businessDayOf(capturedAt)),
             notes: input.notes,
             optional: input.optional,
             allowNegativeInventory: input.allowNegativeInventory,

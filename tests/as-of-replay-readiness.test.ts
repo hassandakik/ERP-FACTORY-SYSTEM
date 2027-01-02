@@ -36,24 +36,22 @@ import {
   companyStockValuation,
   companyStockValuationAsOf,
 } from "../server/services/inventory/stock-valuation/stockValuation";
-import { businessToday } from "../server/lib/dateUtils";
 import { calculateHistoricalLocationInventory } from "../server/services/helpers/inventoryHistoryHelpers";
 import { createPurchaseOrder } from "../server/storage/containers-store/purchase-orders";
 import { deleteAuditLogRowsForTests } from "./helpers/auditLogCleanup";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
 import { defined } from "@shared/defined";
+import { businessToday } from "../server/lib/dateUtils";
 
 const TEST_PREFIX = "w15a";
-const day = (offset: number, from = new Date()) => {
-  const date = new Date(from);
+const day = (offset: number) => {
+  const date = new Date(`${businessToday()}T00:00:00Z`);
   date.setUTCDate(date.getUTCDate() + offset);
   return date.toISOString().slice(0, 10);
 };
 const today = day(0);
 const yesterday = day(-1);
-// Cut-over evidence carries the business date, which is ahead of the UTC date late in the evening.
-const businessDate = businessToday();
-const dayAfterBusinessDate = day(1, new Date(`${businessDate}T00:00:00Z`));
+const tomorrow = day(1);
 
 let ctx: TestContext;
 let agent: ReturnType<typeof request.agent>;
@@ -381,7 +379,7 @@ describe("readiness resolution (decisions 1 and 2)", () => {
     const { rows: evidence } = await pool.query(
       `SELECT COUNT(*)::int AS lines, SUM(value_delta)::text AS total FROM inventory_value_movements
         WHERE company_id = $1 AND source_type = 'readiness-anomaly' AND movement_date = $2`,
-      [ctx.companyId, businessDate]
+      [ctx.companyId, today]
     );
     expect(evidence).toEqual([{ lines: 4, total: "-13.00" }]);
 
@@ -412,10 +410,7 @@ describe("cut-over apply guards (decision 2, M3)", () => {
     const item = await newItem();
     const orphanId = await orphanedLocation([[item, "2", "5", "10.00"]]);
     const apply = () =>
-      applyOpeningInventoryJournal(ctx.companyId, dayAfterBusinessDate, "w15a", {
-        postingReady: true,
-        today: dayAfterBusinessDate,
-      });
+      applyOpeningInventoryJournal(ctx.companyId, tomorrow, "w15a", { postingReady: true, today: tomorrow });
 
     const blocked = await apply().catch((error: unknown) => error);
     expect(blocked).toBeInstanceOf(OpeningJournalRefusal);
@@ -444,7 +439,7 @@ describe("cut-over apply guards (decision 2, M3)", () => {
     await pool.query(
       `INSERT INTO factory_container_receipts (company_id, container_id, receipt_date, received_kg, cumulative_received_kg)
        VALUES ($1, $2, $3, 10, 10)`,
-      [ctx.companyId, container.rows[0].id, dayAfterBusinessDate]
+      [ctx.companyId, container.rows[0].id, tomorrow]
     );
     const dated = await apply().catch((error: unknown) => error);
     expect((dated as OpeningJournalRefusal).code).toBe("DOCUMENTS_ON_OR_AFTER_CUTOVER");

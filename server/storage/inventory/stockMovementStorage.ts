@@ -1,3 +1,4 @@
+import { companyBusinessDayOf } from "../../services/accounting/companyBusinessDate";
 import { eq, and, sql, inArray } from "drizzle-orm";
 import { db } from "../../db";
 import { adjustInventory, receiveInventoryAtValue } from "../../inventoryHelper";
@@ -146,7 +147,7 @@ export async function archiveStockGroupAtLocation(
       companyId,
       sourceType: "stock-archive",
       sourceId: archive.id,
-      date: occurredAt.slice(0, 10),
+      date: await companyBusinessDayOf(companyId, occurredAt, tx),
       reference: `${stockGroupName} @ ${location.name}`,
       lines,
       offsetAccountCode: "INVENTORY_ADJUSTMENT",
@@ -232,7 +233,7 @@ export async function restoreStockGroupLocationArchive(
       companyId,
       sourceType: "stock-archive-restore",
       sourceId: archiveId,
-      date: occurredAt.slice(0, 10),
+      date: await companyBusinessDayOf(companyId, occurredAt, tx),
       reference: `${archive.stockGroupName} @ ${archive.locationName}`,
       lines,
       offsetAccountCode: "INVENTORY_ADJUSTMENT",
