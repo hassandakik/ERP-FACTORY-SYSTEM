@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { checkConnectorContract, verifyAccountTwoFactorDelta, verifyAttendanceDelta, verifyChatAttachmentDelta, verifyCompanyReach, verifyConnectorAdministrationDelta, verifyFactoryIntelligenceDelta, verifyLabelArtworkCompany, verifyPartialReturnReplayPreviewDelta, verifyPartialReturnReplayApplyDelta, verifyJnahSelfRoleReadDelta, verifyPosTempPdfRemoval, verifySignInDelta, verifyPrintSettingsAuthorizationDelta, verifyRouteGuardTightening, verifyShopTillRefusals, verifyTransferConfirmationDelta, verifySplitVoucherDelta } from "./lib/hmd-connector-contract.mjs";
 import { verifyStockSummaryDelta } from "./lib/hmd-connector-stock-summary.mjs";
+import { verifyAiAssistantDates } from "./lib/hmd-connector-ai-dates.mjs";
 
 const [erp, connector] = process.argv.slice(2);
 assert.ok(erp && connector && process.argv.length === 4, "Usage: node scripts/hmd-connector-contract-check.mjs ERP_DIR CONNECTOR_DIR");
@@ -72,6 +73,7 @@ transferConfirmation.apply(sourceLock,reconciliation,[navigation.sources,permiss
 splitVoucher.apply(sourceLock,reconciliation);
 administration.apply(sourceLock,reconciliation);
 stockSummary.apply(sourceLock,reconciliation,[navigation.sources,permissionSources.files]);
+verifyAiAssistantDates(read(connector,"audit/ai-assistant-business-day.json")).apply(sourceLock.sources,permissionSources.files);
 const facts = checkConnectorContract({
   pin,
   sourceLock,

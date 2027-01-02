@@ -7,8 +7,9 @@
  * In/Sales report, both voucher entry views, and the assistant's item sales,
  * business summary and ERP context.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
+import { businessToday } from "../server/lib/dateUtils";
 import { getSalesForItem, getBusinessSummary } from "../server/aiTools";
 import { getERPContext } from "../server/chat/erpContext";
 import { getStockInSalesReport } from "../server/services/reports/stockInSalesReportService";
@@ -20,7 +21,7 @@ const CACHED_PROFIT = "36178.05";
 const PROFIT = 36177.97;
 
 async function driftedSale(w: FactoryWorld) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = businessToday();
   const itemId = await w.one(
     `INSERT INTO stock_items (company_id, code, name, uom) VALUES ($1, $2, 'Mixed bales', 'PCS') RETURNING id`,
     [w.companyId, `${w.tag}MB`]
@@ -74,4 +75,19 @@ describe("sale profit from posted sale and booked cost totals", () => {
       const context = await getERPContext(w.companyId);
       expect(context.recentSalesHistory.find((sale) => sale.voucherNumber === `${w.tag}-SAL`)?.profit).toBe(PROFIT);
     }));
+
+  it("counts a sale made after midnight in the assistant's figures for that day and month", async () => {
+    // 00:30 on 1 February in Beirut, still 31 January in UTC.
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-01-31T22:30:00Z") });
+    try {
+      await withFactoryWorld(async (w) => {
+        expect((await driftedSale(w)).today).toBe("2027-02-01");
+        const summary = await getBusinessSummary(w.companyId);
+        expect([summary.today.profit, summary.thisMonth.profit]).toEqual(["36177.97", "36177.97"]);
+        expect(summary.today.date).toBe("2027-02-01");
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

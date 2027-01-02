@@ -120,9 +120,6 @@ test("every rule catches its example and leaves the shared helper alone", () => 
 
 test("no code cuts today to its UTC day outside the date helpers", () => {
   const allowed = [
-    // Pinned by the HMD connector audit: change them together with the connector's evidence.
-    "server/aiAgentTools.ts",
-    "server/aiTools.ts",
     // "Tomorrow" as an upper limit that must be wide enough for every timezone.
     "server/routes/pos/posContainerTrackingRoutes.ts",
   ];
