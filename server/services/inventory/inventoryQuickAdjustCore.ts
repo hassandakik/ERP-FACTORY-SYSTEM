@@ -7,6 +7,7 @@ import { adjustInventory } from "../../inventoryHelper";
 import { inventoryQuantity } from "../../lib/inventoryMath";
 import { createDatabaseStockMovementAdapter } from "./databaseStockMovementAdapter";
 import { postStockMovementTx } from "./stockMovementIntegrityService";
+import { companyDayOf } from "../accounting/companyBusinessDate";
 import {
   inventoryMovementLine,
   postInventoryMovementJournalTx,
@@ -116,8 +117,7 @@ export async function planQuickAdjustmentCoreTx(
   options: { lock?: boolean } = {}
 ): Promise<QuickAdjustmentPlanResult> {
   const quantity = toDecimal(input.quantity);
-  const today = utcToday();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.businessDate) || input.businessDate !== today) {
+  if (input.businessDate !== utcToday()) {
     return { status: "blocked", code: "invalid_period" };
   }
   if (!quantity.isFinite() || !quantity.gt(0)) return { status: "blocked", code: "invalid_item" };
@@ -199,7 +199,7 @@ export async function applyQuickAdjustmentCoreTx(
     companyId,
     sourceType: "quick-adjust",
     sourceId: input.operationId,
-    date: input.occurredAt.slice(0, 10),
+    date: await companyDayOf(companyId, input.occurredAt, tx),
     reference: `${stockItem.code} @ ${location.name}`,
     lines: [inventoryMovementLine(adjustment, { stockItemId: stockItem.id, locationId: location.id })],
     offsetAccountCode: "INVENTORY_ADJUSTMENT",

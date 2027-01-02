@@ -22,6 +22,7 @@ import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
 import type { PoolClient } from "pg";
 import type { DbTransaction } from "../db";
 import { getErrorMessage } from "../lib/httpHandlers";
+import { companyBusinessDate } from "../services/accounting/companyBusinessDate";
 import {
   applyPaymentReceiptEditTx,
   paymentReceiptEditPlan,
@@ -226,7 +227,7 @@ async function applyDelete(client: Queryable, event: Phase9PaymentDeleteEvent, c
       companyId: event.companyId,
       voucher,
       occurredAt,
-      asOfDate: occurredAt.slice(0, 10),
+      asOfDate: await companyBusinessDate(event.companyId, txOf(client)),
       actor: { userId: event.actorUserId, username: p.actorUsername },
       retirementActor: { userId: event.actorUserId, username: p.actorUsername },
     });

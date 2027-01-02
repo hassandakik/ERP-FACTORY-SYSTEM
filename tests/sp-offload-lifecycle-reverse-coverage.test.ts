@@ -17,6 +17,7 @@
  */
 import { describe, expect, it } from "vitest";
 
+import { businessToday } from "../server/lib/dateUtils";
 import { withFactoryWorld, type FactoryWorld } from "./helpers/rolledBackFactoryApp";
 import { nextSeq, otherCompany } from "./helpers/voucherReadFixture";
 
@@ -273,7 +274,7 @@ describe("offload reversal edge cases", () => {
         `SELECT reversal_date::text AS d, snapshot->'parentVoucherIds' AS parents FROM sp_offload_reversals WHERE offload_id = $1`,
         [offload]
       );
-      expect(reversal.d).toBe(new Date().toISOString().slice(0, 10));
+      expect(reversal.d).toBe(businessToday());
       expect(reversal.parents).toEqual([agentVoucher]);
     }));
 

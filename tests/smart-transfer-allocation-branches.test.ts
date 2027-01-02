@@ -14,6 +14,7 @@ vi.mock("../server/services/stock-transfer-analysis/stockTransferAnalysis", () =
   loadOtwStockByItem: otwMock,
 }));
 
+import { businessToday } from "../server/lib/dateUtils";
 import { db } from "../server/db";
 import * as schema from "../shared/schema";
 import { buildSmartTransferPreview } from "../server/services/smart-target-mix/smartTransferAllocation";
@@ -390,7 +391,7 @@ describe("buildSmartTransferPreview guards and empty history", () => {
     );
     expect(result.targetCoverageDays).toBe(180);
     expect(result.targetQuantity).toBe(0);
-    expect(historyMock.mock.calls[0][3].asOfDate).toBe(new Date().toISOString().slice(0, 10));
+    expect(historyMock.mock.calls[0][3].asOfDate).toBe(businessToday());
   });
 
   it("adds no history warning when distinct newer and older orders exist", async () => {

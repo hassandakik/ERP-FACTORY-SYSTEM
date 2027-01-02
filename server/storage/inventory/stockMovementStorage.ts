@@ -5,6 +5,7 @@ import * as schema from "@shared/schema";
 import { createDatabaseStockMovementAdapter } from "../../services/inventory/databaseStockMovementAdapter";
 import { postStockMovementTx } from "../../services/inventory/stockMovementIntegrityService";
 import { MoneyDecimal, toMoney } from "../../lib/money";
+import { companyDayOf } from "../../services/accounting/companyBusinessDate";
 import {
   postInventoryMovementJournalTx,
   type InventoryMovementLine,
@@ -146,7 +147,7 @@ export async function archiveStockGroupAtLocation(
       companyId,
       sourceType: "stock-archive",
       sourceId: archive.id,
-      date: occurredAt.slice(0, 10),
+      date: await companyDayOf(companyId, occurredAt, tx),
       reference: `${stockGroupName} @ ${location.name}`,
       lines,
       offsetAccountCode: "INVENTORY_ADJUSTMENT",
@@ -232,7 +233,7 @@ export async function restoreStockGroupLocationArchive(
       companyId,
       sourceType: "stock-archive-restore",
       sourceId: archiveId,
-      date: occurredAt.slice(0, 10),
+      date: await companyDayOf(companyId, occurredAt, tx),
       reference: `${archive.stockGroupName} @ ${archive.locationName}`,
       lines,
       offsetAccountCode: "INVENTORY_ADJUSTMENT",

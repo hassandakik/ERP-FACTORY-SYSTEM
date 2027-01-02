@@ -19,6 +19,7 @@
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { businessToday } from "../server/lib/dateUtils";
 import { db, pool } from "../server/db";
 import * as schema from "../shared/schema";
 import {
@@ -44,7 +45,7 @@ import { defined } from "@shared/defined";
 
 const TEST_PREFIX = "w15a";
 const day = (offset: number) => {
-  const date = new Date();
+  const date = new Date(`${businessToday()}T00:00:00Z`);
   date.setUTCDate(date.getUTCDate() + offset);
   return date.toISOString().slice(0, 10);
 };

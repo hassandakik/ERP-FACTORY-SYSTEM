@@ -13,6 +13,7 @@ import { inventory } from "@shared/schema";
 import { db } from "../../db";
 import { inventoryQuantity, toInventoryDecimal } from "../../lib/inventoryMath";
 import { parseMoneyInput } from "../../lib/money";
+import { companyDayOf } from "../accounting/companyBusinessDate";
 import { postInventoryMovementJournalTx } from "../accounting/perpetualInventory/inventoryMovementJournal";
 import { assertNoBaleMirrorMovementTx } from "../accounting/perpetualInventory/cutoverRefusal";
 import { moveTransferLegConservedTx } from "./conservedStockTransfer";
@@ -116,7 +117,7 @@ export async function applySilentTransfer(input: SilentTransferInput): Promise<{
       companyId,
       sourceType: "silent-transfer",
       sourceId: operationId,
-      date: occurredAt.slice(0, 10),
+      date: await companyDayOf(companyId, occurredAt, tx),
       reference: `Silent transfer ${operationId.slice(0, 8)}`,
       lines: [{ valueDelta: sumDecimals(deltas).toFixed(2) }],
       offsetAccountCode: "COGS",
