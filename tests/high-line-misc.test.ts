@@ -736,7 +736,6 @@ describe("Phase 33G — AI tools", () => {
     ]);
 
     queueSelectResults(
-      [{ timezone: null }],
       [{ revenue: "100", cost: "70", profit: "30", transactionCount: 4, unitsSold: "9" }],
       [{ revenue: "250", cost: "180", profit: "70", transactionCount: 8, unitsSold: "20" }],
       [{ count: 3 }],

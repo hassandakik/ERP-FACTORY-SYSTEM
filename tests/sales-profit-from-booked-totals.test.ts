@@ -9,7 +9,6 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { businessToday } from "../server/lib/dateUtils";
 import { getSalesForItem, getBusinessSummary } from "../server/aiTools";
 import { getERPContext } from "../server/chat/erpContext";
 import { getStockInSalesReport } from "../server/services/reports/stockInSalesReportService";
@@ -21,7 +20,7 @@ const CACHED_PROFIT = "36178.05";
 const PROFIT = 36177.97;
 
 async function driftedSale(w: FactoryWorld) {
-  const today = businessToday();
+  const today = new Date().toISOString().slice(0, 10);
   const itemId = await w.one(
     `INSERT INTO stock_items (company_id, code, name, uom) VALUES ($1, $2, 'Mixed bales', 'PCS') RETURNING id`,
     [w.companyId, `${w.tag}MB`]

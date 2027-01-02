@@ -10,7 +10,6 @@
  * and without cost visibility cost, profit and margin figures are removed from every result.
  */
 
-import { businessToday } from "./lib/dateUtils";
 import { db } from "./db";
 import { getErrorMessage } from "./lib/httpHandlers";
 import * as schema from "@shared/schema";
@@ -214,7 +213,7 @@ async function validateCompanyImport(companyId: number, params: ToolParams): Pro
 function voucherDraft(params: ToolParams): ToolResult {
   const preview = {
     voucherType: params.voucherType || "Journal",
-    date: params.date || businessToday(),
+    date: params.date || new Date().toISOString().split("T")[0],
     description: params.description || "",
     debitAccountId: params.debitAccountId ?? null,
     creditAccountId: params.creditAccountId ?? null,

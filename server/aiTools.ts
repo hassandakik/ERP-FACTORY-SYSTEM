@@ -1,4 +1,3 @@
-import { companyBusinessDate } from "./services/accounting/companyBusinessDate";
 import { db } from "./db";
 import * as schema from "@shared/schema";
 import { eq, and, desc, sql, isNull, ilike, or, gte, inArray } from "drizzle-orm";
@@ -185,8 +184,8 @@ export async function getSalesForItem(companyId: number, stockItemId: number, li
 }
 
 export async function getBusinessSummary(companyId: number) {
-  const todayStr = await companyBusinessDate(companyId);
-  const monthStartStr = `${todayStr.slice(0, 7)}-01`;
+  const todayStr = new Date().toISOString().split("T")[0];
+  const monthStartStr = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().split("T")[0];
 
   const salesCols = {
     revenue: sql<string>`COALESCE(SUM(CAST(${schema.salesItems.totalSales} AS NUMERIC)), 0)`,
