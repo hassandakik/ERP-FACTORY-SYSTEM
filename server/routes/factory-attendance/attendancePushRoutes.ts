@@ -115,6 +115,7 @@ function decodePoll(req: Request): DirectoryOperation {
   return {
     kind: "poll",
     personnel: personnel === "1",
+    labels: req.query.labels === "1",
     count: typeof userCount === "string" && /^\d{1,5}$/.test(userCount) ? Number(userCount) : undefined,
     firmware: typeof firmware === "string" && /^[\w. -]{1,70}$/.test(firmware) ? firmware : undefined,
   };
