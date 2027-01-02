@@ -7,12 +7,15 @@
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 import type { Express, Request, Response } from "express";
 import { sendHttpError } from "../../../lib/httpHandlers";
+import { resultRows } from "../../../lib/queryResult";
+import { getClientDate } from "../../../lib/dateUtils";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
 import { sumMoney, toMoney } from "../../../lib/money";
 
-import { factoryRawStock, factoryMixBatches, factoryBales } from "@shared/schema";
+import { factoryRawStock, factoryMixBatches } from "@shared/schema";
+import { productionReportingSource } from "../../../services/factory/pendingProductionReporting";
 import { eq, and, sql } from "drizzle-orm";
 
 import { _getKpiCached, _setKpiCached } from "./_helpers";
@@ -75,18 +78,7 @@ function registerProductionSummaryRoute(app: Express) {
           .from(factoryMixBatches)
           .where(and(eq(factoryMixBatches.companyId, companyId), sql`${factoryMixBatches.createdAt} >= ${todayStart}`)),
 
-        db
-          .select({
-            id: factoryBales.id,
-            baleCode: factoryBales.baleCode,
-            productName: factoryBales.productName,
-            category: factoryBales.category,
-            weightKg: factoryBales.weightKg,
-            pressedAt: factoryBales.pressedAt,
-            status: factoryBales.status,
-          })
-          .from(factoryBales)
-          .where(and(eq(factoryBales.companyId, companyId), sql`${factoryBales.pressedAt} >= ${todayStart}`)),
+        loadDashboardProduction(companyId, todayStart, getClientDate(req)),
       ]);
 
       const closingStockKg = toMoney(rawStockTotals[0]?.totalReceived).minus(toMoney(rawStockTotals[0]?.totalUsed));
@@ -128,4 +120,23 @@ function registerProductionSummaryRoute(app: Express) {
       sendHttpError(res, error);
     }
   });
+}
+
+async function loadDashboardProduction(companyId: number, todayStart: Date, date: string) {
+  const rows = await db.execute(sql`
+    SELECT id, bale_code AS "baleCode", product_name AS "productName",
+      category, weight_kg::text AS "weightKg", pressed_at AS "pressedAt", status
+    FROM ${await productionReportingSource(companyId)} p
+    WHERE (id > 0 AND pressed_at >= ${todayStart}) OR
+      (id < 0 AND stock_entry_date = ${date}::date)
+  `);
+  return resultRows<{
+    id: number;
+    baleCode: string;
+    productName: string | null;
+    category: string | null;
+    weightKg: string;
+    pressedAt: Date | null;
+    status: string;
+  }>(rows);
 }

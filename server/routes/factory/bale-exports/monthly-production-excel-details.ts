@@ -7,6 +7,7 @@ import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import type { Express, Request, Response } from "express";
 import { sql } from "drizzle-orm";
 import { requireAuth } from "../../../auth";
+import { productionReportingSource } from "../../../services/factory/pendingProductionReporting";
 import { db } from "../../../db";
 import { resultRows } from "../../../lib/queryResult";
 import { logger } from "../../../lib/logger";
@@ -72,7 +73,7 @@ export function registerFactoryMonthlyProductionExcelDetailRoutes(app: Express):
                p.name AS "productName", COALESCE(b.weight_kg, 0)::text AS "weightKg",
                b.status, COALESCE(b.category, '') AS category, COALESCE(b.grade, '') AS grade,
                COALESCE(l.name, '') AS "locationName"
-        FROM factory_bales b
+        FROM ${await productionReportingSource(companyId)} b
         JOIN factory_bale_products p ON p.company_id = b.company_id
           AND p.deleted_at IS NULL AND p.active = TRUE
           AND (p.id = b.product_id OR (b.product_id IS NULL AND p.article_code = b.article_code))

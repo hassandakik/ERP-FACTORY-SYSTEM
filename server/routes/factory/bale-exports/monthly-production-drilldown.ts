@@ -140,7 +140,7 @@ export function registerFactoryMonthlyProductionDrilldownRoutes(app: Express): v
       const product = await productFor(companyId, period.productId);
       if (!product) return res.status(404).json({ message: "Item not found" });
       const workerFilter = workerId === 0 ? sql`b.finalized_by IS NULL` : sql`b.finalized_by = ${workerId}`;
-      const source = sql`${productionSource(companyId, period)} AND ${workerFilter}`;
+      const source = sql`${await productionSource(companyId, period)} AND ${workerFilter}`;
       if (headerRequest.facet) {
         const facets = await monthlyBaleFacet(source, view, product, headerRequest);
         res.set("Cache-Control", "private, no-store");
@@ -155,7 +155,7 @@ export function registerFactoryMonthlyProductionDrilldownRoutes(app: Express): v
           SELECT COUNT(*)::int AS "totalBales",
                  COUNT(DISTINCT ${dateExpr})::int AS "totalGroups",
                  COALESCE(SUM(b.weight_kg), 0)::text AS "totalWeightKg"
-          ${productionSource(companyId, period)}
+          ${await productionSource(companyId, period)}
           AND ${workerFilter}
         `),
           headerRequest.encoded
@@ -166,7 +166,7 @@ export function registerFactoryMonthlyProductionDrilldownRoutes(app: Express): v
                      MAX(p.name) AS "productName",
                      COUNT(*)::int AS quantity,
                      COALESCE(SUM(b.weight_kg), 0)::text AS "weightKg"
-              ${productionSource(companyId, period)}
+              ${await productionSource(companyId, period)}
               AND ${workerFilter}
               GROUP BY ${dateExpr}
               ORDER BY ${dateExpr} DESC
@@ -180,7 +180,7 @@ export function registerFactoryMonthlyProductionDrilldownRoutes(app: Express): v
                      b.finalized_at AS "finalizedAt",
                      b.category, b.grade, b.worker_name AS "workerName",
                      l.name AS "locationName"
-              ${productionSource(companyId, period)}
+              ${await productionSource(companyId, period)}
               AND ${workerFilter}
               ORDER BY b.stock_entry_date DESC NULLS LAST, b.created_at DESC, b.id DESC
               LIMIT ${limit} OFFSET ${offset}
@@ -230,7 +230,7 @@ async function loadResult(companyId: number, period: Period) {
           TO_CHAR(DATE_TRUNC('month', COALESCE(b.stock_entry_date::date, b.created_at::date)), 'YYYY-MM') AS "month",
           COUNT(*)::int AS quantity,
           COALESCE(SUM(b.weight_kg), 0)::text AS "weightKg"
-        ${productionSource(companyId, period)}
+        ${await productionSource(companyId, period)}
         GROUP BY b.finalized_by,
           TO_CHAR(DATE_TRUNC('month', COALESCE(b.stock_entry_date::date, b.created_at::date)), 'YYYY-MM')
       `);

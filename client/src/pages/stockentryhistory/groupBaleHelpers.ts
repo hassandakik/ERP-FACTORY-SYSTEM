@@ -72,11 +72,11 @@ export function createStockEntryHistoryGroupBaleHelpers({
   }
 
   async function resolveGroupBaleIds(group: GroupRow): Promise<number[]> {
-    if (!useLite) return group.bales.map((bale) => bale.id);
+    if (!useLite) return group.bales.filter((bale) => bale.id > 0).map((bale) => bale.id);
     // Validate current group membership before a bulk write, even if the
     // read-only expansion is still within its short display cache window.
     const bales = await queryClient.fetchQuery({ ...groupBalesQuery(group, companyId, params), staleTime: 0 });
-    return bales.map((bale) => bale.id);
+    return bales.filter((bale) => bale.id > 0).map((bale) => bale.id);
   }
 
   function isGroupBalesLoading(group: GroupRow): boolean {

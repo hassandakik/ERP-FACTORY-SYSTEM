@@ -4,6 +4,7 @@ import { normalizeSearchText } from "@shared/searchNormalization";
 import type { Express, NextFunction, Request, Response } from "express";
 import { sendHttpError } from "../../lib/httpHandlers";
 import { requireAuth } from "../../auth";
+import { bindProductionReportingSource } from "../../services/factory/pendingProductionReporting";
 import { pool } from "../../db";
 import { baleDateEditSql } from "../../services/factory/bales/managerBaleDate";
 import { productionBaleDateSql, productionBaleEligibleSql } from "../../services/factory/productionBaleScope";
@@ -13,6 +14,7 @@ import {
   readStockEntryHistoryFacet,
   stockEntryHistoryHeaderWhere,
 } from "../../services/factory/stockEntryHistoryHeaderSql";
+import { historyFinalizedAtSql } from "./stockEntryHistoryProjection";
 import { GROUP_ORDER_SQL, parseGroupConditions, readHistoryRequest } from "./parseGroupConditions";
 import { sendNoCompanySelected } from "../../lib/noCompanySelected";
 
@@ -109,36 +111,20 @@ export function registerFactoryStockEntryHistoryPaginationRoutes(app: Express): 
         filterSearchText(search, bind, conditions);
         if (!includeUnassigned) conditions.push(`fb.finalized_by IS NOT NULL`);
         if (header.active) conditions.push(stockEntryHistoryHeaderWhere(header, bind));
+        const source = await bindProductionReportingSource(companyId, bind);
         if (header.facet)
           return sendNoStore(
             res,
-            await readStockEntryHistoryFacet(conditions, values, bind, { companyParam, facet: header.facet })
+            await readStockEntryHistoryFacet(conditions, values, bind, { companyParam, facet: header.facet, source })
           );
 
         const limitParam = bind(limit);
         const offsetParam = bind(offset);
-        // Stock Entry historically copied entryDate (00:00) into finalized_at. For rows
-        // created by the Stock Entry flow, created_at is the real action timestamp.
-        // Keep historical/imported data untouched by requiring its attribution snapshot.
-        const effectiveFinalizedAtSql = `CASE
-          WHEN fb.finalized_at IS NOT NULL
-            AND fb.stock_entry_date IS NOT NULL
-            AND fb.finalized_at = fb.stock_entry_date::timestamp
-            AND fb.created_at IS NOT NULL
-            AND fb.created_at <> fb.finalized_at
-            AND EXISTS (
-              SELECT 1
-              FROM factory_bale_production_attributions fbpa
-              WHERE fbpa.bale_id = fb.id
-                AND fbpa.company_id = ${companyParam}
-            )
-          THEN fb.created_at
-          ELSE fb.finalized_at
-        END`;
+        const effectiveFinalizedAtSql = historyFinalizedAtSql(companyParam);
         // factory_bales timestamps are stored as UTC clock values without a timezone.
         // Attach UTC explicitly so browsers convert them to the user's local time correctly.
         const finalizedAtJsonSql = `(${effectiveFinalizedAtSql}) AT TIME ZONE 'UTC'`;
-        const editable = await baleDateEditSql(req, companyId);
+        const editable = `(fb.id > 0 AND (${await baleDateEditSql(req, companyId)}))`;
         const balesProjection = lite
           ? `'[]'::jsonb AS bales`
           : `JSONB_AGG(JSONB_BUILD_OBJECT(
@@ -160,7 +146,7 @@ export function registerFactoryStockEntryHistoryPaginationRoutes(app: Express): 
         // lookups and per-bale JSON construction until after the page limit. Integer
         // IDs retain the precise membership of each group, including nullable keys.
         const query = `
-          WITH grouped AS (
+          WITH production_bales AS NOT MATERIALIZED (SELECT * FROM ${source} b), grouped AS (
             SELECT
               ${productionDate}::text AS "stockEntryDate",
               fb.erp_location_id AS "erpLocationId",
@@ -174,7 +160,7 @@ export function registerFactoryStockEntryHistoryPaginationRoutes(app: Express): 
               ROUND(SUM(CAST(fb.weight_kg AS numeric)), 3)::text AS "totalWeight",
               ROUND(AVG(CAST(fb.weight_kg AS numeric)), 3)::text AS "avgWeight",
               ARRAY_AGG(fb.id) AS bale_ids
-            FROM factory_bales fb
+            FROM production_bales fb
             LEFT JOIN factory_workers fw ON fb.finalized_by = fw.id AND fw.company_id = ${companyParam}
             LEFT JOIN factory_bale_products fbp ON fb.product_id = fbp.id AND fbp.company_id = ${companyParam}
             LEFT JOIN locations l ON fb.erp_location_id = l.id AND l.company_id = ${companyParam}
@@ -219,7 +205,7 @@ export function registerFactoryStockEntryHistoryPaginationRoutes(app: Express): 
                     (MIN(${effectiveFinalizedAtSql}) AT TIME ZONE 'UTC') AS "firstFinalizedAt",
                     (MAX(${effectiveFinalizedAtSql}) AT TIME ZONE 'UTC') AS "lastFinalizedAt",
                     ${balesProjection}
-                  FROM factory_bales fb
+                  FROM production_bales fb
                   WHERE fb.company_id = ${companyParam}
                     AND fb.id = ANY(page_rows.bale_ids)
                 ) details

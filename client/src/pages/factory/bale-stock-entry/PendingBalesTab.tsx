@@ -1,3 +1,4 @@
+import { PRODUCTION_REPORT_LISTS } from "./productionReportInvalidations";
 import { useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -207,7 +208,7 @@ function usePendingFinalization(
     invalidate: [
       [path],
       ["/api/factory/stock-entry/in-stock"],
-      ["/api/factory/bales/daily-summary"],
+      ...PRODUCTION_REPORT_LISTS,
       ["/api/factory/customer-orders/loading-list"],
       ["/api/factory/customer-orders/loading-list/priority-scan-configs"],
       ["/api/factory/customer-orders/loading-list/priority-scan-route"],

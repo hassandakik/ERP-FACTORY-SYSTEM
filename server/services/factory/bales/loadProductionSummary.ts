@@ -1,16 +1,16 @@
 import { db } from "../../../db";
-import { factoryBales, factoryMixBatches } from "@shared/schema";
-import { eq } from "drizzle-orm";
+import { factoryMixBatches } from "@shared/schema";
+import { productionReportingSource } from "../pendingProductionReporting";
+import { resultRows } from "../../../lib/queryResult";
+import { eq, sql } from "drizzle-orm";
 import { sumMoney } from "../../../lib/money";
 
 export async function loadProductionSummary(companyId: number) {
-  const allBales = await db
-    .select({
-      status: factoryBales.status,
-      weightKg: factoryBales.weightKg,
-    })
-    .from(factoryBales)
-    .where(eq(factoryBales.companyId, companyId));
+  const allBales = resultRows<{ status: string; weightKg: string }>(
+    await db.execute(sql`
+    SELECT status, weight_kg::text AS "weightKg" FROM ${await productionReportingSource(companyId)} b
+  `)
+  );
 
   const totalBales = allBales.length;
   let pendingCount = 0;
@@ -19,7 +19,7 @@ export async function loadProductionSummary(companyId: number) {
   const finalizedWeights: string[] = [];
 
   for (const bale of allBales) {
-    if (bale.status === "PENDING_PRESSING") {
+    if (bale.status === "PENDING_PRESSING" || bale.status === "PENDING") {
       pendingCount++;
       pendingWeights.push(bale.weightKg);
     } else if (bale.status === "IN_STOCK") {
