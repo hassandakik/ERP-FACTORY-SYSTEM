@@ -86,8 +86,21 @@ export function advanceLabel(s: Provisioning, j: ProvisionJob, now: number) {
   return queryPersonnelCommand(nextId(s), j.pin);
 }
 
+// A network interruption after a successful update may prevent its first readback.
+// On an opted-in poll allow one read, never a second name write.
+export function resumeReadback(s: Provisioning, now: number) {
+  const job = s.jobs?.find((j) => j.rename?.sentAt && j.rename.result === 0 && !j.rename.readAt && !j.rename.verified);
+  const req = job?.rename;
+  if (!job || !req || now - req.checkedAt < 60000) return null;
+  req.verified = undefined;
+  req.readAt = now;
+  return queryPersonnelCommand(nextId(s), job.pin);
+}
+
 export async function nextDisplayCommand(tx: DbTransaction, d: FactoryAttendanceDevice, now: number) {
   const s = d.provisioning;
+  const resumed = resumeReadback(s, now);
+  if (resumed) return resumed;
   const pending = s.jobs?.find((j) => j.rename && j.rename.verified === undefined);
   if (pending) {
     if (!pending.rename?.sentAt && !(await activeLink(tx, d, pending))) {
