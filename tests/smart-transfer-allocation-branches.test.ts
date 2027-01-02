@@ -24,6 +24,7 @@ import type {
 } from "../server/services/smart-target-mix/smartTransferHistoryAnalysis";
 import type { OtwContainerDetail } from "../server/services/stock-transfer-analysis/stockTransferAnalysis";
 import { defined } from "@shared/defined";
+import { businessToday } from "../server/lib/dateUtils";
 
 const RUN_ID = `stab-${Date.now()}`;
 const AS_OF = "2026-08-31";
@@ -390,7 +391,7 @@ describe("buildSmartTransferPreview guards and empty history", () => {
     );
     expect(result.targetCoverageDays).toBe(180);
     expect(result.targetQuantity).toBe(0);
-    expect(historyMock.mock.calls[0][3].asOfDate).toBe(new Date().toISOString().slice(0, 10));
+    expect(historyMock.mock.calls[0][3].asOfDate).toBe(businessToday());
   });
 
   it("adds no history warning when distinct newer and older orders exist", async () => {

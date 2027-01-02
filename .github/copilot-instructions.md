@@ -12,7 +12,7 @@ Treat accounting formulas, inventory quantities/valuation, voucher posting, auth
 
 Use existing repository commands and CI contracts as the validation source of truth. For TypeScript/source changes, run `npm run check` and relevant lint/tests. For database-sensitive behavior, use the PostgreSQL-backed verification path. Preserve existing behavior unless the issue explicitly identifies that behavior as defective.
 
-AI-authored changes must be delivered through a reviewable branch and pull request. Never push directly to `main`, merge your own PR, alter branch protection, or reduce required review/check coverage.
+AI-authored changes must be delivered through a reviewable branch and pull request. Never push directly to `main`, merge your own PR, alter branch protection, or reduce required review/check coverage. The one exception is the owner's standing approval for Claude to merge its own PRs after every check passes, under "Merging" in [CLAUDE.md](../CLAUDE.md).
 
 ## Architecture optimization guardrails
 
