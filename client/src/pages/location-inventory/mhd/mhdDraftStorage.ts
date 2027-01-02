@@ -128,3 +128,16 @@ export async function commitDraft(scope: string, tab: string, draft: Draft) {
   };
   return navigator.locks ? navigator.locks.request(scope, commit) : commit();
 }
+
+export async function deleteDraft(scope: string, draft: Draft, discard: () => boolean) {
+  const remove = () => {
+    const recovery = draft.recovery;
+    const key = scope + (recovery ? "pending:" + recovery.tab : draft.id);
+    const stored = read(key);
+    if (!stored || (recovery ? stored.updated !== recovery.updated : stored.revision !== draft.revision)) return false;
+    if (!discard()) return false;
+    localStorage.removeItem(key);
+    return true;
+  };
+  return navigator.locks ? navigator.locks.request(scope, remove) : remove();
+}
