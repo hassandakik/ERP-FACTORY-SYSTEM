@@ -39,6 +39,7 @@ export function DraftCell({ row }: { row?: MhdRow }) {
   if (!row) return <td />;
   return <Quantity row={row} value={editor.draft.lines[row.stockItemId]?.qty} update={editor.quantity} />;
 }
+const WHOLE_NUMBER_INPUT = { type: "text", inputMode: "numeric", autoComplete: "off", maxLength: 9 } as const;
 const Quantity = memo(function Quantity({
   row,
   value,
@@ -64,10 +65,7 @@ const Quantity = memo(function Quantity({
       <input
         aria-haspopup="dialog"
         aria-expanded={showSales}
-        type="text"
-        inputMode="numeric"
-        autoComplete="off"
-        maxLength={9}
+        {...WHOLE_NUMBER_INPUT}
         className="w-24 rounded-md border bg-background px-2 py-1.5 text-end tabular-nums focus:ring-2 focus:ring-primary"
         aria-label={locationInventoryText("location-inventory.proformaQuantityForStockitemname", {
           stockItemName: row.stockItemName,
