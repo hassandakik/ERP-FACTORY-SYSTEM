@@ -3,7 +3,7 @@ import { factoryLocalDate } from "@shared/factoryLocalDate";
 import { PRESSING_TIME_ZONE } from "@shared/pressingTimeZone";
 import type { DbTransaction } from "../../db";
 
-import { BEIRUT_FACTORY_ID } from "@shared/beirutAttendance";
+import { BEIRUT_FACTORY_ID, FIRST_AUTOMATIC_DAY } from "@shared/beirutAttendance";
 import { NO_SCAN_NOTE, FACE_VERIFY_MODE } from "./automaticAbsence";
 export { BEIRUT_FACTORY_ID, FACE_VERIFY_MODE };
 
@@ -16,6 +16,7 @@ export async function recordFacePresence(
 ) {
   if (device.companyId !== BEIRUT_FACTORY_ID || device.timezone !== PRESSING_TIME_ZONE) return;
   const today = factoryLocalDate(now);
+  if (today < FIRST_AUTOMATIC_DAY) return;
   await tx.execute(sql`
     WITH eligible AS MATERIALIZED (
       SELECT s.id, s.company_id, m.worker_id, m.employee_id, s.device_local_at::date AS day
@@ -27,7 +28,7 @@ export async function recordFacePresence(
         AND e.deleted_at IS NULL AND e.employee_type='Employee'
       WHERE s.company_id=${device.companyId} AND s.device_id=${device.id}
         AND s.device_timezone=${PRESSING_TIME_ZONE} AND s.verify_mode=${FACE_VERIFY_MODE} AND s.processed_at IS NULL
-        AND s.device_local_at >= DATE '2027-01-02' AND s.device_local_at < ${today}::date + 1
+        AND s.device_local_at >= ${FIRST_AUTOMATIC_DAY}::date AND s.device_local_at < ${today}::date + 1
         AND s.device_local_at::date >= (m.created_at AT TIME ZONE ${PRESSING_TIME_ZONE})::date
         AND ((w.id IS NOT NULL AND m.employee_id IS NULL
           AND (w.contract_start_date IS NULL OR w.contract_start_date <= s.device_local_at::date)

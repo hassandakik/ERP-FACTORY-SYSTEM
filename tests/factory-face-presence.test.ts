@@ -4,6 +4,14 @@ import { addFacePresenceRows } from "../server/services/factory-attendance/faceP
 import { changedEmployeeRows } from "../client/src/pages/factory/factoryattendance/dailyAttendanceChanges";
 import type { MachineAttendanceRow } from "../shared/factoryMachineAttendanceContract";
 
+it("starts processing face scans at Monday midnight Beirut time", async () => {
+  const execute = vi.fn();
+  const device = { companyId: 12, id: 1, timezone: "Asia/Beirut" };
+  await recordFacePresence({ execute } as never, device, new Date("2027-01-03T21:59:59Z"));
+  expect(execute).not.toHaveBeenCalled();
+  await recordFacePresence({ execute } as never, device, new Date("2027-01-03T22:00:00Z"));
+  expect(execute).toHaveBeenCalledOnce();
+});
 it("leaves other companies and device timezones alone", async () => {
   const execute = vi.fn();
   const device = { companyId: 12, id: 1, timezone: "Asia/Beirut" };
