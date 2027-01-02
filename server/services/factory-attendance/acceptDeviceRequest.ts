@@ -1,3 +1,4 @@
+import { recordFacePresence } from "./facePresence";
 import { processPersonnel } from "./provisionPersonnel";
 import { and, eq } from "drizzle-orm";
 import { companies, factoryAttendanceDevices, factoryAttendanceScanEvents, locations } from "@shared/schema";
@@ -72,6 +73,7 @@ export async function acceptAttendanceDeviceRequest(
       if (!location) return false;
       const now = new Date();
       await savePunches(tx, device, punches, now);
+      if (punches?.length || directory?.kind === "poll") await recordFacePresence(tx, device, now);
       const update = await syncDevice(tx, device, directory, now);
       await tx
         .update(devices)

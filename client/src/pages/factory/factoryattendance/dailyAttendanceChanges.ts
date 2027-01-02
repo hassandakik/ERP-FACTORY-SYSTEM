@@ -21,3 +21,14 @@ export function dailyAttendanceChanges(
   }
   return changes;
 }
+
+export function changedEmployeeRows<T extends { employeeId: number; status: string; notes?: string }>(
+  records: T[],
+  saved: readonly { employeeId: number; status: string; notes: string | null }[]
+) {
+  const previous = new Map(saved.map((row) => [row.employeeId, row]));
+  return records.filter((row) => {
+    const before = previous.get(row.employeeId);
+    return !before || before.status !== row.status || (before.notes || "") !== (row.notes || "");
+  });
+}
