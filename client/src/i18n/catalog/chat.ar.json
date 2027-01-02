@@ -243,5 +243,8 @@
   "chat.priceCascadedMessage_one": "تم تحديث السعر: أصبح \"{item}\" بسعر {price} في \"{location}\" (وطُبّق أيضًا على المواقع التابعة: {count}).",
   "chat.priceCascadedMessage_other": "تم تحديث السعر: أصبح \"{item}\" بسعر {price} في \"{location}\" (وطُبّق أيضًا على المواقع التابعة: {count}).",
   "chat.priceFailedMessage": "تعذّر تحديث السعر: {error}",
-  "chat.patchFailedMessage": "تعذّر تطبيق التعديل: {error}"
+  "chat.patchFailedMessage": "تعذّر تطبيق التعديل: {error}",
+  "chat.talkToYourTeam": "تحدث مع فريقك",
+  "chat.searchMessages": "البحث عن أشخاص",
+  "chat.noMatch": "لا أحد يطابق هذا البحث"
 }

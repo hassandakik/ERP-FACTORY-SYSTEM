@@ -12,7 +12,7 @@ export function PriceListUnpricedGroups({ model }: { model: PosPriceListModel })
   const { selectedLocationId, showUnpriced, unpricedByGroup, hiddenUnpricedGroups } = model;
   if (!selectedLocationId || !showUnpriced || unpricedByGroup.length === 0) return null;
   return (
-    <div className="flex flex-wrap items-center gap-1.5 px-4 py-2.5 border-b shrink-0">
+    <div className="flex flex-wrap items-center gap-1.5 px-4 pb-4 shrink-0">
       <span className="text-xs font-medium text-muted-foreground shrink-0">
         {t("pos.priceListUnpricedGroups.groups")}
       </span>

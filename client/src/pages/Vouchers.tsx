@@ -1,10 +1,10 @@
 import { Link } from "wouter";
 import { CreateAccountModal } from "@/components/vouchers/CreateAccountModal";
-import { PageHeader } from "@/components/PageHeader";
+import { QuietPageHeader } from "@/components/QuietPageHeader";
 import { ArrowRightLeft } from "lucide-react";
 import type { VouchersProps, VoucherTab } from "./vouchersPageSupport";
 import { PrintTemplate } from "@/components/vouchers/PrintTemplate";
-import { VoucherMobileTabs } from "@/pages/vouchers/VoucherTabNav";
+import { VoucherDesktopNav, VoucherMobileTabs } from "@/pages/vouchers/VoucherTabNav";
 
 import { ErrorState } from "@/components/ui/page-state";
 import { VouchersWorkspace } from "./VouchersWorkspace";
@@ -21,7 +21,7 @@ export default function Vouchers({ posUser }: VouchersProps = {}) {
   return (
     <div className="min-w-0 space-y-4 md:space-y-5">
       {m.isPOS ? (
-        <PageHeader
+        <QuietPageHeader
           title={t("vouchers.stockTransfer")}
           subtitle={t("vouchers.transferStockBetweenLocations")}
           icon={<ArrowRightLeft className="h-5 w-5" aria-hidden="true" />}
@@ -58,13 +58,7 @@ export default function Vouchers({ posUser }: VouchersProps = {}) {
         />
       ) : null}
 
-      {!m.isPOS && (
-        <VoucherMobileTabs
-          visibleSidebarGroups={m.visibleSidebarGroups}
-          activeTab={m.activeTab}
-          setActiveTab={(tab) => m.setActiveTab(tab as VoucherTab)}
-        />
-      )}
+      {!m.isPOS && <VoucherTypeNav m={m} />}
 
       <VouchersWorkspace shell={m} editor={editor} posUser={posUser} />
       <CreateAccountModal
@@ -86,7 +80,7 @@ export default function Vouchers({ posUser }: VouchersProps = {}) {
 function VouchersHeader({ m }: { m: VoucherWorkspaceShell }) {
   const { t } = useModuleTranslation(vouchersCatalog);
   return (
-    <PageHeader title={t("vouchers.vouchers")} subtitle={t("vouchers.createAndManagePayment")}>
+    <QuietPageHeader title={t("vouchers.vouchers")} subtitle={t("vouchers.createAndManagePayment")}>
       {m.showOptionalDrafts && (
         <Link
           href={m.appMode === "factory" ? "/factory/optional-vouchers" : "/optional-vouchers"}
@@ -96,6 +90,21 @@ function VouchersHeader({ m }: { m: VoucherWorkspaceShell }) {
           {t("vouchers.optionalVoucherDrafts")}
         </Link>
       )}
-    </PageHeader>
+    </QuietPageHeader>
+  );
+}
+
+/** The voucher types: one selector on phones, a row of tabs from tablets up. */
+function VoucherTypeNav({ m }: { m: VoucherWorkspaceShell }) {
+  const nav = {
+    visibleSidebarGroups: m.visibleSidebarGroups,
+    activeTab: m.activeTab,
+    setActiveTab: (tab: string) => m.setActiveTab(tab as VoucherTab),
+  };
+  return (
+    <>
+      <VoucherMobileTabs {...nav} />
+      <VoucherDesktopNav {...nav} />
+    </>
   );
 }

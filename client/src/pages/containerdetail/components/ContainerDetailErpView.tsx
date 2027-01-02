@@ -11,6 +11,9 @@ import { useContainerDetailErpViewModel, deriveContainerErpView } from "./Contai
 import { ContainerErpSellDialog } from "./ContainerErpSellDialog";
 import { ContainerErpPurchaseOrders } from "./ContainerErpPurchaseOrders";
 import { ContainerErpHeader } from "./ContainerErpHeader";
+import { ContainerErpFigures, NoContainerCharges } from "./ContainerErpFigures";
+import { BLUE_HEAD_CLASS, SURFACE_CLASS } from "@/components/pageLook";
+import { cn } from "@/lib/utils";
 import { ContainerSoldCard, LinkedReceivedCostCard } from "./ContainerDetailErpSections";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -18,7 +21,7 @@ import { containersCatalog } from "@/i18n/catalog/containers";
 
 export type Model = ReturnType<typeof useContainerDetailModel>;
 export function ContainerDetailErpView({ model }: { model: Model }) {
-  const { t, tNode } = useModuleTranslation(containersCatalog);
+  const { t } = useModuleTranslation(containersCatalog);
   const m = useContainerDetailErpViewModel({ model });
   // Defensive guard: by this point isSupplierPartner is false (handled above) and the
   // earlier `!containerData && !isSupplierPartner` check already returned if missing,
@@ -28,79 +31,19 @@ export function ContainerDetailErpView({ model }: { model: Model }) {
   const containerData = m.containerData;
   const v = deriveContainerErpView({ containerData, m });
 
-  const renderContainerSummary = () => (
-    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-      <div className="rounded-lg border bg-card p-4 space-y-1">
-        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{uiLabel("supplier")}</p>
-        <p className="text-base font-semibold leading-tight" data-testid="text-supplier">
-          {v.supplier ? v.supplier.legalName : "—"}
-        </p>
-        {v.supplier && <p className="text-xs text-muted-foreground">{v.supplier.code}</p>}
-      </div>
-
-      <div className="rounded-lg border bg-card p-4 space-y-1">
-        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{uiLabel("itemsTotal")}</p>
-        <p className="text-2xl font-bold tabular-nums" data-testid="text-items-total">
-          {m.formatAmount(v.itemsTotal)}
-        </p>
-        <p className="text-xs text-muted-foreground">
-          {v.pos.reduce((sum: number, po) => sum + po.items.length, 0)}{" "}
-          {tNode("containers.itemsPoS", { count: v.pos.length })}
-        </p>
-      </div>
-
-      <div className="rounded-lg border bg-card p-4 space-y-1">
-        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{uiLabel("grandTotal")}</p>
-        <p className="text-2xl font-bold tabular-nums" data-testid="text-grand-total">
-          {m.formatAmount(v.grandTotal)}
-        </p>
-        {v.chargesTotal > 0 && (
-          <p className="text-xs text-muted-foreground">
-            {tNode("containers.includingCharges", { abs: m.formatAmount(Math.abs(v.chargesTotal)) })}
-          </p>
-        )}
-      </div>
-    </div>
-  );
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {/* ── Page header ── */}
       <ContainerErpHeader m={m} v={v} containerData={m.containerData} />
 
       {m.containerSale && <ContainerSoldCard m={m} containerSale={m.containerSale} />}
-      {renderContainerSummary()}
+      <ContainerErpFigures m={m} v={v} />
 
-      <div className="space-y-1">
-        <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide px-0.5">
-          {t("containers.purchaseOrders")}
-        </h2>
-      </div>
-      <ContainerErpPurchaseOrders m={m} v={v} />
-
-      {v.charges.length > 0 && <ContainerErpChargesTable m={m} v={v} />}
-
-      <div className="rounded-lg border bg-card p-4 space-y-2">
-        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{t("containers.summary")}</p>
-        <div className="space-y-1.5 text-sm">
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">{uiLabel("itemsTotal")}</span>
-            <span className="tabular-nums font-medium">{m.formatAmount(v.itemsTotal)}</span>
-          </div>
-          {v.chargesTotal !== 0 && (
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">{t("containers.chargesTotal")}</span>
-              <span className="tabular-nums font-medium">{m.formatAmount(v.chargesTotal)}</span>
-            </div>
-          )}
-          <div className="flex justify-between">
-            <span className="text-muted-foreground">{uiLabel("totalQty")}</span>
-            <span className="tabular-nums font-medium">{v.fmtQty(v.totalBales)}</span>
-          </div>
-          <div className="flex justify-between pt-2 border-t font-bold">
-            <span>{uiLabel("grandTotal")}</span>
-            <span className="tabular-nums text-base">{m.formatAmount(v.grandTotal)}</span>
-          </div>
-        </div>
+      <div className={cn("grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]", BLUE_HEAD_CLASS)}>
+        <section className="min-w-0 space-y-3" aria-label={t("containers.purchaseOrders")}>
+          <ContainerErpPurchaseOrders m={m} v={v} />
+        </section>
+        {v.charges.length > 0 ? <ContainerErpChargesTable m={m} v={v} /> : <NoContainerCharges />}
       </div>
 
       {m.linkedTrade?.destinationView &&
@@ -176,8 +119,8 @@ function ContainerErpChargesTable({
     "erp-extra-charges"
   );
   return (
-    <div className="rounded-lg border bg-card overflow-x-auto">
-      <div className="px-4 py-3 bg-muted/40 border-b">
+    <div className={cn(SURFACE_CLASS, "overflow-x-auto")}>
+      <div className="px-4 py-3">
         <p className="text-sm font-semibold">{t("containers.extraCharges")}</p>
       </div>
       <MobileFilters testId="erp-extra-charges-filters">
@@ -191,7 +134,7 @@ function ContainerErpChargesTable({
           testId="erp-extra-charges-filtered"
         />
       )}
-      <MobileCardsTable className="w-full text-sm min-w-[360px]">
+      <MobileCardsTable className="w-full text-sm">
         <thead>
           <tr className="border-b">
             <th className="text-start px-4 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
@@ -205,7 +148,7 @@ function ContainerErpChargesTable({
         <tbody>
           {menus.filteredRows.map((c, i: number) => (
             <tr key={i} className="border-t first:border-t-0">
-              <td className="px-4 py-2.5 text-muted-foreground">{c.chargeType}</td>
+              <td className="px-4 py-2.5">{c.chargeType}</td>
               <td className="px-4 py-2.5 text-end tabular-nums font-medium">
                 {m.formatAmount(parseFloat(c.amount || "0"))}
               </td>
@@ -220,7 +163,7 @@ function ContainerErpChargesTable({
           )}
         </tbody>
         <tfoot>
-          <tr className="border-t bg-muted/20">
+          <tr className="border-t bg-muted/60">
             <td className="px-4 py-2.5 font-semibold">{uiLabel("totalCharges")}</td>
             <td className="px-4 py-2.5 text-end tabular-nums font-semibold">{m.formatAmount(v.chargesTotal)}</td>
           </tr>

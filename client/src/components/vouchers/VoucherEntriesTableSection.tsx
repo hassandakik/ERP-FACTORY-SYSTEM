@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
 import { Plus } from "lucide-react";
+import { FLUSH_SCROLL_CLASS } from "@/components/pageLook";
 import { cn } from "@/lib/utils";
 import { ENTRY_TYPE_BADGE } from "./VoucherEntriesTableTypes";
 import { VoucherAmountInputCell, VoucherNarrationInputCell, VoucherRemoveEntryButton } from "./VoucherEntryInputCells";
@@ -54,7 +55,7 @@ export function VoucherEntriesTableSection({
 >) {
   const { t, tNode } = useModuleTranslation(vouchersCatalog);
   return (
-    <div className="hidden sm:block border rounded-lg overflow-x-auto">
+    <div className={cn("hidden sm:block border rounded-lg overflow-x-auto", FLUSH_SCROLL_CLASS)}>
       <table className="w-full">
         {/* Below the form's sticky save footer (z-20), which it otherwise paints over on short screens. */}
         <EntriesTableHead money={money} />

@@ -3,21 +3,21 @@ import { Button } from "@/components/ui/button";
 import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/page-state";
-import { PageHeader } from "@/components/PageHeader";
+import { QuietPageHeader } from "@/components/QuietPageHeader";
+import { SURFACE_CLASS } from "@/components/pageLook";
+import { cn } from "@/lib/utils";
 import { FileText, X } from "lucide-react";
 import { OptionalVoucherDetailsDialog } from "./OptionalVoucherDetailsDialog";
 import { useOptionalVouchersState } from "./useOptionalVouchersState";
 import { OptionalVouchersContent } from "./OptionalVouchersContent";
-import { formatNumber } from "@/lib/format/numbers";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import {
   optionalVouchersCatalog,
   optionalVouchersText,
   OptionalVouchersMessage,
 } from "@/i18n/catalog/optional-vouchers";
-import { type Voucher } from "@/pages/daybook/types";
+import { OptionalVoucherFigures } from "./OptionalVoucherFigures";
 
 export default function OptionalVouchers() {
   const { t } = useModuleTranslation(optionalVouchersCatalog);
@@ -31,7 +31,6 @@ export default function OptionalVouchers() {
     finalizeMutation,
     finalizeVoucherId,
     formatShortDate,
-    getTypeBadgeVariant,
     grandTotal,
     handleEdit,
     hasFilters,
@@ -57,7 +56,7 @@ export default function OptionalVouchers() {
 
   const renderOptionalVouchersContent = () =>
     isLoading ? (
-      <div className="border rounded-xl overflow-hidden">
+      <div className="overflow-hidden border-y">
         <div className="h-11 bg-muted/40 border-b" />
         {Array.from({ length: 5 }).map((_, i) => (
           <div key={i} className="flex items-center gap-4 px-4 py-3 border-b last:border-0">
@@ -89,7 +88,7 @@ export default function OptionalVouchers() {
       />
     ) : (
       <>
-        {columnRules.controls}
+        {columnRules.controls && <div className="px-4">{columnRules.controls}</div>}
         {columnRules.noMatches ? (
           <p className="py-10 text-center text-sm text-muted-foreground" data-testid="optional-vouchers-no-matches">
             {t("optional-vouchers.noVouchersMatchThe")}
@@ -97,7 +96,6 @@ export default function OptionalVouchers() {
         ) : (
           <OptionalVouchersContent
             formatShortDate={formatShortDate}
-            getTypeBadgeVariant={getTypeBadgeVariant}
             grandTotal={shownTotal}
             handleEdit={handleEdit}
             orderedVouchers={shownVouchers}
@@ -112,57 +110,59 @@ export default function OptionalVouchers() {
     );
   return (
     <div className="flex flex-col gap-4 sm:p-4 md:p-6">
-      {/* ── Header ── */}
-      {renderOptionalVouchers(isLoading, isError, vouchers)}
+      <OptionalVouchersHeading />
 
-      {/* Shared ERP search, desktop filters and phone filter sheet. */}
-      <ErpListFilters
-        search={search}
-        onSearchChange={setSearch}
-        searchPlaceholder={t("optional-vouchers.searchVoucherNotes")}
-        searchTestId="input-search-vouchers"
-        mobileFilters
-        filterLabel={t("optional-vouchers.optionalVoucherFilters")}
-        activeFilterCount={[typeFilter !== "all", !!startDate, !!endDate].filter(Boolean).length}
-        onResetFilters={clearFilters}
-        data-testid="optional-voucher"
-        filters={
-          <>
-            <Select value={typeFilter} onValueChange={setTypeFilter}>
-              <SelectTrigger
-                className="w-40"
-                data-testid="select-voucher-type"
-                aria-label={t("optional-vouchers.voucherType")}
-              >
-                <SelectValue placeholder={t("optional-vouchers.allTypes")} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">{t("optional-vouchers.allTypes")}</SelectItem>
-                {voucherTypes.map((type) => (
-                  <SelectItem key={type} value={type}>
-                    {type}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <ReportPeriodFilter
-              value={{ fromDate: startDate, toDate: endDate, preset: startDate || endDate ? "custom" : "all_time" }}
-              onChange={(v) => {
-                setStartDate(v.fromDate);
-                setEndDate(v.toDate);
-              }}
-              data-testid="optional-voucher-period"
-            />
-          </>
-        }
-        actions={hasFilters ? renderClearFiltersButton(clearFilters) : undefined}
-      />
+      {!isLoading && !isError && vouchers.length > 0 && (
+        <OptionalVoucherFigures vouchers={vouchers} grandTotal={grandTotal} formatShortDate={formatShortDate} />
+      )}
 
-      {/* ── Stats pill bar ── */}
-      {!isLoading && !isError && vouchers.length > 0 && <DraftsSummary vouchers={vouchers} grandTotal={grandTotal} />}
-      {/* ── States ── */}
-      {renderOptionalVouchersContent()}
+      <section className={cn(SURFACE_CLASS, "space-y-3 py-4")}>
+        <div className="px-4">
+          <ErpListFilters
+            search={search}
+            onSearchChange={setSearch}
+            searchPlaceholder={t("optional-vouchers.searchVoucherNotes")}
+            searchTestId="input-search-vouchers"
+            mobileFilters
+            filterLabel={t("optional-vouchers.optionalVoucherFilters")}
+            activeFilterCount={[typeFilter !== "all", !!startDate, !!endDate].filter(Boolean).length}
+            onResetFilters={clearFilters}
+            data-testid="optional-voucher"
+            filters={
+              <>
+                <Select value={typeFilter} onValueChange={setTypeFilter}>
+                  <SelectTrigger
+                    className="w-40"
+                    data-testid="select-voucher-type"
+                    aria-label={t("optional-vouchers.voucherType")}
+                  >
+                    <SelectValue placeholder={t("optional-vouchers.allTypes")} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">{t("optional-vouchers.allTypes")}</SelectItem>
+                    {voucherTypes.map((type) => (
+                      <SelectItem key={type} value={type}>
+                        {type}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <ReportPeriodFilter
+                  value={{ fromDate: startDate, toDate: endDate, preset: startDate || endDate ? "custom" : "all_time" }}
+                  onChange={(v) => {
+                    setStartDate(v.fromDate);
+                    setEndDate(v.toDate);
+                  }}
+                  data-testid="optional-voucher-period"
+                />
+              </>
+            }
+            actions={hasFilters ? renderClearFiltersButton(clearFilters) : undefined}
+          />
+        </div>
 
+        {renderOptionalVouchersContent()}
+      </section>
       <OptionalVoucherDetailsDialog
         voucher={viewVoucher}
         open={viewVoucher !== null}
@@ -174,7 +174,6 @@ export default function OptionalVouchers() {
           handleEdit(voucher);
         }}
       />
-
       <ErpConfirmDialog
         open={finalizeVoucherId !== null}
         onOpenChange={(open) => !open && setFinalizeVoucherId(null)}
@@ -186,7 +185,6 @@ export default function OptionalVouchers() {
           if (finalizeVoucherId) finalizeMutation.mutate(finalizeVoucherId);
         }}
       />
-
       <ErpConfirmDialog
         open={deleteVoucherId !== null}
         onOpenChange={(open) => !open && setDeleteVoucherId(null)}
@@ -203,44 +201,11 @@ export default function OptionalVouchers() {
   );
 }
 
-function DraftsSummary({ vouchers, grandTotal }: { vouchers: Voucher[]; grandTotal: number }) {
-  const { t } = useModuleTranslation(optionalVouchersCatalog);
+function OptionalVouchersHeading() {
   return (
-    <div className="flex flex-wrap gap-3">
-      <div className="rounded-lg border bg-muted/40 px-3 py-2 text-sm flex items-center gap-2">
-        <FileText className="h-4 w-4 text-muted-foreground" />
-        <span className="text-muted-foreground">{t("optional-vouchers.drafts")}</span>
-        <span className="font-semibold">{vouchers.length}</span>
-      </div>
-      <div className="rounded-lg border bg-muted/40 px-3 py-2 text-sm flex items-center gap-2">
-        <span className="text-muted-foreground">{t("optional-vouchers.grandTotal")}</span>
-        <span className="font-semibold" data-testid="text-optional-grand-total">
-          {formatNumber(grandTotal, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
-        </span>
-      </div>
-    </div>
-  );
-}
-
-function renderOptionalVouchers(
-  isLoading: boolean,
-  isError: boolean,
-  vouchers: ReturnType<typeof useOptionalVouchersState>["vouchers"]
-) {
-  return (
-    <PageHeader
+    <QuietPageHeader
       title={optionalVouchersText("optional-vouchers.optionalVouchers")}
       subtitle={optionalVouchersText("optional-vouchers.draftVouchersPendingEdit")}
-      icon={<FileText className="h-5 w-5" />}
-      meta={
-        !isLoading &&
-        !isError &&
-        vouchers.length > 0 && (
-          <Badge variant="secondary" className="text-xs sm:text-sm px-2 py-0.5" data-testid="text-voucher-count">
-            <OptionalVouchersMessage k="optional-vouchers.drafts2" params={{ count: vouchers.length }} />
-          </Badge>
-        )
-      }
     />
   );
 }

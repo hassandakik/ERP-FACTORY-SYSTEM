@@ -73,7 +73,6 @@
   "supplierprofitcheck.itemSAddedTo": "أُضيف {count} صنف إلى التحليل{value}",
   "supplierprofitcheck.itemSAreCost": "{losingCount} صنف يباع بخسارة. راجعها قبل التأكيد.",
   "supplierprofitcheck.itemsImported": "تم استيراد الأصناف",
-  "supplierprofitcheck.itemsLabel": "الأصناف",
   "supplierprofitcheck.itemSource": "مصدر الصنف",
   "supplierprofitcheck.itemsSelected": "الأصناف المحددة",
   "supplierprofitcheck.landingCharges": "رسوم الوصول",
@@ -155,7 +154,6 @@
   "supplierprofitcheck.totalBales": "إجمالي البالات",
   "supplierprofitcheck.totalExtra": "إجمالي الإضافي",
   "supplierprofitcheck.totalLandingCost": "إجمالي تكلفة الوصول",
-  "supplierprofitcheck.totalQty": "إجمالي الكمية",
   "supplierprofitcheck.totalQuantity": "إجمالي الكمية",
   "supplierprofitcheck.transportation": "النقل",
   "supplierprofitcheck.unresolved": "غير محلول",
@@ -164,5 +162,8 @@
   "supplierprofitcheck.statusCount": "{count} حالات",
   "supplierprofitcheck.allStatuses": "كل الحالات",
   "supplierprofitcheck.costPrice": "سعر التكلفة",
-  "supplierprofitcheck.profit": "الربح"
+  "supplierprofitcheck.profit": "الربح",
+  "supplierprofitcheck.balesToOrder": "البالات المطلوبة",
+  "supplierprofitcheck.landingCostTotal": "تكلفة الوصول",
+  "supplierprofitcheck.expectedProfit": "الربح المتوقع"
 }

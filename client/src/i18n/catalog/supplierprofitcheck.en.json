@@ -73,7 +73,6 @@
   "supplierprofitcheck.itemSAddedTo": "{count} item(s) added to the analysis{value}",
   "supplierprofitcheck.itemSAreCost": "{losingCount} item(s) are cost-losing. Review before confirming.",
   "supplierprofitcheck.itemsImported": "Items imported",
-  "supplierprofitcheck.itemsLabel": "Items",
   "supplierprofitcheck.itemSource": "Item Source",
   "supplierprofitcheck.itemsSelected": "Items Selected",
   "supplierprofitcheck.landingCharges": "Landing Charges",
@@ -155,7 +154,6 @@
   "supplierprofitcheck.totalBales": "Total Bales",
   "supplierprofitcheck.totalExtra": "Total Extra",
   "supplierprofitcheck.totalLandingCost": "Total Landing Cost",
-  "supplierprofitcheck.totalQty": "Total Qty",
   "supplierprofitcheck.totalQuantity": "Total Quantity",
   "supplierprofitcheck.transportation": "Transportation",
   "supplierprofitcheck.unresolved": "Unresolved",
@@ -164,5 +162,8 @@
   "supplierprofitcheck.statusCount": "{count} statuses",
   "supplierprofitcheck.allStatuses": "All Statuses",
   "supplierprofitcheck.costPrice": "Cost Price",
-  "supplierprofitcheck.profit": "Profit"
+  "supplierprofitcheck.profit": "Profit",
+  "supplierprofitcheck.balesToOrder": "Bales to order",
+  "supplierprofitcheck.landingCostTotal": "Landing cost",
+  "supplierprofitcheck.expectedProfit": "Expected profit"
 }

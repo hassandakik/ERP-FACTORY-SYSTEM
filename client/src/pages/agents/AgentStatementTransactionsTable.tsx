@@ -2,6 +2,7 @@
 import { agentStatementColumns, agentStatementLines, agentStatementRowProps } from "./agentStatementLines";
 import type { Account } from "@/pages/agents/agentStatementMath";
 import type { GroupedVoucher } from "@/pages/agents/agentStatementMath";
+import { BLUE_HEAD_CLASS } from "@/components/pageLook";
 import { DataTable } from "@/components/ui/data-table";
 
 export function AgentStatementTransactionsTable({
@@ -47,12 +48,13 @@ export function AgentStatementTransactionsTable({
     closing: { debit: periodDebit, credit: periodCredit, balance: Math.abs(closingBalance), side: closingSide },
   });
   return (
-    <div className="overflow-hidden rounded-2xl border border-border bg-white shadow-sm dark:bg-card print:rounded-none print:border-0 print:shadow-none">
+    <div className="overflow-hidden rounded-2xl border border-border bg-card print:rounded-none print:border-0">
       <DataTable
         rows={agentStatementLines(vouchersWithBalance, noMatches)}
         rowKey={(line) => (line.kind === "voucher" ? line.voucher.voucherId : line.kind)}
         rowProps={(line) => agentStatementRowProps(line, shownIds)}
         columns={columns}
+        className={BLUE_HEAD_CLASS}
       />
     </div>
   );

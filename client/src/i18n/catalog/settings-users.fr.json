@@ -468,5 +468,17 @@
   "settings-users.jnahTemporarySwitchCompany": "Impossible de vérifier vos rôles réels. Réessayez sans modifier les affectations.",
   "settings-users.jnahTemporaryRestoreBlocked": "Votre affectation Developer d'origine ne peut pas être restaurée en toute sécurité. Aucun rôle temporaire ne peut être ajouté ou supprimé. Contactez l'administrateur du compte.",
   "settings-users.jnahTemporaryTitle": "Mes affiliations temporaires pour la correction Jnah",
-  "settings-users.jnahTemporaryUnverified": "Impossible de vérifier votre rôle ou votre société."
+  "settings-users.jnahTemporaryUnverified": "Impossible de vérifier votre rôle ou votre société.",
+  "settings-users.usersCount": "Utilisateurs",
+  "settings-users.onlineNow": "En ligne",
+  "settings-users.typesInUse": "Types d’utilisateurs utilisés",
+  "settings-users.searchUsers": "Rechercher des utilisateurs",
+  "settings-users.allRoles": "Tous les rôles",
+  "settings-users.userColumn": "Utilisateur",
+  "settings-users.roleColumn": "Rôle",
+  "settings-users.accessColumn": "Accès",
+  "settings-users.statusColumn": "Statut",
+  "settings-users.online": "En ligne",
+  "settings-users.noUserMatches": "Aucun utilisateur ne correspond",
+  "settings-users.openUser": "Ouvrir {name}"
 }

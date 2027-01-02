@@ -42,5 +42,10 @@
   "item-replacement.selectedSaleLines_one": "{count} ligne de vente",
   "item-replacement.selectedSaleLines_other": "{count} lignes de vente",
   "item-replacement.affectedSales_one": "{lines} sur {count} vente en caisse. Les prix de vente d’origine restent inchangés.",
-  "item-replacement.affectedSales_other": "{lines} sur {count} ventes en caisse. Les prix de vente d’origine restent inchangés."
+  "item-replacement.affectedSales_other": "{lines} sur {count} ventes en caisse. Les prix de vente d’origine restent inchangés.",
+  "item-replacement.matchingSalesCount": "Ventes correspondantes",
+  "item-replacement.balesSold": "Balles vendues",
+  "item-replacement.toReplace": "À remplacer",
+  "item-replacement.onSales_one": "sur {count} vente",
+  "item-replacement.onSales_other": "sur {count} ventes"
 }

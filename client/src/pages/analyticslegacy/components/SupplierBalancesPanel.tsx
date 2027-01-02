@@ -1,5 +1,6 @@
+import { SURFACE_CLASS } from "@/components/pageLook";
+import { cn } from "@/lib/utils";
 import { DataTable } from "@/components/ui/data-table";
-import { Truck } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
@@ -63,17 +64,15 @@ export function SupplierBalancesPanel({ analytics }: { analytics: AnalyticsLegac
             data-testid="button-export-analytics-suppliers"
           />
           <div className="text-end">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-              {t("analytics.netLedgerBalance")}
-            </p>
-            <p className={`text-2xl font-bold font-mono tabular-nums ${balanceColor(total)}`}>{ledgerAmount(total)}</p>
+            <p className="text-xs text-muted-foreground">{t("analytics.netLedgerBalance")}</p>
+            <p className={`text-lg font-semibold tabular-nums ${balanceColor(total)}`}>{ledgerAmount(total)}</p>
           </div>
         </div>
       )}
     </div>
   );
   return (
-    <Card>
+    <Card className={cn(SURFACE_CLASS, "border-0")}>
       <CardContent className="p-6">
         {renderRowsExportMenu()}
         {!isError && <ZeroBalanceNotice count={zeroCount} shown={showZero} onToggle={toggleZero} />}
@@ -101,11 +100,8 @@ function SupplierBalancesSection() {
   const { t } = useModuleTranslation(analyticsCatalog);
   return (
     <div className="flex items-center gap-3">
-      <div className="flex h-8 w-8 items-center justify-center rounded-md bg-primary/10 text-primary">
-        <Truck className="h-4 w-4" />
-      </div>
       <div>
-        <h4 className="font-semibold text-base">{t("analytics.supplierBalances")}</h4>
+        <h4 className="text-sm font-semibold">{t("analytics.supplierBalances")}</h4>
         <p className="text-sm text-muted-foreground">{t("analytics.currentPosted")}</p>
       </div>
     </div>
@@ -142,16 +138,16 @@ function SupplierBalancesTable({
             id: "ledgerBalanceUsd",
             header: t("analytics.ledgerBalanceUsd"),
             align: "end",
-            className: (row) => `font-mono tabular-nums ${balanceColor(row.balance)}`,
+            className: (row) => `font-semibold tabular-nums ${balanceColor(row.balance)}`,
             cell: (row) => ledgerAmount(row.balance),
             footer: ledgerAmount(total),
-            footerClassName: `font-bold font-mono ${balanceColor(total)}`,
+            footerClassName: `font-bold ${balanceColor(total)}`,
           },
           factory && {
             id: "statementUsd",
             header: t("analytics.statementUsd"),
             align: "end",
-            className: (row) => `font-mono tabular-nums ${balanceColor(row.statementBalance)}`,
+            className: (row) => `font-semibold tabular-nums ${balanceColor(row.statementBalance)}`,
             cell: (row) =>
               row.statementBalance === null ? t("analytics.unavailable") : usd.format(-row.statementBalance || 0),
           },

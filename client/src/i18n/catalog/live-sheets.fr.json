@@ -33,5 +33,6 @@
   "live-sheets.thisWillRemoveFrom": "{name} sera retiré du système. La feuille Google elle-même n’est pas affectée.",
   "live-sheets.tryAgain": "Réessayer",
   "live-sheets.updated": "Mis à jour",
-  "live-sheets.whatIsThisSheet": "À quoi sert cette feuille ?"
+  "live-sheets.whatIsThisSheet": "À quoi sert cette feuille ?",
+  "live-sheets.active": "En service"
 }

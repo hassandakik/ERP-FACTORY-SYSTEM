@@ -1,6 +1,5 @@
 // Extracted from ./EmployeesTab.tsx
 import { avatarColor as avatarColorOf, initials as initialsOf } from "@/lib/avatars";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -11,7 +10,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ChevronDown, TrendingUp, DollarSign, TrendingDown, Pencil, Trash2 } from "lucide-react";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
-import { NativeSalaryDisplay } from "./NativeSalaryDisplay";
+import { EMPLOYEE_GRID, EmployeeFigures, EmployeesTotalsRow } from "./EmployeeFigures";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import type { EmployeeActions, EmployeesTabProps } from "./EmployeesTabTypes";
 import type { PayrollEmployee } from "./payrollContracts";
@@ -34,12 +33,16 @@ function EmployeeActionsTrigger({ employee }: { employee: PayrollEmployee }) {
 function EmployeesTableHeading() {
   const { t } = useModuleTranslation(payrollCatalog);
   return (
-    <div className="hidden grid-cols-[minmax(260px,1.5fr)_130px_150px_140px_140px_150px] items-center gap-3 border-b bg-muted/25 px-5 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground sm:grid">
+    <div
+      className={`hidden items-center gap-3 bg-primary px-5 py-2.5 text-xs font-medium text-primary-foreground sm:grid ${EMPLOYEE_GRID}`}
+    >
       <div>{t("payroll.employee2")}</div>
-      <div>{t("payroll.salary")}</div>
-      <div>{t("payroll.balance")}</div>
-      <div>{t("payroll.deposits")}</div>
-      <div>{t("payroll.withdrawals")}</div>
+      <div>{t("payroll.department")}</div>
+      <div className="text-end">{t("payroll.salary")}</div>
+      <div className="text-end">{t("payroll.deposits")}</div>
+      <div className="text-end">{t("payroll.withdrawals")}</div>
+      <div className="text-end">{t("payroll.balance")}</div>
+      <div>{t("payroll.status")}</div>
       <div className="text-end">{t("payroll.actions")}</div>
     </div>
   );
@@ -60,81 +63,35 @@ export function EmployeesTabContent({
   const { t } = useModuleTranslation(payrollCatalog);
   return (
     <div className="overflow-x-auto" data-testid="employee-list">
-      <div className="sm:min-w-[980px]">
+      <div className="sm:min-w-[1034px]">
         <EmployeesTableHeading />
 
         {filteredEmployeeStaff.map((employee) => {
-          const balance = parseFloat(employee.calculatedBalance || "0");
           const initials = initialsOf(`${employee.firstName} ${employee.lastName}`);
           const avatarColor = avatarColorOf(`${employee.firstName}${employee.lastName}`);
 
           return (
             <div
               key={employee.id}
-              className="grid grid-cols-2 items-center gap-3 border-b px-4 py-3.5 transition-colors last:border-b-0 hover:bg-muted/25 sm:grid-cols-[minmax(260px,1.5fr)_130px_150px_140px_140px_150px] sm:px-5"
+              className={`grid grid-cols-2 items-center gap-3 border-b px-4 py-3 transition-colors last:border-b-0 hover:bg-muted/25 sm:px-5 ${EMPLOYEE_GRID}`}
               data-testid={`card-employee-${employee.id}`}
             >
               <div className="col-span-2 flex min-w-0 items-center gap-3 sm:col-span-1">
-                <Avatar className="h-10 w-10 shrink-0 border">
-                  <AvatarFallback className={`text-sm font-bold ${avatarColor}`}>{initials}</AvatarFallback>
+                <Avatar className="h-9 w-9 shrink-0">
+                  <AvatarFallback className={`text-xs font-bold ${avatarColor}`}>{initials}</AvatarFallback>
                 </Avatar>
                 <div className="min-w-0">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <button
-                      onClick={() => actions.openStatement(employee)}
-                      className="truncate text-start font-semibold hover:underline"
-                      data-testid={`link-employee-statement-${employee.id}`}
-                    >
-                      {employee.firstName} {employee.lastName}
-                    </button>
-                    <Badge variant={employee.active ? "outline" : "secondary"} className="shrink-0 text-[11px]">
-                      {employee.active ? t("payroll.active") : t("payroll.inactive")}
-                    </Badge>
-                  </div>
-                  <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                    {[employee.code, employee.department].filter(Boolean).join(" · ") || t("payroll.noDepartment")}
-                  </p>
+                  <button
+                    onClick={() => actions.openStatement(employee)}
+                    className="block max-w-full truncate text-start font-semibold hover:underline"
+                    data-testid={`link-employee-statement-${employee.id}`}
+                  >
+                    {employee.firstName} {employee.lastName}
+                  </button>
+                  {employee.code && <p className="mt-0.5 truncate text-xs text-muted-foreground">{employee.code}</p>}
                 </div>
               </div>
-
-              <div>
-                <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground sm:hidden">
-                  {t("payroll.salary")}
-                </p>
-                <p className="font-mono text-sm font-medium">
-                  {employee.monthlySalaryZmw != null ? (
-                    <NativeSalaryDisplay employee={employee} />
-                  ) : (
-                    formatAmount(parseFloat(employee.monthlySalary || "0"))
-                  )}
-                </p>
-              </div>
-              <div>
-                <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground sm:hidden">
-                  {t("payroll.balance")}
-                </p>
-                <p
-                  className={`font-mono text-sm font-semibold ${balance >= 0 ? "text-success-soft-foreground" : "text-destructive"}`}
-                >
-                  {formatAmount(balance)}
-                </p>
-              </div>
-              <div>
-                <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground sm:hidden">
-                  {t("payroll.deposits")}
-                </p>
-                <p className="font-mono text-sm text-muted-foreground">
-                  {formatAmount(parseFloat(employee.totalDeposits || "0"))}
-                </p>
-              </div>
-              <div>
-                <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground sm:hidden">
-                  {t("payroll.withdrawals")}
-                </p>
-                <p className="font-mono text-sm text-muted-foreground">
-                  {formatAmount(parseFloat(employee.totalWithdrawals || "0"))}
-                </p>
-              </div>
+              <EmployeeFigures employee={employee} formatAmount={formatAmount} />
 
               <div className="col-span-2 flex items-center justify-end gap-1 max-sm:border-t max-sm:pt-2 sm:col-span-1">
                 {canChangeExistingRecords && (
@@ -208,6 +165,7 @@ export function EmployeesTabContent({
             </div>
           );
         })}
+        <EmployeesTotalsRow employees={filteredEmployeeStaff} formatAmount={formatAmount} />
       </div>
     </div>
   );

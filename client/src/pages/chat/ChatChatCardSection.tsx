@@ -7,6 +7,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useChatState } from "./ChatUseChatState";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
+import { avatarColor } from "@/lib/avatars";
+import { cn } from "@/lib/utils";
 import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { chatCatalog } from "@/i18n/catalog/chat";
@@ -77,7 +79,9 @@ export function ChatCardSection({
     <div className="p-3 border-b flex items-center gap-3">
       <div className="relative shrink-0">
         <Avatar className="h-8 w-8">
-          <AvatarFallback className="text-xs">{selectedUser ? getInitials(selectedUser.username) : "?"}</AvatarFallback>
+          <AvatarFallback className={cn("text-xs font-semibold", avatarColor(selectedUser?.username ?? ""))}>
+            {selectedUser ? getInitials(selectedUser.username) : "?"}
+          </AvatarFallback>
         </Avatar>
         {selectedUser?.isOnline && (
           <span className="absolute bottom-0 end-0 h-2.5 w-2.5 rounded-full bg-success border-2 border-background" />
@@ -106,16 +110,14 @@ export function ChatCardSection({
     </div>
   );
   return (
-    <Card className="flex-1 flex flex-col max-md:min-h-0 max-md:w-full max-md:min-w-0 max-md:overflow-hidden">
+    <Card className="flex flex-1 flex-col overflow-hidden rounded-2xl max-md:min-h-0 max-md:w-full max-md:min-w-0">
       {!selectedUserId ? (
         <CardContent className="flex-1 flex items-center justify-center">
           <SelectConversationSection />
         </CardContent>
       ) : (
         <>
-          {/* Header */}
           {renderAvatarFallback()}
-          {/* Messages area */}
           <div className="flex-1 overflow-y-auto p-4 space-y-3">
             {messages.length === 0 ? (
               <EmptyThread load={messagesLoad} />
@@ -159,7 +161,7 @@ export function ChatCardSection({
                     data-testid={`message-${msg.id}`}
                   >
                     <div
-                      className={`max-w-[70%] rounded-lg px-3 py-2 ${
+                      className={`max-w-[70%] rounded-xl px-3 py-2 ${
                         isMine ? "bg-primary text-primary-foreground" : "bg-muted"
                       }`}
                     >
@@ -228,7 +230,7 @@ export function ChatCardSection({
                 </Button>
               </div>
             )}
-            <div className="flex items-center gap-2">
+            <div className="flex flex-nowrap items-center gap-2">
               <input
                 ref={fileInputRef}
                 type="file"

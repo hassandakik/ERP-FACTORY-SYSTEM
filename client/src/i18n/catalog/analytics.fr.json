@@ -28,7 +28,6 @@
   "analytics.company": "Société",
   "analytics.companyUsesDifferent": "Cette société utilise une autre base de comptabilisation des stocks. Utilisez le bilan pour la position nette.",
   "analytics.component": "Composant",
-  "analytics.comprehensiveFinancialAnalysis": "Analyse et rapports financiers complets",
   "analytics.container": "N° de conteneur",
   "analytics.containerColumnFilters": "Filtres des colonnes des conteneurs",
   "analytics.containerCost": "Conteneur {containerNumber} — détail des coûts",
@@ -110,7 +109,6 @@
   "analytics.loadingLabel": "Chargement",
   "analytics.loadingSaleDetails": "Chargement des détails de la vente…",
   "analytics.loansAndBanks": "Prêts et banques",
-  "analytics.loansBankAccounts": "Prêts et comptes bancaires",
   "analytics.loansBanks": "Prêts / Banques",
   "analytics.location": "Emplacement",
   "analytics.month": "Ce mois-ci",
@@ -230,5 +228,12 @@
   "analytics.viewDetails": "Voir les détails",
   "analytics.walkCash": "Client de passage / Comptant",
   "analytics.walkInCash": "Client de passage / Comptant",
-  "analytics.year": "Cette année"
+  "analytics.year": "Cette année",
+  "analytics.balancesExpensesSales": "Vos soldes, dépenses et ventes",
+  "analytics.cashAndBanks": "Caisse et banques",
+  "analytics.whereAssetsAre": "Où se trouvent vos actifs",
+  "analytics.largestLiabilities": "Vos plus grands passifs",
+  "analytics.whereCashIs": "Où se trouve votre argent",
+  "analytics.loansAndBanksLargest": "Vos plus grands prêts et soldes bancaires",
+  "analytics.share": "Part"
 }

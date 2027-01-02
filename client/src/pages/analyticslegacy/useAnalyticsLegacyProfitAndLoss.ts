@@ -11,7 +11,7 @@ import { analyticsText } from "@/i18n/catalog/analytics";
 
 export function useAnalyticsLegacyProfitAndLoss(filters: ReturnType<typeof useAnalyticsLegacySalesData>) {
   const { accounts, appMode, plEndDate, plStartDate, selectedCompany } = filters;
-  const { showingExpensePeriod, ...reports } = useAnalyticsLegacyStockAndContainers(filters);
+  const reports = useAnalyticsLegacyStockAndContainers(filters);
   const {
     data: rawPeriodExpenses,
     isLoading: loadingPeriodExpenses,
@@ -40,7 +40,7 @@ export function useAnalyticsLegacyProfitAndLoss(filters: ReturnType<typeof useAn
         indirect: (await indirectResponse.json()) as ExpensePeriodBreakdown,
       };
     },
-    enabled: !!selectedCompany && showingExpensePeriod,
+    enabled: !!selectedCompany,
     staleTime: 0,
     refetchOnMount: "always",
     refetchOnWindowFocus: true,

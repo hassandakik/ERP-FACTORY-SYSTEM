@@ -12,8 +12,6 @@
   "voucher-lists.closingRate": "Prix de clôture",
   "voucher-lists.closingValue": "Valeur de clôture",
   "voucher-lists.credit": "Crédit",
-  "voucher-lists.currentBalance": "Solde actuel :",
-  "voucher-lists.currentTotal": "Total actuel :",
   "voucher-lists.date": "Date",
   "voucher-lists.date2": "Date :",
   "voucher-lists.debit": "Débit",
@@ -32,7 +30,6 @@
   "voucher-lists.inwardRate": "Prix entrée",
   "voucher-lists.inwards": "Entrées",
   "voucher-lists.inwardValue": "Valeur entrée",
-  "voucher-lists.ledger": "Grand livre : {name}",
   "voucher-lists.ledger2": "Grand livre",
   "voucher-lists.ledgerEntries": "Écritures du grand livre",
   "voucher-lists.ledgerVouchers": "Pièces du grand livre",
@@ -50,7 +47,6 @@
   "voucher-lists.noVouchersMatchThe": "Aucune pièce ne correspond aux filtres de colonnes",
   "voucher-lists.of": "sur {count}",
   "voucher-lists.openingBalance": "Solde d’ouverture",
-  "voucher-lists.openingBalance2": "Solde d’ouverture :",
   "voucher-lists.outwardQty": "Qté sortie",
   "voucher-lists.outwardRate": "Prix sortie",
   "voucher-lists.outwards": "Sorties",
@@ -70,7 +66,6 @@
   "voucher-lists.supplierInvoiceNo": "N° de facture fournisseur :",
   "voucher-lists.theServerDidNot": "Le serveur n’a pas renvoyé la période complète du grand livre pour ce compte.",
   "voucher-lists.thisMonthOnly": "Ce mois uniquement",
-  "voucher-lists.to": "{startDate} au {endDate}",
   "voucher-lists.tooManySelectedValues": "Trop de valeurs sélectionnées.",
   "voucher-lists.total": "Total",
   "voucher-lists.totalIn": "Total entrées",
@@ -86,5 +81,9 @@
   "voucher-lists.voucherItems": "Articles de la pièce",
   "voucher-lists.vouchers": "Pièces de {name}",
   "voucher-lists.voucherS": "{count}{value} pièce(s)",
-  "voucher-lists.vouchers2": "Pièces de {name} {name2}"
+  "voucher-lists.vouchers2": "Pièces de {name} {name2}",
+  "voucher-lists.searchParticulars": "Rechercher dans le libellé",
+  "voucher-lists.opening": "Ouverture",
+  "voucher-lists.thisPeriod": "cette période",
+  "voucher-lists.accountStatement": "Relevé de compte"
 }

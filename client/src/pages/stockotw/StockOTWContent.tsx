@@ -1,9 +1,14 @@
+import type { GroupedStockItem } from "../../lib/stockOtwWirePayload";
+import type { Currency } from "../../contexts/CurrencyContextValueProvider";
 // Extracted from ./StockOTW.tsx to keep that module under the source-size cap.
 import { ErrorState, LoadingState } from "@/components/ui/page-state";
 import { Button } from "@/components/ui/button";
 import { ExportButton } from "@/components/export/ReportExportMenu";
-import { Layers, Package, Ship } from "lucide-react";
-import { PageHeader } from "@/components/PageHeader";
+import { DollarSign, Layers, Package, Ship } from "lucide-react";
+import { QuietPageHeader } from "@/components/QuietPageHeader";
+import { StatCard } from "@/components/StatCard";
+import { BLUE_HEAD_CLASS, SURFACE_CLASS } from "@/components/pageLook";
+import { cn } from "@/lib/utils";
 import CombinedInventory from "@/pages/stockotw/CombinedInventory";
 import { useStockOTWContentState } from "./useStockOTWContentState";
 import { StockOTWContentSection } from "./StockOTWContentSection";
@@ -72,8 +77,8 @@ export function StockOTWContent(props: { showCombined: boolean; onToggleCombined
   }
 
   return (
-    <div className="space-y-4 sm:space-y-6">
-      <PageHeader title={t("stockotw.stockOnTheWay")} subtitle={t("stockotw.allStockItemsFrom")}>
+    <div className="space-y-4">
+      <QuietPageHeader title={t("stockotw.stockOnTheWay")} subtitle={t("stockotw.allStockItemsFrom")}>
         <ExportButton
           size="sm"
           onClick={voidAsync(exportToExcel)}
@@ -82,7 +87,7 @@ export function StockOTWContent(props: { showCombined: boolean; onToggleCombined
           data-testid="button-export-excel"
         />
         {renderCombinedViewToggle(onToggleCombined)}
-      </PageHeader>
+      </QuietPageHeader>
 
       {isLoading && <LoadingState title={t("stockotw.loadingStockOnThe")} />}
       {hasErrors && (
@@ -104,65 +109,39 @@ export function StockOTWContent(props: { showCombined: boolean; onToggleCombined
 
       {/* Stats bar */}
       {hasLoadedSources && otwContainerCount > 0 && (
-        <div className="flex flex-wrap gap-3">
-          <ContainersOtwSection otwContainerCount={otwContainerCount} />
-          <div className="flex items-center gap-2 bg-muted/60 rounded-lg px-3 py-2">
-            <Package className="h-4 w-4 text-muted-foreground" />
-            <span className="text-sm font-semibold" data-testid="text-total-items">
-              {groupedItems.length}
-            </span>
-            <span className="text-xs text-muted-foreground">{t("stockotw.uniqueItems")}</span>
-          </div>
-          <div className="flex items-center gap-2 bg-muted/60 rounded-lg px-3 py-2">
-            <span className="text-sm font-semibold font-mono" data-testid="text-total-quantity">
-              {Math.round(groupedItems.reduce((s, i) => s + i.totalQuantity, 0)).toLocaleString()}
-            </span>
-            <span className="text-xs text-muted-foreground">{t("stockotw.totalQty")}</span>
-          </div>
-          {columnCostFieldsAllowed && (
-            <div className="flex items-center gap-2 bg-primary/10 rounded-lg px-3 py-2">
-              <span className="text-sm font-semibold font-mono text-primary" data-testid="text-summary-value">
-                {formatAmount(containerGrandTotal)}
-              </span>
-              <span className="text-xs text-muted-foreground">{t("stockotw.totalValue")}</span>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Inline filter row */}
-      {stockItems.length > 0 && (
-        <StockOTWContentSection
-          categoryOptions={categoryOptions}
-          clearFilters={clearFilters}
-          gradeOptions={gradeOptions}
-          hasActiveFilters={hasActiveFilters}
-          searchTerm={searchTerm}
-          selectedCategory={selectedCategory}
-          selectedGrade={selectedGrade}
-          selectedSupplier={selectedSupplier}
-          setSearchTerm={setSearchTerm}
-          setSelectedCategory={setSelectedCategory}
-          setSelectedGrade={setSelectedGrade}
-          setSelectedSupplier={setSelectedSupplier}
-          supplierOptions={supplierOptions}
+        <StockOtwFigures
+          groupedItems={groupedItems}
+          columnCostFieldsAllowed={columnCostFieldsAllowed}
+          formatAmount={formatAmount}
+          containerGrandTotal={containerGrandTotal}
+          otwContainerCount={otwContainerCount}
         />
       )}
 
-      <StockOtwResults state={state} />
-    </div>
-  );
-}
+      <section className={cn(SURFACE_CLASS, BLUE_HEAD_CLASS)}>
+        {/* Inline filter row */}
+        {stockItems.length > 0 && (
+          <div className="p-4">
+            <StockOTWContentSection
+              categoryOptions={categoryOptions}
+              clearFilters={clearFilters}
+              gradeOptions={gradeOptions}
+              hasActiveFilters={hasActiveFilters}
+              searchTerm={searchTerm}
+              selectedCategory={selectedCategory}
+              selectedGrade={selectedGrade}
+              selectedSupplier={selectedSupplier}
+              setSearchTerm={setSearchTerm}
+              setSelectedCategory={setSelectedCategory}
+              setSelectedGrade={setSelectedGrade}
+              setSelectedSupplier={setSelectedSupplier}
+              supplierOptions={supplierOptions}
+            />
+          </div>
+        )}
 
-function ContainersOtwSection({ otwContainerCount }: { otwContainerCount: number }) {
-  const { t } = useModuleTranslation(stockotwCatalog);
-  return (
-    <div className="flex items-center gap-2 bg-brand/10 rounded-lg px-3 py-2">
-      <Ship className="h-4 w-4 text-brand-soft-foreground" />
-      <span className="text-sm font-semibold text-brand-soft-foreground" data-testid="text-containers-count">
-        {otwContainerCount}
-      </span>
-      <span className="text-xs text-muted-foreground">{t("stockotw.containersOtw")}</span>
+        <StockOtwResults state={state} />
+      </section>
     </div>
   );
 }
@@ -179,5 +158,58 @@ function renderCombinedViewToggle(onToggleCombined: () => void) {
       <Layers className="h-4 w-4" />
       <StockotwMessage k="stockotw.combined" />
     </Button>
+  );
+}
+
+function StockOtwFigures({
+  groupedItems,
+  columnCostFieldsAllowed,
+  formatAmount,
+  containerGrandTotal,
+  otwContainerCount,
+}: {
+  groupedItems: GroupedStockItem[];
+  columnCostFieldsAllowed: boolean;
+  formatAmount: (amount: number | string | null | undefined, currency?: Currency) => string;
+  containerGrandTotal: number;
+  otwContainerCount: number;
+}) {
+  const { t } = useModuleTranslation(stockotwCatalog);
+  return (
+    <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+      <StatCard
+        filled
+        icon={Layers}
+        title={t("stockotw.uniqueItems")}
+        value={<span data-testid="text-total-items">{groupedItems.length}</span>}
+      />
+      <StatCard
+        filled
+        tone="info"
+        icon={Package}
+        title={t("stockotw.totalQty")}
+        value={
+          <span data-testid="text-total-quantity">
+            {Math.round(groupedItems.reduce((s, i) => s + i.totalQuantity, 0)).toLocaleString()}
+          </span>
+        }
+      />
+      {columnCostFieldsAllowed && (
+        <StatCard
+          filled
+          tone="success"
+          icon={DollarSign}
+          title={t("stockotw.totalValue")}
+          value={<span data-testid="text-summary-value">{formatAmount(containerGrandTotal)}</span>}
+        />
+      )}
+      <StatCard
+        filled
+        tone="warning"
+        icon={Ship}
+        title={t("stockotw.containersOtw")}
+        value={<span data-testid="text-containers-count">{otwContainerCount}</span>}
+      />
+    </div>
   );
 }

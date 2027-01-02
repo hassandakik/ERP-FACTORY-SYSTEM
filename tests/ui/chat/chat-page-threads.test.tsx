@@ -36,7 +36,7 @@ describe("conversation list", () => {
     ]);
     const row = async (name: string) => screen.findByRole("button", { name: new RegExp(name) });
     expect(await row("amina")).toHaveTextContent("Online");
-    expect(await row("bakari")).toHaveTextContent("3Last seen just now");
+    expect(await row("bakari")).toHaveTextContent("Last seen just now3");
     expect(await row("chipo")).toHaveTextContent("Last seen 25m ago");
     expect(await row("daudi")).toHaveTextContent(/Last seen today at 0?9:00/);
     expect(await row("esther")).toHaveTextContent(/Last seen yesterday at/);

@@ -137,12 +137,12 @@ export default function POS(props: { posUser?: AuthMe; editVoucherId?: string })
           onImportClick: () => session.navigate("/pos-import"),
           onShowStockReport: stockReport.open,
           exports: { ...exports, onTransaction: posTransactionExportAction(session, cart, currency) },
-          save,
           drafts: drafts.header,
+          locationName: location.active?.name,
         }}
         settings={{ sale, location, settlement }}
         goldenCoast={session.goldenCoast}
-        desktop={{ ...grid.desktop, inventoryLoading: inventory.loading, cart }}
+        desktop={{ ...grid.desktop, inventoryLoading: inventory.loading, cart, save, editing: !!editVoucherId }}
         mobile={{
           sale,
           location,

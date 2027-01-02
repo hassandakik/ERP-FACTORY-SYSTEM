@@ -28,7 +28,6 @@
   "analytics.company": "Company",
   "analytics.companyUsesDifferent": "This company uses a different inventory accounting basis. Use the balance sheet for Net Position.",
   "analytics.component": "Component",
-  "analytics.comprehensiveFinancialAnalysis": "Comprehensive financial analysis and reporting",
   "analytics.container": "Container #",
   "analytics.containerColumnFilters": "Container column filters",
   "analytics.containerCost": "Container {containerNumber} — cost breakdown",
@@ -110,7 +109,6 @@
   "analytics.loadingLabel": "Loading",
   "analytics.loadingSaleDetails": "Loading sale details…",
   "analytics.loansAndBanks": "Loans and Banks",
-  "analytics.loansBankAccounts": "Loans & Bank Accounts",
   "analytics.loansBanks": "Loans / Banks",
   "analytics.location": "Location",
   "analytics.month": "This Month",
@@ -230,5 +228,12 @@
   "analytics.viewDetails": "View Details",
   "analytics.walkCash": "Walk-in / Cash",
   "analytics.walkInCash": "Walk-in / Cash",
-  "analytics.year": "This Year"
+  "analytics.year": "This Year",
+  "analytics.balancesExpensesSales": "Your balances, expenses and sales",
+  "analytics.cashAndBanks": "Cash and banks",
+  "analytics.whereAssetsAre": "Where your assets are",
+  "analytics.largestLiabilities": "Your largest liabilities",
+  "analytics.whereCashIs": "Where your cash is",
+  "analytics.loansAndBanksLargest": "Your largest loans and bank balances",
+  "analytics.share": "Share"
 }

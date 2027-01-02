@@ -38,5 +38,8 @@
   "optional-vouchers.viewVoucherDetails": "Voir le détail de la pièce",
   "optional-vouchers.voucherDeleted": "Pièce supprimée",
   "optional-vouchers.voucherFinalized": "Pièce finalisée",
-  "optional-vouchers.voucherType": "Type de pièce"
+  "optional-vouchers.voucherType": "Type de pièce",
+  "optional-vouchers.oldestDraft": "Brouillon le plus ancien",
+  "optional-vouchers.daysOld_one": "{count} jour",
+  "optional-vouchers.daysOld_other": "{count} jours"
 }

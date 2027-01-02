@@ -46,6 +46,12 @@ function AmountButton({
   );
 }
 
+/** Losses in red everywhere; profit in green in its own section. */
+function amountTone(section: ShownSection, amount: string | null) {
+  if (isNegative(amount)) return "text-destructive";
+  return section.key === "profit" && amount && "text-success-soft-foreground";
+}
+
 function Amounts({ row, sections, currency, onOpen }: AmountsProps) {
   return sections.flatMap((section) =>
     section.columns.map((column, index) => (
@@ -55,7 +61,7 @@ function Amounts({ row, sections, currency, onOpen }: AmountsProps) {
           "text-end tabular-nums whitespace-nowrap",
           index === 0 && "border-s",
           column.main && section.open && "font-medium",
-          isNegative(column.amount(row.totals)) && "text-destructive"
+          amountTone(section, column.amount(row.totals))
         )}
         data-testid={`cell-${row.key}-${column.id}`}
       >
@@ -76,7 +82,7 @@ function SectionHeads({ sections, onToggle }: { sections: ShownSection[]; onTogg
       <TableHead key={section.key} colSpan={section.columns.length} className="border-s text-end">
         <button
           type="button"
-          className="inline-flex min-h-8 items-center gap-1 rounded-sm uppercase hover:text-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          className="inline-flex min-h-8 items-center gap-1 rounded-sm hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           aria-expanded={section.open}
           aria-label={t(
             section.open ? "stock-summary-profitability.hideDetail" : "stock-summary-profitability.showDetail",

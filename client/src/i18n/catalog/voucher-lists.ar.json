@@ -12,8 +12,6 @@
   "voucher-lists.closingRate": "سعر الإقفال",
   "voucher-lists.closingValue": "القيمة الختامية",
   "voucher-lists.credit": "دائن",
-  "voucher-lists.currentBalance": "الرصيد الحالي:",
-  "voucher-lists.currentTotal": "الإجمالي الحالي:",
   "voucher-lists.date": "التاريخ",
   "voucher-lists.date2": "التاريخ:",
   "voucher-lists.debit": "مدين",
@@ -32,7 +30,6 @@
   "voucher-lists.inwardRate": "سعر الوارد",
   "voucher-lists.inwards": "الواردات",
   "voucher-lists.inwardValue": "قيمة الوارد",
-  "voucher-lists.ledger": "الأستاذ: {name}",
   "voucher-lists.ledger2": "دفتر الأستاذ",
   "voucher-lists.ledgerEntries": "قيود الأستاذ",
   "voucher-lists.ledgerVouchers": "سندات دفتر الأستاذ",
@@ -50,7 +47,6 @@
   "voucher-lists.noVouchersMatchThe": "لا توجد سندات مطابقة لعوامل تصفية الأعمدة",
   "voucher-lists.of": "من {count}",
   "voucher-lists.openingBalance": "الرصيد الافتتاحي",
-  "voucher-lists.openingBalance2": "الرصيد الافتتاحي:",
   "voucher-lists.outwardQty": "الكمية الصادرة",
   "voucher-lists.outwardRate": "سعر الصادر",
   "voucher-lists.outwards": "الصادرات",
@@ -70,7 +66,6 @@
   "voucher-lists.supplierInvoiceNo": "رقم فاتورة المورد:",
   "voucher-lists.theServerDidNot": "لم يُرجع الخادم فترة الأستاذ كاملة لهذا الحساب.",
   "voucher-lists.thisMonthOnly": "هذا الشهر فقط",
-  "voucher-lists.to": "{startDate} إلى {endDate}",
   "voucher-lists.tooManySelectedValues": "عدد القيم المحددة كبير جدًا.",
   "voucher-lists.total": "الإجمالي",
   "voucher-lists.totalIn": "إجمالي الداخل",
@@ -86,5 +81,9 @@
   "voucher-lists.voucherItems": "أصناف السند",
   "voucher-lists.vouchers": "سندات {name}",
   "voucher-lists.voucherS": "{count}{value} سند",
-  "voucher-lists.vouchers2": "سندات {name} {name2}"
+  "voucher-lists.vouchers2": "سندات {name} {name2}",
+  "voucher-lists.searchParticulars": "ابحث في البيان",
+  "voucher-lists.opening": "الافتتاحي",
+  "voucher-lists.thisPeriod": "هذه الفترة",
+  "voucher-lists.accountStatement": "كشف حساب"
 }

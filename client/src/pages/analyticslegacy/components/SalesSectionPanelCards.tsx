@@ -1,3 +1,4 @@
+import { SURFACE_CLASS } from "@/components/pageLook";
 import { DataTable } from "@/components/ui/data-table";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -26,7 +27,7 @@ export function SalesByLocationCard({ analytics }: { analytics: AnalyticsLegacyS
   const { rangeEnd, rangeStart, salesData, salesFailed, salesLoading, selectedPeriod } = analytics;
   const { refetchSales, setRangeEnd, setRangeStart, setSelectedPeriod } = analytics;
   return (
-    <Card className="p-6">
+    <Card className={`${SURFACE_CLASS} border-0 p-6`}>
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
         <h3 className="text-lg font-medium">{t("analytics.salesLocation")}</h3>
         <div className="flex flex-wrap items-center gap-2">

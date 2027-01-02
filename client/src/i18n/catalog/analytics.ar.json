@@ -28,7 +28,6 @@
   "analytics.company": "الشركة",
   "analytics.companyUsesDifferent": "تستخدم هذه الشركة أساسًا مختلفًا لمحاسبة المخزون. استخدم الميزانية العمومية لصافي المركز المالي.",
   "analytics.component": "المكوّن",
-  "analytics.comprehensiveFinancialAnalysis": "تحليل وتقارير مالية شاملة",
   "analytics.container": "رقم الحاوية",
   "analytics.containerColumnFilters": "مرشحات أعمدة الحاويات",
   "analytics.containerCost": "الحاوية {containerNumber} — تفصيل التكلفة",
@@ -110,7 +109,6 @@
   "analytics.loadingLabel": "التحميل",
   "analytics.loadingSaleDetails": "جارٍ تحميل تفاصيل البيع…",
   "analytics.loansAndBanks": "القروض والبنوك",
-  "analytics.loansBankAccounts": "القروض والحسابات البنكية",
   "analytics.loansBanks": "القروض / البنوك",
   "analytics.location": "الموقع",
   "analytics.month": "هذا الشهر",
@@ -230,5 +228,12 @@
   "analytics.viewDetails": "عرض التفاصيل",
   "analytics.walkCash": "عميل عابر / نقدي",
   "analytics.walkInCash": "عميل عابر / نقدي",
-  "analytics.year": "هذه السنة"
+  "analytics.year": "هذه السنة",
+  "analytics.balancesExpensesSales": "أرصدتك ومصاريفك ومبيعاتك",
+  "analytics.cashAndBanks": "النقد والبنوك",
+  "analytics.whereAssetsAre": "أين توجد أصولك",
+  "analytics.largestLiabilities": "أكبر التزاماتك",
+  "analytics.whereCashIs": "أين يوجد نقدك",
+  "analytics.loansAndBanksLargest": "أكبر القروض وأرصدة البنوك",
+  "analytics.share": "الحصة"
 }

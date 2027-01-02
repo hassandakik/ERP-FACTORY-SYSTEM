@@ -9,12 +9,7 @@
 import type { POSPriceListProps } from "./pospricelist/types";
 import { usePosPriceListModel } from "./pospricelist/usePosPriceListModel";
 import { PriceListMobileLocations, PriceListSidebar } from "./pospricelist/PriceListLocations";
-import {
-  PriceListLocationVisibility,
-  PriceListSearchRow,
-  PriceListTitleBar,
-  PriceListUnpricedGroups,
-} from "./pospricelist/PriceListToolbar";
+import { PriceListTitleBar } from "./pospricelist/PriceListToolbar";
 import { PriceListBody } from "./pospricelist/PriceListTable";
 import { PriceListImportDialog } from "./pospricelist/PriceListImportDialog";
 
@@ -22,7 +17,7 @@ export default function POSPriceList({ posUser }: POSPriceListProps) {
   const model = usePosPriceListModel({ posUser });
 
   return (
-    <div className="flex h-full overflow-hidden">
+    <div className="flex h-full gap-4 overflow-hidden">
       {/* ── Locations sidebar — desktop only ── */}
       <PriceListSidebar model={model} />
 
@@ -33,15 +28,6 @@ export default function POSPriceList({ posUser }: POSPriceListProps) {
 
         {/* ── Mobile location selector (phones only) ── */}
         <PriceListMobileLocations model={model} />
-
-        {/* ── Locations visibility strip ── */}
-        <PriceListLocationVisibility model={model} />
-
-        {/* ── Search + filter row ── */}
-        <PriceListSearchRow model={model} />
-
-        {/* ── Unpriced group chips ── */}
-        <PriceListUnpricedGroups model={model} />
 
         <PriceListBody model={model} />
       </div>

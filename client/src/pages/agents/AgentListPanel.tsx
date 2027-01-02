@@ -4,9 +4,11 @@
  * The shared page header keeps agent selection, add/remove controls,
  * search behavior, and test ids consistent across both modes.
  */
-import { Plus, Trash2, Users } from "lucide-react";
+import { Trash2, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { PageHeader } from "@/components/PageHeader";
+import { SURFACE_CLASS } from "@/components/pageLook";
+import { avatarColor, initials as initialsOf } from "@/lib/avatars";
+import { cn } from "@/lib/utils";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { SearchField } from "@/components/ui/search-field";
 import { EmptyState, LoadingState } from "@/components/ui/page-state";
@@ -25,7 +27,6 @@ interface AgentListPanelProps {
   onSelect: (account: Account) => void;
   onRemove: (accountId: string) => void | Promise<void>;
   formatAmount: (value: number) => string;
-  onOpenAddDialog: () => void;
   /** Phone layout: the list is the whole screen; tapping an agent opens the statement. */
   phone?: boolean;
 }
@@ -41,7 +42,6 @@ export function AgentListPanel({
   onSelect,
   onRemove,
   formatAmount,
-  onOpenAddDialog,
   phone = false,
 }: AgentListPanelProps) {
   const { t } = useModuleTranslation(agentsCatalog);
@@ -50,18 +50,15 @@ export function AgentListPanel({
     <div
       className={
         phone
-          ? "flex w-full min-w-0 flex-col overflow-hidden rounded-lg border border-border bg-card"
-          : "flex h-full w-80 shrink-0 flex-col overflow-hidden rounded-lg border border-border bg-card max-md:max-h-[min(42dvh,22rem)] max-md:w-full max-md:flex-none"
+          ? cn(SURFACE_CLASS, "flex w-full min-w-0 flex-col")
+          : cn(
+              SURFACE_CLASS,
+              "flex h-full w-80 shrink-0 flex-col max-md:max-h-[min(42dvh,22rem)] max-md:w-full max-md:flex-none"
+            )
       }
       data-testid="agent-list-panel"
     >
-      <div className="space-y-3 border-b p-4">
-        <PageHeader title={t("agents.agentListPanel.agentLedger")} showBackButton={false} showCursorNavButtons={false}>
-          <Button size="sm" onClick={onOpenAddDialog} data-testid="button-add-agent">
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            {t("agents.addAccount")}
-          </Button>
-        </PageHeader>
+      <div className="border-b p-3">
         <SearchField
           value={search}
           onValueChange={onSearchChange}
@@ -86,22 +83,15 @@ export function AgentListPanel({
         ) : (
           agentAccounts.map((account) => {
             const isSelected = selectedAccountId === account.id;
-            const initials = account.name
-              .split(/\s+/)
-              .slice(0, 2)
-              .map((w) => w[0])
-              .join("")
-              .toUpperCase();
+            const initials = initialsOf(account.name);
             const isCr = account.balanceSide?.toLowerCase() === "cr";
             return (
               <div
                 key={account.id}
-                className={`group flex cursor-pointer items-center gap-2.5 rounded-xl border p-2.5 transition-all duration-150
-                  ${
-                    isSelected
-                      ? "border-brand/70 bg-brand-soft shadow-sm ring-1 ring-brand/30 dark:bg-primary dark:shadow-[0_0_16px_rgba(37,99,235,0.16)]"
-                      : "border-transparent hover:border-brand-soft-border hover:bg-brand-soft/60"
-                  }`}
+                className={cn(
+                  "group flex cursor-pointer items-center gap-2.5 rounded-lg border-s-[3px] p-2.5 transition-colors",
+                  isSelected ? "border-primary bg-primary/10" : "border-transparent hover:bg-muted/60"
+                )}
                 data-testid={`agent-row-${account.id}`}
               >
                 {/* Avatar */}
@@ -111,8 +101,7 @@ export function AgentListPanel({
                   data-testid={`button-select-agent-${account.id}`}
                 >
                   <div
-                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xs font-bold shadow-sm
-                    ${isSelected ? "bg-brand text-white dark:text-white" : "bg-muted text-muted-foreground"}`}
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-xs font-bold ${avatarColor(account.name)}`}
                   >
                     {initials || "—"}
                   </div>
@@ -159,17 +148,17 @@ function AgentSummary({
 }) {
   const { t } = useModuleTranslation(agentsCatalog);
   return (
-    <div className="min-w-0">
+    <div className="flex min-w-0 flex-1 items-center justify-between gap-2">
       <p className="truncate text-sm font-semibold leading-tight text-foreground">{account.name}</p>
       {account.balance !== 0 ? (
         <p
-          className={`text-xs tabular-nums font-mono mt-0.5 ${isCr ? "text-destructive-soft-foreground" : "text-success-soft-foreground"}`}
+          className={`shrink-0 text-end text-sm font-semibold tabular-nums ${isCr ? "text-destructive-soft-foreground" : "text-success-soft-foreground"}`}
         >
-          {formatAmount(Math.abs(account.balance))}{" "}
-          <span className="font-sans font-medium">{account.balanceSide ?? ""}</span>
+          {formatAmount(Math.abs(account.balance))}
+          <span className="block text-xs font-normal text-muted-foreground">{account.balanceSide ?? ""}</span>
         </p>
       ) : (
-        <p className="text-xs text-muted-foreground mt-0.5">{t("agents.t0Settled")}</p>
+        <p className="shrink-0 text-xs text-muted-foreground">{t("agents.t0Settled")}</p>
       )}
     </div>
   );

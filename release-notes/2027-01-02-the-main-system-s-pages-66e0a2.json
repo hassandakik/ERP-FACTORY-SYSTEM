@@ -1,0 +1,7 @@
+{
+  "bump": "minor",
+  "created": "2027-01-02T07:31:15.796Z",
+  "changes": [
+    "The main system's pages have a fresh look: vouchers, payroll, ledgers, point of sale, price list, item replacement, stock screens, containers, analytics, profit reports, live sheets, messages and settings now share coloured figure cards, clean white panels and blue table headings."
+  ]
+}

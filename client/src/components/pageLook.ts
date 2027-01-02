@@ -15,9 +15,14 @@ export const PLAIN_HEADER_CLASS = [
   "max-sm:[&_[data-testid=page-header-actions]]:flex-none",
 ].join(" ");
 
-/** A quiet raised surface for one group of figures. */
-export const SURFACE_CLASS =
-  "overflow-hidden rounded-2xl bg-card shadow-[0_1px_2px_rgb(15_23_42/0.06),0_12px_32px_-16px_rgb(15_23_42/0.18)] ring-1 ring-border/60";
+/** Lets a scrolling table meet the edges of its box, without the room kept for a scrollbar on both sides. */
+export const FLUSH_SCROLL_CLASS = "[scrollbar-gutter:auto]!";
+
+/** A quiet raised surface for one group of figures. Tables inside it run edge to edge. */
+export const SURFACE_CLASS = [
+  "overflow-hidden rounded-2xl bg-card shadow-[0_1px_2px_rgb(15_23_42/0.06),0_12px_32px_-16px_rgb(15_23_42/0.18)]",
+  "ring-1 ring-border/60 [&_.overflow-x-auto]:[scrollbar-gutter:auto]!",
+].join(" ");
 
 /** The solid blue heading row shared by the tables of the redesigned pages. Goes on the table or a box around it. */
 export const BLUE_HEAD_CLASS = [

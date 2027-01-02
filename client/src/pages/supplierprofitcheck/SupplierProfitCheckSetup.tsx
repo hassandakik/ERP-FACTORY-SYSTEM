@@ -1,20 +1,10 @@
 import { HiddenFileInput } from "@/components/ui/hidden-file-input";
-import {
-  BarChart2,
-  CheckCircle,
-  Download,
-  FileSpreadsheet,
-  FileText,
-  Loader2,
-  MapPin,
-  Plus,
-  Save,
-  X,
-} from "lucide-react";
+import { CheckCircle, Download, FileSpreadsheet, FileText, Loader2, MapPin, Plus, Save, X } from "lucide-react";
 import { PeriodFilter } from "@/components/ui/period-filter";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { PageHeader } from "@/components/PageHeader";
+import { SURFACE_CLASS } from "@/components/pageLook";
+import { QuietPageHeader } from "@/components/QuietPageHeader";
 import { WorkspaceActions } from "@/components/ui/workspace-layout";
 import type { ProfitSourceType, SellPriceSource } from "./useSupplierProfitCheckModel";
 import {
@@ -124,14 +114,13 @@ export function SupplierProfitCheckSetup({ model, embedded = false }: { model: P
           <WorkspaceActions className="ms-auto">{headerActions}</WorkspaceActions>
         </div>
       ) : (
-        <PageHeader
+        <QuietPageHeader
           title={t("supplierprofitcheck.supplierProfitCheck")}
           subtitle={t("supplierprofitcheck.analyzeItemProfitabilityBefore")}
-          icon={<BarChart2 className="h-5 w-5 text-warning-soft-foreground" />}
           meta={saveStatus}
         >
           {headerActions}
-        </PageHeader>
+        </QuietPageHeader>
       )}
       <HiddenFileInput
         ref={model.importFileRef}
@@ -146,14 +135,12 @@ export function SupplierProfitCheckSetup({ model, embedded = false }: { model: P
         }}
       />
 
-      <div className="rounded-xl border bg-card overflow-hidden">
-        <div className="px-5 py-4 space-y-4">
+      <div className={SURFACE_CLASS}>
+        <div className="space-y-4 p-4">
           {/* Phones: one full-width control per row. */}
           <div className="flex flex-wrap gap-4 items-end max-sm:flex-col max-sm:items-stretch max-sm:gap-3 max-sm:**:[[role=combobox]]:w-full max-sm:[&_button]:w-full">
             <div className="space-y-1.5 min-w-[180px] flex-1">
-              <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-                {t("supplierprofitcheck.supplier")}
-              </label>
+              <label className="text-xs font-medium text-muted-foreground">{t("supplierprofitcheck.supplier")}</label>
               <Select
                 value={model.supplierId}
                 onValueChange={(value) => {
@@ -175,7 +162,7 @@ export function SupplierProfitCheckSetup({ model, embedded = false }: { model: P
             </div>
 
             <div className="space-y-1.5 shrink-0">
-              <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+              <label className="text-xs font-medium text-muted-foreground">
                 {t("supplierprofitcheck.salesDateRange")}
               </label>
               <PeriodFilter
@@ -187,9 +174,7 @@ export function SupplierProfitCheckSetup({ model, embedded = false }: { model: P
             </div>
 
             <div className="space-y-1.5 min-w-[160px] shrink-0">
-              <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-                {t("supplierprofitcheck.itemSource")}
-              </label>
+              <label className="text-xs font-medium text-muted-foreground">{t("supplierprofitcheck.itemSource")}</label>
               <Select
                 value={model.sourceType}
                 onValueChange={(value) => {
@@ -211,7 +196,7 @@ export function SupplierProfitCheckSetup({ model, embedded = false }: { model: P
 
             {model.sourceType === "proforma" && (
               <div className="space-y-1.5 min-w-[160px] shrink-0">
-                <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+                <label className="text-xs font-medium text-muted-foreground">
                   {t("supplierprofitcheck.selectProforma")}
                 </label>
                 <Select value={model.proformaId} onValueChange={model.setProformaId}>
@@ -230,7 +215,7 @@ export function SupplierProfitCheckSetup({ model, embedded = false }: { model: P
             )}
 
             <div className="space-y-1.5 min-w-[180px] shrink-0">
-              <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1">
+              <label className="text-xs font-medium text-muted-foreground flex items-center gap-1">
                 <MapPin className="w-3 h-3" /> {t("supplierprofitcheck.sellPriceSource")}
               </label>
               <Select
@@ -257,7 +242,7 @@ export function SupplierProfitCheckSetup({ model, embedded = false }: { model: P
 
             {model.sellPriceSource === "location_group" && (
               <div className="space-y-1.5 min-w-[180px] shrink-0">
-                <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+                <label className="text-xs font-medium text-muted-foreground">
                   {t("supplierprofitcheck.locationGroup")}
                 </label>
                 {model.locationGroups.length === 0 ? (
@@ -289,8 +274,8 @@ export function SupplierProfitCheckSetup({ model, embedded = false }: { model: P
         </div>
       </div>
 
-      {model.loaded && <LandingCharges model={model} />}
       {model.loaded && <ProfitSummary model={model} />}
+      {model.loaded && <LandingCharges model={model} />}
       {model.savedProforma && <SavedProformaBanner model={model} />}
     </>
   );

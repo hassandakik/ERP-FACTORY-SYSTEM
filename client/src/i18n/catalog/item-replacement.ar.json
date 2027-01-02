@@ -42,5 +42,12 @@
   "item-replacement.selectedSaleLines_one": "{count} سطر بيع",
   "item-replacement.selectedSaleLines_other": "{count} أسطر بيع",
   "item-replacement.affectedSales_one": "{lines} ضمن {count} عملية بيع. تبقى أسعار البيع الأصلية دون تغيير.",
-  "item-replacement.affectedSales_other": "{lines} ضمن {count} عمليات بيع. تبقى أسعار البيع الأصلية دون تغيير."
+  "item-replacement.affectedSales_other": "{lines} ضمن {count} عمليات بيع. تبقى أسعار البيع الأصلية دون تغيير.",
+  "item-replacement.matchingSalesCount": "مبيعات مطابقة",
+  "item-replacement.balesSold": "البالات المباعة",
+  "item-replacement.toReplace": "للاستبدال",
+  "item-replacement.onSales_one": "في عملية بيع واحدة",
+  "item-replacement.onSales_two": "في عمليتي بيع",
+  "item-replacement.onSales_few": "في {count} عمليات بيع",
+  "item-replacement.onSales_other": "في {count} عملية بيع"
 }

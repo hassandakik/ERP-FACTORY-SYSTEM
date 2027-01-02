@@ -17,7 +17,6 @@
   "containers.cancelSupplier": "Annuler le conteneur du fournisseur partenaire",
   "containers.cannotExportErpContainer": "Impossible d’exporter le conteneur ERP {displayName}",
   "containers.cannotLoadContainers": "Impossible de charger les conteneurs de la société sélectionnée",
-  "containers.chargesTotal": "Total des frais",
   "containers.clear": "Effacer",
   "containers.clearColumnFilters": "Effacer les filtres de colonnes",
   "containers.clickDragExcelFile": "Cliquez ou glissez un fichier Excel ici",
@@ -88,7 +87,6 @@
   "containers.importPricingExcelLabel": "Importer les prix (Excel)",
   "containers.importYourFirstPurchase": "Importez votre premier bon de commande pour commencer",
   "containers.inclOffloading": "Déchargement inclus : {getContainerOffloadingCost}",
-  "containers.includingCharges": "Dont {abs} de frais",
   "containers.invalidPrice": "Prix invalide",
   "containers.invalidRow": "Ligne invalide",
   "containers.invoiceDate": "Date de facture",
@@ -179,7 +177,6 @@
   "containers.showingToolbar": "{count} conteneurs affichés sur {count2} correspondant à la barre d’outils. Les cartes de résumé gardent leur périmètre.",
   "containers.sold": "Vendu à",
   "containers.status": "Statut",
-  "containers.summary": "Résumé",
   "containers.supplier": "Fournisseur",
   "containers.supplierPartner": "Fournisseur partenaire",
   "containers.supplierPartnerContainerApi": "Le service des conteneurs Fournisseurs partenaires a renvoyé une liste non valide",
@@ -207,5 +204,11 @@
   "containers.viewOffload": "Voir le déchargement",
   "containers.viewPo": "Voir le BC",
   "containers.voucherSynced": "Pièce synchronisée",
-  "containers.unknown": "Inconnu"
+  "containers.unknown": "Inconnu",
+  "containers.charges": "Frais",
+  "containers.bales": "Balles",
+  "containers.perBaleCost": "{amount} par balle",
+  "containers.noCharges": "Aucun frais supplémentaire sur ce conteneur.",
+  "containers.itemsTotalCard": "Total des articles",
+  "containers.grandTotalCard": "Total général"
 }

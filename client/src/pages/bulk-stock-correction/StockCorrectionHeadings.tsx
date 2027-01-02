@@ -1,4 +1,5 @@
 // Extracted from ./BulkStockCorrection.tsx
+import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { DataTable } from "@/components/ui/data-table";
 import { validQuantity, type CorrectionInput } from "./bulkStockCorrectionInput";
@@ -66,11 +67,24 @@ export function CorrectionRowsTable({
           id: "voucher",
           header: t("bulk-stock-correction.originalVoucherStatus"),
           phone: "wide",
-          cell: (_r, i) =>
-            preview[i]?.match?.voucherNumber ?? preview[i]?.message ?? t("bulk-stock-correction.notPreviewed"),
+          cell: (_r, i) => <CorrectionResult preview={preview[i]} />,
         },
       ]}
     />
+  );
+}
+
+/** The voucher found for a row, or why none was. */
+function CorrectionResult({ preview }: { preview: CorrectionPreview | undefined }) {
+  const { t } = useModuleTranslation(bulkStockCorrectionCatalog);
+  if (!preview) return <span className="text-muted-foreground">{t("bulk-stock-correction.notPreviewed")}</span>;
+  return (
+    <span className="flex flex-wrap items-center gap-2">
+      <Badge variant={preview.match ? "success" : "warning"}>
+        {preview.match ? t("bulk-stock-correction.found") : t("bulk-stock-correction.noMatch")}
+      </Badge>
+      <span>{preview.match?.voucherNumber ?? preview.message}</span>
+    </span>
   );
 }
 

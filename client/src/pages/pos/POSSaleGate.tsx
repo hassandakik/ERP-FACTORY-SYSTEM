@@ -2,7 +2,9 @@
 // inventory that failed to load, a cashier with no shop, or an admin choosing one.
 import type { ReactNode } from "react";
 import { Card } from "@/components/ui/card";
-import { PageHeader } from "@/components/PageHeader";
+import { MapPin } from "lucide-react";
+import { QuietPageHeader } from "@/components/QuietPageHeader";
+import { avatarColor } from "@/lib/avatars";
 import { ErrorState } from "@/components/ui/page-state";
 import type { AuthMe } from "@shared/apiTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -63,32 +65,45 @@ export function POSSaleGate({
   }
 
   if (!location.active && !posUser && !editVoucherId) {
-    return (
-      <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 p-4 sm:p-8">
-        <PageHeader title={t("pos.pOS.pointOfSale")} subtitle={t("pos.chooseTheLocationTo")} showBackButton={false} />
-        <div className="grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-3">
-          {location.all.map((loc) => (
-            <Card
-              key={loc.id}
-              role="button"
-              tabIndex={0}
-              className="cursor-pointer p-5 hover-elevate focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring sm:p-6"
-              onClick={() => location.selectForAdmin(loc)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" || event.key === " ") {
-                  event.preventDefault();
-                  location.selectForAdmin(loc);
-                }
-              }}
-              data-testid={`card-pos-location-${loc.id}`}
-            >
-              <h3 className="text-lg font-bold">{loc.name}</h3>
-            </Card>
-          ))}
-        </div>
-      </div>
-    );
+    return <PosLocationChooser location={location} />;
   }
 
   return <>{children}</>;
+}
+
+/** The places an administrator can sell from. */
+function PosLocationChooser({ location }: Pick<POSSaleGateProps, "location">) {
+  const { t } = useModuleTranslation(posCatalog);
+  return (
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 p-4 sm:p-8">
+      <QuietPageHeader
+        title={t("pos.pOS.pointOfSale")}
+        subtitle={t("pos.chooseTheLocationTo")}
+        showBackButton={false}
+      />
+      <div className="grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-3">
+        {location.all.map((loc) => (
+          <Card
+            key={loc.id}
+            role="button"
+            tabIndex={0}
+            className="flex cursor-pointer items-center gap-3 rounded-2xl p-5 hover-elevate focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring sm:p-6"
+            onClick={() => location.selectForAdmin(loc)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                location.selectForAdmin(loc);
+              }
+            }}
+            data-testid={`card-pos-location-${loc.id}`}
+          >
+            <span className={`grid size-10 shrink-0 place-items-center rounded-lg border ${avatarColor(loc.name)}`}>
+              <MapPin className="size-5" aria-hidden="true" />
+            </span>
+            <h3 className="text-base font-semibold">{loc.name}</h3>
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
 }

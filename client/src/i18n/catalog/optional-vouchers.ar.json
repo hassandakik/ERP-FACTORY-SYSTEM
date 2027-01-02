@@ -38,5 +38,12 @@
   "optional-vouchers.viewVoucherDetails": "عرض تفاصيل السند",
   "optional-vouchers.voucherDeleted": "تم حذف السند",
   "optional-vouchers.voucherFinalized": "تم إنهاء السند",
-  "optional-vouchers.voucherType": "نوع السند"
+  "optional-vouchers.voucherType": "نوع السند",
+  "optional-vouchers.oldestDraft": "أقدم مسودة",
+  "optional-vouchers.daysOld_zero": "{count} يوم",
+  "optional-vouchers.daysOld_one": "يوم واحد",
+  "optional-vouchers.daysOld_two": "يومان",
+  "optional-vouchers.daysOld_few": "{count} أيام",
+  "optional-vouchers.daysOld_many": "{count} يومًا",
+  "optional-vouchers.daysOld_other": "{count} يوم"
 }

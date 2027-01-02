@@ -24,7 +24,7 @@ function openLedger(route: string, options: RenderPageOptions = {}) {
 describe("Ledger vouchers period", () => {
   it("starts on the month in the address and narrows to one day on a date jump", async () => {
     const page = openLedger("/ledger-vouchers/31/2026/11");
-    expect(await screen.findByText("Ledger: Shop Cash")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Shop Cash" })).toBeInTheDocument();
     const [first] = page.api.callsTo("GET", LEDGER_API);
     expect(first.query.get("startDate")).toBe("2026-11-01");
     expect(first.query.get("endDate")).toBe("2026-11-30");

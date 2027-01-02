@@ -21,6 +21,8 @@ import type {
   StockMovementPeriod,
 } from "@/pages/location-inventory/locationInventoryTypes";
 import type { PosPriceListModel } from "./usePosPriceListModel";
+import { BLUE_HEAD_CLASS, SURFACE_CLASS } from "@/components/pageLook";
+import { PriceListLocationVisibility, PriceListSearchRow, PriceListUnpricedGroups } from "./PriceListToolbar";
 import { StatsBar, EmptyState } from "./PriceListTableParts";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";
@@ -62,7 +64,7 @@ function ItemsTable({ model }: { model: PosPriceListModel }) {
 
   return (
     <>
-      <div className="rounded-xl border max-sm:border-0">
+      <div className={BLUE_HEAD_CLASS}>
         {columnHeaders.active && (
           <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2 text-xs text-muted-foreground">
             <span>
@@ -94,7 +96,7 @@ function ItemsTable({ model }: { model: PosPriceListModel }) {
         />
       </div>
 
-      <p className="text-xs text-muted-foreground text-end mt-2" data-testid="text-item-count">
+      <p className="px-4 py-3 text-xs text-muted-foreground" data-testid="text-item-count">
         {tNode("pos.priceListTable.showingOfItems", { count: filteredItems.length, count2: locationPricedList.length })}
         {canEdit && (
           <span className="ms-1">
@@ -127,7 +129,7 @@ export function PriceListBody({ model }: { model: PosPriceListModel }) {
     model;
   const noMasters = isAllMode && masters.length === 0;
   return (
-    <div className="flex-1 overflow-hidden p-4">
+    <div className="flex-1 overflow-y-auto pt-4 sm:pe-1">
       {!selectedLocationId && !locationsLoading && (
         <div className="flex flex-col items-center justify-center h-full text-center gap-3 text-muted-foreground">
           <MapPin className="w-12 h-12 opacity-25" />
@@ -158,21 +160,23 @@ export function PriceListBody({ model }: { model: PosPriceListModel }) {
 
       {selectedLocationId && !isLoading && !isError && (
         <>
-          {/* No-masters notice in All mode */}
-          {noMasters && (
-            <Alert>
-              <Layers className="w-4 h-4" />
-              <AlertDescription>{t("pos.priceListTable.noPriceGroupsConfiguredGoTo")}</AlertDescription>
-            </Alert>
-          )}
-
           <StatsBar model={model} />
-
-          {columnSourceItems.length === 0 && !noMasters ? (
-            <EmptyState model={model} />
-          ) : columnSourceItems.length > 0 ? (
-            <ItemsTable model={model} />
-          ) : null}
+          <section className={SURFACE_CLASS}>
+            <PriceListLocationVisibility model={model} />
+            <PriceListSearchRow model={model} />
+            <PriceListUnpricedGroups model={model} />
+            {noMasters && (
+              <Alert className="mx-4 mb-4 w-auto">
+                <Layers className="w-4 h-4" />
+                <AlertDescription>{t("pos.priceListTable.noPriceGroupsConfiguredGoTo")}</AlertDescription>
+              </Alert>
+            )}
+            {columnSourceItems.length === 0 && !noMasters ? (
+              <EmptyState model={model} />
+            ) : columnSourceItems.length > 0 ? (
+              <ItemsTable model={model} />
+            ) : null}
+          </section>
         </>
       )}
     </div>

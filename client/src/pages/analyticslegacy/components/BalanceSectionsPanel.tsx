@@ -1,9 +1,9 @@
-import { FileText, Landmark, Package, Wallet, type LucideIcon } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
+import { SURFACE_CLASS } from "@/components/pageLook";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { AccountLinesTable, negativeColor } from "./AccountLinesTable";
 import { calculateNetAccountTotal, formatSignedSmartCurrency } from "../accountMath";
+import type { AccountLine } from "../useAccountLines";
 import type { AnalyticsLegacyState } from "../useAnalyticsLegacy";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { analyticsCatalog, analyticsText } from "@/i18n/catalog/analytics";
@@ -13,15 +13,13 @@ interface BalanceSection {
   title: string;
   totalLabel: string;
   empty: string;
-  Icon: LucideIcon;
-  iconClasses: string;
 }
 
 const BALANCE_SECTIONS: Partial<Record<string, BalanceSection>> = {
   assets: {
     list: "assetAccounts",
     get title() {
-      return analyticsText("analytics.assetAccounts");
+      return analyticsText("analytics.whereAssetsAre");
     },
     get totalLabel() {
       return analyticsText("analytics.total2");
@@ -29,13 +27,11 @@ const BALANCE_SECTIONS: Partial<Record<string, BalanceSection>> = {
     get empty() {
       return analyticsText("analytics.noAssetAccountsFound");
     },
-    Icon: Package,
-    iconClasses: "bg-primary/10 text-primary",
   },
   liabilities: {
     list: "liabilityAccounts",
     get title() {
-      return analyticsText("analytics.liabilityAccounts");
+      return analyticsText("analytics.largestLiabilities");
     },
     get totalLabel() {
       return analyticsText("analytics.total2");
@@ -43,13 +39,11 @@ const BALANCE_SECTIONS: Partial<Record<string, BalanceSection>> = {
     get empty() {
       return analyticsText("analytics.noLiabilityAccountsFound");
     },
-    Icon: FileText,
-    iconClasses: "bg-destructive/10 text-destructive",
   },
   cash: {
     list: "cashAccounts",
     get title() {
-      return analyticsText("analytics.cashAccounts");
+      return analyticsText("analytics.whereCashIs");
     },
     get totalLabel() {
       return analyticsText("analytics.totalCash");
@@ -57,13 +51,11 @@ const BALANCE_SECTIONS: Partial<Record<string, BalanceSection>> = {
     get empty() {
       return analyticsText("analytics.noCashAccountsFound");
     },
-    Icon: Wallet,
-    iconClasses: "bg-success-soft text-success-soft-foreground",
   },
   "loans-banks": {
     list: "loansBanksAccounts",
     get title() {
-      return analyticsText("analytics.loansBankAccounts");
+      return analyticsText("analytics.loansAndBanksLargest");
     },
     get totalLabel() {
       return analyticsText("analytics.totalBalance");
@@ -71,8 +63,6 @@ const BALANCE_SECTIONS: Partial<Record<string, BalanceSection>> = {
     get empty() {
       return analyticsText("analytics.noLoanOrBank");
     },
-    Icon: Landmark,
-    iconClasses: "bg-brand/10 text-brand-soft-foreground",
   },
 };
 
@@ -84,45 +74,72 @@ export function BalanceSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
   if (!section) return null;
   const accounts = analytics[section.list];
   const total = calculateNetAccountTotal(accounts);
-  const { Icon } = section;
+  const lines = analytics.hierarchicalAccountLines(accounts);
   return (
-    <Card>
-      <CardContent className="p-6">
-        <div className="flex items-center justify-between -mx-6 px-6 pb-4 mb-4 border-b border-border">
-          <div className="flex items-center gap-3">
-            <div className={`flex h-8 w-8 items-center justify-center rounded-md ${section.iconClasses}`}>
-              <Icon className="h-4 w-4" />
-            </div>
-            <h4 className="font-semibold text-base">{section.title}</h4>
-          </div>
-          <div className="text-end">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-              {section.totalLabel}
-            </p>
-            <p className={`text-2xl font-bold font-mono tabular-nums ${negativeColor(total)}`}>
-              {accountsFailed ? "—" : formatSignedSmartCurrency(total)}
-            </p>
-          </div>
+    <>
+      <section className={SURFACE_CLASS} aria-label={section.title}>
+        <div className="flex items-center justify-between gap-3 border-b px-4 py-4">
+          <h2 className="text-sm font-semibold">{section.title}</h2>
+          <p className={`text-lg font-semibold tabular-nums ${negativeColor(total)}`}>
+            {accountsFailed ? "—" : formatSignedSmartCurrency(total)}
+          </p>
         </div>
         {accountsLoading ? (
-          <div className="space-y-3">
+          <div className="space-y-3 p-4">
             {[1, 2, 3].map((i) => (
               <Skeleton key={i} className="h-14 w-full" />
             ))}
           </div>
         ) : accountsFailed ? (
-          <ErrorState onAction={() => void refetchAccounts()} actionLabel={t("analytics.tryAgain")} />
+          <ErrorState onAction={() => void refetchAccounts()} actionLabel={t("analytics.tryAgain")} className="m-4" />
         ) : accounts.length === 0 ? (
-          <EmptyState title={section.empty} />
+          <EmptyState title={section.empty} className="m-4" />
         ) : (
+          <LargestBalances lines={lines} />
+        )}
+      </section>
+      {!accountsLoading && !accountsFailed && accounts.length > 0 && (
+        <section className={SURFACE_CLASS}>
           <AccountLinesTable
-            lines={analytics.hierarchicalAccountLines(accounts)}
+            lines={lines}
             balanceHeading={t("analytics.balance")}
             total={total}
             totalLabel={section.totalLabel}
+            showShare
           />
-        )}
-      </CardContent>
-    </Card>
+        </section>
+      )}
+    </>
+  );
+}
+
+const BARS = 6;
+
+/** The largest balances of the section as bars, longest first. */
+function LargestBalances({ lines }: { lines: readonly AccountLine[] }) {
+  const top = lines
+    .filter((line) => line.depth === 0)
+    .sort((a, b) => Math.abs(b.balance) - Math.abs(a.balance))
+    .slice(0, BARS);
+  const longest = Math.abs(top[0]?.balance ?? 0);
+  return (
+    <ul className="space-y-4 p-4" data-testid="analytics-largest-balances">
+      {top.map((line) => (
+        <li key={line.key}>
+          <div className="mb-1.5 flex items-baseline justify-between gap-3 text-sm">
+            <span className="min-w-0 truncate">{line.name}</span>
+            <span className={`font-semibold tabular-nums ${negativeColor(line.balance)}`}>
+              {formatSignedSmartCurrency(line.balance)}
+            </span>
+          </div>
+          <div className="h-2 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+            <div
+              className="h-full rounded-full bg-primary"
+              style={{ width: `${longest > 0 ? (Math.abs(line.balance) / longest) * 100 : 0}%` }}
+            />
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }

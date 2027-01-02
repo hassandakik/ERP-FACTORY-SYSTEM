@@ -338,7 +338,6 @@
   "payroll.payrollDate": "Date de paie",
   "payroll.payrollDeduction": "Retenue sur salaire",
   "payroll.payrollHistory": "Historique de paie",
-  "payroll.payrollManagement": "Gestion de la paie",
   "payroll.payrollMonth": "Mois de paie",
   "payroll.payrollMonthFormat": "Le mois de paie doit être au format AAAA-MM (ex. 2024-01)",
   "payroll.payrollMonthRequired": "Le mois de paie est requis",
@@ -522,5 +521,10 @@
   "payroll.printTotalWorkers": "Total — ouvriers : {count}",
   "payroll.printNotes": "Remarques :",
   "payroll.printDate": "Date : {date}",
-  "payroll.printTotal": "Total : {amount}"
+  "payroll.printTotal": "Total : {amount}",
+  "payroll.payrollTitle": "Paie",
+  "payroll.payrollSubtitle": "Salaires, avances et retenues de votre équipe",
+  "payroll.activeEmployees": "Employés actifs",
+  "payroll.stillToPay": "Reste à payer",
+  "payroll.owedToEmployees": "Dû aux employés actuellement"
 }

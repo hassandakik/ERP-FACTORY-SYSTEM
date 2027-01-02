@@ -1,3 +1,4 @@
+import { SURFACE_CLASS } from "@/components/pageLook";
 import type { DataTableColumn } from "@/components/ui/data-table";
 import { DataTable } from "@/components/ui/data-table";
 // Extracted from ./SalesSectionPanelCards.tsx
@@ -21,7 +22,7 @@ export function FactoryPosSalesCard({
 }: SalesCardProps) {
   const { t } = useModuleTranslation(analyticsCatalog);
   return (
-    <Card className="p-6">
+    <Card className={`${SURFACE_CLASS} border-0 p-6`}>
       <div className="mb-4">
         <h3 className="text-lg font-medium">{t("analytics.factoryPos")}</h3>
         <p className="text-sm text-muted-foreground mt-1">{t("analytics.pointSale")}</p>

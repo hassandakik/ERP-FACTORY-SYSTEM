@@ -17,24 +17,19 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useToast } from "@/hooks/use-toast";
-import { BookOpen } from "lucide-react";
+import { Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { QuietPageHeader } from "@/components/QuietPageHeader";
 import { PeriodFilterValue, getDefaultPeriodValue } from "@/components/ui/period-filter";
 import { useEscapeBack } from "@/hooks/use-escape-back";
 import { ErrorState, LoadingState } from "@/components/ui/page-state";
 import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
-import {
-  groupTransactions,
-  computeOpeningBalance,
-  computeRunningBalances,
-  computeClosingBalance,
-  computePeriodTotals,
-  withPartyDisplayBalance,
-  type Account,
-} from "./agentStatementMath";
+import { withPartyDisplayBalance, type Account } from "./agentStatementMath";
+import { useAgentStatement } from "./useAgentStatement";
 import { useAgentLedger } from "./useAgentLedger";
 import { AgentListPanel } from "./AgentListPanel";
+import { LedgerEmptyDetail } from "./LedgerEmptyDetail";
 import { voidAsync } from "@/lib/voidAsync";
-import { buildStatementError } from "./buildStatementError";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { agentsCatalog } from "@/i18n/catalog/agents";
 const AgentStatementPanel = lazy(() =>
@@ -94,43 +89,11 @@ export default function Agents() {
     return displayAccounts.filter((a) => !agentIds.has(a.id) && searchAny(addSearch, a.name, a.code, a.type));
   }, [displayAccounts, agentIds, addSearch]);
 
-  const openingBalanceRequired = true;
-  const statement = useMemo(() => {
-    if (
-      !selectedAccount ||
-      transactionsQuery.isError ||
-      !transactionsQuery.data ||
-      (openingBalanceRequired && (openingBalanceQuery.isError || !openingBalanceQuery.data))
-    ) {
-      return undefined;
-    }
-    const openingBalance = computeOpeningBalance(selectedAccount, openingBalanceRequired, openingBalanceQuery.data);
-    const vouchersWithBalance = computeRunningBalances(
-      groupTransactions(transactionsQuery.data),
-      openingBalance,
-      selectedAccount.type
-    );
-    return {
-      vouchersWithBalance,
-      openingBalance,
-      closingBalance: computeClosingBalance(vouchersWithBalance, openingBalance),
-      ...computePeriodTotals(vouchersWithBalance),
-    };
-  }, [
-    openingBalanceQuery.data,
-    openingBalanceQuery.isError,
-    openingBalanceRequired,
+  const { statement, statementError, retryStatement, statementLoading, retryingStatement } = useAgentStatement(
     selectedAccount,
-    transactionsQuery.data,
-    transactionsQuery.isError,
-  ]);
-
-  const openingBalanceFailed = openingBalanceRequired && openingBalanceQuery.isError;
-  const statementError = buildStatementError(transactionsQuery, openingBalanceFailed);
-  const retryStatement = () => {
-    if (transactionsQuery.isError) void transactionsQuery.refetch();
-    else if (openingBalanceFailed) void openingBalanceQuery.refetch();
-  };
+    transactionsQuery,
+    openingBalanceQuery
+  );
 
   const handlePeriodChange = useCallback((v: PeriodFilterValue) => setPeriodFilter(v), []);
 
@@ -190,15 +153,19 @@ export default function Agents() {
           await removeMutation.mutateAsync(accountId);
         }}
         formatAmount={formatAmount}
-        onOpenAddDialog={() => {
-          setAddSearch("");
-          setAddDialogOpen(true);
-        }}
         phone={isPhone}
       />
     </div>
   );
   const listPanel = resolveListPanel();
+  const heading = (
+    <AgentsHeading
+      onAddAccount={() => {
+        setAddSearch("");
+        setAddDialogOpen(true);
+      }}
+    />
+  );
   const statementPanel = selectedAccount ? (
     <Suspense fallback={<LoadingState title={t("agents.openingAgent")} />}>
       <AgentStatementPanel
@@ -208,10 +175,10 @@ export default function Agents() {
         periodFilter={periodFilter}
         onPeriodChange={handlePeriodChange}
         statement={statement}
-        statementLoading={transactionsQuery.isLoading || (openingBalanceRequired && openingBalanceQuery.isLoading)}
+        statementLoading={statementLoading}
         statementError={statementError}
         retryStatement={retryStatement}
-        retryingStatement={transactionsQuery.isFetching || (openingBalanceRequired && openingBalanceQuery.isFetching)}
+        retryingStatement={retryingStatement}
         onExportExcel={voidAsync(handleExportExcel)}
         onClearAccount={() => setSelectedAccount(null)}
         formatAmount={formatAmount}
@@ -239,7 +206,12 @@ export default function Agents() {
   if (isPhone) {
     return (
       <div className="flex min-w-0 flex-col gap-3 bg-background" data-testid="agents-phone-layout">
-        {statementPanel ?? listPanel}
+        {statementPanel ?? (
+          <>
+            {heading}
+            {listPanel}
+          </>
+        )}
         {addDialog}
       </div>
     );
@@ -247,13 +219,18 @@ export default function Agents() {
 
   return (
     // Below md the panes stack: the list is a bounded pane above the statement.
-    <div className="flex h-full min-w-0 gap-3 bg-background p-3 max-md:h-auto max-md:min-h-full max-md:flex-col max-md:overflow-visible max-md:p-0">
-      {/* ── Left panel — agent list ─────────────────────────────────────── */}
-      {listPanel}
+    <div className="flex h-full min-w-0 flex-col bg-background p-3 max-md:h-auto max-md:min-h-full max-md:flex-col max-md:overflow-visible max-md:p-0">
+      {heading}
+      <div className="flex min-h-[28rem] min-w-0 flex-1 gap-3 max-md:flex-col">
+        {/* ── Left panel — agent list ─────────────────────────────────────── */}
+        {listPanel}
 
-      {/* ── Right panel — statement ─────────────────────────────────────── */}
-      <div className="min-w-0 flex-1 overflow-y-auto max-md:w-full max-md:overflow-visible">
-        {!selectedAccount ? <NoAgentSelected /> : statementPanel}
+        {/* ── Right panel — statement ─────────────────────────────────────── */}
+        <div className="min-w-0 flex-1 overflow-y-auto max-md:w-full max-md:overflow-visible">
+          {statementPanel ?? (
+            <LedgerEmptyDetail title={t("agents.noAgentSelected")} description={t("agents.pickAgentListView")} />
+          )}
+        </div>
       </div>
 
       {/* ── Add account dialog ──────────────────────────────────────────── */}
@@ -262,19 +239,14 @@ export default function Agents() {
   );
 }
 
-function NoAgentSelected() {
+function AgentsHeading({ onAddAccount }: { onAddAccount: () => void }) {
   const { t } = useModuleTranslation(agentsCatalog);
   return (
-    <div className="flex h-full min-h-72 items-center justify-center rounded-2xl border border-border bg-white shadow-sm dark:bg-card">
-      <div className="flex max-w-xs flex-col items-center gap-4 px-4 text-center">
-        <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-brand-soft text-brand-soft-foreground">
-          <BookOpen className="h-8 w-8" />
-        </div>
-        <div>
-          <p className="text-base font-semibold">{t("agents.noAgentSelected")}</p>
-          <p className="text-sm text-muted-foreground mt-1">{t("agents.pickAgentListView")}</p>
-        </div>
-      </div>
-    </div>
+    <QuietPageHeader title={t("agents.agentListPanel.agentLedger")} subtitle={t("agents.agentLedgerSubtitle")}>
+      <Button onClick={onAddAccount} data-testid="button-add-agent">
+        <Plus className="h-4 w-4" aria-hidden="true" />
+        {t("agents.addAccount")}
+      </Button>
+    </QuietPageHeader>
   );
 }

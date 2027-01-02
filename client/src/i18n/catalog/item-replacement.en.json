@@ -42,5 +42,10 @@
   "item-replacement.selectedSaleLines_one": "{count} sale line",
   "item-replacement.selectedSaleLines_other": "{count} sale lines",
   "item-replacement.affectedSales_one": "{lines} across {count} POS sale. Original sale prices stay unchanged.",
-  "item-replacement.affectedSales_other": "{lines} across {count} POS sales. Original sale prices stay unchanged."
+  "item-replacement.affectedSales_other": "{lines} across {count} POS sales. Original sale prices stay unchanged.",
+  "item-replacement.matchingSalesCount": "Matching sales",
+  "item-replacement.balesSold": "Bales sold",
+  "item-replacement.toReplace": "To replace",
+  "item-replacement.onSales_one": "on {count} sale",
+  "item-replacement.onSales_other": "on {count} sales"
 }

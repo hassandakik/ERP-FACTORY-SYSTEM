@@ -7,12 +7,12 @@
  * editing actions and the fact that toggling "Unpriced" resets the group
  * filter and unhides every group.
  */
-import { Download, Eye, EyeOff, FileSpreadsheet, Layers, MapPin, Tag, Upload } from "lucide-react";
+import { Download, Eye, EyeOff, FileSpreadsheet, Layers, MapPin, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
-import { PageHeader } from "@/components/PageHeader";
+import { QuietPageHeader } from "@/components/QuietPageHeader";
 import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
 import type { PosPriceListModel } from "./usePosPriceListModel";
 import { SearchField } from "@/components/ui/search-field";
@@ -26,10 +26,10 @@ export function PriceListTitleBar({ model }: { model: PosPriceListModel }) {
 
   const { isAllMode, selectedLocation, selectedLocationId, canEdit, masters } = model;
   return (
-    <div className="shrink-0 px-0 pt-3 sm:px-4">
-      <PageHeader
+    <div className="shrink-0 pt-3">
+      <QuietPageHeader
         title={t("pos.priceListToolbar.priceList")}
-        icon={<Tag className="h-4 w-4" />}
+        subtitle={t("pos.sellingPricesForEach")}
         meta={
           isAllMode ? (
             <Badge variant="secondary" className="gap-1 shrink-0">
@@ -82,7 +82,7 @@ export function PriceListTitleBar({ model }: { model: PosPriceListModel }) {
             {model.exporting ? t("pos.exporting") : t("pos.export")}
           </Button>
         )}
-      </PageHeader>
+      </QuietPageHeader>
       {isAllMode && model.canEditPrices && (
         <input
           ref={model.importFileRef}
@@ -104,7 +104,7 @@ export function PriceListLocationVisibility({ model }: { model: PosPriceListMode
   const { isAllMode, selectedLocationId, masters, hiddenLocations } = model;
   if (!isAllMode || !selectedLocationId) return null;
   return (
-    <div className="flex flex-wrap items-center gap-1.5 px-4 py-2.5 border-b shrink-0">
+    <div className="flex flex-wrap items-center gap-1.5 px-4 pt-4 shrink-0 last:pb-4">
       <span className="text-xs font-medium text-muted-foreground shrink-0">{t("pos.priceListToolbar.locations")}</span>
       <div className="w-px h-3.5 bg-border shrink-0" />
       <div className="flex flex-wrap gap-1.5 flex-1 min-w-0">
@@ -168,7 +168,7 @@ export function PriceListSearchRow({ model }: { model: PosPriceListModel }) {
   } = model;
   if (!selectedLocationId) return null;
   return (
-    <div className="flex flex-wrap items-center gap-2 px-4 py-2.5 border-b shrink-0">
+    <div className="flex flex-wrap items-center gap-2 p-4 shrink-0">
       <SearchField
         data-testid="input-price-search"
         wrapperClassName="flex-1 min-w-[180px]"

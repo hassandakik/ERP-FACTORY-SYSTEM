@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
 import { choose } from "../pageControls";
 import { respond } from "../pageHarness";
-import { openAnalytics, rowText, section } from "./analyticsPage";
+import { findAccount, openAnalytics, rowText, section } from "./analyticsPage";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -11,42 +11,42 @@ describe("account balances", () => {
   it("adds up a group from its accounts, opens it, and leaves out empty and internal accounts", async () => {
     const open = vi.spyOn(window, "open").mockReturnValue(null);
     const page = openAnalytics();
-    expect(await screen.findByText("Buildings")).toBeInTheDocument();
+    expect(await findAccount("Buildings")).toBeInTheDocument();
     expect(rowText(/Buildings/)).toBe("Buildings | $749.50");
     expect(rowText(/^Total/)).toBe("Total | $729.50");
     expect(screen.queryByText("Empty asset")).toBeNull();
     expect(screen.queryByText("Inventory")).toBeNull();
     expect(screen.queryByText("Warehouse")).toBeNull();
 
-    await page.user.click(screen.getByText("Buildings"));
+    await page.user.click(await findAccount("Buildings"));
     expect(rowText(/Warehouse/)).toBe("Warehouse | $1,000");
     expect(rowText(/Depreciation/)).toBe("Depreciation | -$250.50");
     screen.getByRole("row", { name: /Warehouse/ }).focus();
     await page.user.keyboard("{Enter}");
     expect(open).toHaveBeenCalledWith("/ledger-monthly/11", "_blank");
-    await page.user.click(screen.getByText("Buildings"));
+    await page.user.click(await findAccount("Buildings"));
     expect(screen.queryByText("Warehouse")).toBeNull();
   });
 
   it("shows credit balances as negative in the other sections, and Escape returns to Assets", async () => {
     const page = openAnalytics();
-    await screen.findByText("Buildings");
+    await findAccount("Buildings");
     await section(page, "liabilities");
-    expect(rowText(/Trade creditors/)).toBe("Trade creditors | -$400");
+    expect(rowText(/Trade creditors/)).toBe("Trade creditors | 33.3% | -$400");
     expect(screen.queryByText("Insurance - Sam")).toBeNull();
-    expect(rowText(/^Total/)).toBe("Total | -$1,200");
+    expect(rowText(/^Total/)).toBe("Total | 100% | -$1,200");
     await section(page, "cash");
     expect(rowText(/^Total Cash/)).toBe("Total Cash | $55.25");
     await section(page, "loans-banks");
     expect(rowText(/^Total Balance/)).toBe("Total Balance | $4,180");
     await page.user.keyboard("{Escape}");
-    expect(screen.getByText("Asset Accounts")).toBeInTheDocument();
+    expect(await findAccount("Buildings")).toBeInTheDocument();
   });
 
   it("can switch section from the phone picker", async () => {
     const page = openAnalytics();
     await choose(page, "select-analytics-section", "Liabilities");
-    expect(await screen.findByText("Trade creditors")).toBeInTheDocument();
+    expect(await findAccount("Trade creditors")).toBeInTheDocument();
   });
 
   it("says so when a section has no accounts", async () => {
@@ -88,7 +88,7 @@ describe("account balances", () => {
     expect(screen.queryByTestId("button-export-analytics")).toBeNull();
     fail = false;
     await page.user.click(retry);
-    expect(await screen.findByText("Van")).toBeInTheDocument();
+    expect(await findAccount("Van")).toBeInTheDocument();
   });
 
   it("opens a Factory customer's own page, and other Factory ledgers in the same tab", async () => {
@@ -103,9 +103,9 @@ describe("account balances", () => {
           ],
         }),
     });
-    await page.user.click(await screen.findByText("Acme"));
+    await page.user.click(await findAccount("Acme"));
     expect(open).toHaveBeenCalledWith("/factory/customers/9", "_blank");
-    await page.user.click(screen.getByText("Press"));
+    await page.user.click(await findAccount("Press"));
     expect(page.path()).toBe("/factory/accounts?accountId=2&accountType=ledger");
   });
 });

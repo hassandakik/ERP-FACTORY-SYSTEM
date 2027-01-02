@@ -1,3 +1,4 @@
+import { SURFACE_CLASS } from "@/components/pageLook";
 // Extracted from ./SalesSectionPanel.tsx to keep that module under the source-size cap.
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -17,7 +18,7 @@ export function SalesSectionPanelCardSection(state: SalesState) {
   const { setFactoryOrderDestination, setFactoryOrderIncludeCharges, setFactoryOrderPage, setFactoryOrderStatus } =
     state;
   return (
-    <Card className="p-4 md:p-6">
+    <Card className={`${SURFACE_CLASS} border-0 p-4 md:p-6`}>
       <div className="flex flex-col gap-3 mb-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex flex-col gap-1">
           <h3 className="text-lg font-medium">{t("analytics.customerOrder")}</h3>

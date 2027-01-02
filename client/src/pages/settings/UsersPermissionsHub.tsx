@@ -26,9 +26,9 @@ export function UsersPermissionsHub({ appMode, userRole }: UsersPermissionsHubPr
         <p className="text-muted-foreground text-sm mt-1">{t("settings-users.manageUsersAndRole")}</p>
       </div>
 
+      <UsersSection appMode={appMode} />
       {hasRolePermission(userRole, "system.admin") && <CustomUserTypes />}
       <JnahTemporaryMembershipCard />
-      <UsersSection appMode={appMode} />
       {hasRolePermission(userRole, "system.developer") && <RolePermissionMatrix />}
       {hasRolePermission(userRole, "system.developer") && <PermissionChangeAudit />}
     </div>

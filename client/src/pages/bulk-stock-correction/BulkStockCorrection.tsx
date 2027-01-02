@@ -1,9 +1,10 @@
 import { ErrorText } from "@/components/error-help/ErrorText";
-import { type SetStateAction, type Dispatch, useState } from "react";
-import { PageHeader } from "@/components/PageHeader";
-import { Button } from "@/components/ui/button";
+import { useState } from "react";
+import { QuietPageHeader } from "@/components/QuietPageHeader";
+import { CorrectionCheck } from "./CorrectionCheck";
+import { CorrectionFigures } from "./CorrectionFigures";
+import { CorrectionSources } from "./CorrectionSources";
 import { Card } from "@/components/ui/card";
-import { Textarea } from "@/components/ui/textarea";
 import { useCompany } from "@/contexts/CompanyContext";
 import { apiRequest } from "@/lib/queryClient";
 import {
@@ -12,11 +13,7 @@ import {
   validQuantity,
   type CorrectionInput,
 } from "./bulkStockCorrectionInput";
-import {
-  CorrectionFilePicker,
-  CorrectionRowsTable,
-  type CorrectionPreview as Preview,
-} from "./StockCorrectionHeadings";
+import type { CorrectionPreview as Preview } from "./StockCorrectionHeadings";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { bulkStockCorrectionText, bulkStockCorrectionCatalog } from "@/i18n/catalog/bulk-stock-correction";
 import { refreshListsAndWait } from "@/lib/refreshGroups";
@@ -30,7 +27,7 @@ export default function BulkStockCorrection() {
   const { selectedCompany } = useCompany();
   if (!selectedCompany || selectedCompany.companyType !== "erp")
     return (
-      <PageHeader
+      <QuietPageHeader
         title={t("bulk-stock-correction.bulkStockCorrection")}
         meta={t("bulk-stock-correction.selectAnErpCompany")}
       />
@@ -41,7 +38,7 @@ export default function BulkStockCorrection() {
 }
 
 function CorrectionWorkspace({ companyId, companyName }: { companyId: number; companyName: string }) {
-  const { t, tNode } = useModuleTranslation(bulkStockCorrectionCatalog);
+  const { t } = useModuleTranslation(bulkStockCorrectionCatalog);
   const [paste, setPaste] = useState("");
   const [rows, setRows] = useState<CorrectionInput[]>([]);
   const [preview, setPreview] = useState<Preview[]>([]);
@@ -132,32 +129,19 @@ function CorrectionWorkspace({ companyId, companyName }: { companyId: number; co
       setBusy(false);
     }
   }
-  const renderCorrectionFilePicker = () => (
-    <div className="flex flex-wrap items-center gap-2">
-      <Button disabled={busy || !paste.trim()} onClick={loadPaste}>
-        {t("bulk-stock-correction.loadPastedRows")}
-      </Button>
-      <CorrectionFilePicker {...{ busy, loadFile }} />
-      <Button variant="outline" disabled={busy || !rows.length || !!receipt} onClick={() => void runPreview()}>
-        {t("bulk-stock-correction.findOriginalVouchers")}
-      </Button>
-    </div>
-  );
   return (
     <div className="space-y-4 p-4">
-      <PageHeader
+      <QuietPageHeader
         title={t("bulk-stock-correction.bulkStockCorrection")}
         meta={companyName}
         subtitle={t("bulk-stock-correction.reduceHistoricalProductionQuan")}
       />
-      <Card className="space-y-3 p-4">
-        <label htmlFor="correction-paste" className="text-sm font-medium">
-          {t("bulk-stock-correction.pasteStockHistory")}
-        </label>
-        <CorrectionPasteInput paste={paste} busy={busy} setPaste={setPaste} reset={reset} />
-        {renderCorrectionFilePicker()}
-        <p className="text-sm text-muted-foreground">{t("bulk-stock-correction.useMmDdYyyy")}</p>
-      </Card>
+      {rows.length > 0 && <CorrectionFigures rows={rows.length} preview={preview} total={total} />}
+      <CorrectionSources
+        {...{ paste, busy, setPaste, reset, loadPaste, loadFile }}
+        canFind={rows.length > 0 && !receipt}
+        onFind={() => void runPreview()}
+      />
       {error && (
         <ErrorText role="alert" className="text-sm text-destructive">
           {error}
@@ -165,77 +149,14 @@ function CorrectionWorkspace({ companyId, companyName }: { companyId: number; co
       )}
       {receipt && <CompletedUnitsCard receipt={receipt} />}
       {rows.length > 0 && (
-        <Card className="space-y-3 p-4">
-          <div className="flex flex-wrap justify-between gap-2">
-            <p className="font-medium">
-              {tNode("bulk-stock-correction.rows", { count: rows.length })} {preview.filter((p) => p.match).length}{" "}
-              {tNode("bulk-stock-correction.matchedUnitsRemove", {
-                total: total.toFixed(3).replace(/\.?0+$/, "") || "0",
-              })}
-            </p>
-            <Button
-              variant="outline"
-              disabled={busy || !!receipt || !preview.some((p) => p.match)}
-              onClick={() => {
-                setRows((old) =>
-                  old.map((r, i) => ({ ...r, remove: preview[i]?.match ? String(r.produced) : r.remove }))
-                );
-              }}
-            >
-              {t("bulk-stock-correction.setMatchedRowsFull")}
-            </Button>
-          </div>
-          <CorrectionRowsTable
-            rows={rows}
-            preview={preview}
-            disabled={busy || !!receipt}
-            onRemoveChange={(index, remove) =>
-              setRows((old) => old.map((row, j) => (j === index ? { ...row, remove } : row)))
-            }
-          />
-          <DuplicateOriginalError duplicate={duplicate} />
-          {!valid && (
-            <ErrorText role="alert" className="text-sm text-destructive">
-              {t("bulk-stock-correction.everyNonzeroRemoval")}
-            </ErrorText>
-          )}
-          <p className="text-sm">{t("bulk-stock-correction.confirmingReduces")}</p>
-          <Button variant="outline" disabled={busy || !preview.length} onClick={() => setPreview([])}>
-            {t("bulk-stock-correction.cancelPreview")}
-          </Button>
-          <Button variant="destructive" disabled={!ready || busy} onClick={() => void apply()}>
-            {busy ? t("bulk-stock-correction.processing") : t("bulk-stock-correction.confirmStock")}
-          </Button>
-        </Card>
+        <CorrectionCheck
+          {...{ rows, preview, total, busy, duplicate, valid, ready, setRows }}
+          applied={!!receipt}
+          onCancel={() => setPreview([])}
+          onApply={() => void apply()}
+        />
       )}
     </div>
-  );
-}
-
-function CorrectionPasteInput({
-  paste,
-  busy,
-  setPaste,
-  reset,
-}: {
-  paste: string;
-  busy: boolean;
-  setPaste: Dispatch<SetStateAction<string>>;
-  reset: (next: CorrectionInput[]) => void;
-}) {
-  const { t } = useModuleTranslation(bulkStockCorrectionCatalog);
-  return (
-    <Textarea
-      id="correction-paste"
-      rows={5}
-      value={paste}
-      disabled={busy}
-      placeholder={t("bulk-stock-correction.dateStockLocation")}
-      onChange={(e) => {
-        setPaste(e.target.value);
-        reset([]);
-      }}
-    />
   );
 }
 
@@ -260,14 +181,4 @@ function getPreviewRows(
   duplicate: boolean
 ) {
   return preview.length === rows.length && selected.length > 0 && valid && !duplicate;
-}
-
-function DuplicateOriginalError({ duplicate }: { duplicate: boolean }) {
-  const { t } = useModuleTranslation(bulkStockCorrectionCatalog);
-  if (!duplicate) return null;
-  return (
-    <ErrorText role="alert" className="text-sm text-destructive">
-      {t("bulk-stock-correction.duplicateOriginal")}
-    </ErrorText>
-  );
 }

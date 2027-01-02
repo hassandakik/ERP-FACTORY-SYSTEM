@@ -20,7 +20,7 @@ function ProfitCheckItemSearch({ model }: { model: ProfitModel }) {
       placeholder={t("supplierprofitcheck.searchCodeName")}
       value={model.search}
       onValueChange={model.setSearch}
-      wrapperClassName="w-48 max-sm:w-full"
+      wrapperClassName="min-w-48 flex-1 max-sm:w-full"
       className="rounded-lg"
       data-testid="input-search"
     />
@@ -47,7 +47,7 @@ export function SupplierProfitCheckFilters({ model }: { model: ProfitModel }) {
   const { t, tNode, partner } = usePartnerTexts(supplierprofitcheckCatalog);
   if (!model.loaded) return null;
   return (
-    <div className="flex flex-wrap gap-2 items-center">
+    <div className="flex flex-wrap items-center gap-2 p-4">
       <ProfitCheckItemSearch model={model} />
 
       <Popover open={model.showStatusPicker} onOpenChange={model.setShowStatusPicker}>

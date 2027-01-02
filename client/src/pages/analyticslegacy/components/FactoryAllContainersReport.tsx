@@ -1,3 +1,4 @@
+import { SURFACE_CLASS } from "@/components/pageLook";
 import { formatNumber, formatQuantity } from "@/lib/format";
 /**
  * Full Factory Container Report (incoming, received and offloaded).
@@ -85,7 +86,7 @@ export function FactoryAllContainersReport() {
   const cardLayout = useCardLayout();
 
   return (
-    <Card className="p-4 md:p-6" data-testid="factory-all-containers-report">
+    <Card className={`${SURFACE_CLASS} border-0 p-4 md:p-6`} data-testid="factory-all-containers-report">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="flex items-center gap-2 text-base font-semibold">

@@ -468,5 +468,17 @@
   "settings-users.jnahTemporarySwitchCompany": "تعذر التحقق من أدوار شركتك الفعلية. أعد المحاولة دون تغيير العضويات.",
   "settings-users.jnahTemporaryRestoreBlocked": "لا يمكن استعادة عضوية المطور الأصلية بأمان. لا يمكن إضافة أو إزالة أدوار مؤقتة. اتصل بمسؤول الحساب.",
   "settings-users.jnahTemporaryTitle": "عضوياتي المؤقتة لتصحيح الجناح",
-  "settings-users.jnahTemporaryUnverified": "تعذر التحقق من هوية دورك أو شركتك."
+  "settings-users.jnahTemporaryUnverified": "تعذر التحقق من هوية دورك أو شركتك.",
+  "settings-users.usersCount": "المستخدمون",
+  "settings-users.onlineNow": "متصلون الآن",
+  "settings-users.typesInUse": "أنواع المستخدمين المستعملة",
+  "settings-users.searchUsers": "البحث عن مستخدمين",
+  "settings-users.allRoles": "كل الأدوار",
+  "settings-users.userColumn": "المستخدم",
+  "settings-users.roleColumn": "الدور",
+  "settings-users.accessColumn": "الوصول",
+  "settings-users.statusColumn": "الحالة",
+  "settings-users.online": "متصل",
+  "settings-users.noUserMatches": "لا يوجد مستخدم مطابق",
+  "settings-users.openUser": "فتح {name}"
 }

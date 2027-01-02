@@ -38,5 +38,8 @@
   "optional-vouchers.viewVoucherDetails": "View voucher details",
   "optional-vouchers.voucherDeleted": "Voucher Deleted",
   "optional-vouchers.voucherFinalized": "Voucher Finalized",
-  "optional-vouchers.voucherType": "Voucher type"
+  "optional-vouchers.voucherType": "Voucher type",
+  "optional-vouchers.oldestDraft": "Oldest draft",
+  "optional-vouchers.daysOld_one": "{count} day",
+  "optional-vouchers.daysOld_other": "{count} days"
 }

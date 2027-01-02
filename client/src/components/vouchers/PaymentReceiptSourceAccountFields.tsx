@@ -8,32 +8,6 @@ import { FxWalletSourceCard } from "@/components/vouchers/FxWalletPayment";
 import type { PaymentReceiptTabValues } from "./paymentReceiptTabValues";
 import type { PaymentReceiptTabModel } from "./PaymentReceiptTabModel";
 import { activationProps } from "@/lib/keyboardActivation";
-import { useModuleTranslation } from "@/i18n/moduleCatalog";
-import { vouchersCatalog } from "@/i18n/catalog/vouchers";
-
-function PaymentReceiptRunningTotal({ m, total }: { m: PaymentReceiptTabModel; total: number }) {
-  const { t, tNode } = useModuleTranslation(vouchersCatalog);
-  return (
-    <div className="rounded-lg border border-primary/30 bg-primary/10 px-4 py-3 flex flex-col justify-center">
-      <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-        {tNode("vouchers.totalLabel", { title: m.title.replace(" Voucher", "") })}
-      </span>
-      <span
-        className={cn(
-          "text-2xl font-bold font-mono tabular-nums leading-tight mt-0.5",
-          total === 0 && "text-muted-foreground"
-        )}
-        style={total > 0 ? { color: `hsl(${m.accentHsl})` } : undefined}
-        data-testid="text-hero-total"
-      >
-        {total > 0 ? m.money.format(total) : "—"}
-      </span>
-      <span className="text-xs text-muted-foreground mt-0.5 tabular-nums">
-        {m.validEntryCount} {m.validEntryCount === 1 ? t("vouchers.line") : t("vouchers.linesLabel")}
-      </span>
-    </div>
-  );
-}
 
 export function PaymentReceiptSourceAccountFields({
   m,
@@ -57,7 +31,7 @@ export function PaymentReceiptSourceAccountFields({
     onAccountSearchChange,
   } = tab;
   return (
-    <div className="grid gap-3 lg:grid-cols-[1fr_minmax(170px,210px)]">
+    <div className="grid gap-3">
       {/* Selected-account summary card — the picker collapses into this */}
       {paymentAccountId > 0 && !m.editingSource && !m.isFxPayment && (
         <VoucherSourceCard
@@ -142,8 +116,6 @@ export function PaymentReceiptSourceAccountFields({
           </FormItem>
         )}
       />
-      {/* Running total — stated up front, not discovered at the bottom */}
-      <PaymentReceiptRunningTotal m={m} total={total} />
     </div>
   );
 }

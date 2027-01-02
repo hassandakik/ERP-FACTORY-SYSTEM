@@ -31,8 +31,11 @@
   "stock-hub.total": "الإجمالي",
   "stock-hub.totalContainers_one": "الإجمالي ({uniqueContainers} حاوية)",
   "stock-hub.totalContainers_other": "الإجمالي ({uniqueContainers} حاويات)",
-  "stock-hub.totalQty": "إجمالي الكمية",
-  "stock-hub.totalValue": "القيمة الإجمالية",
   "stock-hub.tryADifferentItem": "جرّب اسم صنف آخر أو جزءًا من الاسم",
-  "stock-hub.tryAgain": "حاول مرة أخرى"
+  "stock-hub.tryAgain": "حاول مرة أخرى",
+  "stock-hub.baleCountReceived": "البالات المستلمة",
+  "stock-hub.averagePrice": "متوسط السعر",
+  "stock-hub.perBale": "للبالة الواحدة",
+  "stock-hub.supplierColumn": "المورد",
+  "stock-hub.supplierPriceOnly": "سعر المورد دون تكاليف الوصول"
 }

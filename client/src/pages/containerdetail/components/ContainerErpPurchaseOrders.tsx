@@ -1,6 +1,7 @@
 // Extracted from ./ContainerDetailErpView.tsx
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 
+import { SURFACE_CLASS } from "@/components/pageLook";
 import { Button } from "@/components/ui/button";
 import { Trash2, Edit } from "lucide-react";
 import { useMemo } from "react";
@@ -154,20 +155,20 @@ export function ContainerErpPurchaseOrders({ m, v }: { m: ContainerDetailErpView
         />
       )}
       {rules.active && shownPos.length === 0 && (
-        <div className="rounded-lg border bg-card p-6 text-center text-sm text-muted-foreground">
+        <div className="rounded-2xl border bg-card p-6 text-center text-sm text-muted-foreground">
           {t("containers.noItemsMatchColumn")}
         </div>
       )}
       {v.pos.length === 0 ? (
-        <div className="rounded-lg border bg-card p-8 text-center text-sm text-muted-foreground">
+        <div className="rounded-2xl border bg-card p-8 text-center text-sm text-muted-foreground">
           {t("containers.noPurchaseOrders")}
         </div>
       ) : (
         <div className="space-y-4">
           {shownPos.map((po, index) => (
-            <div key={po.id} className="rounded-lg border bg-card overflow-hidden">
+            <div key={po.id} className={SURFACE_CLASS}>
               {/* PO header bar */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-3 bg-muted/40 border-b">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-3">
                 <div className="flex items-center gap-3">
                   {index === 0 && lines.length > 0 && (
                     <span className="hidden md:inline-flex phone-land:hidden">{rules.render("po", "desktop")}</span>

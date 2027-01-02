@@ -11,7 +11,6 @@
   --pos-panel-bg: hsl(var(--card));
   --pos-panel-edge: color-mix(in srgb, hsl(var(--border)) 80%, transparent);
   --pos-soft-blue: hsl(var(--primary) / 0.07);
-  --pos-soft-ink: hsl(var(--foreground) / 0.08);
   --pos-panel-shadow: 0 12px 34px var(--pos-18355b-a075);
   background: hsl(var(--background));
 }
@@ -19,7 +18,6 @@
 .dark [data-pos-modern-workspace="true"] {
   --pos-panel-edge: color-mix(in srgb, hsl(var(--border)) 89%, transparent);
   --pos-soft-blue: hsl(var(--primary) / 0.12);
-  --pos-soft-ink: hsl(var(--foreground) / 0.07);
   --pos-panel-shadow: 0 15px 44px var(--pos-000000-a230);
 }
 
@@ -35,13 +33,6 @@
   gap: 1.25rem;
   align-items: center;
   justify-content: space-between;
-  min-height: 104px;
-  padding: 1.15rem 1.3rem;
-  overflow: hidden;
-  background: var(--pos-panel-bg);
-  border: 1px solid var(--pos-panel-edge);
-  border-radius: calc(var(--radius) + 0.5rem);
-  box-shadow: var(--pos-panel-shadow);
 }
 
 [data-pos-modern-workspace] [data-pos-header-identity],
@@ -60,32 +51,9 @@
   margin-top: 0.25rem;
 }
 
-[data-pos-modern-workspace] [data-pos-title-icon] {
-  display: grid;
-  place-items: center;
-  width: 3.25rem;
-  height: 3.25rem;
-  flex-shrink: 0;
-  border-radius: calc(var(--radius) + 0.25rem);
-  color: hsl(var(--primary));
-  background: var(--pos-soft-blue);
-  border: 1px solid color-mix(in srgb, hsl(var(--primary)) 15%, transparent);
-}
-
 [data-pos-modern-workspace] [data-pos-header-actions] button {
   border-radius: calc(var(--radius) + 0.25rem);
   min-height: 2.55rem;
-}
-
-[data-pos-modern-workspace] [data-pos-header-actions] [data-testid="button-save-sale"] {
-  min-width: 7.4rem;
-  padding-inline: 1.4rem;
-  font-weight: 700;
-  box-shadow: 0 7px 19px color-mix(in srgb, hsl(var(--primary)) 23%, transparent);
-}
-
-[data-pos-modern-workspace] [data-pos-header-actions] [data-testid="button-save-sale"]:disabled {
-  box-shadow: none;
 }
 
 [data-pos-modern-workspace] [data-pos-seasonal-banner] {
@@ -123,29 +91,22 @@ html[data-christmas-mode="on"] [data-pos-modern-workspace] [data-pos-seasonal-ba
 
 [data-pos-modern-workspace] [data-pos-checkout-strip] {
   flex-shrink: 0;
-  padding: 0.5rem 1.15rem 0.65rem;
+  padding: 0.75rem 1rem;
   background: transparent;
   border: 0;
 }
 
 [data-pos-modern-workspace] .pos-checkout-field {
   display: flex;
-  flex: 1 1 11.5rem;
-  max-width: 21rem;
-  min-width: 10.5rem;
-  min-height: 4.2rem;
-  padding: 0.5rem 0.85rem;
+  flex: 1 1 10rem;
+  min-width: 9rem;
+  padding: 0.35rem 0.75rem;
   flex-direction: column;
   justify-content: center;
   gap: 0.05rem;
   border: 1px solid var(--pos-panel-edge);
   border-radius: calc(var(--radius) + 0.25rem);
   background: var(--pos-panel-bg);
-  box-shadow: 0 5px 17px var(--pos-18355b-a055);
-}
-
-.dark [data-pos-modern-workspace] .pos-checkout-field {
-  box-shadow: 0 5px 17px var(--pos-000000-a130);
 }
 
 [data-pos-modern-workspace] .pos-checkout-field-label {
@@ -210,6 +171,10 @@ html[data-christmas-mode="on"] [data-pos-modern-workspace] [data-pos-seasonal-ba
   box-shadow: var(--pos-panel-shadow);
 }
 
+[data-pos-modern-workspace] [data-pos-desktop-columns] > [data-pos-sale-panel] {
+  flex: 0 0 clamp(26rem, 53%, 40rem);
+}
+
 [data-pos-modern-workspace] [data-pos-sale-panel] {
   position: relative;
   isolation: isolate;
@@ -229,7 +194,11 @@ html[data-christmas-mode="on"] [data-pos-modern-workspace] [data-pos-seasonal-ba
 }
 
 [data-pos-modern-workspace] [data-pos-sale-grid] .table-responsive > div > div:first-child {
-  background: var(--pos-soft-ink);
+  background: hsl(var(--primary));
+}
+
+[data-pos-modern-workspace] [data-pos-sale-grid] .table-responsive > div > div:first-child > div {
+  color: hsl(var(--primary-foreground));
 }
 
 [data-pos-modern-workspace] [data-pos-sale-grid] .table-responsive > div > div:first-child > div {

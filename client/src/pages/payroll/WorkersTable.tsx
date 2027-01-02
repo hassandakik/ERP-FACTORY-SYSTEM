@@ -201,7 +201,7 @@ export function WorkersTable({
 function WorkerSection() {
   const { t } = useModuleTranslation(payrollCatalog);
   return (
-    <div className="grid grid-cols-[44px_minmax(220px,1.5fr)_110px_110px_110px_145px_150px] items-center gap-3 border-b bg-muted/10 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+    <div className="grid grid-cols-[44px_minmax(220px,1.5fr)_110px_110px_110px_145px_150px] items-center gap-3 bg-primary px-4 py-2.5 text-xs font-medium text-primary-foreground">
       <span />
       <span>{t("payroll.worker")}</span>
       <span>{t("payroll.salary")}</span>

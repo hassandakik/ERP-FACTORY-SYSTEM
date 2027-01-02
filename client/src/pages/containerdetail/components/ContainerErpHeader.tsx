@@ -1,7 +1,7 @@
 // Extracted from ./ContainerDetailErpView.tsx
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { PageHeader } from "@/components/PageHeader";
+import { QuietPageHeader } from "@/components/QuietPageHeader";
 import {
   FileText,
   Truck,
@@ -39,16 +39,13 @@ export function ContainerErpHeader({
 }) {
   const { t, tNode } = useModuleTranslation(containersCatalog);
   return (
-    <PageHeader
-      title={
-        <span data-testid="text-container-number">
-          {tNode("containers.container", { containerNumber: v.container.containerNumber })}
-        </span>
-      }
+    <QuietPageHeader
+      title={<ContainerNumber container={v.container} />}
       backTarget={m.backUrl}
       meta={
         <>
           <StatusSection v={v} />
+          <SupplierName supplier={v.supplier} />
           <span>{tNode("containers.imported", { importDate: m.formatDisplayDate(v.container.importDate) })}</span>
         </>
       }
@@ -103,14 +100,33 @@ export function ContainerErpHeader({
           <span className="sm:hidden">{t("containers.delete")}</span>
         </Button>
       )}
-    </PageHeader>
+    </QuietPageHeader>
+  );
+}
+
+function ContainerNumber({ container }: Pick<ContainerErpView, "container">) {
+  const { tNode } = useModuleTranslation(containersCatalog);
+  return (
+    <span data-testid="text-container-number">
+      {tNode("containers.container", { containerNumber: container.containerNumber })}
+    </span>
+  );
+}
+
+function SupplierName({ supplier }: Pick<ContainerErpView, "supplier">) {
+  if (!supplier) return null;
+  return (
+    <span data-testid="text-supplier">
+      {supplier.legalName}
+      {supplier.code && ` · ${supplier.code}`}
+    </span>
   );
 }
 
 function StatusSection({ v }: { v: ContainerErpView }) {
   return (
     <Badge
-      variant={v.container.status === "OTW" ? "default" : v.container.status === "OFFLOADED" ? "secondary" : "outline"}
+      variant={v.container.status === "OTW" ? "warning" : v.container.status === "OFFLOADED" ? "success" : "outline"}
       className="shrink-0"
       data-testid="badge-status"
     >

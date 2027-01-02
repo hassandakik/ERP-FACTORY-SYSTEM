@@ -17,7 +17,6 @@
   "containers.cancelSupplier": "Cancel Supplier Partner container",
   "containers.cannotExportErpContainer": "Cannot export ERP container {displayName}",
   "containers.cannotLoadContainers": "Cannot load containers for the selected company",
-  "containers.chargesTotal": "Charges Total",
   "containers.clear": "Clear",
   "containers.clearColumnFilters": "Clear column filters",
   "containers.clickDragExcelFile": "Click or drag an Excel file here",
@@ -88,7 +87,6 @@
   "containers.importPricingExcelLabel": "Import Pricing (Excel)",
   "containers.importYourFirstPurchase": "Import your first purchase order to get started",
   "containers.inclOffloading": "Incl. offloading: {getContainerOffloadingCost}",
-  "containers.includingCharges": "Including {abs} in charges",
   "containers.invalidPrice": "Invalid Price",
   "containers.invalidRow": "Invalid Row",
   "containers.invoiceDate": "Invoice Date",
@@ -179,7 +177,6 @@
   "containers.showingToolbar": "Showing {count} of {count2} toolbar-matched containers. Summary cards retain their original scope.",
   "containers.sold": "Sold to",
   "containers.status": "Status",
-  "containers.summary": "Summary",
   "containers.supplier": "Supplier",
   "containers.supplierPartner": "Supplier Partner",
   "containers.supplierPartnerContainerApi": "Supplier Partner container API returned an invalid list",
@@ -207,5 +204,11 @@
   "containers.viewOffload": "View Offload",
   "containers.viewPo": "View PO",
   "containers.voucherSynced": "Voucher Synced",
-  "containers.unknown": "Unknown"
+  "containers.unknown": "Unknown",
+  "containers.charges": "Charges",
+  "containers.bales": "Bales",
+  "containers.perBaleCost": "{amount} per bale",
+  "containers.noCharges": "No extra charges on this container.",
+  "containers.itemsTotalCard": "Items total",
+  "containers.grandTotalCard": "Grand total"
 }

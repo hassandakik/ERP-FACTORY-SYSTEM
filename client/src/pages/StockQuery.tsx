@@ -6,13 +6,13 @@ import { useQuery } from "@tanstack/react-query";
 import { useAppMode } from "@/contexts/AppModeContext";
 import { useLocation, useSearch } from "wouter";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { EmptyState, ErrorState } from "@/components/ui/page-state";
-import { Search } from "lucide-react";
-import { PageHeader } from "@/components/PageHeader";
+import { ErrorState } from "@/components/ui/page-state";
+import { QuietPageHeader } from "@/components/QuietPageHeader";
+import { NoStockItems, StockQuerySkeleton, StockResultCount } from "./stock-query/StockQueryStates";
+import { useStockDetailsBeside } from "./stock-query/useStockDetailsBeside";
 import { PhoneFilterRow } from "@/components/ui/phone-filter-row";
 import { useCompany } from "@/contexts/CompanyContext";
-import { ErpListFilters, ErpListPagination, formatErpNumber, useErpServerPagination } from "@/erp-core";
+import { ErpListFilters, ErpListPagination, useErpServerPagination } from "@/erp-core";
 import { useStockDirectoryPages } from "./stock-query/useStockDirectoryPages";
 import { StockQueryResults } from "./stock-query/StockQueryResults";
 import { StockQueryHeaderFilter } from "./stock-query/StockQueryHeaderFilter";
@@ -86,7 +86,6 @@ export default function StockQuery({ directoryOnly = false }: { directoryOnly?: 
   const isError = isFactory ? factoryError && factoryProducts.length === 0 : erpError && !pagedStockItems;
   const refetch = isFactory ? refetchFactory : refetchErp;
 
-  // Server pagination never slices the returned page locally.
   // If a filtered result set shrinks, recover the last valid page.
   useEffect(() => {
     if (isFactory || !pagedStockItems || currentPage <= Math.max(1, pagedStockItems.totalPages)) return;
@@ -101,6 +100,12 @@ export default function StockQuery({ directoryOnly = false }: { directoryOnly?: 
 
   const presentation = stockQueryPresentation(directoryOnly, navigate, isFactory, selectedCompany?.companyType);
 
+  const details = useStockDetailsBeside({
+    offered: presentation.detailsBeside,
+    scope: `${selectedCompany?.id}:${appMode}`,
+    openItem: presentation.onItemClick,
+  });
+
   const hasSearch = debouncedSearch.trim().length > 0;
   const totalResults = isFactory ? items.length : (pagedStockItems?.total ?? 0);
 
@@ -108,19 +113,15 @@ export default function StockQuery({ directoryOnly = false }: { directoryOnly?: 
     isError ? (
       <ErrorState onAction={() => void refetch()} actionLabel={t("stock-query.tryAgain")} className="py-20" />
     ) : items.length === 0 && (isFactory || !headerFilters) ? (
-      <EmptyState
-        icon={Search}
-        title={hasSearch ? t("stock-query.noItemsMatchYour") : t("stock-query.searchForAStock")}
-        description={hasSearch ? t("stock-query.tryADifferentName") : undefined}
-        className="py-20"
-      />
+      <NoStockItems hasSearch={hasSearch} />
     ) : (
       <>
         <StockQueryResults
           items={items}
           companyId={selectedCompany?.id}
           showDensityControl={!isFactory}
-          onItemClick={presentation.onItemClick}
+          onItemClick={details.onItemClick}
+          selectedId={details.selectedId}
           renderHeader={(field) => (
             <StockQueryHeaderFilter
               field={field}
@@ -146,8 +147,7 @@ export default function StockQuery({ directoryOnly = false }: { directoryOnly?: 
     );
   return (
     <div className="flex flex-col gap-4 sm:p-4 md:p-6">
-      {/* ── Header + Search ── */}
-      <PageHeader title={t("stock-query.stockQuery")} subtitle={presentation.subtitle} />
+      <QuietPageHeader title={t("stock-query.stockQuery")} subtitle={presentation.subtitle} />
       <ErpListFilters
         search={searchTerm}
         onSearchChange={(value) => {
@@ -168,12 +168,6 @@ export default function StockQuery({ directoryOnly = false }: { directoryOnly?: 
         />
       )}
 
-      {!isFactory && headerFilters && (
-        <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => setHeaderFilters("")}>
-          {t("stock-query.clearAllColumnFilters")}
-        </Button>
-      )}
-
       <StockResultCount
         isLoading={isLoading}
         itemCount={items.length}
@@ -181,23 +175,10 @@ export default function StockQuery({ directoryOnly = false }: { directoryOnly?: 
         totalResults={totalResults}
         debouncedSearch={debouncedSearch}
       />
-      {/* ── Table ── */}
-      {isLoading ? <StockQuerySkeleton /> : renderStockQueryResults()}
-    </div>
-  );
-}
-
-function StockQuerySkeleton() {
-  return (
-    <div className="border rounded-xl overflow-hidden">
-      <div className="bg-muted/40 border-b h-11" />
-      {Array.from({ length: 6 }).map((_, i) => (
-        <div key={i} className="flex items-center gap-4 px-4 py-3 border-b last:border-0">
-          <Skeleton className="h-4 w-20" />
-          <Skeleton className="h-4 flex-1" />
-          <Skeleton className="h-5 w-14 rounded-full" />
-        </div>
-      ))}
+      <div className={details.layoutClassName}>
+        <div className="min-w-0 space-y-3">{isLoading ? <StockQuerySkeleton /> : renderStockQueryResults()}</div>
+        {details.panel}
+      </div>
     </div>
   );
 }
@@ -208,9 +189,11 @@ function stockQueryPresentation(
   isFactory: boolean,
   companyType: string | undefined
 ) {
-  if (directoryOnly) return { subtitle: stockQueryText("stock-query.stockItemDirectory"), onItemClick: undefined };
+  if (directoryOnly)
+    return { subtitle: stockQueryText("stock-query.stockItemDirectory"), detailsBeside: false, onItemClick: undefined };
   return {
     subtitle: stockQueryText("stock-query.clickAnyItemTo"),
+    detailsBeside: !isFactory,
     onItemClick: (item: { id: number }) =>
       navigate(
         isFactory
@@ -220,39 +203,6 @@ function stockQueryPresentation(
             : `/stock-query/${item.id}`
       ),
   };
-}
-
-function StockResultCount({
-  isLoading,
-  itemCount,
-  hasSearch,
-  totalResults,
-  debouncedSearch,
-}: {
-  isLoading: boolean;
-  itemCount: number;
-  hasSearch: boolean;
-  totalResults: number;
-  debouncedSearch: string;
-}) {
-  const { t } = useModuleTranslation(stockQueryCatalog);
-  return (
-    !isLoading &&
-    (itemCount > 0 || hasSearch) && (
-      <p className="text-sm text-muted-foreground">
-        {hasSearch
-          ? t("stock-query.itemsMatch", {
-              count: Number(totalResults),
-              totalResults: formatErpNumber(totalResults, { maximumFractionDigits: 0 }),
-              debouncedSearch,
-            })
-          : t("stock-query.items", {
-              count: Number(totalResults),
-              totalResults: formatErpNumber(totalResults, { maximumFractionDigits: 0 }),
-            })}
-      </p>
-    )
-  );
 }
 
 function StockQueryHeaderFilters({
@@ -268,22 +218,29 @@ function StockQueryHeaderFilters({
 }) {
   const { t } = useModuleTranslation(stockQueryCatalog);
   return (
-    <PhoneFilterRow
-      className="rounded-lg border bg-card p-2 md:hidden phone-land:flex"
-      role="toolbar"
-      aria-label={t("stock-query.stockQueryColumnControls")}
-    >
-      {stockQueryDirectoryFields.map((field) => (
-        <StockQueryHeaderFilter
-          key={field}
-          field={field}
-          encoded={headerFilters}
-          setEncoded={setHeaderFilters}
-          companyId={selectedCompany?.id}
-          search={debouncedSearch}
-          surface="toolbar"
-        />
-      ))}
-    </PhoneFilterRow>
+    <>
+      <PhoneFilterRow
+        className="rounded-lg border bg-card p-2 md:hidden phone-land:flex"
+        role="toolbar"
+        aria-label={t("stock-query.stockQueryColumnControls")}
+      >
+        {stockQueryDirectoryFields.map((field) => (
+          <StockQueryHeaderFilter
+            key={field}
+            field={field}
+            encoded={headerFilters}
+            setEncoded={setHeaderFilters}
+            companyId={selectedCompany?.id}
+            search={debouncedSearch}
+            surface="toolbar"
+          />
+        ))}
+      </PhoneFilterRow>
+      {headerFilters && (
+        <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => setHeaderFilters("")}>
+          {t("stock-query.clearAllColumnFilters")}
+        </Button>
+      )}
+    </>
   );
 }

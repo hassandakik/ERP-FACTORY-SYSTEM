@@ -1,6 +1,7 @@
 // Extracted from ./PriceListTable.tsx
 import { useEffect } from "react";
-import { Check, EyeOff, Pencil, Tag, X } from "lucide-react";
+import { Check, Layers, Pencil, Tag, X } from "lucide-react";
+import { StatCard } from "@/components/StatCard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PageState } from "@/components/ui/page-state";
@@ -170,32 +171,29 @@ export function StatsBar({ model }: { model: PosPriceListModel }) {
   const { locationPricedList, unpricedCount } = model;
   if (locationPricedList.length === 0) return null;
   return (
-    <div className="flex flex-wrap gap-3 mb-4">
-      <div className="rounded-lg border bg-muted/40 px-4 py-2 flex items-center gap-3">
-        <Tag className="w-4 h-4 text-muted-foreground shrink-0" />
-        <div>
-          <p className="text-xs text-muted-foreground leading-none mb-0.5">{t("pos.priceListTableParts.totalItems")}</p>
-          <p className="text-base font-semibold leading-none">{locationPricedList.length}</p>
-        </div>
-      </div>
-      <div className="rounded-lg border bg-muted/40 px-4 py-2 flex items-center gap-3">
-        <Check className="w-4 h-4 text-muted-foreground shrink-0" />
-        <div>
-          <p className="text-xs text-muted-foreground leading-none mb-0.5">{t("pos.priceListTableParts.priced")}</p>
-          <p className="text-base font-semibold leading-none">{locationPricedList.length - unpricedCount}</p>
-        </div>
-      </div>
-      {unpricedCount > 0 && (
-        <div className="rounded-lg border bg-warning-soft border-warning-soft-border px-4 py-2 flex items-center gap-3">
-          <EyeOff className="w-4 h-4 text-warning-soft-foreground shrink-0" />
-          <div>
-            <p className="text-xs text-warning-soft-foreground leading-none mb-0.5">
-              {t("pos.priceListTableParts.unpriced")}
-            </p>
-            <p className="text-base font-semibold leading-none text-warning-soft-foreground">{unpricedCount}</p>
-          </div>
-        </div>
-      )}
+    <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-3">
+      <StatCard
+        filled
+        tone="success"
+        icon={Check}
+        title={t("pos.itemsPriced")}
+        value={locationPricedList.length - unpricedCount}
+      />
+      <StatCard
+        filled
+        tone="destructive"
+        icon={Tag}
+        title={t("pos.withoutPrice")}
+        value={unpricedCount}
+        data-testid="card-price-list-unpriced"
+      />
+      <StatCard
+        filled
+        icon={Layers}
+        title={t("pos.allItemsListed")}
+        value={locationPricedList.length}
+        data-testid="card-price-list-items"
+      />
     </div>
   );
 }

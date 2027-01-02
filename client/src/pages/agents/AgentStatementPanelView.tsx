@@ -1,14 +1,15 @@
 // Extracted from ./AgentStatementPanel.tsx to keep that module under the source-size cap.
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { useMemo, useRef } from "react";
-import { ArrowDownRight, ArrowUpRight, Flag, Layers3 } from "lucide-react";
+import { SURFACE_CLASS } from "@/components/pageLook";
+import { cn } from "@/lib/utils";
 import { ErrorState, LoadingState } from "@/components/ui/page-state";
 import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
-import { drCrClass } from "@/lib/balanceSide";
 import { useReactToPrint } from "react-to-print";
 import { balanceSideLabel } from "./agentStatementMath";
 import { type AgentStatementPanelProps } from "./AgentStatementPanelTypes";
 import { AgentStatementPanelHeader } from "./AgentStatementPanelHeader";
+import { AgentStatementFigures } from "./AgentStatementFigures";
 import { AgentStatementLedger } from "./AgentStatementLedger";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { agentsCatalog } from "@/i18n/catalog/agents";
@@ -57,7 +58,7 @@ export function AgentStatementPanel({
       className={
         phone
           ? "min-w-0 space-y-4"
-          : "relative isolate min-h-full min-w-0 space-y-6 rounded-2xl border border-border/80 bg-white p-5 shadow-sm dark:bg-card lg:p-6 max-md:rounded-none max-md:border-0 max-md:p-3"
+          : cn(SURFACE_CLASS, "relative isolate min-h-full min-w-0 space-y-4 p-4 max-md:rounded-none max-md:p-3")
       }
       data-testid="agent-statement-panel"
     >
@@ -124,57 +125,15 @@ function AgentStatementBody({
   periodLabel: string;
   printRef: React.RefObject<HTMLDivElement | null>;
 }) {
-  const { t } = useModuleTranslation(agentsCatalog);
-
   const { openingBalance, periodDebit, periodCredit, closingBalance } = statement;
   const openingSide = balanceSideLabel(openingBalance, selectedAccount.type);
   const closingSide = balanceSideLabel(closingBalance, selectedAccount.type);
 
   return (
     <>
-      {/* Stats grid */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
-        <AgentOpeningBalance openingBalance={openingBalance} openingSide={openingSide} formatAmount={formatAmount} />
-        <div className="relative space-y-2 overflow-hidden rounded-2xl border border-destructive-soft-border bg-destructive-soft p-4 shadow-sm dark:bg-card ">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-bold uppercase tracking-wider text-destructive-soft-foreground">
-              {t("agents.debit")}
-            </p>
-            <span className="rounded-xl bg-destructive-soft p-2 text-destructive-soft-foreground">
-              <ArrowDownRight className="h-4 w-4" aria-hidden="true" />
-            </span>
-          </div>
-          <p className="break-words font-mono text-lg font-extrabold leading-tight tracking-tight tabular-nums text-destructive-soft-foreground">
-            {formatAmount(periodDebit)}
-          </p>
-          <p className="text-xs text-muted-foreground">{t("agents.thisPeriod")}</p>
-        </div>
-        <div className="relative space-y-2 overflow-hidden rounded-2xl border border-success-soft-border bg-success-soft p-4 shadow-sm dark:bg-card ">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-bold uppercase tracking-wider text-success-soft-foreground">
-              {t("agents.credit")}
-            </p>
-            <span className="rounded-xl bg-success-soft p-2 text-success-soft-foreground">
-              <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-            </span>
-          </div>
-          <p className="break-words font-mono text-lg font-extrabold leading-tight tracking-tight tabular-nums text-success-soft-foreground">
-            {formatAmount(periodCredit)}
-          </p>
-          <p className="text-xs text-muted-foreground">{t("agents.thisPeriod")}</p>
-        </div>
-        <div
-          className={`relative space-y-2 overflow-hidden rounded-2xl border p-4 shadow-sm ${closingSide.toLowerCase() === "cr" ? "border-destructive-soft-border bg-destructive-soft/70" : "border-success-soft-border bg-success-soft/70"}`}
-        >
-          <ClosingTileHeading closingSide={closingSide} />
-          <p
-            className={`break-words font-mono text-lg font-extrabold leading-tight tracking-tight tabular-nums ${drCrClass(closingSide)}`}
-          >
-            {formatAmount(Math.abs(closingBalance))}
-          </p>
-          <p className={`text-xs font-semibold ${drCrClass(closingSide)}`}>{closingSide}</p>
-        </div>
-      </div>
+      <AgentStatementFigures
+        {...{ openingBalance, openingSide, periodDebit, periodCredit, closingBalance, closingSide, formatAmount }}
+      />
 
       {/* Ledger table */}
       <AgentStatementLedger
@@ -189,20 +148,6 @@ function AgentStatementBody({
         <AgentStatementPrintHeader {...{ fxWallet, companyName, selectedAccount, periodLabel, formatDisplayDate }} />
       </AgentStatementLedger>
     </>
-  );
-}
-
-function ClosingTileHeading({ closingSide }: { closingSide: string }) {
-  const { t } = useModuleTranslation(agentsCatalog);
-  return (
-    <div className="flex items-center justify-between gap-2">
-      <p className={`text-xs font-bold uppercase tracking-wider ${drCrClass(closingSide)}`}>{t("agents.closing")}</p>
-      <span
-        className={`rounded-xl p-2 ${closingSide.toLowerCase() === "cr" ? "bg-destructive-soft" : "bg-success-soft"} ${drCrClass(closingSide)}`}
-      >
-        <Flag className="h-4 w-4" aria-hidden="true" />
-      </span>
-    </div>
   );
 }
 
@@ -245,32 +190,6 @@ function AgentNativeFxWallet({ fxWallet }: { fxWallet: NonNullable<AgentStatemen
           {t("agents.accountAndFxWalletMismatchSettlements")}
         </ErrorText>
       )}
-    </div>
-  );
-}
-
-function AgentOpeningBalance({
-  openingBalance,
-  openingSide,
-  formatAmount,
-}: {
-  openingBalance: number;
-  openingSide: ReturnType<typeof balanceSideLabel>;
-  formatAmount: AgentStatementPanelProps["formatAmount"];
-}) {
-  const { t } = useModuleTranslation(agentsCatalog);
-  return (
-    <div className="relative space-y-2 overflow-hidden rounded-2xl border border-brand-soft-border bg-brand-soft p-4 shadow-sm dark:bg-card ">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-xs font-bold uppercase tracking-wider text-brand-soft-foreground">{t("agents.opening")}</p>
-        <span className="rounded-xl bg-brand-soft p-2 text-brand-soft-foreground">
-          <Layers3 className="h-4 w-4" aria-hidden="true" />
-        </span>
-      </div>
-      <p className="break-words font-mono text-lg font-extrabold leading-tight tracking-tight tabular-nums text-foreground dark:text-white">
-        {formatAmount(Math.abs(openingBalance))}
-      </p>
-      <p className="text-xs text-muted-foreground">{openingSide}</p>
     </div>
   );
 }

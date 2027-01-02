@@ -32,5 +32,15 @@
   "bulk-stock-correction.selectAnErpCompany": "Sélectionnez une société ERP.",
   "bulk-stock-correction.setMatchedRowsFull": "Définir les lignes correspondantes en retrait total",
   "bulk-stock-correction.theWorkbookHasNo": "Le classeur ne contient aucune feuille.",
-  "bulk-stock-correction.useMmDdYyyy": "Utilisez MM/DD/YYYY ou YYYY-MM-DD. Les quantités de retrait vides sont ignorées. Seules les correspondances exactes de date, d’emplacement, d’article et de quantité produite peuvent être appliquées."
+  "bulk-stock-correction.useMmDdYyyy": "Utilisez MM/DD/YYYY ou YYYY-MM-DD. Les quantités de retrait vides sont ignorées. Seules les correspondances exactes de date, d’emplacement, d’article et de quantité produite peuvent être appliquées.",
+  "bulk-stock-correction.rowsLoaded": "Lignes chargées",
+  "bulk-stock-correction.found": "Trouvées",
+  "bulk-stock-correction.readyToApply": "prêtes à appliquer",
+  "bulk-stock-correction.notFound": "Introuvables",
+  "bulk-stock-correction.needsChecking": "à vérifier",
+  "bulk-stock-correction.balesToRemove": "Balles à retirer",
+  "bulk-stock-correction.pasteRows": "Coller des lignes",
+  "bulk-stock-correction.orExcelFile": "Ou utiliser un fichier Excel",
+  "bulk-stock-correction.checkBeforeApply": "Vérifiez avant d’appliquer",
+  "bulk-stock-correction.noMatch": "Aucune correspondance"
 }

@@ -73,7 +73,7 @@ describe("ERP POS exports", () => {
   it("opens the stock report with the shop's quantities", async () => {
     const page = openShop();
     await screen.findByRole("combobox", { name: "Item, line 1" });
-    await choose(page, "Stock Report");
+    await page.user.click(await screen.findByTestId("button-pos-stock-report"));
     const report = await screen.findByRole("alertdialog", { name: "Location Stock Report" });
     expect(within(report).getByText("Rice 25kg")).toBeInTheDocument();
     expect(within(report).getByText("Sugar 50kg")).toBeInTheDocument();

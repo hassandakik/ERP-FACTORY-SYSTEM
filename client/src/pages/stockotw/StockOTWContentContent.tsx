@@ -59,7 +59,7 @@ export function StockOTWContentContent({
   const visible = filteredItems;
   return (
     <>
-      {/* Desktop table — borderless card, full-width */}
+      {/* Desktop table — edge to edge in its surface */}
       <div className="hidden md:block phone-land:hidden">
         <DataTable
           mobileLayout="scroll"
@@ -101,7 +101,7 @@ export function StockOTWContentContent({
       </div>
 
       {/* Mobile cards */}
-      <div className="md:hidden phone-land:block space-y-2">
+      <div className="space-y-2 px-3 pb-3 md:hidden phone-land:block">
         {visible.map((item, index) => {
           const isExpanded = expandedItems.has(item.stockItemName);
           return (

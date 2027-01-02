@@ -43,7 +43,7 @@ function openCorrection(options: RenderPageOptions = {}): RenderedPage {
 }
 
 async function loadPaste(page: RenderedPage, text = PASTE): Promise<void> {
-  await page.user.click(screen.getByLabelText("Paste stock history or import Excel"));
+  await page.user.click(screen.getByLabelText(/^Paste rows/));
   await page.user.paste(text);
   await page.user.click(screen.getByRole("button", { name: "Load pasted rows" }));
 }
@@ -69,7 +69,7 @@ describe("Bulk stock correction", () => {
     await loadPaste(page);
     // Nothing counts toward the removal until it is matched to a voucher.
     expect(screen.getByText("2 rows · 0 matched · 0 units to remove")).toBeInTheDocument();
-    expect(screen.getAllByText("Not previewed")).toHaveLength(2);
+    expect(screen.getAllByText("Not previewed", { selector: "td *" })).toHaveLength(2);
 
     await preview(page);
     expect(page.sent("POST", "/api/stock-adjustments/bulk-correction/preview")).toEqual([
@@ -172,7 +172,7 @@ describe("Bulk stock correction", () => {
     await loadPaste(page, "13/45/2026\tWarehouse\tCotton\t10");
     expect(await screen.findByRole("alert")).toHaveTextContent("Invalid row 1. Expected date (MM/DD/YYYY)");
 
-    await page.user.clear(screen.getByLabelText("Paste stock history or import Excel"));
+    await page.user.clear(screen.getByLabelText(/^Paste rows/));
     await loadPaste(page, "2026-11-02|Warehouse|Cotton Bale|10|1");
     await page.user.click(screen.getByRole("button", { name: "Find original vouchers" }));
     expect(await screen.findByText("Incomplete preview. Try again.")).toBeInTheDocument();
@@ -192,7 +192,7 @@ describe("Bulk stock correction", () => {
     expect(
       await screen.findByText(/Voucher changed since preview.*Run a fresh preview before retrying\./)
     ).toBeInTheDocument();
-    expect(screen.getAllByText("Not previewed")).toHaveLength(2);
+    expect(screen.getAllByText("Not previewed", { selector: "td *" })).toHaveLength(2);
   });
 
   it("shows the server refusal to a user who may not correct stock", async () => {

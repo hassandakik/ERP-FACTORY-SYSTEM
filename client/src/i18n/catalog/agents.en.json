@@ -158,5 +158,17 @@
   "agents.useAddAccountTo2": "Use Add Account to select accounts from different companies.",
   "agents.youCannotChangeShared": "You cannot change shared selections.",
   "agents.zeroBalanceAccountsHidden": "Zero-balance accounts hidden",
-  "agents.upTo": "Up to {toDate}"
+  "agents.upTo": "Up to {toDate}",
+  "agents.globalLedgerSubtitle": "Accounts from different companies in one place",
+  "agents.agentLedgerSubtitle": "What each agent owes you and what you owe them",
+  "agents.accountsCard": "Accounts",
+  "agents.theyOweYou": "They owe you",
+  "agents.youOwe": "You owe",
+  "agents.difference": "Difference",
+  "agents.inYourFavour": "in your favour",
+  "agents.againstYou": "against you",
+  "agents.companiesCount_one": "{count} company",
+  "agents.companiesCount_other": "{count} companies",
+  "agents.accountsCount_one": "{count} account",
+  "agents.accountsCount_other": "{count} accounts"
 }

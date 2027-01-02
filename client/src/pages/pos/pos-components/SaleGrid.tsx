@@ -57,7 +57,7 @@ export function SaleGrid(props: SaleGridProps) {
     <PosCartGrid
       columns={columns}
       className="flex-1"
-      minWidthClassName="min-w-[340px] sm:min-w-[500px]"
+      minWidthClassName={columns.some((column) => column.key === "plBale") ? "min-w-[552px]" : "min-w-[424px]"}
       bodyMaxHeight="var(--workspace-editor-max-height)"
       summary={<PosCartSummary itemCount={validCount} quantity={qty} total={formatDisplayAmount(total)} />}
     >
@@ -177,6 +177,7 @@ function SaleGridInput({ grid, row, rowIndex, col, colIndex, numericDraft }: Sal
         }
       }}
       readOnly={isAmount}
+      title={isItem && row.itemName ? row.itemName : undefined}
       className={saleGridInputClass(isNumeric, isAmount, col.key === "quantity" && Boolean(getStockWarning(row)))}
       placeholder={isItem ? t("pos.typeToSearch") : ""}
       aria-label={t("pos.saleGrid.line", { label: col.label, value: String(rowIndex + 1) })}

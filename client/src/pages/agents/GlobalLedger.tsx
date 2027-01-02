@@ -1,7 +1,6 @@
 import { useState, Suspense, type ReactNode } from "react";
 import { lazyRetry as lazy } from "@/lib/lazyRetry";
 import { useQuery } from "@tanstack/react-query";
-import { BookOpen } from "lucide-react";
 import { globalLedgerAccountMatches, isGlobalLedgerCompanyType } from "@shared/globalLedgerPolicy";
 import { useCompany } from "@/contexts/CompanyContext";
 import { API } from "@/lib/api/endpoints";
@@ -15,6 +14,8 @@ import { getDefaultPeriodValue, type PeriodFilterValue } from "@/components/ui/p
 
 import { fetchGlobalLedger, useGlobalLedger, type GlobalLedgerAccess, type GlobalAccount } from "./useGlobalLedger";
 import { GlobalLedgerListPanel } from "./GlobalLedgerListPanel";
+import { GlobalLedgerTop, UnavailableAccountsNote, ledgerLoadError } from "./GlobalLedgerTop";
+import { LedgerEmptyDetail } from "./LedgerEmptyDetail";
 import { buildGlobalLedgerStatement, useGlobalLedgerActions } from "./useGlobalLedgerActions";
 import { GlobalLedgerSplitPane } from "./GlobalLedgerSplitPane";
 import { GlobalLedgerGroupDialog } from "./GlobalLedgerGroupDialog";
@@ -93,11 +94,17 @@ function GlobalLedgerWorkspace({ activeCompanyId, access }: { activeCompanyId: n
     groups: ledger.groups,
     groupFilter: effectiveGroupFilter,
     onGroupFilterChange: setGroupFilter,
-    onManageGroups: () => setGroupsOpen(true),
-    onOpenAddDialog: () => setAddOpen(true),
   };
 
   const list = renderLedgerList();
+  const heading = (
+    <GlobalLedgerTop
+      {...{ ledger, busy, formatAmount }}
+      canAdd={mutableCompanies.length > 0}
+      onManageGroups={() => setGroupsOpen(true)}
+      onOpenAddDialog={() => setAddOpen(true)}
+    />
+  );
   const detail = selected ? (
     <Suspense fallback={<LoadingState title={t("agents.openingAccount")} />}>
       <AgentStatementPanel
@@ -139,7 +146,7 @@ function GlobalLedgerWorkspace({ activeCompanyId, access }: { activeCompanyId: n
       />
     ) : null;
   return (
-    <GlobalLedgerLayout userId={access.userId} phone={phone} list={list} detail={detail}>
+    <GlobalLedgerLayout userId={access.userId} phone={phone} heading={heading} list={list} detail={detail}>
       {dialog}
       {groupsDialog}
     </GlobalLedgerLayout>
@@ -152,25 +159,18 @@ function GlobalLedgerWorkspace({ activeCompanyId, access }: { activeCompanyId: n
           agentAccounts={visibleGlobalAccounts(ledger.pinned, effectiveGroupFilter, search, formatAmount)}
           hasAnyAgents={ledger.pins.length > 0}
           loading={ledger.loading}
-          loadError={
-            ledger.loadError ? (
-              <ErrorState title={t("agents.unableLoadSome")} actionLabel={t("agents.retry")} onAction={ledger.retry} />
-            ) : undefined
-          }
+          loadError={ledgerLoadError(ledger)}
           {...accountSelection}
           onRemove={(id) => actions.changePin(id, false)}
           onMove={actions.moveAccount}
           canManage={ledger.canManage}
-          canAdd={ledger.canManage && mutableCompanies.length > 0}
           busy={busy}
           legacyCount={ledger.legacyCount}
           onImport={actions.importPreviousSelections}
           formatAmount={formatAmount}
           phone={phone}
         />
-        {!ledger.loading && ledger.unavailableCount > 0 && (
-          <p className="text-xs text-muted-foreground px-2">{t("agents.someSavedAccounts")}</p>
-        )}
+        <UnavailableAccountsNote ledger={ledger} />
       </div>
     );
   }
@@ -180,30 +180,43 @@ function GlobalLedgerWorkspace({ activeCompanyId, access }: { activeCompanyId: n
 function GlobalLedgerLayout({
   userId,
   phone,
+  heading,
   list,
   detail,
   children,
 }: {
   userId: GlobalLedgerAccess["userId"];
   phone: boolean;
+  heading: ReactNode;
   list: ReactNode;
   detail: ReactNode;
   children: ReactNode;
 }) {
+  const { t } = useModuleTranslation(agentsCatalog);
   if (phone)
     return (
       <div className="flex min-w-0 flex-col gap-3 bg-background">
-        {detail ?? list}
+        {detail ?? (
+          <>
+            {heading}
+            {list}
+          </>
+        )}
         {children}
       </div>
     );
   return (
-    <>
-      <GlobalLedgerSplitPane userId={userId} list={list}>
-        {detail ?? <GlobalLedgerEmptyDetail />}
-      </GlobalLedgerSplitPane>
+    <div className="flex h-full min-w-0 flex-col bg-background p-3 max-md:h-auto max-md:min-h-full max-md:p-0">
+      {heading}
+      <div className="min-h-[28rem] min-w-0 flex-1">
+        <GlobalLedgerSplitPane userId={userId} list={list}>
+          {detail ?? (
+            <LedgerEmptyDetail title={t("agents.noAccountSelected")} description={t("agents.pickAccountListView")} />
+          )}
+        </GlobalLedgerSplitPane>
+      </div>
       {children}
-    </>
+    </div>
   );
 }
 
@@ -232,23 +245,6 @@ function visibleGlobalAccounts(
     (account) =>
       inGroup(account, groupFilter) &&
       globalLedgerAccountMatches(search, account, formatAmount(Math.abs(Number(account.balance))))
-  );
-}
-
-function GlobalLedgerEmptyDetail() {
-  const { t } = useModuleTranslation(agentsCatalog);
-  return (
-    <div className="flex h-full min-h-72 items-center justify-center rounded-2xl border border-border bg-card shadow-sm">
-      <div className="flex max-w-xs flex-col items-center gap-4 px-4 text-center">
-        <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-          <BookOpen className="h-8 w-8" />
-        </div>
-        <div>
-          <p className="text-base font-semibold">{t("agents.noAccountSelected")}</p>
-          <p className="text-sm text-muted-foreground mt-1">{t("agents.pickAccountListView")}</p>
-        </div>
-      </div>
-    </div>
   );
 }
 
