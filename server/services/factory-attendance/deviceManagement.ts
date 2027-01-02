@@ -1,10 +1,9 @@
-import { and, asc, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, asc, eq, ilike, inArray, isNull, or } from "drizzle-orm";
 import {
   companies,
   employees,
   factoryAttendanceDevices,
   factoryAttendanceDevicePeople,
-  factoryAttendanceScanEvents,
   factoryWorkers,
   locations,
 } from "@shared/schema";
@@ -14,10 +13,11 @@ import type { AttendanceDeviceAction } from "@shared/factoryAttendanceDeviceCont
 import { createDeviceCredential, hashDeviceCredential } from "./deviceCredential";
 import { validDeviceTimezone } from "./taPushProtocol";
 import { writeAuditEvent } from "../audit";
+import { loadDeviceMappings } from "./deviceMappingReads";
+import { loadDeviceDirectory } from "./deviceDirectory";
 
 const devices = factoryAttendanceDevices;
 const people = factoryAttendanceDevicePeople;
-const scans = factoryAttendanceScanEvents;
 
 export class AttendanceDeviceError extends Error {
   constructor(
@@ -79,49 +79,6 @@ async function searchPersonnel(db: Database, companyId: number, q: string) {
   };
 }
 
-/** One page of the device's PIN mappings, and the PINs it has reported that nobody is linked to. */
-async function loadDeviceMappings(db: Database, companyId: number, deviceId: number, offset: number) {
-  const [mappingRows, unknownPins] = await Promise.all([
-    db
-      .select({
-        id: people.id,
-        deviceUserId: people.deviceUserId,
-        workerId: people.workerId,
-        employeeId: people.employeeId,
-        active: people.active,
-        workerName: factoryWorkers.fullName,
-        employeeFirstName: employees.firstName,
-        employeeLastName: employees.lastName,
-      })
-      .from(people)
-      .leftJoin(
-        factoryWorkers,
-        and(eq(people.workerId, factoryWorkers.id), eq(people.companyId, factoryWorkers.companyId))
-      )
-      .leftJoin(employees, and(eq(people.employeeId, employees.id), eq(people.companyId, employees.companyId)))
-      .where(and(eq(people.companyId, companyId), eq(people.deviceId, deviceId)))
-      .orderBy(asc(people.id))
-      .limit(501)
-      .offset(offset),
-    db
-      .select({ deviceUserId: scans.deviceUserId, count: sql<number>`count(*)::int` })
-      .from(scans)
-      .leftJoin(
-        people,
-        and(
-          eq(people.companyId, scans.companyId),
-          eq(people.deviceId, scans.deviceId),
-          eq(people.deviceUserId, scans.deviceUserId)
-        )
-      )
-      .where(and(eq(scans.companyId, companyId), eq(scans.deviceId, deviceId), isNull(people.id)))
-      .groupBy(scans.deviceUserId)
-      .orderBy(asc(scans.deviceUserId))
-      .limit(100),
-  ]);
-  return { mappings: mappingRows.slice(0, 500), mappingsMore: mappingRows.length > 500, unknownPins };
-}
-
 export async function loadAttendanceDevices(
   db: Database,
   companyId: number,
@@ -166,11 +123,12 @@ export async function loadAttendanceDevices(
   if (!deviceId)
     return { ...base, people: [], peopleTruncated: false, mappings: [], mappingsMore: false, unknownPins: [] };
   if (!deviceRows.some((device) => device.id === deviceId)) throw new AttendanceDeviceError("Device not found", 404);
-  const [personnel, mappings] = await Promise.all([
+  const [personnel, mappings, directory] = await Promise.all([
     searchPersonnel(db, companyId, q),
     loadDeviceMappings(db, companyId, deviceId, offset),
+    loadDeviceDirectory(db, companyId, deviceId),
   ]);
-  return { ...base, ...personnel, ...mappings };
+  return { ...base, ...personnel, ...mappings, ...directory };
 }
 
 type AuditActor = { userId: string; username: string };

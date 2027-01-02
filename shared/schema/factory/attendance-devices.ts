@@ -6,12 +6,14 @@ import {
   foreignKey,
   index,
   integer,
+  jsonb,
   pgTable,
   serial,
   text,
   timestamp,
   unique,
 } from "drizzle-orm/pg-core";
+import type { DirectoryEntry } from "../../factoryAttendanceDirectory";
 import { companies, locations } from "../common";
 import { employees } from "../erp/parties";
 import { factoryWorkers } from "./workers-payroll";
@@ -33,6 +35,9 @@ export const factoryAttendanceDevices = pgTable(
     credentialHash: text("credential_hash"),
     lastSeenAt: timestamp("last_seen_at", { withTimezone: true }),
     lastSyncAt: timestamp("last_sync_at", { withTimezone: true }),
+    userDirectory: jsonb("user_directory").$type<DirectoryEntry[]>().notNull().default([]),
+    directoryRequestedAt: timestamp("directory_requested_at", { withTimezone: true }),
+    directorySyncedAt: timestamp("directory_synced_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },

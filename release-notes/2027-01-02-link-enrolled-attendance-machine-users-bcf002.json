@@ -1,0 +1,7 @@
+{
+  "bump": "minor",
+  "created": "2027-01-02T08:14:21.661Z",
+  "changes": [
+    "Link enrolled attendance machine users directly from worker and employee profiles."
+  ]
+}

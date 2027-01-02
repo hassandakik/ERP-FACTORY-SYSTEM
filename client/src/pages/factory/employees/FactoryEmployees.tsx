@@ -9,6 +9,7 @@ import {
 } from "@/pages/factory/people/PeopleRoster";
 import { FactoryEmployeesSummary } from "./FactoryEmployeesSummary";
 import { PersonFormDialog } from "@/pages/factory/people/PersonFormDialog";
+import { PersonAttendanceDeviceSection } from "../people/PersonAttendanceDeviceSection";
 import { EmployeeFormFields, type EmployeeFormValues } from "@/pages/factory/people/EmployeeFormFields";
 import { exportPeopleTableExcel, exportPeopleTablePdf } from "@/pages/factory/people/peopleExport";
 import { emptyForm, useFactoryEmployeesState, type Employee } from "./useFactoryEmployeesState";
@@ -24,6 +25,7 @@ import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
 export default function FactoryEmployees() {
   const { t } = useModuleTranslation(factoryStaffCatalog);
   const exportProjection = useUsdReportProjection();
+  const state = useFactoryEmployeesState();
   const {
     departmentFilter,
     exportBusy,
@@ -37,13 +39,9 @@ export default function FactoryEmployees() {
     employeesData,
     employeeListComplete,
     employeeFilterScope,
-    createMutation,
-    createOpen,
     deactivateMutation,
-    editingEmployee,
     employees,
     endingContractEmployee,
-    formData,
     isLoading,
     navigate,
     reactivateMutation,
@@ -56,8 +54,7 @@ export default function FactoryEmployees() {
     setSearch,
     setStatusFilter,
     statusFilter,
-    updateMutation,
-  } = useFactoryEmployeesState();
+  } = state;
   const { formatDisplayDate } = useDateFormat();
 
   function parseCodeNum(code: string | null | undefined) {
@@ -93,10 +90,6 @@ export default function FactoryEmployees() {
     setEditingEmployee(emp);
   }
 
-  function handleField(key: string, val: string) {
-    setFormData((f) => ({ ...f, [key]: val }));
-  }
-
   const departments = Array.from(
     new Set(employees.map((e) => e.department || "").filter((department) => department.trim() !== ""))
   ).sort((left, right) => left.localeCompare(right));
@@ -121,11 +114,6 @@ export default function FactoryEmployees() {
   };
 
   const canCreateEmployee = recordChanges.canCreate("POST", API.factory.employees.path);
-  const closeForm = () => {
-    setCreateOpen(false);
-    setEditingEmployee(null);
-  };
-
   const employeeStatus = { listComplete: employeeListComplete, isLoading, isError, employeesData, refetch };
   return (
     <div className="space-y-5 pb-6">
@@ -184,30 +172,7 @@ export default function FactoryEmployees() {
         reactivateMutation={reactivateMutation}
       />
 
-      <PersonFormDialog
-        open={createOpen || !!editingEmployee}
-        onOpenChange={(open) => {
-          if (!open) closeForm();
-        }}
-        title={editingEmployee ? t("factory-staff.editEmployee") : t("factory-staff.addEmployee")}
-        description={editingEmployee ? t("factory-staff.updateEmployeeDetails") : t("factory-staff.fillInTheEmployee")}
-        onSave={() => {
-          if (editingEmployee) {
-            updateMutation.mutate({ id: editingEmployee.id, data: formData });
-          } else {
-            createMutation.mutate(formData);
-          }
-        }}
-        saving={createMutation.isPending || updateMutation.isPending}
-        canSave={editingEmployee ? recordChanges.allowed : canCreateEmployee}
-        testIds={{ dialog: "dialog-employee-form", cancel: "button-cancel", save: "button-save" }}
-      >
-        {/* The code is set once on create; editing still sends the stored code unchanged. */}
-        <EmployeeFormFields
-          values={editingEmployee ? { ...formData, code: undefined } : formData}
-          onChange={(key: keyof EmployeeFormValues, value: string) => handleField(key, value)}
-        />
-      </PersonFormDialog>
+      <EmployeeEditDialog state={state} canCreateEmployee={canCreateEmployee} />
 
       {/* End Contract Confirmation Dialog */}
       <FactoryEmployeesDialogSection
@@ -246,5 +211,69 @@ function DepartmentSection({
       }
       resultCount={filtered.length}
     />
+  );
+}
+
+function EmployeeEditDialog({
+  state,
+  canCreateEmployee,
+}: {
+  state: ReturnType<typeof useFactoryEmployeesState>;
+  canCreateEmployee: boolean;
+}) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
+  const {
+    createMutation,
+    createOpen,
+    editingEmployee,
+    formData,
+    updateMutation,
+    recordChanges,
+    setCreateOpen,
+    setEditingEmployee,
+    setFormData,
+  } = state;
+  function handleField(key: string, val: string) {
+    setFormData((f) => ({ ...f, [key]: val }));
+  }
+
+  const closeForm = () => {
+    setCreateOpen(false);
+    setEditingEmployee(null);
+  };
+
+  return (
+    <PersonFormDialog
+      open={createOpen || !!editingEmployee}
+      onOpenChange={(open) => {
+        if (!open) closeForm();
+      }}
+      title={editingEmployee ? t("factory-staff.editEmployee") : t("factory-staff.addEmployee")}
+      description={editingEmployee ? t("factory-staff.updateEmployeeDetails") : t("factory-staff.fillInTheEmployee")}
+      onSave={() => {
+        if (editingEmployee) {
+          updateMutation.mutate({ id: editingEmployee.id, data: formData });
+        } else {
+          createMutation.mutate(formData);
+        }
+      }}
+      saving={createMutation.isPending || updateMutation.isPending}
+      canSave={editingEmployee ? recordChanges.allowed : canCreateEmployee}
+      testIds={{ dialog: "dialog-employee-form", cancel: "button-cancel", save: "button-save" }}
+    >
+      {/* The code is set once on create; editing still sends the stored code unchanged. */}
+      <EmployeeFormFields
+        values={editingEmployee ? { ...formData, code: undefined } : formData}
+        onChange={(key: keyof EmployeeFormValues, value: string) => handleField(key, value)}
+      />
+      {editingEmployee && recordChanges.allowed && (
+        <PersonAttendanceDeviceSection
+          kind="employee"
+          personId={editingEmployee.id}
+          name={`${editingEmployee.firstName} ${editingEmployee.lastName}`}
+          code={editingEmployee.code}
+        />
+      )}
+    </PersonFormDialog>
   );
 }

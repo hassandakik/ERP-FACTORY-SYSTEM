@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { companies, factoryAttendanceDevices, factoryAttendanceScanEvents, locations } from "@shared/schema";
-import { db as applicationDb, type Database } from "../../db";
+import { db as applicationDb, type Database, type DbTransaction } from "../../db";
 import { pcLocalMode } from "../../offline/pcLocal/pcLocalMode";
 import {
   createTenantDatabaseScope,
@@ -9,6 +9,8 @@ import {
 } from "../security/databaseScopeRuntimeContext";
 import { matchesDeviceCredential } from "./deviceCredential";
 import { createAttendanceTimeResolver, validDeviceSerial, type AttendancePunch } from "./taPushProtocol";
+
+import { directoryUpdate, type DirectoryOperation } from "./deviceDirectory";
 
 const devices = factoryAttendanceDevices;
 
@@ -19,8 +21,9 @@ export async function acceptAttendanceDeviceRequest(
   db: Database,
   serial: string,
   credential: string,
-  punches?: AttendancePunch[]
-): Promise<boolean> {
+  punches?: AttendancePunch[],
+  directory?: DirectoryOperation
+): Promise<boolean | string> {
   if (pcLocalMode() || !validDeviceSerial(serial) || !/^[a-f0-9]{64}$/.test(credential)) return false;
   // Drizzle builders are lazy thenables: await inside the maintenance context.
   const [candidate] = await runWithDatabaseMaintenanceScope(
@@ -67,42 +70,57 @@ export async function acceptAttendanceDeviceRequest(
         .limit(1);
       if (!location) return false;
       const now = new Date();
-      if (punches?.length) {
-        const resolveTime = createAttendanceTimeResolver(device.timezone);
-        await tx
-          .insert(factoryAttendanceScanEvents)
-          .values(
-            punches.map((punch) => ({
-              ...punch,
-              companyId: device.companyId,
-              deviceId: device.id,
-              locationId: device.locationId,
-              deviceTimezone: device.timezone,
-              occurredAt: resolveTime(punch.deviceLocalAt),
-              receivedAt: now,
-            }))
-          )
-          .onConflictDoNothing({
-            target: [
-              factoryAttendanceScanEvents.companyId,
-              factoryAttendanceScanEvents.deviceId,
-              factoryAttendanceScanEvents.deviceUserId,
-              factoryAttendanceScanEvents.deviceLocalAt,
-              factoryAttendanceScanEvents.punchState,
-              factoryAttendanceScanEvents.verifyMode,
-              factoryAttendanceScanEvents.workCode,
-            ],
-          });
-      }
+      await savePunches(tx, device, punches, now);
+      const update = directoryUpdate(device, directory, now);
       await tx
         .update(devices)
-        .set({ lastSeenAt: now, ...(punches !== undefined ? { lastSyncAt: now } : {}) })
+        .set({ lastSeenAt: now, ...(punches !== undefined ? { lastSyncAt: now } : {}), ...update.patch })
         .where(and(eq(devices.id, device.id), eq(devices.companyId, device.companyId)));
-      return true;
+      return update.command ?? true;
     })
   );
 }
 
-export function acceptCloudAttendanceDeviceRequest(serial: string, credential: string, punches?: AttendancePunch[]) {
-  return acceptAttendanceDeviceRequest(applicationDb, serial, credential, punches);
+export function acceptCloudAttendanceDeviceRequest(
+  serial: string,
+  credential: string,
+  punches?: AttendancePunch[],
+  directory?: DirectoryOperation
+) {
+  return acceptAttendanceDeviceRequest(applicationDb, serial, credential, punches, directory);
+}
+
+async function savePunches(
+  tx: DbTransaction,
+  device: typeof devices.$inferSelect,
+  punches: AttendancePunch[] | undefined,
+  now: Date
+) {
+  if (punches?.length) {
+    const resolveTime = createAttendanceTimeResolver(device.timezone);
+    await tx
+      .insert(factoryAttendanceScanEvents)
+      .values(
+        punches.map((punch) => ({
+          ...punch,
+          companyId: device.companyId,
+          deviceId: device.id,
+          locationId: device.locationId,
+          deviceTimezone: device.timezone,
+          occurredAt: resolveTime(punch.deviceLocalAt),
+          receivedAt: now,
+        }))
+      )
+      .onConflictDoNothing({
+        target: [
+          factoryAttendanceScanEvents.companyId,
+          factoryAttendanceScanEvents.deviceId,
+          factoryAttendanceScanEvents.deviceUserId,
+          factoryAttendanceScanEvents.deviceLocalAt,
+          factoryAttendanceScanEvents.punchState,
+          factoryAttendanceScanEvents.verifyMode,
+          factoryAttendanceScanEvents.workCode,
+        ],
+      });
+  }
 }

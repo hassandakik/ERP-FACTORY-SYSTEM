@@ -125,6 +125,9 @@ also reachable from the regular Factory Settings section. No page route,
 API, permission declaration, company scope, device enablement or tool contract
 changes. Terminal provisioning and attendance review remain browser-only,
 under the existing attendance exclusions in the pinned connector audit.
+The worker and employee editors reuse the same privileged device mapping API.
+Authenticated terminal directory metadata (PIN and display name only) stays
+within the existing attendance exclusion; no connector access or payroll approval change.
 
 ### Read-only connector on the live ERP (2026-12-30)
 

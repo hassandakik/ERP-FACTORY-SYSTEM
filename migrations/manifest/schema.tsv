@@ -1441,6 +1441,8 @@ column	public.factory_attendance_devices.company_id	{"type":"integer","notNull":
 column	public.factory_attendance_devices.company_type	{"type":"text","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.factory_attendance_devices.created_at	{"type":"timestamp with time zone","notNull":true,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.factory_attendance_devices.credential_hash	{"type":"text","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.factory_attendance_devices.directory_requested_at	{"type":"timestamp with time zone","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
+column	public.factory_attendance_devices.directory_synced_at	{"type":"timestamp with time zone","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.factory_attendance_devices.enabled	{"type":"boolean","notNull":true,"default":"false","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.factory_attendance_devices.firmware_version	{"type":"text","notNull":false,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.factory_attendance_devices.id	{"type":"integer","notNull":true,"default":"nextval('factory_attendance_devices_id_seq'::regclass)","identity":null,"generated":null,"collation":null,"comment":null}
@@ -1452,6 +1454,7 @@ column	public.factory_attendance_devices.name	{"type":"text","notNull":true,"def
 column	public.factory_attendance_devices.serial_number	{"type":"text","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.factory_attendance_devices.timezone	{"type":"text","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.factory_attendance_devices.updated_at	{"type":"timestamp with time zone","notNull":true,"default":"now()","identity":null,"generated":null,"collation":null,"comment":null}
+column	public.factory_attendance_devices.user_directory	{"type":"jsonb","notNull":true,"default":"'[]'::jsonb","identity":null,"generated":null,"collation":null,"comment":null}
 column	public.factory_attendance_scan_events.company_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.factory_attendance_scan_events.device_id	{"type":"integer","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}
 column	public.factory_attendance_scan_events.device_local_at	{"type":"timestamp without time zone","notNull":true,"default":null,"identity":null,"generated":null,"collation":null,"comment":null}

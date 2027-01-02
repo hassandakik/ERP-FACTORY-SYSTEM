@@ -78,15 +78,7 @@ export default function FactoryEmployeeDetail() {
 
   return (
     <div className="space-y-4">
-      <Button
-        variant="ghost"
-        size="icon"
-        onClick={() => navigate("/factory/payroll-hub?section=employees")}
-        data-testid="button-back"
-        aria-label={t("factory-staff.backToEmployees")}
-      >
-        <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" />
-      </Button>
+      <BackButton navigate={navigate} profile />
 
       <FactoryEmployeeProfileCard
         avatarColor={avatarColor}
@@ -114,6 +106,8 @@ export default function FactoryEmployeeDetail() {
       />
 
       <FactoryEmployeeDetailDialogSection
+        employee={employee}
+        recordChanges={recordChanges}
         editForm={editForm}
         editOpen={editOpen}
         setEditForm={setEditForm}
@@ -127,11 +121,18 @@ export default function FactoryEmployeeDetail() {
   );
 }
 
-function BackButton({ navigate }: { navigate: ReturnType<typeof useFactoryEmployeeDetailState>["navigate"] }) {
+function BackButton({
+  navigate,
+  profile,
+}: {
+  navigate: ReturnType<typeof useFactoryEmployeeDetailState>["navigate"];
+  profile?: boolean;
+}) {
   const { t } = useModuleTranslation(factoryStaffCatalog);
   return (
     <Button
-      aria-label={t("factory-staff.back")}
+      aria-label={t(profile ? "factory-staff.backToEmployees" : "factory-staff.back")}
+      data-testid={profile ? "button-back" : undefined}
       variant="ghost"
       size="icon"
       onClick={() => navigate("/factory/payroll-hub?section=employees")}
