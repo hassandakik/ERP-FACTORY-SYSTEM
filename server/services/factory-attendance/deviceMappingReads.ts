@@ -17,6 +17,9 @@ export async function loadDeviceMappings(db: Database, companyId: number, device
         workerId: people.workerId,
         employeeId: people.employeeId,
         active: people.active,
+        faceScanAt: sql<
+          string | null
+        >`(select max(s.occurred_at) from factory_attendance_scan_events s where s.company_id=${people.companyId} and s.device_id=${people.deviceId} and s.device_user_id=${people.deviceUserId} and s.verify_mode=15 and s.occurred_at>=${people.createdAt})`,
         workerName: factoryWorkers.fullName,
         employeeFirstName: employees.firstName,
         employeeLastName: employees.lastName,
