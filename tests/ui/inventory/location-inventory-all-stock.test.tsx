@@ -109,6 +109,40 @@ describe("Location Inventory – all stock", () => {
     expect(page.api.callsTo("GET", "/api/inventory").map((call) => call.query.get("page"))).toEqual(["1", "2"]);
   });
 
+  it("swaps the per-location columns for the sales comparison in MHD View, and back", async () => {
+    const sales = { sold: 8, stock: 14, gross: 8, revenue: 240, average: 30, minSellingPrice: 20, maxSellingPrice: 35 };
+    const page = await openAllStock({
+      api: (api) =>
+        api.get("/api/reports/item-market-analysis", ({ query }) => {
+          const companyId = Number(query.get("companyIds"));
+          return { sourceCompanyId: companyId, items: { 11: { [companyId]: 11 } }, performance: { 11: sales } };
+        }),
+    });
+    const headings = () =>
+      within(screen.getByRole("table"))
+        .getAllByRole("columnheader")
+        .map((heading) => heading.textContent?.trim());
+    await screen.findByTestId("row-allstock-11");
+    const perLocation = headings();
+    expect(perLocation).toEqual(expect.arrayContaining(["Filter Shop B", "Filter Warehouse A", "Total Value"]));
+    await page.user.click(screen.getByRole("button", { name: "MHD View" }));
+    expect(headings()).toEqual([
+      "Filter Item Name",
+      "Avg Cost",
+      "Filter Total Quantity",
+      "Proforma Qty",
+      "Beirut FactoryStock in hand (BL)",
+      "Qty Sold",
+      "Avg Selling Price",
+      "Lowest Selling Price",
+      "Highest Selling Price",
+    ]);
+    await waitFor(() => expect(rowCells("row-allstock-11")[5]).toBe("8"));
+    expect(rowCells("row-allstock-11").slice(0, 3)).toEqual(["Apple", "$ 2.88", "16"]);
+    await page.user.click(screen.getByRole("button", { name: "MHD View" }));
+    expect(headings()).toEqual(perLocation);
+  });
+
   it("reconciles the on-screen and exported totals to stored signed stock values", async () => {
     excel.exportOperationalWorkbook.mockClear();
     const page = await openAllStock({
