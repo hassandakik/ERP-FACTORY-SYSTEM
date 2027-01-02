@@ -3,7 +3,7 @@ import {
   retireVouchersTx,
   type VoucherRetirementActor,
 } from "../../services/accounting/voucher-retirement/voucherRetirement";
-import { assertNoHeldOffloadSalesTx } from "../../services/containers/offload-suspended-sales/assertNoHeldOffloadSalesTx";
+import { deleteContainerRowTx } from "../../services/containers/offload-suspended-sales/deleteContainerRowTx";
 import { eq, and, sql } from "drizzle-orm";
 import { db, type DbTransaction } from "../../db";
 import * as schema from "@shared/schema";
@@ -130,7 +130,6 @@ export async function deletePurchaseOrderTx(
     .limit(1);
 
   if (remainingPOs.length === 0 && container) {
-    await assertNoHeldOffloadSalesTx(tx, containerId);
     const chargeVouchers = await tx
       .select({ id: schema.vouchers.id })
       .from(schema.vouchers)
@@ -148,7 +147,7 @@ export async function deletePurchaseOrderTx(
     });
     await tx.delete(schema.containerCharges).where(eq(schema.containerCharges.containerId, containerId));
     await tx.delete(schema.importLogs).where(eq(schema.importLogs.containerId, containerId));
-    await tx.delete(schema.containers).where(eq(schema.containers.id, containerId));
+    await deleteContainerRowTx(tx, containerId);
   } else if (container) {
     const newItemsTotal = MoneyDecimal.max(0, toMoney(container.itemsTotal).minus(poItemsTotal));
     const newChargesTotal = MoneyDecimal.max(0, toMoney(container.chargesTotal).minus(poCharges));

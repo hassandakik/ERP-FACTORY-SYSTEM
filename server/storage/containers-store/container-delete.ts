@@ -6,7 +6,7 @@ import {
   retireVouchersTx,
   type VoucherRetirementActor,
 } from "../../services/accounting/voucher-retirement/voucherRetirement";
-import { assertNoHeldOffloadSalesTx } from "../../services/containers/offload-suspended-sales/assertNoHeldOffloadSalesTx";
+import { deleteContainerRowTx } from "../../services/containers/offload-suspended-sales/deleteContainerRowTx";
 import {
   removeContainerStockInJournalsTx,
   removePurchaseOrderGitTx,
@@ -34,7 +34,6 @@ export async function deleteContainerTx(
 ): Promise<void> {
   const [container] = await tx.select().from(schema.containers).where(eq(schema.containers.id, id)).limit(1);
   if (!container) throw new Error("Container not found");
-  await assertNoHeldOffloadSalesTx(tx, id);
   const [linked] = await tx
     .select({ id: schema.intercompanyTrades.id })
     .from(schema.intercompanyTrades)
@@ -101,7 +100,7 @@ export async function deleteContainerTx(
   // Imported supplier loading rows have a restrictive container FK in production.
   // Remove only this container's rows in the same audited transaction.
   await tx.delete(schema.supplierContainerLoadedItems).where(eq(schema.supplierContainerLoadedItems.containerId, id));
-  await tx.delete(schema.containers).where(eq(schema.containers.id, id));
+  await deleteContainerRowTx(tx, id);
 
   // Perpetual inventory (wave 8.2): the container's linked journals go with it.
   await removeContainerStockInJournalsTx(tx, container.companyId, id);
