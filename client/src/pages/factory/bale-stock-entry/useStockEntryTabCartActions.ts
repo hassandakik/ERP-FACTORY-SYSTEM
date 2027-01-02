@@ -171,9 +171,9 @@ export function useStockEntryTabCartActions({
   };
 
   const assignWorker = (productId: number, selection: WorkerSelection) => {
-    const workerId = selection === "pending" ? null : selection;
-    const autoPositionId = onlyEligiblePosition(productionPositions, workerId);
     setCart((prev) => applyWorkerSelection(prev, productId, selection));
+    if (selection !== null && typeof selection === "object") return;
+    const autoPositionId = onlyEligiblePosition(productionPositions, selection);
     setProductionPositionByProduct((prev) => ({ ...prev, [productId]: autoPositionId }));
   };
 
@@ -215,7 +215,7 @@ function onlyEligiblePosition(positions: Parameters<typeof eligibleProductionPos
 function applyWorkerSelection(cart: CartItem[], productId: number, selection: WorkerSelection) {
   return cart.map((item) =>
     item.productId === productId
-      ? { ...item, finalizedBy: selection === "pending" ? null : selection, pending: selection === "pending" }
+      ? { ...item, ...(selection !== null && typeof selection === "object" ? selection : { finalizedBy: selection }) }
       : item
   );
 }

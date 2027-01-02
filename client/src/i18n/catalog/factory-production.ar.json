@@ -953,6 +953,7 @@
   "factory-production.paymentWorker": "الدفعة رقم {paymentId} · العامل رقم {workerId} · {weekStart}: {issues}",
   "factory-production.paymentsPostedSafeRetries": "تم ترحيل {posted} دفعة، و{replayed} إعادة محاولة آمنة. راجع سندات الدفع واليومية.",
   "factory-production.payrollOverview": "نظرة عامة على الرواتب — {presetLabel}{value}",
+  "factory-production.notPending": "ليست قيد الانتظار",
   "factory-production.pending": "قيد الانتظار",
   "factory-production.pending2": "({outstanding} معلّقة)",
   "factory-production.pendingLoading": "بانتظار التحميل",
