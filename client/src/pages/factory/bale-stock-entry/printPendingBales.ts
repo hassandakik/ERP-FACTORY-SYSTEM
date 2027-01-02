@@ -11,14 +11,15 @@ export function pendingStickerHtml(rows: PendingPrint[]) {
       articleCode: "",
       pieces: 1,
       approxWeightKg: row.details.weightKg,
-      productName: "",
+      productName: row.details.workerName ?? "",
       stickerCopies: 1,
     }))
   )
     .replace(
       "</style>",
-      ".sticker-page .brand-panel,.sticker-page .product-name,.sticker-page .article-row,.sticker-page .metadata{display:none!important}.sticker-page .branded-label{grid-template-columns:1fr}.sticker-page .label-details{grid-template-columns:1fr;grid-template-rows:70% 30%;padding:3cqw}.sticker-page .barcode-area{grid-row:1;grid-column:1}.sticker-page .reference{grid-row:2;grid-column:1;text-align:center}</style>"
+      ".sticker-page .brand-panel,.sticker-page .article-row,.sticker-page .metadata{display:none!important}.sticker-page .branded-label{grid-template-columns:1fr}.sticker-page .label-details{grid-template-columns:1fr;grid-template-rows:minmax(0,24fr) minmax(0,52fr) minmax(0,24fr);padding:3cqw}.sticker-page .product-name{grid-row:1;grid-column:1;justify-content:center;text-align:center;font-family:Arial,sans-serif;font-size:min(var(--name-scale),7cqw);text-transform:none}.sticker-page .barcode-area{grid-row:2;grid-column:1}.sticker-page .reference{grid-row:3;grid-column:1;text-align:center}</style>"
     )
+    .replaceAll('class="product-name"', 'class="product-name" dir="auto"')
     .replaceAll('>REF <span class="reference-number">FIN', '><span class="reference-number">FIN');
 }
 
@@ -26,10 +27,8 @@ export function printPendingBales(
   rows: PendingPrint[],
   preOpened?: { a4: Window | null; sticker: Window | null } | null
 ) {
-  if (isZebraMode()) {
-    const zpl = rows
-      .map((row) => "^XA^PW609^LL495^FO60,110^BY3^BCN,160,Y,N,N^FD" + row.referenceNumber + "^FS^XZ")
-      .join("\n");
+  if (isZebraMode() && rows.every((row) => /^[ -~]{0,48}$/.test(row.details.workerName ?? ""))) {
+    const zpl = rows.map(pendingStickerZpl).join("\n");
     let started = false;
     void printRawZpl(zpl, undefined, () => {
       started = true;
@@ -42,4 +41,24 @@ export function printPendingBales(
     return;
   }
   routeBaleLabelJobs([{ format: "sticker", render: () => pendingStickerHtml(rows) }], { preOpened });
+}
+
+/** Hex-encode printable ASCII so worker names cannot become ZPL commands.
+ * Unicode names use the shaped browser/assigned-printer HTML path instead. */
+export function pendingStickerZpl(row: PendingPrint) {
+  const worker = Array.from(
+    row.details.workerName ?? "",
+    (character) => "_" + character.charCodeAt(0).toString(16).padStart(2, "0")
+  ).join("");
+  const reference = Array.from(
+    row.referenceNumber,
+    (character) => "_" + character.charCodeAt(0).toString(16).padStart(2, "0")
+  ).join("");
+  return (
+    "^XA^PW609^LL495^FO20,20^A0N,32,32^FB569,2,4,C,0^FH_^FD" +
+    worker +
+    "^FS^FO60,110^BY3^BCN,160,Y,N,N^FH_^FD" +
+    reference +
+    "^FS^XZ"
+  );
 }

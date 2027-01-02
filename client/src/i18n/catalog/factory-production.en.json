@@ -945,6 +945,7 @@
   "factory-production.paymentWorker": "Payment #{paymentId} · worker #{workerId} · {weekStart}: {issues}",
   "factory-production.paymentsPostedSafeRetries": "{posted} payments posted, {replayed} safe retries. View the payment vouchers and Daybook.",
   "factory-production.payrollOverview": "Payroll Overview — {presetLabel}{value}",
+  "factory-production.notPending": "Not Pending",
   "factory-production.pending": "Pending",
   "factory-production.pending2": "({outstanding} pending)",
   "factory-production.pendingLoading": "Pending Loading",

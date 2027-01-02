@@ -2,7 +2,7 @@ import { useCallback } from "react";
 import { Trash2, Plus, Minus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { NumericInput } from "@/components/ui/numeric-input";
-import { StockEntryWorkerPicker, type WorkerSelection } from "./StockEntryWorkerPicker";
+import { StockEntryWorkerPicker, StockEntryPendingPicker, type WorkerSelection } from "./StockEntryWorkerPicker";
 import { Badge } from "@/components/ui/badge";
 import {
   ResponsiveDataList,
@@ -160,9 +160,7 @@ export function StockEntryCart({
                       </div>
                     </ResponsiveDataListField>
 
-                    <ResponsiveDataListField label={t("factory-production.finalizedBy")}>
-                      <StockEntryWorkerPicker item={item} workers={filteredWorkers} onSelect={onAssignWorker} mobile />
-                    </ResponsiveDataListField>
+                    <StockEntryPersonnelFields item={item} workers={filteredWorkers} onSelect={onAssignWorker} />
 
                     <ResponsiveDataListField label={t("factory-production.customerLogo")}>
                       <div className="flex min-h-11 items-center">
@@ -239,5 +237,27 @@ function ResponsiveDataListTitleSection({ item }: { item: CartItem }) {
         )}
       </div>
     </div>
+  );
+}
+
+function StockEntryPersonnelFields({
+  item,
+  workers,
+  onSelect,
+}: {
+  item: CartItem;
+  workers: WorkerOption[];
+  onSelect: (id: number, selection: WorkerSelection) => void;
+}) {
+  const { t } = useModuleTranslation(factoryProductionCatalog);
+  return (
+    <>
+      <ResponsiveDataListField label={t("factory-production.finalizedBy")}>
+        <StockEntryWorkerPicker item={item} workers={workers} onSelect={onSelect} mobile />
+      </ResponsiveDataListField>
+      <ResponsiveDataListField label={t("factory-production.status")}>
+        <StockEntryPendingPicker item={item} onSelect={onSelect} mobile />
+      </ResponsiveDataListField>
+    </>
   );
 }
