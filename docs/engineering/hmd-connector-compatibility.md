@@ -159,3 +159,7 @@ permission, page or company scope changed; the two existing routes only add coun
 reversal keeps its reviewed behaviour and holds no sales. A connector offload runs the same lifecycle as the screen, so
 it would post held sales again; its exact stock read-back then differs from the plan and the tool fails closed without
 committing. Exposing either effect to an AI needs its own approval-bound contract and qualification.
+
+Deleting a container is refused with `409 CONTAINER_HAS_HELD_POS_SALES` while such sales still wait for its next
+offload, on every path that removes a container. The connector's purchasing delete only removes a container that was
+never offloaded, which holds no such sales, and it fails closed on any refusal, so its contract is unchanged.
