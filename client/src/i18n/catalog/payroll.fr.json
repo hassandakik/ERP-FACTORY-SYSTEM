@@ -338,7 +338,6 @@
   "payroll.payrollDate": "Date de paie",
   "payroll.payrollDeduction": "Retenue sur salaire",
   "payroll.payrollHistory": "Historique de paie",
-  "payroll.payrollManagement": "Gestion de la paie",
   "payroll.payrollMonth": "Mois de paie",
   "payroll.payrollMonthFormat": "Le mois de paie doit être au format AAAA-MM (ex. 2024-01)",
   "payroll.payrollMonthRequired": "Le mois de paie est requis",

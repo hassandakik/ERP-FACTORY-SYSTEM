@@ -46,8 +46,7 @@ describe("Ledger vouchers", () => {
     const rent = screen.getByTestId("row-voucher-502");
     expect(cellsOf(rent)[3]).toBe("$ 200");
     expect(cellsOf(rent)[5]).toBe("$ 1,300 Cr");
-    expect(screen.getByText("Current Balance:").closest("tr")).toHaveTextContent("$ 1,300 Cr");
-    expect(screen.getByText("Current Total:").closest("tr")).toHaveTextContent(/\$ 200.*\$ 500/);
+    expect(screen.getByTestId("row-ledger-total")).toHaveTextContent(/\$ 200.*\$ 500.*\$ 1,300 Cr/);
   });
 
   it("shows a debit balance as Dr", async () => {
@@ -75,7 +74,7 @@ describe("Ledger vouchers", () => {
         ),
     });
     expect(await screen.findByText("No vouchers found for this period")).toBeInTheDocument();
-    expect(screen.getByText("Current Balance:").closest("tr")).toHaveTextContent("$ 1,000 Cr");
+    expect(screen.getByTestId("row-ledger-total")).toHaveTextContent("$ 1,000 Cr");
   });
 
   it("offers a retry when the postings cannot load", async () => {

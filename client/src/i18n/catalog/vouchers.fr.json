@@ -547,7 +547,6 @@
   "vouchers.totalCredit": "Total crédit",
   "vouchers.totalDebit": "Total débit",
   "vouchers.totalItems": "Total des articles :",
-  "vouchers.totalLabel": "Total {title}",
   "vouchers.totalQty": "Qté totale :",
   "vouchers.transactionRate": "Taux de la transaction :",
   "vouchers.transferDate": "Date du transfert",

@@ -547,7 +547,6 @@
   "vouchers.totalCredit": "إجمالي الدائن",
   "vouchers.totalDebit": "إجمالي المدين",
   "vouchers.totalItems": "إجمالي الأصناف:",
-  "vouchers.totalLabel": "إجمالي {title}",
   "vouchers.totalQty": "إجمالي الكمية:",
   "vouchers.transactionRate": "سعر المعاملة:",
   "vouchers.transferDate": "تاريخ التحويل",

@@ -31,8 +31,6 @@
   "stock-hub.total": "Total",
   "stock-hub.totalContainers_one": "Total ({uniqueContainers} conteneur)",
   "stock-hub.totalContainers_other": "Total ({uniqueContainers} conteneurs)",
-  "stock-hub.totalQty": "Qté totale",
-  "stock-hub.totalValue": "Valeur totale",
   "stock-hub.tryADifferentItem": "Essayez un autre nom ou une partie du nom",
   "stock-hub.tryAgain": "Réessayer",
   "stock-hub.baleCountReceived": "Balles reçues",

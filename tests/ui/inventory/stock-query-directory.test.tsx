@@ -56,11 +56,15 @@ describe("Stock Query redacted directory", () => {
   it("opens the company-scoped ERP and Properties drilldown routes", async () => {
     const erp = open();
     await erp.user.click((await screen.findAllByText("Alpha Bale"))[0]);
+    // A computer shows the details beside the list; the item's own page is one click further.
+    expect(erp.path()).toBe("/stock?tab=query");
+    await erp.user.click(await screen.findByTestId("button-view-stock-item"));
     expect(erp.path()).toBe("/stock-query/1");
     erp.unmount();
 
     const properties = open("properties");
     await properties.user.click((await screen.findAllByText("Alpha Bale"))[0]);
+    await properties.user.click(await screen.findByTestId("button-view-stock-item"));
     expect(properties.path()).toBe("/properties/stock-query/1");
   });
 });
