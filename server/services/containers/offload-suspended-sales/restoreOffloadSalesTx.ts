@@ -20,18 +20,14 @@ import {
 } from "../../../lib/inventoryMath";
 import { setVoucherOptionalTx } from "../../vouchers/sales-update/setVoucherOptionalTx";
 import { isSaleChangeRefusal, type OffloadSalesActor } from "./offloadSaleRefusal";
+import { restoreEachHeldSale, type RestoredOffloadSales } from "./restoreEachHeldSale";
 import { restateSaleCostEvidenceTx } from "./restateSaleCostEvidenceTx";
+
+export type { RestoredOffloadSales };
 
 export interface RestoreOffloadSalesInput {
   companyId: number;
   actor: OffloadSalesActor;
-}
-
-export interface RestoredOffloadSales {
-  /** Sales posted again at the new cost. */
-  restored: number;
-  /** Sales still optional because the books refused to post them again. */
-  stillOptional: number;
 }
 
 type HeldSale = {
@@ -127,13 +123,8 @@ export async function restoreOffloadSalesTx(
   tx: DbTransaction,
   input: RestoreOffloadSalesInput
 ): Promise<RestoredOffloadSales> {
-  let restored = 0;
-  let stillOptional = 0;
-  for (const sale of await heldSalesTx(tx, input.companyId)) {
-    // Deleted, or posted again by hand since: nothing is left to restore.
-    if (sale.deleted || !sale.optional) await closeHoldTx(tx, sale.holdId, input.actor);
-    else if (await restoreSaleTx(tx, input, sale)) restored += 1;
-    else stillOptional += 1;
-  }
-  return { restored, stillOptional };
+  return restoreEachHeldSale(await heldSalesTx(tx, input.companyId), {
+    close: (sale) => closeHoldTx(tx, sale.holdId, input.actor),
+    restore: (sale) => restoreSaleTx(tx, input, sale),
+  });
 }

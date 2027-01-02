@@ -15,8 +15,11 @@ import type { DbTransaction } from "../../../db";
 import type { PostingActor } from "../../accounting/centralPostingEngine";
 import { offloadSalesActor, type OffloadSalesActor } from "../../containers/offload-suspended-sales/offloadSaleRefusal";
 import {
-  recostSaleLinesTx,
+  restoreEachHeldSale,
   type RestoredOffloadSales,
+} from "../../containers/offload-suspended-sales/restoreEachHeldSale";
+import {
+  recostSaleLinesTx,
   type RestoreOffloadSalesInput,
 } from "../../containers/offload-suspended-sales/restoreOffloadSalesTx";
 import { postGoldenCoastPosAccountingTx } from "../../pos/goldenCoastPosAccounting";
@@ -128,15 +131,10 @@ export async function restoreGoldenCoastOffloadSalesTx(
   tx: DbTransaction,
   input: RestoreOffloadSalesInput
 ): Promise<RestoredOffloadSales> {
-  let restored = 0;
-  let stillOptional = 0;
-  for (const sale of await heldSalesTx(tx, input.companyId)) {
-    // Deleted, or posted again since: nothing is left to restore.
-    if (sale.deleted || !sale.optional) await closeHoldTx(tx, sale.holdId, input.actor);
-    else if (await restoreSaleTx(tx, input, sale)) restored += 1;
-    else stillOptional += 1;
-  }
-  return { restored, stillOptional };
+  return restoreEachHeldSale(await heldSalesTx(tx, input.companyId), {
+    close: (sale) => closeHoldTx(tx, sale.holdId, input.actor),
+    restore: (sale) => restoreSaleTx(tx, input, sale),
+  });
 }
 
 /** Marks the container offloaded, then posts again the sales its reversed offload was holding. */
