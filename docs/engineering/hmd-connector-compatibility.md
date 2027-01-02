@@ -169,4 +169,6 @@ never offloaded, which holds no such sales, and it fails closed on any refusal, 
 
 ### Pending production bales
 
-The human-facing FIN workflow is intentionally excluded from HMD connector tool activation pending a separate reviewed contract. GET and POST /api/factory/stock-entry/pending are session-authorized under the existing Stock Entry page and operational location checks. The ordinary stock entry request schema is unchanged. The FIN lookup is a human-facing extension of the existing Bale Explorer read. No AI capability or connector permission is widened. The pinned external audit must be refreshed and reviewed before this workflow is qualified for release.
+The human-facing FIN workflow is intentionally excluded from HMD connector tool activation pending a separate reviewed contract. GET and POST /api/factory/stock-entry/pending are session-authorized under the existing Stock Entry page and operational location checks. The ordinary stock entry request schema is unchanged. The FIN lookup is a human-facing extension of the existing Bale Explorer read. No AI capability or connector permission is widened. The pinned connector audit records both routes in `audit/pending-bales-exclusion.json`.
+
+The same review covers POST /api/reports/item-market-analysis/proformas/sync, which keeps one person's own proforma drafts and panel position in step between their computers. It is session-authorized under the Sales Report page, refuses point-of-sale and view-only users, and offers no connector tool.

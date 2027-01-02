@@ -47,7 +47,7 @@ it("imports existing drafts and position, downloads on a clean PC, propagates de
   localStorage.clear();
   await syncAccount(scope);
   expect(listDrafts(scope)[0].name).toBe("Winter");
-  expect(JSON.parse(localStorage.getItem(key)!)).toEqual({ x: 120, y: 90 });
+  expect(JSON.parse(localStorage.getItem(key) ?? "null")).toEqual({ x: 120, y: 90 });
   await deleteDraft(scope, listDrafts(scope)[0], () => true);
   localStorage.removeItem(key);
   localStorage.setItem(key + ":pending", "reset");

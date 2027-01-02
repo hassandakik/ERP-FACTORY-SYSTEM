@@ -34,7 +34,8 @@ async function exchange(scope: string) {
   for (const k of Object.keys(localStorage)) {
     if (k.startsWith("delete:" + scope)) {
       const id = k.slice(("delete:" + scope).length);
-      if (!request.known[id]) request.deletes[id] = localStorage.getItem(k)!;
+      const revision = localStorage.getItem(k);
+      if (revision && !request.known[id]) request.deletes[id] = revision;
     }
   }
   if (pending || (position && !localStorage.getItem(key + ":loaded"))) {

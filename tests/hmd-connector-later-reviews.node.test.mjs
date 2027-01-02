@@ -6,6 +6,12 @@ import { verifyStockSummaryDelta } from "../scripts/lib/hmd-connector-stock-summ
 import { administrationReview } from "./helpers/hmdConnectorAdministrationReview.mjs";
 import { administrationDelta, readBeforeStockSummary } from "./helpers/hmdConnectorLaterReviews.mjs";
 import { readErp, stockSummaryDelta, stockSummaryReview } from "./helpers/hmdConnectorStockSummaryReview.mjs";
+import {
+  pendingBalesDelta,
+  pendingBalesReview,
+  readErp as readNow,
+  verifyPendingBales,
+} from "./helpers/hmdConnectorPendingBalesReview.mjs";
 import { splitVouchers, transferConfirmation } from "./helpers/hmdConnectorReviews.mjs";
 
 test("split voucher plans and the connector's own switch stay outside the connector", () => {
@@ -49,6 +55,19 @@ test("the stock report stays a page for people: read-only and with its own guard
   refuses({ additions: stockSummaryReview.additions.slice(1) });
   refuses({ sourceChanges: [] });
   refuses({}, (file) => readErp(file).replace("stock-summary-profitability/detail", "stock-summary-profitability/all"));
+});
+
+test("pending bales and saved proforma drafts stay outside the connector, with their own guards", () => {
+  const lock = { sources: structuredClone(stockSummaryReview.sources) };
+  const reconciliation = { ...structuredClone(lock), baselineRegistrations: 2666, accessRegistrations: 2706 };
+  pendingBalesDelta.apply(lock, reconciliation);
+  assert.deepEqual(lock.sources, pendingBalesReview.sources);
+  assert.deepEqual([reconciliation.baselineRegistrations, reconciliation.accessRegistrations], [2669, 2709]);
+  const refuses = (edit, read = readNow) =>
+    assert.throws(() => verifyPendingBales({ ...pendingBalesReview, ...edit }, read));
+  refuses({ enabled: true });
+  refuses({ additions: pendingBalesReview.additions.slice(1) });
+  refuses({}, (file) => readNow(file).replace("stock-entry/pending", "stock-entry/waiting"));
 });
 
 const aiChange = (path, from, to) => ({ path, previousBlobSha: from.repeat(40), blobSha: to.repeat(40) });
