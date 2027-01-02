@@ -1,4 +1,4 @@
-// ERP POS sale screen layout: header, desktop settings strip and workspace, the
+// ERP POS sale screen layout: header, desktop workspace with the sale settings, the
 // phone layout, and the feature dialogs rendered beside them.
 import type { ReactNode } from "react";
 import { POSHeader, type POSHeaderProps } from "./pos-components/POSHeader";
@@ -13,7 +13,7 @@ export interface POSSaleViewProps {
   settings: PosCheckoutStripProps;
   /** Golden Coast refuses sales until its setup issues are fixed. */
   goldenCoast: { blocked: boolean; blockers?: string[] };
-  desktop: POSDesktopWorkspaceProps;
+  desktop: Omit<POSDesktopWorkspaceProps, "checkout">;
   mobile: PosMobileLayoutProps;
   dialogs: ReactNode;
 }
@@ -22,9 +22,8 @@ export function POSSaleView({ header, settings, goldenCoast, desktop, mobile, di
   return (
     <PosSaleScreen variant="erp">
       <POSHeader {...header} />
-      <PosCheckoutStrip {...settings} />
       {goldenCoast.blocked && <GoldenCoastPosReadinessAlert blockers={goldenCoast.blockers} />}
-      <POSDesktopWorkspace {...desktop} />
+      <POSDesktopWorkspace {...desktop} checkout={<PosCheckoutStrip {...settings} />} />
       {/* ── Mobile layout ── */}
       <PosMobileLayout {...mobile} />
       {dialogs}

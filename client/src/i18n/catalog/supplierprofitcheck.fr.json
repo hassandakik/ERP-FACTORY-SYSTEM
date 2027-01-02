@@ -164,5 +164,8 @@
   "supplierprofitcheck.statusCount": "{count} statuts",
   "supplierprofitcheck.allStatuses": "Tous les statuts",
   "supplierprofitcheck.costPrice": "Prix de revient",
-  "supplierprofitcheck.profit": "Bénéfice"
+  "supplierprofitcheck.profit": "Bénéfice",
+  "supplierprofitcheck.balesToOrder": "Balles à commander",
+  "supplierprofitcheck.landingCostTotal": "Coût rendu",
+  "supplierprofitcheck.expectedProfit": "Bénéfice attendu"
 }

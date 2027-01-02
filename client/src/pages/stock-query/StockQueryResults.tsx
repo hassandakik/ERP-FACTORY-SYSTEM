@@ -7,6 +7,8 @@ import { ErpListTable } from "@/erp-core/ErpListTable";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { activationProps } from "@/lib/keyboardActivation";
 import { Package } from "lucide-react";
+import { BLUE_HEAD_CLASS, SURFACE_CLASS, TABLE_OPTIONS_CLASS } from "@/components/pageLook";
+import { cn } from "@/lib/utils";
 import type { StockQueryItem } from "./savedStockQuery";
 
 /** Same results presentation online and in the unlocked read-only workspace. */
@@ -16,12 +18,14 @@ export function StockQueryResults({
   showDensityControl,
   renderHeader,
   onItemClick,
+  selectedId,
 }: {
   items: readonly StockQueryItem[];
   companyId: number | undefined;
   showDensityControl?: boolean;
   renderHeader?: (field: "code" | "name" | "status") => ReactNode;
   onItemClick?: (item: StockQueryItem) => void;
+  selectedId?: number;
 }) {
   const { t } = useModuleTranslation(stockDirectoryCatalog);
   return (
@@ -32,10 +36,10 @@ export function StockQueryResults({
         companyId={companyId}
         showDensityControl={showDensityControl}
         scrollLabel={t("stockDirectory.queryResults")}
-        wrapperClassName="hidden md:block phone-land:hidden rounded-xl"
+        wrapperClassName={cn(SURFACE_CLASS, BLUE_HEAD_CLASS, TABLE_OPTIONS_CLASS, "hidden md:block phone-land:hidden")}
       >
         <TableHeader className="sticky top-0 z-30 bg-muted">
-          <TableRow className="h-11 bg-muted/40 border-b">
+          <TableRow className="h-11">
             <TableHead className="text-start px-4 font-medium w-32">
               {renderHeader?.("code") ?? t("stockDirectory.code")}
             </TableHead>
@@ -58,7 +62,13 @@ export function StockQueryResults({
           {items.map((item) => (
             <TableRow
               key={item.id}
-              className={onItemClick ? "border-t hover:bg-muted/30 transition-colors cursor-pointer" : "border-t"}
+              className={cn(
+                "border-t",
+                onItemClick && "cursor-pointer transition-colors hover:bg-muted/30",
+                item.id === selectedId &&
+                  "bg-primary/10 [&>td:first-child]:border-s-4 [&>td:first-child]:border-primary"
+              )}
+              aria-selected={item.id === selectedId || undefined}
               onClick={onItemClick ? () => onItemClick(item) : undefined}
               data-testid={`row-stock-item-${item.id}`}
             >
@@ -72,7 +82,7 @@ export function StockQueryResults({
                 </div>
               </TableCell>
               <TableCell className="px-4 py-3" data-testid={`status-${item.id}`}>
-                <Badge variant={item.active ? "default" : "secondary"} className="text-xs">
+                <Badge variant={item.active ? "success" : "secondary"} className="text-xs">
                   {item.active ? t("stockDirectory.active") : t("stockDirectory.inactive")}
                 </Badge>
               </TableCell>
@@ -99,7 +109,7 @@ function StockQueryMobileList({
         <div
           key={item.id}
           className={
-            "flex items-center gap-3 border rounded-xl px-4 py-3" +
+            "flex items-center gap-3 rounded-xl border bg-card px-4 py-3" +
             (onItemClick ? " cursor-pointer hover:bg-muted/30 transition-colors" : "")
           }
           {...(onItemClick ? activationProps(() => onItemClick(item)) : {})}
@@ -112,7 +122,7 @@ function StockQueryMobileList({
             </div>
             <div className="text-xs text-muted-foreground font-mono mt-0.5">{item.code}</div>
           </div>
-          <Badge variant={item.active ? "default" : "secondary"} className="text-xs shrink-0">
+          <Badge variant={item.active ? "success" : "secondary"} className="text-xs shrink-0">
             {item.active ? t("stockDirectory.active") : t("stockDirectory.inactive")}
           </Badge>
         </div>

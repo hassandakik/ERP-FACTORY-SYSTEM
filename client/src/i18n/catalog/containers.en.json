@@ -203,5 +203,11 @@
   "containers.viewOffload": "View Offload",
   "containers.viewPo": "View PO",
   "containers.voucherSynced": "Voucher Synced",
-  "containers.unknown": "Unknown"
+  "containers.unknown": "Unknown",
+  "containers.charges": "Charges",
+  "containers.bales": "Bales",
+  "containers.perBaleCost": "{amount} per bale",
+  "containers.noCharges": "No extra charges on this container.",
+  "containers.itemsTotalCard": "Items total",
+  "containers.grandTotalCard": "Grand total"
 }

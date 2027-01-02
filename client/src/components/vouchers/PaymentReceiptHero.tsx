@@ -14,28 +14,7 @@ export function PaymentReceiptHero({ m, tab }: { m: PaymentReceiptTabModel; tab:
   const { isEditMode, voucherNumber, form, onEffectiveDateChange, effectiveDate } = tab;
   const { t } = useModuleTranslation(vouchersCatalog);
   return (
-    <div
-      className="relative flex items-center gap-3 p-4 sm:px-5 border-b border-border/50 overflow-hidden flex-wrap rounded-t-lg"
-      style={{
-        background: `linear-gradient(135deg, hsl(${m.accentHsl} / 0.13) 0%, hsl(${m.accentHsl} / 0.03) 55%, transparent 100%)`,
-      }}
-    >
-      {/* Left accent stripe */}
-      <div
-        className="absolute start-0 top-0 bottom-0 w-[3px] rounded-ss-lg"
-        style={{ backgroundColor: `hsl(${m.accentHsl})` }}
-      />
-
-      {/* Icon tile */}
-      <div
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-white ms-2"
-        style={{
-          backgroundColor: `hsl(${m.accentHsl})`,
-          boxShadow: `0 2px 8px hsl(${m.accentHsl} / 0.33), inset 0 1px 0 rgba(255,255,255,0.2)`,
-        }}
-      >
-        <m.Icon className="h-5 w-5" />
-      </div>
+    <div className="flex flex-wrap items-center gap-3 border-b border-border/60 p-4 sm:px-5">
       {m.fxOptionalDraft && (
         <p className="text-xs text-muted-foreground px-1" data-testid="text-fx-optional-draft">
           {t("vouchers.optionalEurDraftNo")}

@@ -1,6 +1,6 @@
 import { PlainPageTitle } from "@/components/PlainPageTitle";
 import type { ReactNode } from "react";
-import { Check, ShoppingCart } from "lucide-react";
+import { Check } from "lucide-react";
 import { Button, type ButtonProps } from "@/components/ui/button";
 
 interface PosSaleHeaderProps {
@@ -12,16 +12,13 @@ interface PosSaleHeaderProps {
 }
 
 /**
- * The sale screen header card shared by ERP POS and Retail POS: icon, title, subtitle and the
+ * The sale screen heading shared by ERP POS and Retail POS: title, subtitle and the
  * screen's action buttons. Wraps on narrow screens so actions never push the page sideways.
  */
 export function PosSaleHeader({ title, subtitle, decoration, actions }: PosSaleHeaderProps) {
   return (
     <div data-pos-header-inner="true" className="flex-wrap">
       <div data-pos-header-identity="true" className="flex min-w-0 items-center gap-4">
-        <div data-pos-title-icon="true">
-          <ShoppingCart className="h-6 w-6" aria-hidden="true" />
-        </div>
         <div className="min-w-0">
           <PlainPageTitle className="text-2xl tracking-tight">{title}</PlainPageTitle>
           {subtitle ? <p className="text-sm text-muted-foreground">{subtitle}</p> : null}
@@ -59,7 +56,7 @@ export function PosSaleSubmitButton({
   ...buttonProps
 }: PosSaleSubmitButtonProps) {
   return (
-    <Button className={["gap-2", className].filter(Boolean).join("")} {...buttonProps}>
+    <Button className={["gap-2", className].filter(Boolean).join(" ")} {...buttonProps}>
       {pending ? (
         pendingLabel
       ) : (

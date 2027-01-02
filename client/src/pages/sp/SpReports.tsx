@@ -1,6 +1,6 @@
 import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { ViewUsd } from "@/components/ViewUsd";
-import { PageHeader } from "@/components/PageHeader";
+import { QuietPageHeader } from "@/components/QuietPageHeader";
 import { useForm } from "react-hook-form";
 import { FormDialog } from "@/components/form-dialog/FormDialog";
 import { Input } from "@/components/ui/input";
@@ -105,8 +105,8 @@ export default function SpReports() {
   const form = useForm();
 
   return (
-    <div className="space-y-4 max-w-4xl">
-      <PageHeader title={t("sp.reports")} subtitle={t("sp.profitLossAndSales")} />
+    <div className="space-y-4">
+      <QuietPageHeader title={t("sp.reports")} subtitle={t("sp.profitLossAndSales")} />
 
       <SpReportsTabsSection
         accounts={accounts}

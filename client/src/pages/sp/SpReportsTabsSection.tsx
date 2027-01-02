@@ -1,3 +1,4 @@
+import { SURFACE_CLASS } from "@/components/pageLook";
 import { BrowseRangeNavigation } from "@/components/ui/browse-date-navigation";
 import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { UnifiedAccountPicker } from "@/components/accounts/UnifiedAccountPicker";
@@ -114,9 +115,9 @@ export function SpReportsTabsSection({
       />
 
       <TabsContent value="sales-form" className="mt-4">
-        <Card>
+        <Card className={`${SURFACE_CLASS} border-0`}>
           <CardHeader>
-            <CardTitle className="text-sm">{t("sp.exportSalesFormExcel")}</CardTitle>
+            <CardTitle className="text-sm font-semibold">{t("sp.exportSalesFormExcel")}</CardTitle>
             <CardDescription className="text-xs">{t("sp.downloadsTheSameWorkbook")}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">

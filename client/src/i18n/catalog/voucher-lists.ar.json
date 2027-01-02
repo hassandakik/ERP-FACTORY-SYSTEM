@@ -86,5 +86,9 @@
   "voucher-lists.voucherItems": "أصناف السند",
   "voucher-lists.vouchers": "سندات {name}",
   "voucher-lists.voucherS": "{count}{value} سند",
-  "voucher-lists.vouchers2": "سندات {name} {name2}"
+  "voucher-lists.vouchers2": "سندات {name} {name2}",
+  "voucher-lists.searchParticulars": "ابحث في البيان",
+  "voucher-lists.opening": "الافتتاحي",
+  "voucher-lists.thisPeriod": "هذه الفترة",
+  "voucher-lists.accountStatement": "كشف حساب"
 }

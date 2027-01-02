@@ -1,15 +1,14 @@
+import { BLUE_HEAD_CLASS } from "@/components/pageLook";
 // Extracted from ./Vouchers.tsx
 import { CreditNoteTab } from "@/components/vouchers/CreditNoteTab";
 import StockTransferOrder from "@/pages/stock-transfer-order/StockTransferOrder.tsx";
 import { StockTransferForm } from "@/pages/vouchers/StockTransferForm";
 import { StockAdjustmentForm } from "@/pages/vouchers/StockAdjustmentForm";
 import { JournalForm } from "@/pages/vouchers/JournalForm";
-import { VoucherDesktopNav } from "@/pages/vouchers/VoucherTabNav";
 import { PaymentReceiptVoucherPanel } from "@/pages/vouchers/PaymentReceiptVoucherPanel";
 import type { VoucherWorkspaceShell } from "@/pages/vouchers/useVoucherWorkspaceShell";
 import type { PaymentReceiptEditor } from "@/pages/vouchers/usePaymentReceiptEditor";
 import type { AuthMe } from "@shared/apiTypes";
-import type { VoucherTab } from "./vouchersPageSupport";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { vouchersCatalog } from "@/i18n/catalog/vouchers";
 
@@ -24,54 +23,40 @@ export function VouchersWorkspace({
 }) {
   const { t } = useModuleTranslation(vouchersCatalog);
   return (
-    <div className="flex gap-5">
-      {!shell.isPOS && (
-        <VoucherDesktopNav
-          visibleSidebarGroups={shell.visibleSidebarGroups}
-          activeTab={shell.activeTab}
-          setActiveTab={(tab) => shell.setActiveTab(tab as VoucherTab)}
+    <div className={`min-w-0 ${BLUE_HEAD_CLASS}`}>
+      {!shell.isPOS && shell.isFactoryMode && shell.visibleVoucherTabs.length === 0 && (
+        <div className="rounded-md border p-6 text-sm text-muted-foreground">{t("vouchers.noVoucherTabsAre")}</div>
+      )}
+      {renderVoucherShell(shell, editor)}
+
+      {!shell.isPOS && shell.canShowVoucherTab("journal") && shell.activeTab === "journal" && (
+        <JournalForm
+          key={`${shell.selectedCompany?.id}:${shell.voucherIdToEdit}`}
+          voucherIdToEdit={shell.voucherIdToEdit}
+          isPOS={shell.isPOS}
         />
       )}
 
-      <div className="flex-1 min-w-0">
-        {!shell.isPOS && shell.isFactoryMode && shell.visibleVoucherTabs.length === 0 && (
-          <div className="rounded-md border p-6 text-sm text-muted-foreground">{t("vouchers.noVoucherTabsAre")}</div>
-        )}
-        {renderVoucherShell(shell, editor)}
+      {(shell.isPOS || (shell.canShowVoucherTab("transfer") && shell.activeTab === "transfer")) && (
+        <StockTransferForm voucherIdToEdit={shell.voucherIdToEdit} isPOS={shell.isPOS} posUser={posUser ?? undefined} />
+      )}
 
-        {!shell.isPOS && shell.canShowVoucherTab("journal") && shell.activeTab === "journal" && (
-          <JournalForm
-            key={`${shell.selectedCompany?.id}:${shell.voucherIdToEdit}`}
-            voucherIdToEdit={shell.voucherIdToEdit}
-            isPOS={shell.isPOS}
-          />
-        )}
+      {!shell.isPOS && shell.canShowVoucherTab("adjustment") && shell.activeTab === "adjustment" && (
+        <StockAdjustmentForm voucherIdToEdit={shell.voucherIdToEdit} isPOS={shell.isPOS} />
+      )}
 
-        {(shell.isPOS || (shell.canShowVoucherTab("transfer") && shell.activeTab === "transfer")) && (
-          <StockTransferForm
-            voucherIdToEdit={shell.voucherIdToEdit}
-            isPOS={shell.isPOS}
-            posUser={posUser ?? undefined}
-          />
-        )}
+      {renderVoucherTab(shell, editor)}
 
-        {!shell.isPOS && shell.canShowVoucherTab("adjustment") && shell.activeTab === "adjustment" && (
-          <StockAdjustmentForm voucherIdToEdit={shell.voucherIdToEdit} isPOS={shell.isPOS} />
-        )}
-
-        {renderVoucherTab(shell, editor)}
-
-        {!shell.isPOS && shell.canShowVoucherTab("transferorder") && shell.activeTab === "transferorder" && (
-          <StockTransferOrder
-            onSwitchToNormalView={() => {
-              shell.setActiveTab("transfer");
-              if (shell.voucherIdToEdit) {
-                shell.setLocation(`/vouchers?edit=${shell.voucherIdToEdit}&tab=transfer`);
-              }
-            }}
-          />
-        )}
-      </div>
+      {!shell.isPOS && shell.canShowVoucherTab("transferorder") && shell.activeTab === "transferorder" && (
+        <StockTransferOrder
+          onSwitchToNormalView={() => {
+            shell.setActiveTab("transfer");
+            if (shell.voucherIdToEdit) {
+              shell.setLocation(`/vouchers?edit=${shell.voucherIdToEdit}&tab=transfer`);
+            }
+          }}
+        />
+      )}
     </div>
   );
 }

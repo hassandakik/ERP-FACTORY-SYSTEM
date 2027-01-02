@@ -203,5 +203,11 @@
   "containers.viewOffload": "عرض التفريغ",
   "containers.viewPo": "عرض أمر الشراء",
   "containers.voucherSynced": "تمت مزامنة السند",
-  "containers.unknown": "غير معروف"
+  "containers.unknown": "غير معروف",
+  "containers.charges": "المصاريف",
+  "containers.bales": "البالات",
+  "containers.perBaleCost": "{amount} للبالة الواحدة",
+  "containers.noCharges": "لا توجد مصاريف إضافية على هذه الحاوية.",
+  "containers.itemsTotalCard": "مجموع الأصناف",
+  "containers.grandTotalCard": "المجموع الكلي"
 }

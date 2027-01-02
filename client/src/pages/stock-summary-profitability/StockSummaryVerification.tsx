@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import type { StockReportCheck, StockReportCompany } from "@shared/stockSummaryProfitability";
+import { BLUE_HEAD_CLASS, SURFACE_CLASS } from "@/components/pageLook";
 import { Badge } from "@/components/ui/badge";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { DataTable } from "@/components/ui/data-table";
@@ -80,7 +81,7 @@ function CompanyVerification({ company }: { company: StockReportCompany }) {
   return (
     <Collapsible open={open} onOpenChange={setOpen} className="border-t first:border-t-0">
       <CollapsibleTrigger
-        className="flex min-h-11 w-full items-center gap-3 px-3 py-2 text-start text-sm font-medium hover-elevate"
+        className="flex min-h-11 w-full items-center gap-3 px-4 py-2 text-start text-sm font-medium hover-elevate"
         data-testid={`button-verification-${company.companyId}`}
       >
         <ChevronDown className={`h-4 w-4 shrink-0 ${open ? "" : "-rotate-90 rtl:rotate-90"}`} aria-hidden="true" />
@@ -99,8 +100,8 @@ export function StockSummaryVerification({ companies }: { companies: readonly St
   const checked = companies.filter((company) => company.available);
   if (!checked.length) return null;
   return (
-    <section className="rounded-lg border bg-card" aria-labelledby="stock-summary-verification">
-      <div className="space-y-1 border-b p-3">
+    <section className={`${SURFACE_CLASS} ${BLUE_HEAD_CLASS}`} aria-labelledby="stock-summary-verification">
+      <div className="space-y-1 border-b px-4 py-3">
         <h2 id="stock-summary-verification" className="text-sm font-semibold">
           {t("stock-summary-profitability.verification")}
         </h2>

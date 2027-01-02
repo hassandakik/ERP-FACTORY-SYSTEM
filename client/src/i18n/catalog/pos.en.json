@@ -1105,5 +1105,15 @@
   "pos.posTransferOrders.orderCount_one": "{count} order",
   "pos.posTransferOrders.orderCount_two": "{count} orders",
   "pos.posTransferOrders.orderCount_few": "{count} orders",
-  "pos.posTransferOrders.orderCount_other": "{count} orders"
+  "pos.posTransferOrders.orderCount_other": "{count} orders",
+  "pos.itemsPriced": "Items priced",
+  "pos.withoutPrice": "Without a price",
+  "pos.allItemsListed": "Items in the list",
+  "pos.sellingPricesForEach": "Selling prices for each place",
+  "pos.group": "Group",
+  "pos.profitPerBale": "Profit per bale",
+  "pos.profitAt": "Profit at {name}",
+  "pos.itemsLeft": "{count} left",
+  "pos.currentSale": "Current sale",
+  "pos.completeSale": "Complete sale"
 }

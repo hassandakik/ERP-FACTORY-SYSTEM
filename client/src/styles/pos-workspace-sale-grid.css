@@ -91,26 +91,6 @@
   color: hsl(var(--primary));
 }
 
-[data-pos-modern-workspace] [data-pos-inventory-picker] {
-  width: min(25.5rem, 37%);
-  min-width: 20rem;
-  height: auto;
-  flex-shrink: 0;
-}
-
-[data-pos-modern-workspace] [data-pos-inventory-heading] {
-  min-height: 3.2rem;
-  padding: 0.65rem 0.85rem;
-  margin-bottom: 0.6rem;
-  border-radius: var(--radius);
-  background: var(--pos-soft-blue);
-}
-
-[data-pos-modern-workspace] [data-pos-inventory-heading] p {
-  font-size: 1.05rem;
-  letter-spacing: normal;
-}
-
 [data-pos-modern-workspace] [data-pos-product-search] {
   min-height: 2.8rem;
   border-radius: var(--radius);
@@ -121,42 +101,9 @@
   box-shadow: 0 0 0 3px color-mix(in srgb, hsl(var(--primary)) 18%, transparent);
 }
 
-[data-pos-modern-workspace] [data-pos-product-list] {
-  padding: 0 0.6rem 0.6rem;
-}
-
-[data-pos-modern-workspace] [data-pos-product-list] > button {
-  min-height: 4.25rem;
-  margin-bottom: 0.15rem;
-  padding-inline: 0.65rem;
-  border: 0;
-  border-bottom: 1px solid var(--pos-panel-edge);
-  border-radius: var(--radius);
-}
-
-[data-pos-modern-workspace] [data-pos-product-list] > button:hover {
-  background: var(--pos-soft-blue);
-}
-
 [data-pos-modern-workspace] [data-pos-product-list] > button:focus-visible {
   outline: 2px solid hsl(var(--ring));
   outline-offset: -2px;
-}
-
-[data-pos-modern-workspace] [data-pos-product-list] > button.bg-primary\/25 {
-  background: hsl(var(--primary) / 0.16);
-}
-
-[data-pos-modern-workspace] [data-pos-product-avatar] {
-  display: grid;
-  place-items: center;
-  width: 2.8rem;
-  height: 2.8rem;
-  flex-shrink: 0;
-  border-radius: var(--radius);
-  color: hsl(var(--primary));
-  background: var(--pos-soft-blue);
-  border: 1px solid var(--pos-panel-edge);
 }
 
 /* The POS shell stays consistent with the new workspace while the sidebar and
@@ -176,14 +123,6 @@
 }
 
 @media (max-width: 1260px) {
-  [data-pos-modern-workspace] .pos-checkout-field {
-    flex-basis: 9rem;
-    min-width: 9rem;
-  }
-  [data-pos-modern-workspace] [data-pos-inventory-picker] {
-    min-width: 18rem;
-    width: 34%;
-  }
   html[data-christmas-mode="on"] [data-pos-modern-workspace] [data-pos-seasonal-banner] {
     display: none;
   }
@@ -192,10 +131,6 @@
 @media (max-width: 1023px) {
   [data-pos-modern-workspace] {
     background: hsl(var(--background));
-  }
-  [data-pos-modern-workspace] [data-pos-inventory-picker] {
-    width: 100%;
-    min-width: 0;
   }
   [data-pos-modern-workspace] [data-pos-mobile-page] {
     background: linear-gradient(180deg, var(--pos-panel-bg), var(--pos-soft-blue));

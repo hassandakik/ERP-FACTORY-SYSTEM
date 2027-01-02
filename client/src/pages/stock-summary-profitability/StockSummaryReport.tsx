@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { ErrorText } from "@/components/error-help/ErrorText";
+import { BLUE_HEAD_CLASS, QUIET_HEADER_CLASS, SURFACE_CLASS, TABLE_OPTIONS_CLASS } from "@/components/pageLook";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/page-state";
@@ -27,7 +28,7 @@ import { useStockSummaryReport, type StockSummaryModel } from "./useStockSummary
 function ReportNotes({ notes }: { notes: readonly string[] }) {
   if (!notes.length) return null;
   return (
-    <Alert data-testid="stock-summary-notes">
+    <Alert className="mx-4 mb-4 w-auto" data-testid="stock-summary-notes">
       <AlertDescription>
         <ul className="list-disc space-y-1 ps-4">
           {notes.map((note) => (
@@ -50,6 +51,7 @@ function ReportBody({ m }: { m: StockSummaryModel }) {
   if (m.report.isError && !report) {
     return (
       <ErrorState
+        className="m-4"
         title={t("stock-summary-profitability.loadFailed")}
         description={refusalText(m.report.error)}
         actionLabel={t("stock-summary-profitability.tryAgain")}
@@ -57,11 +59,14 @@ function ReportBody({ m }: { m: StockSummaryModel }) {
       />
     );
   }
-  if (!report) return <LoadingState />;
+  if (!report) return <LoadingState className="m-4" />;
   return (
-    <div className={cn("space-y-4", m.report.isPlaceholderData && "opacity-60")} aria-busy={m.report.isFetching}>
+    <div
+      className={cn(BLUE_HEAD_CLASS, TABLE_OPTIONS_CLASS, m.report.isPlaceholderData && "opacity-60")}
+      aria-busy={m.report.isFetching}
+    >
       <ReportNotes notes={reportNotes(report, view)} />
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t p-4">
         <ToggleGroup aria-label={t("stock-summary-profitability.title")}>
           <ToggleGroupItem pressed={view === "groups"} onClick={() => setView("groups")}>
             {t("stock-summary-profitability.byGroup")}
@@ -95,7 +100,7 @@ function ReportBody({ m }: { m: StockSummaryModel }) {
           onOpenAmount={setOpened}
         />
       ) : (
-        <EmptyState title={t("stock-summary-profitability.nothingFound")} />
+        <EmptyState className="m-4" title={t("stock-summary-profitability.nothingFound")} />
       )}
       {opened && (
         <StockSummaryDetailDialog
@@ -107,7 +112,6 @@ function ReportBody({ m }: { m: StockSummaryModel }) {
           onClose={() => setOpened(null)}
         />
       )}
-      <StockSummaryVerification companies={report.companies} />
     </div>
   );
 }
@@ -126,7 +130,7 @@ export default function StockSummaryReport() {
     <ErpPage
       title={t("stock-summary-profitability.title")}
       subtitle={t("stock-summary-profitability.subtitle")}
-      className="space-y-4"
+      className={cn("space-y-4", QUIET_HEADER_CLASS)}
       headerActions={
         <Button
           variant="outline"
@@ -141,11 +145,16 @@ export default function StockSummaryReport() {
       }
     >
       <StockSummaryCards report={m.report.data} loading={m.report.isLoading} />
-      <StockSummaryFilters m={m} />
-      {m.report.isError && m.report.data && (
-        <ErrorText className="text-sm text-destructive">{t("stock-summary-profitability.loadFailed")}</ErrorText>
-      )}
-      <ReportBody m={m} />
+      <section className={SURFACE_CLASS}>
+        <div className="p-4">
+          <StockSummaryFilters m={m} />
+          {m.report.isError && m.report.data && (
+            <ErrorText className="text-sm text-destructive">{t("stock-summary-profitability.loadFailed")}</ErrorText>
+          )}
+        </div>
+        <ReportBody m={m} />
+      </section>
+      {m.report.data && <StockSummaryVerification companies={m.report.data.companies} />}
     </ErpPage>
   );
 }

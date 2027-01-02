@@ -117,7 +117,6 @@ export function useAnalyticsLegacyStockAndContainers({
 
   // Expense cards are period activity, not as-of closing ledger balances.
   // Their dedicated drill-downs also stay pinned to the Factory company.
-  const showingExpensePeriod = ["expenses", "direct-expenses", "indirect-expenses"].includes(activeSection);
   return {
     userCompanies,
     containerData,
@@ -136,6 +135,5 @@ export function useAnalyticsLegacyStockAndContainers({
     loadingFactoryCustomerOrders,
     factoryPosSummary,
     loadingFactoryPos,
-    showingExpensePeriod,
   };
 }

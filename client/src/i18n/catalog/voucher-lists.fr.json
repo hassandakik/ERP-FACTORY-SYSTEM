@@ -86,5 +86,9 @@
   "voucher-lists.voucherItems": "Articles de la pièce",
   "voucher-lists.vouchers": "Pièces de {name}",
   "voucher-lists.voucherS": "{count}{value} pièce(s)",
-  "voucher-lists.vouchers2": "Pièces de {name} {name2}"
+  "voucher-lists.vouchers2": "Pièces de {name} {name2}",
+  "voucher-lists.searchParticulars": "Rechercher dans le libellé",
+  "voucher-lists.opening": "Ouverture",
+  "voucher-lists.thisPeriod": "cette période",
+  "voucher-lists.accountStatement": "Relevé de compte"
 }

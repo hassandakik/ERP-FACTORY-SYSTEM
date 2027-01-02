@@ -125,6 +125,10 @@ export function usePosSaleGrid({ cart, inventory, currency, user, editing, toast
     setHighlightedIndex,
     canSellNegativeStock: user.canSellNegativeStock,
     syncTerm: searchTerm,
+    priceOf: (item) => {
+      const { displayRate } = resolveItemRate(item);
+      return displayRate > 0 ? formatAmount(displayRate) : "";
+    },
   };
   return {
     lines,

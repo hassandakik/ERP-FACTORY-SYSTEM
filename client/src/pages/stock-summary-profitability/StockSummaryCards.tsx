@@ -15,10 +15,10 @@ import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { isNegative, moneyText, percentText, quantityText } from "./stockSummaryColumns";
 
 const FLOWS = [
-  { key: "opening", icon: Package },
-  { key: "inwards", icon: ArrowDownToLine },
-  { key: "outwards", icon: ArrowUpFromLine },
-  { key: "closing", icon: PackageCheck },
+  { key: "opening", icon: Package, tone: "default" },
+  { key: "inwards", icon: ArrowDownToLine, tone: "info" },
+  { key: "outwards", icon: ArrowUpFromLine, tone: "warning" },
+  { key: "closing", icon: PackageCheck, tone: "primary" },
 ] as const;
 
 const TRENDS = {
@@ -35,11 +35,13 @@ export function StockSummaryCards({ report, loading }: { report?: StockSummaryPr
   const sales = report?.totals.sales;
   const trend = isNegative(sales?.grossProfit ?? null) ? TRENDS.loss : TRENDS.profit;
   return (
-    <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-3 2xl:grid-cols-6" aria-busy={loading}>
-      {FLOWS.map(({ key, icon }) => (
+    <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-3" aria-busy={loading}>
+      {FLOWS.map(({ key, icon, tone }) => (
         <StatCard
           key={key}
           compact
+          filled
+          tone={tone}
           title={t(`stock-summary-profitability.${key}`)}
           value={value(report?.totals[key])}
           hint={report && <bdi dir="ltr">{quantityText(report.totals[key].quantities)}</bdi>}
@@ -50,6 +52,7 @@ export function StockSummaryCards({ report, loading }: { report?: StockSummaryPr
       ))}
       <StatCard
         compact
+        filled
         title={t("stock-summary-profitability.grossProfit")}
         value={moneyText(sales?.grossProfit ?? null, currency)}
         hint={
@@ -67,10 +70,11 @@ export function StockSummaryCards({ report, loading }: { report?: StockSummaryPr
       />
       <StatCard
         compact
+        filled
         title={t("stock-summary-profitability.margin")}
         value={percentText(sales?.marginPercent ?? null)}
         icon={phone ? undefined : Percent}
-        tone={trend.tone}
+        tone={trend === TRENDS.loss ? "destructive" : "chart-4"}
         valueTone={trend.valueTone}
         loading={loading}
         data-testid="card-stock-summary-margin"

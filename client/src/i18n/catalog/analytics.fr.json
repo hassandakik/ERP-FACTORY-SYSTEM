@@ -230,5 +230,12 @@
   "analytics.viewDetails": "Voir les détails",
   "analytics.walkCash": "Client de passage / Comptant",
   "analytics.walkInCash": "Client de passage / Comptant",
-  "analytics.year": "Cette année"
+  "analytics.year": "Cette année",
+  "analytics.balancesExpensesSales": "Vos soldes, dépenses et ventes",
+  "analytics.cashAndBanks": "Caisse et banques",
+  "analytics.whereAssetsAre": "Où se trouvent vos actifs",
+  "analytics.largestLiabilities": "Vos plus grands passifs",
+  "analytics.whereCashIs": "Où se trouve votre argent",
+  "analytics.loansAndBanksLargest": "Vos plus grands prêts et soldes bancaires",
+  "analytics.share": "Part"
 }

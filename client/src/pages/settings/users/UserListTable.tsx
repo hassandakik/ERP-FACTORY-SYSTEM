@@ -1,3 +1,11 @@
+import { useState } from "react";
+import { searchAny } from "@shared/searchNormalization";
+import { BLUE_HEAD_CLASS, SURFACE_CLASS } from "@/components/pageLook";
+import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
+import { SearchField } from "@/components/ui/search-field";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { avatarColor, initials } from "@/lib/avatars";
+import { cn } from "@/lib/utils";
 import { hasRolePermissionIgnoringCase } from "@shared/accessControlV2RolePermissions";
 import { userRolePillClass } from "@/lib/statusColors";
 import { Badge } from "@/components/ui/badge";
@@ -50,9 +58,15 @@ interface UserListTableProps {
   isLoading: boolean;
   selectedUserId?: string | null;
   onSelectUser: (user: SettingsUserRow) => void;
+  /** The users active in the app now. */
+  onlineIds: ReadonlySet<string>;
 }
 
-export function UserListTable({ users, isLoading, selectedUserId, onSelectUser }: UserListTableProps) {
+const ALL_ROLES = "__all__";
+
+export function UserListTable({ users, isLoading, selectedUserId, onSelectUser, onlineIds }: UserListTableProps) {
+  const [search, setSearch] = useState("");
+  const [role, setRole] = useState(ALL_ROLES);
   const { t } = useModuleTranslation(settingsUsersCatalog);
   if (isLoading) {
     return (
@@ -75,53 +89,117 @@ export function UserListTable({ users, isLoading, selectedUserId, onSelectUser }
     );
   }
 
+  const shown = users.filter(
+    (user) =>
+      (role === ALL_ROLES || user.role === role) && searchAny(search, user.displayName, user.username, user.role)
+  );
   return (
-    <div className="space-y-1.5">
-      {users.map((user) => {
-        const privileged = isPrivilegedUser(user);
+    <section className={cn(SURFACE_CLASS, BLUE_HEAD_CLASS)} aria-label={t("settings-users.usersCount")}>
+      <div className="flex flex-wrap items-center gap-3 p-4">
+        <SearchField
+          value={search}
+          onValueChange={setSearch}
+          placeholder={t("settings-users.searchUsers")}
+          wrapperClassName="min-w-[12rem] flex-1"
+          data-testid="input-user-search"
+        />
+        <Select value={role} onValueChange={setRole}>
+          <SelectTrigger className="w-44" aria-label={t("settings-users.roleColumn")} data-testid="select-user-role">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ALL_ROLES}>{t("settings-users.allRoles")}</SelectItem>
+            {rolesOf(users).map((name) => (
+              <SelectItem key={name} value={name} className="capitalize">
+                {name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <DataTable
+        columns={userColumns(onlineIds)}
+        rows={shown}
+        rowKey={(user) => user.id}
+        rowProps={(user) => ({
+          "data-testid": `row-user-${user.id}`,
+          "aria-label": settingsUsersText("settings-users.openUser", { name: user.displayName || user.username }),
+          className: cn("cursor-pointer hover-elevate", selectedUserId === user.id && "bg-primary/10"),
+        })}
+        onRowClick={onSelectUser}
+        emptyMessage={t("settings-users.noUserMatches")}
+      />
+    </section>
+  );
+}
+
+/** The roles these users hold, each once. */
+export function rolesOf(users: readonly SettingsUserRow[]): string[] {
+  return [...new Set(users.flatMap((user) => (user.role ? [user.role] : [])))].sort((a, b) => a.localeCompare(b));
+}
+
+function userColumns(onlineIds: ReadonlySet<string>): DataTableColumn<SettingsUserRow>[] {
+  return [
+    {
+      id: "user",
+      header: settingsUsersText("settings-users.userColumn"),
+      phone: "title",
+      cell: (user) => <UserName user={user} />,
+    },
+    {
+      id: "role",
+      header: settingsUsersText("settings-users.roleColumn"),
+      cell: (user) =>
+        user.role && (
+          <Badge variant="outline" className={`gap-1 text-xs capitalize ${userRolePillClass(user.role)}`}>
+            {isPrivilegedUser(user) && <Shield className="h-3 w-3" />}
+            {user.role}
+          </Badge>
+        ),
+    },
+    {
+      id: "access",
+      header: settingsUsersText("settings-users.accessColumn"),
+      cell: (user) => {
         const access = accessSummary(user);
-        const pages = pagesSummary(user);
-        const isSelected = selectedUserId === user.id;
         return (
-          <button
-            key={user.id}
-            type="button"
-            className={`w-full text-start rounded-md border px-4 py-3 flex items-center gap-4 transition-colors hover-elevate ${
-              isSelected ? "border-primary bg-accent" : "bg-card"
-            }`}
-            onClick={() => onSelectUser(user)}
-            data-testid={`row-user-${user.id}`}
-          >
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted font-semibold text-sm text-muted-foreground uppercase">
-              {(user.displayName || user.username).charAt(0)}
-            </div>
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-medium text-sm">{user.displayName || user.username}</span>
-                {user.displayName && <span className="text-xs text-muted-foreground font-mono">{user.username}</span>}
-                {user.role && (
-                  <Badge variant="outline" className={`text-xs capitalize gap-1 ${userRolePillClass(user.role)}`}>
-                    {privileged && <Shield className="h-3 w-3" />}
-                    {user.role}
-                  </Badge>
-                )}
-              </div>
-              <div className="flex items-center gap-3 mt-0.5 flex-wrap">
-                <span
-                  className={`text-xs ${access.variant === "outline" ? "text-destructive" : "text-muted-foreground"}`}
-                >
-                  {access.label}
-                </span>
-                <span className="text-xs text-muted-foreground">·</span>
-                <span className="text-xs text-muted-foreground">{pages}</span>
-              </div>
-            </div>
-            <ChevronRight
-              className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${isSelected ? "text-primary rotate-90" : ""}`}
-            />
-          </button>
+          <div className="text-sm">
+            <span className={access.variant === "outline" ? "text-destructive" : undefined}>{access.label}</span>
+            <span className="block text-xs text-muted-foreground">{pagesSummary(user)}</span>
+          </div>
         );
-      })}
+      },
+    },
+    {
+      id: "status",
+      header: settingsUsersText("settings-users.statusColumn"),
+      cell: (user) =>
+        onlineIds.has(user.id) ? <Badge variant="success">{settingsUsersText("settings-users.online")}</Badge> : "—",
+    },
+    {
+      id: "open",
+      header: "",
+      label: settingsUsersText("settings-users.userColumn"),
+      headerClassName: "w-10",
+      phone: "hidden",
+      cell: () => <ChevronRight className="h-4 w-4 text-muted-foreground rtl:-scale-x-100" aria-hidden="true" />,
+    },
+  ];
+}
+
+function UserName({ user }: { user: SettingsUserRow }) {
+  const name = user.displayName || user.username;
+  return (
+    <div className="flex min-w-0 items-center gap-3">
+      <span
+        className={cn("grid size-9 shrink-0 place-items-center rounded-full text-xs font-semibold", avatarColor(name))}
+      >
+        {initials(name)}
+      </span>
+      <span className="min-w-0">
+        <span className="block truncate font-semibold">{name}</span>
+        {user.displayName && <span className="block text-xs text-muted-foreground">{user.username}</span>}
+      </span>
     </div>
   );
 }

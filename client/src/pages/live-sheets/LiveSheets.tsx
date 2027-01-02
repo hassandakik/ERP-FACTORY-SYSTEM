@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { PageHeader } from "@/components/PageHeader";
+import { QuietPageHeader } from "@/components/QuietPageHeader";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -185,20 +185,20 @@ export default function LiveSheets() {
   };
 
   return (
-    <div className="space-y-6">
-      <PageHeader title={t("live-sheets.liveSheets")} subtitle={t("live-sheets.sharedGoogleSheetsClick")}>
+    <div className="space-y-4">
+      <QuietPageHeader title={t("live-sheets.liveSheets")} subtitle={t("live-sheets.sharedGoogleSheetsClick")}>
         {isAdmin && (
           <Button onClick={openAdd} data-testid="button-add-sheet">
             <Plus className="w-4 h-4 me-2" />
             {t("live-sheets.addSheet")}
           </Button>
         )}
-      </PageHeader>
+      </QuietPageHeader>
 
       {isLoading ? (
-        <div className="space-y-3">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {[1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-20 w-full" />
+            <Skeleton key={i} className="h-40 w-full rounded-2xl" />
           ))}
         </div>
       ) : isError && sheets.length === 0 ? (

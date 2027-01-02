@@ -3,6 +3,7 @@ import type { ColVisibility } from "./types";
 import type { JSX } from "react";
 import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
+import { BLUE_HEAD_CLASS, TABLE_OPTIONS_CLASS } from "@/components/pageLook";
 import { Package } from "lucide-react";
 import { ErpListTable } from "@/erp-core";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -26,39 +27,33 @@ function ProfitCheckHeadings({
   const { t, partner } = usePartnerTexts(supplierprofitcheckCatalog);
   return (
     <TableHeader className="sticky top-0 z-30">
-      <TableRow className="bg-muted/60 border-b-2 hover:bg-muted/60">
+      <TableRow>
         {visibility.code && <Header className="min-w-[90px]">{uiLabel("code")}</Header>}
         {visibility.name && <Header className="min-w-[200px]">{uiLabel("name")}</Header>}
         {visibility.salesQty && <Header className="text-end min-w-[80px]">{t("supplierprofitcheck.salesQty")}</Header>}
         {renderHeader()}
         {visibility.dubaiPrice && (
-          <TableHead className="text-end min-w-[110px] text-[11px] font-bold uppercase tracking-wide">
-            <span className="text-warning-soft-foreground">{t("supplierprofitcheck.dubaiPrice")}</span>
-            <div className="font-normal text-muted-foreground normal-case text-[11px]">
-              {t("supplierprofitcheck.poRate")}
-            </div>
+          <TableHead className="text-end min-w-[110px]">
+            {t("supplierprofitcheck.dubaiPrice")}
+            <div className="text-[11px] font-normal opacity-80">{t("supplierprofitcheck.poRate")}</div>
           </TableHead>
         )}
         {visibility.extraPerBale && (
-          <TableHead className="text-end min-w-[90px] text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
+          <TableHead className="text-end min-w-[90px]">
             {t("supplierprofitcheck.extraBale")}
-            <div className="font-normal normal-case text-[11px]">{t("supplierprofitcheck.freightDuties")}</div>
+            <div className="text-[11px] font-normal opacity-80">{t("supplierprofitcheck.freightDuties")}</div>
           </TableHead>
         )}
         {visibility.landingCost && (
-          <TableHead className="text-end min-w-[110px] text-[11px] font-bold uppercase tracking-wide">
-            <span className="text-brand-soft-foreground">{t("supplierprofitcheck.landingCost")}</span>
-            <div className="font-normal text-muted-foreground normal-case text-[11px]">
-              {t("supplierprofitcheck.dubaiExtra")}
-            </div>
+          <TableHead className="text-end min-w-[110px]">
+            {t("supplierprofitcheck.landingCost")}
+            <div className="text-[11px] font-normal opacity-80">{t("supplierprofitcheck.dubaiExtra")}</div>
           </TableHead>
         )}
         {visibility.costProfit && (
-          <TableHead className="text-end min-w-[130px] text-[11px] font-bold uppercase tracking-wide">
-            <span className="text-success-soft-foreground">{t("supplierprofitcheck.costProfit")}</span>
-            <div className="font-normal text-muted-foreground normal-case text-[11px]">
-              {t("supplierprofitcheck.sellLanding")}
-            </div>
+          <TableHead className="text-end min-w-[130px]">
+            {t("supplierprofitcheck.costProfit")}
+            <div className="text-[11px] font-normal opacity-80">{t("supplierprofitcheck.sellLanding")}</div>
           </TableHead>
         )}
         {visibility.status && <Header className="min-w-[100px]">{uiLabel("status")}</Header>}
@@ -123,7 +118,7 @@ export function SupplierProfitCheckTable({ model }: { model: ProfitModel }) {
     </TableBody>
   );
   return (
-    <div className="rounded-xl border overflow-hidden">
+    <div className={`${BLUE_HEAD_CLASS} ${TABLE_OPTIONS_CLASS}`}>
       <ErpListTable pageKey="supplier-profit-check" scrollLabel={t("supplierprofitcheck.supplierProfitCheck2")}>
         <ProfitCheckHeadings visibility={visibility} renderHeader={renderHeader} />
         {renderTableBody()}
@@ -132,11 +127,7 @@ export function SupplierProfitCheckTable({ model }: { model: ProfitModel }) {
   );
 }
 function Header({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return (
-    <TableHead className={`${className} text-[11px] font-bold uppercase tracking-wide text-muted-foreground`}>
-      {children}
-    </TableHead>
-  );
+  return <TableHead className={className}>{children}</TableHead>;
 }
 
 function ProfitRow({ row, index, model }: { row: ComputedRow; index: number; model: ProfitModel }) {
@@ -165,10 +156,10 @@ function ProfitRow({ row, index, model }: { row: ComputedRow; index: number; mod
     );
   return (
     <TableRow className={rowClass} data-testid={`row-item-${row.stockItemId}`}>
-      {visibility.code && <TableCell className="font-mono text-xs text-muted-foreground py-2.5">{row.code}</TableCell>}
+      {visibility.code && <TableCell className="text-xs text-muted-foreground py-2.5">{row.code}</TableCell>}
       {renderTableCell()}
       {visibility.salesQty && (
-        <TableCell className="text-end font-mono text-sm py-2.5">
+        <TableCell className="text-end text-sm py-2.5">
           {row.salesQty > 0 ? (
             row.salesQty.toLocaleString("en-US")
           ) : (
@@ -181,18 +172,16 @@ function ProfitRow({ row, index, model }: { row: ComputedRow; index: number; mod
       {visibility.extraPerBale && (
         <TableCell className="text-end text-sm py-2.5">
           {model.extraCostPerBale > 0 ? (
-            <span className="font-mono text-warning-soft-foreground">
-              {formatDisplayUsd(model.extraCostPerBale, 2)}
-            </span>
+            <span className="tabular-nums">{formatDisplayUsd(model.extraCostPerBale, 2)}</span>
           ) : (
             <span className="text-muted-foreground text-xs">—</span>
           )}
         </TableCell>
       )}
       {visibility.landingCost && (
-        <TableCell className="text-end text-sm font-medium py-2.5 bg-brand/5">
+        <TableCell className="text-end text-sm font-medium py-2.5">
           {row.landingCost != null ? (
-            <span className="text-brand-soft-foreground tabular-nums">{formatDisplayUsd(row.landingCost, 2)}</span>
+            <span className="font-semibold tabular-nums">{formatDisplayUsd(row.landingCost, 2)}</span>
           ) : (
             <span className="text-muted-foreground text-xs">—</span>
           )}
@@ -230,7 +219,7 @@ function AverageSellCell({ row, model }: { row: ComputedRow; model: ProfitModel 
 
 function DubaiPriceCell({ row, model }: { row: ComputedRow; model: ProfitModel }) {
   return (
-    <TableCell className="text-end text-sm py-2.5 bg-warning-soft">
+    <TableCell className="text-end text-sm py-2.5">
       <DubaiPriceValue row={row} model={model} />
     </TableCell>
   );
@@ -242,12 +231,12 @@ function SupplierProfitTailCells({ row, model }: { row: ComputedRow; model: Prof
   return (
     <>
       {visibility.inventoryAvgCost && (
-        <TableCell className="text-end text-sm font-mono text-muted-foreground py-2.5">
+        <TableCell className="text-end text-sm text-muted-foreground py-2.5">
           {formatDisplayUsd(row.inventoryAvgCost, 2)}
         </TableCell>
       )}
       {visibility.hassanPrice && (
-        <TableCell className="text-end text-sm font-mono py-2.5">
+        <TableCell className="text-end text-sm py-2.5">
           {row.configPrice > 0 ? (
             formatDisplayUsd(row.configPrice, 2)
           ) : (
@@ -264,7 +253,7 @@ function SupplierProfitTailCells({ row, model }: { row: ComputedRow; model: Prof
         </TableCell>
       )}
       {visibility.currentStock && (
-        <TableCell className="text-end text-sm font-mono text-muted-foreground py-2.5">
+        <TableCell className="text-end text-sm text-muted-foreground py-2.5">
           {row.currentStock > 0 ? row.currentStock.toLocaleString() : <span className="text-xs">—</span>}
         </TableCell>
       )}

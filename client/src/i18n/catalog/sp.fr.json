@@ -130,5 +130,14 @@
   "sp.freshStartShare": "Part de Fresh Start",
   "sp.hassanShare": "Part de Hassan",
   "sp.cancel": "Annuler",
-  "sp.hadiIntercompanyPair": "Paire intersociétés HADI"
+  "sp.hadiIntercompanyPair": "Paire intersociétés HADI",
+  "sp.costOfGoods": "Coût des marchandises",
+  "sp.baseAndLanded": "base et rendu",
+  "sp.ofRevenue": "{percent} du chiffre d’affaires",
+  "sp.earlierMonths": "Mois précédents",
+  "sp.monthColumn": "Mois",
+  "sp.ourShareColumn": "Notre part",
+  "sp.supplierShareColumn": "Part du fournisseur",
+  "sp.splitStatus": "Statut",
+  "sp.finalized": "Finalisé"
 }

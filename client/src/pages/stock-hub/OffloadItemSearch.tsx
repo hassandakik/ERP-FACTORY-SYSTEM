@@ -6,8 +6,11 @@ import { SearchField } from "@/components/ui/search-field";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
-import { Search, Package, Container, Loader2 } from "lucide-react";
-import { PageHeader } from "@/components/PageHeader";
+import { Search, Package, Container, DollarSign, Loader2, Tag } from "lucide-react";
+import { QuietPageHeader } from "@/components/QuietPageHeader";
+import { StatCard } from "@/components/StatCard";
+import { BLUE_HEAD_CLASS, SURFACE_CLASS } from "@/components/pageLook";
+import { cn } from "@/lib/utils";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
 import { formatNumber } from "@/lib/format/numbers";
@@ -75,7 +78,7 @@ export default function OffloadItemSearch() {
   return (
     <div className="flex flex-col gap-4 sm:p-4 md:p-6">
       {/* ── Header + Search ── */}
-      <PageHeader title={t("stock-hub.offloadItemSearch")} subtitle={t("stock-hub.searchAnyItemName")}>
+      <QuietPageHeader title={t("stock-hub.offloadItemSearch")} subtitle={t("stock-hub.searchAnyItemName")}>
         <RowsExportMenu
           title={t("stock-hub.offloadItemSearch2", { searchTerm })}
           sheetName={t("stock-hub.offloadItemSearch")}
@@ -95,8 +98,8 @@ export default function OffloadItemSearch() {
           filters={searchTerm ? [{ label: t("stock-hub.search"), value: searchTerm }] : undefined}
           resource="erp.inventory"
         />
-      </PageHeader>
-      <div className="flex w-full gap-2 sm:max-w-xl">
+      </QuietPageHeader>
+      <div className={cn(SURFACE_CLASS, "flex w-full gap-2 p-4")}>
         <SearchField
           value={input}
           onValueChange={setInput}
@@ -111,41 +114,8 @@ export default function OffloadItemSearch() {
         </Button>
       </div>
 
-      {/* ── Stats pill bar ── */}
       {results.length > 0 && (
-        <div className="flex flex-wrap gap-3">
-          <div className="rounded-lg border bg-muted/40 px-3 py-2 text-sm flex items-center gap-2">
-            <Container className="h-4 w-4 text-muted-foreground" />
-            <span className="text-muted-foreground">{t("stock-hub.containers")}</span>
-            <span className="font-semibold" data-testid="stat-containers">
-              {uniqueContainers}
-            </span>
-          </div>
-          <div className="rounded-lg border bg-muted/40 px-3 py-2 text-sm flex items-center gap-2">
-            <Package className="h-4 w-4 text-muted-foreground" />
-            <span className="text-muted-foreground">{t("stock-hub.totalQty")}</span>
-            <span className="font-semibold" data-testid="stat-qty">
-              {fmtQty(totalQty)} BL
-            </span>
-          </div>
-          <div className="rounded-lg border bg-muted/40 px-3 py-2 text-sm flex items-center gap-2">
-            <span className="text-muted-foreground">{t("stock-hub.totalValue")}</span>
-            <span className="font-semibold" data-testid="stat-value">
-              {formatUsd(totalValue, 0, 2)}
-            </span>
-          </div>
-        </div>
-      )}
-
-      {/* ── Result label ── */}
-      {results.length > 0 && (
-        <p className="text-sm text-muted-foreground">
-          {tNode("stock-hub.linesFor", {
-            count: results.length,
-            count2: <span className="font-medium text-foreground">{results.length}</span>,
-            searchTerm,
-          })}
-        </p>
+        <OffloadFigures containers={uniqueContainers} bales={fmtQty(totalQty)} totalQty={totalQty} value={totalValue} />
       )}
 
       {/* ── Initial empty state ── */}
@@ -171,7 +141,17 @@ export default function OffloadItemSearch() {
       {results.length > 0 && (
         <>
           {/* Desktop table */}
-          <div className="hidden md:block phone-land:hidden border rounded-xl overflow-hidden">
+          <div className={cn(SURFACE_CLASS, BLUE_HEAD_CLASS, "hidden md:block phone-land:hidden")}>
+            <div className="p-4">
+              <p className="text-sm text-muted-foreground">
+                {tNode("stock-hub.linesFor", {
+                  count: results.length,
+                  count2: <span className="font-medium text-foreground">{results.length}</span>,
+                  searchTerm,
+                })}
+              </p>
+              <p className="text-xs text-muted-foreground">{t("stock-hub.supplierPriceOnly")}</p>
+            </div>
             <MobileCardsTable className="w-full text-sm">
               <thead>
                 <OffloadHeadRow />
@@ -180,9 +160,8 @@ export default function OffloadItemSearch() {
                 {results.map((row, i) => (
                   <tr key={i} className="border-t hover:bg-muted/30 transition-colors" data-testid={`row-result-${i}`}>
                     <td className="px-4 py-3 font-medium">{row.itemName}</td>
-                    <td className="px-4 py-3">
-                      <span className="font-mono text-xs bg-muted px-1.5 py-0.5 rounded-sm">{row.containerNumber}</span>
-                    </td>
+                    <td className="px-4 py-3 font-semibold">{row.containerNumber}</td>
+                    <td className="px-4 py-3">{row.supplierName || "—"}</td>
                     <td className="px-4 py-3 text-muted-foreground">
                       {row.offloadDate ? formatDate(row.offloadDate) : "—"}
                     </td>
@@ -196,7 +175,7 @@ export default function OffloadItemSearch() {
               </tbody>
               <tfoot>
                 <tr className="border-t bg-muted/40">
-                  <td colSpan={3} className="px-4 py-2 text-sm font-medium">
+                  <td colSpan={4} className="px-4 py-2 text-sm font-medium">
                     {t("stock-hub.total")}
                   </td>
                   <td className="px-4 py-2 text-end tabular-nums font-semibold">{fmtQty(totalQty)}</td>
@@ -210,7 +189,7 @@ export default function OffloadItemSearch() {
           {/* Mobile cards */}
           <div className="md:hidden phone-land:block space-y-2">
             {results.map((row, i) => (
-              <div key={i} className="border rounded-xl p-4 space-y-2" data-testid={`card-result-${i}`}>
+              <div key={i} className="space-y-2 rounded-xl border bg-card p-4" data-testid={`card-result-${i}`}>
                 <div className="flex items-start justify-between gap-2">
                   <span className="font-medium text-sm leading-tight">{row.itemName}</span>
                   <Badge variant="outline" className="font-mono text-xs shrink-0">
@@ -248,13 +227,60 @@ export default function OffloadItemSearch() {
 function OffloadHeadRow() {
   const { t } = useModuleTranslation(stockHubCatalog);
   return (
-    <tr className="h-11 bg-muted/40 border-b">
+    <tr className="h-11">
       <th className="text-start px-4 font-medium">{t("stock-hub.itemName")}</th>
       <th className="text-start px-4 font-medium">{t("stock-hub.container")}</th>
+      <th className="text-start px-4 font-medium">{t("stock-hub.supplierColumn")}</th>
       <th className="text-start px-4 font-medium">{t("stock-hub.offloadDate")}</th>
       <th className="text-end px-4 font-medium">{t("stock-hub.qty")}</th>
       <th className="text-end px-4 font-medium">{t("stock-hub.priceBl")}</th>
       <th className="text-end px-4 font-medium">{t("stock-hub.total")}</th>
     </tr>
+  );
+}
+
+function OffloadFigures({
+  containers,
+  bales,
+  totalQty,
+  value,
+}: {
+  containers: number;
+  bales: string;
+  totalQty: number;
+  value: number;
+}) {
+  const { t } = useModuleTranslation(stockHubCatalog);
+  return (
+    <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+      <StatCard
+        filled
+        icon={Container}
+        title={t("stock-hub.containers")}
+        value={<span data-testid="stat-containers">{containers}</span>}
+      />
+      <StatCard
+        filled
+        tone="info"
+        icon={Package}
+        title={t("stock-hub.baleCountReceived")}
+        value={<span data-testid="stat-qty">{bales}</span>}
+      />
+      <StatCard
+        filled
+        tone="chart-4"
+        icon={Tag}
+        title={t("stock-hub.averagePrice")}
+        value={totalQty > 0 ? formatUsd(value / totalQty, 0, 2) : "—"}
+        hint={t("stock-hub.perBale")}
+      />
+      <StatCard
+        filled
+        tone="success"
+        icon={DollarSign}
+        title={t("stock-hub.total")}
+        value={<span data-testid="stat-value">{formatUsd(value, 0, 2)}</span>}
+      />
+    </div>
   );
 }

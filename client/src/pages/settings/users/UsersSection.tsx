@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/page-state";
 import { UserPlus } from "lucide-react";
+import { UserFigures, useOnlineUserIds } from "./UserFigures";
 import { UserListTable } from "./UserListTable";
 import { UserManagementDrawer } from "./UserManagementDrawer";
 import { AddUserDialog } from "./AddUserDialog";
@@ -29,10 +30,11 @@ export function UsersSection({ appMode }: UsersSectionProps) {
     queryKey: [API.companies.list.path],
   });
 
+  const onlineIds = useOnlineUserIds();
   const closeDrawer = () => setSelectedUserId(null);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div className="flex items-center justify-between flex-wrap gap-3">
         {/* The Users & Permissions hub owns the section title; this panel keeps only its guidance. */}
         <p className="text-muted-foreground" data-testid="text-users-intro">
@@ -44,6 +46,8 @@ export function UsersSection({ appMode }: UsersSectionProps) {
         </Button>
       </div>
 
+      {!failed && !isLoading && users.length > 0 && <UserFigures users={users} onlineIds={onlineIds} />}
+
       {failed ? (
         <ErrorState onAction={refetch} actionLabel={t("settings-users.tryAgain")} className="py-12" />
       ) : (
@@ -51,6 +55,7 @@ export function UsersSection({ appMode }: UsersSectionProps) {
           users={users}
           isLoading={isLoading}
           selectedUserId={selectedUserId}
+          onlineIds={onlineIds}
           onSelectUser={(user) => setSelectedUserId(user.id)}
         />
       )}

@@ -10,18 +10,22 @@ import { Layers, MapPin } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { SURFACE_CLASS } from "@/components/pageLook";
 import { ALL_LOCATIONS_ID } from "./utils";
 import type { PosPriceListModel } from "./usePosPriceListModel";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { posCatalog } from "@/i18n/catalog/pos";
+
+const LOCATION_ROW =
+  "flex w-full items-center gap-2 border-s-4 px-3 py-2 text-start text-sm transition-colors hover-elevate";
 
 export function PriceListSidebar({ model }: { model: PosPriceListModel }) {
   const { t } = useModuleTranslation(posCatalog);
 
   const { locations, locationsLoading, selectedLocationId, posUser } = model;
   return (
-    <div className="hidden sm:flex w-52 shrink-0 border-e flex-col overflow-hidden bg-sidebar">
-      <div className="flex items-center gap-2 px-3 py-3 border-b">
+    <div className={cn(SURFACE_CLASS, "hidden w-56 shrink-0 flex-col sm:flex")}>
+      <div className="flex items-center gap-2 px-4 py-3">
         <MapPin className="w-4 h-4 text-muted-foreground shrink-0" />
         <span className="text-sm font-semibold text-sidebar-foreground">{t("pos.priceListLocations.locations")}</span>
         {!locationsLoading && locations.length > 0 && (
@@ -40,16 +44,16 @@ export function PriceListSidebar({ model }: { model: PosPriceListModel }) {
         ) : locations.length === 0 ? (
           <p className="text-xs text-muted-foreground px-3 py-4">{t("pos.priceListLocations.noLocations")}</p>
         ) : (
-          <div className="flex flex-col gap-0.5 px-2 py-1">
+          <div className="flex flex-col">
             {!posUser && (
               <button
                 data-testid="button-location-all"
                 onClick={() => model.selectLocation(ALL_LOCATIONS_ID)}
                 className={cn(
-                  "w-full text-start px-3 py-2 rounded-md text-sm transition-colors hover-elevate flex items-center gap-1.5",
+                  LOCATION_ROW,
                   selectedLocationId === ALL_LOCATIONS_ID
-                    ? "bg-primary text-primary-foreground font-medium"
-                    : "text-sidebar-foreground"
+                    ? "border-s-primary bg-primary/10 font-semibold"
+                    : "border-s-transparent"
                 )}
               >
                 <Layers className="w-3.5 h-3.5 shrink-0" />
@@ -62,10 +66,10 @@ export function PriceListSidebar({ model }: { model: PosPriceListModel }) {
                 data-testid={`button-location-${loc.id}`}
                 onClick={() => model.selectLocation(loc.id)}
                 className={cn(
-                  "w-full text-start px-3 py-2 rounded-md text-sm transition-colors hover-elevate flex items-center gap-2",
+                  LOCATION_ROW,
                   selectedLocationId === loc.id
-                    ? "bg-primary text-primary-foreground font-medium"
-                    : "bg-sidebar-accent/30 text-sidebar-foreground hover:bg-sidebar-accent/50"
+                    ? "border-s-primary bg-primary/10 font-semibold"
+                    : "border-s-transparent"
                 )}
               >
                 <MapPin className="w-3.5 h-3.5 shrink-0 opacity-60" />
@@ -84,7 +88,7 @@ export function PriceListMobileLocations({ model }: { model: PosPriceListModel }
 
   const { locations, locationsLoading, selectedLocationId, posUser } = model;
   return (
-    <div className="sm:hidden border-b shrink-0 bg-sidebar">
+    <div className="shrink-0 sm:hidden">
       {locationsLoading ? (
         <div className="flex gap-2 px-3 py-2 overflow-x-auto">
           {[1, 2, 3].map((i) => (

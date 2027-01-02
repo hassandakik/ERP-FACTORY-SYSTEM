@@ -1,3 +1,4 @@
+import { SURFACE_CLASS } from "@/components/pageLook";
 import { formatFixed } from "@/lib/format";
 // Extracted from ./SupplierProfitCheckSetup.tsx to keep that module under the source-size cap.
 import type { Dispatch, SetStateAction } from "react";
@@ -153,7 +154,7 @@ export function LandingCharges({ model }: { model: ProfitModel }) {
     },
   ];
   return (
-    <div className="rounded-xl border bg-muted/40 p-4">
+    <div className={`${SURFACE_CLASS} p-4`}>
       <div className="flex flex-wrap items-center gap-5">
         <LandingChargesSection />
         <div className="flex flex-wrap gap-3 flex-1">
@@ -207,9 +208,7 @@ function LandingChargesSection() {
       <div className="p-1.5 rounded-lg bg-warning-soft">
         <Truck className="w-3.5 h-3.5 text-warning-soft-foreground" />
       </div>
-      <span className="text-xs font-bold text-muted-foreground uppercase tracking-widest">
-        {t("supplierprofitcheck.landingCharges")}
-      </span>
+      <span className="text-sm font-semibold">{t("supplierprofitcheck.landingCharges")}</span>
     </div>
   );
 }
@@ -219,67 +218,64 @@ export function ProfitSummary({ model }: { model: ProfitModel }) {
   const formatDisplayUsd = useDisplayUsdFormatter();
   const summary = model.summary;
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
-      <StatCard
-        compact
-        icon={Hash}
-        tone="info"
-        title={t("supplierprofitcheck.itemsLabel")}
-        value={String(summary.selectedCount)}
-        hint={t("supplierprofitcheck.of", { totalItems: String(summary.totalItems) })}
-      />
-      <StatCard
-        compact
-        icon={ShoppingCart}
-        tone="primary"
-        title={t("supplierprofitcheck.totalQty")}
-        value={summary.totalQty.toLocaleString()}
-      />
-      <StatCard
-        compact
-        icon={CircleDollarSign}
-        tone="warning"
-        title={t("supplierprofitcheck.totalLandingCost")}
-        value={formatDisplayUsd(summary.totalLandingCost, 2)}
-      />
-      <StatCard
-        compact
-        icon={TrendingUp}
-        tone={summary.totalCostProfit >= 0 ? "success" : "destructive"}
-        title={t("supplierprofitcheck.costProfit")}
-        value={`${summary.totalCostProfit < 0 ? "-" : ""}${formatDisplayUsd(Math.abs(summary.totalCostProfit), 2)}`}
-        hint={summary.costProfitPct != null ? `${formatFixed(Math.abs(summary.costProfitPct), 1)}%` : undefined}
-        valueTone={summary.totalCostProfit >= 0 ? "success" : "destructive"}
-      />
-      <div className="rounded-xl border bg-card px-4 py-3">
-        <div className="text-[11px] font-medium text-muted-foreground uppercase tracking-wide mb-1.5">
-          {t("supplierprofitcheck.issues")}
-        </div>
-        <div className="space-y-1">
-          {summary.losingCount > 0 && (
-            <Issue dot="bg-destructive" count={summary.losingCount} label={t("supplierprofitcheck.costLosing")} />
+    <div className="space-y-3">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatCard
+          filled
+          icon={Hash}
+          tone="primary"
+          title={t("supplierprofitcheck.itemsSelected")}
+          value={String(summary.selectedCount)}
+          hint={t("supplierprofitcheck.of", { totalItems: String(summary.totalItems) })}
+        />
+        <StatCard
+          filled
+          icon={ShoppingCart}
+          tone="info"
+          title={t("supplierprofitcheck.balesToOrder")}
+          value={summary.totalQty.toLocaleString()}
+        />
+        <StatCard
+          filled
+          icon={CircleDollarSign}
+          tone="warning"
+          title={t("supplierprofitcheck.landingCostTotal")}
+          value={formatDisplayUsd(summary.totalLandingCost, 2)}
+        />
+        <StatCard
+          filled
+          icon={TrendingUp}
+          tone={summary.totalCostProfit >= 0 ? "success" : "destructive"}
+          title={t("supplierprofitcheck.expectedProfit")}
+          value={`${summary.totalCostProfit < 0 ? "-" : ""}${formatDisplayUsd(Math.abs(summary.totalCostProfit), 2)}`}
+          hint={summary.costProfitPct != null ? `${formatFixed(Math.abs(summary.costProfitPct), 1)}%` : undefined}
+        />
+      </div>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-1">
+        <span className="text-xs font-semibold text-muted-foreground">{t("supplierprofitcheck.issues")}</span>
+        {summary.losingCount > 0 && (
+          <Issue dot="bg-destructive" count={summary.losingCount} label={t("supplierprofitcheck.costLosing")} />
+        )}
+        {summary.noDataCount > 0 && (
+          <Issue dot="bg-warning" count={summary.noDataCount} label={t("supplierprofitcheck.noData")} />
+        )}
+        {summary.missingPoCount > 0 && (
+          <Issue dot="bg-tone-orange" count={summary.missingPoCount} label={t("supplierprofitcheck.noPoPrice")} />
+        )}
+        {summary.noGroupPriceCount > 0 && (
+          <Issue dot="bg-brand" count={summary.noGroupPriceCount} label={t("supplierprofitcheck.noGroupPrice")} />
+        )}
+        {summary.losingCount === 0 &&
+          summary.noDataCount === 0 &&
+          summary.missingPoCount === 0 &&
+          summary.noGroupPriceCount === 0 && (
+            <div className="flex items-center gap-1.5">
+              <CheckCircle className="w-3.5 h-3.5 text-success-soft-foreground" />
+              <span className="text-xs text-success-soft-foreground font-medium">
+                {t("supplierprofitcheck.allGood")}
+              </span>
+            </div>
           )}
-          {summary.noDataCount > 0 && (
-            <Issue dot="bg-warning" count={summary.noDataCount} label={t("supplierprofitcheck.noData")} />
-          )}
-          {summary.missingPoCount > 0 && (
-            <Issue dot="bg-tone-orange" count={summary.missingPoCount} label={t("supplierprofitcheck.noPoPrice")} />
-          )}
-          {summary.noGroupPriceCount > 0 && (
-            <Issue dot="bg-brand" count={summary.noGroupPriceCount} label={t("supplierprofitcheck.noGroupPrice")} />
-          )}
-          {summary.losingCount === 0 &&
-            summary.noDataCount === 0 &&
-            summary.missingPoCount === 0 &&
-            summary.noGroupPriceCount === 0 && (
-              <div className="flex items-center gap-1.5">
-                <CheckCircle className="w-3.5 h-3.5 text-success-soft-foreground" />
-                <span className="text-xs text-success-soft-foreground font-medium">
-                  {t("supplierprofitcheck.allGood")}
-                </span>
-              </div>
-            )}
-        </div>
       </div>
     </div>
   );

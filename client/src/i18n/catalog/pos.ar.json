@@ -1105,5 +1105,15 @@
   "pos.posTransferOrders.orderCount_one": "طلب واحد",
   "pos.posTransferOrders.orderCount_two": "طلبان",
   "pos.posTransferOrders.orderCount_few": "{count} طلبات",
-  "pos.posTransferOrders.orderCount_other": "{count} طلبًا"
+  "pos.posTransferOrders.orderCount_other": "{count} طلبًا",
+  "pos.itemsPriced": "أصناف مسعّرة",
+  "pos.withoutPrice": "بدون سعر",
+  "pos.allItemsListed": "أصناف القائمة",
+  "pos.sellingPricesForEach": "أسعار البيع لكل موقع",
+  "pos.group": "المجموعة",
+  "pos.profitPerBale": "الربح لكل بالة",
+  "pos.profitAt": "الربح في {name}",
+  "pos.itemsLeft": "متبقي {count}",
+  "pos.currentSale": "البيع الحالي",
+  "pos.completeSale": "إتمام البيع"
 }

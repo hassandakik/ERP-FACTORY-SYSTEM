@@ -1,8 +1,8 @@
 import { LedgerDragHandle, type MoveAccount } from "./LedgerDragHandle";
 import { useState } from "react";
-import { Plus } from "lucide-react";
+import { SURFACE_CLASS } from "@/components/pageLook";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { PageHeader } from "@/components/PageHeader";
 import { SearchField } from "@/components/ui/search-field";
 import { LoadingState } from "@/components/ui/page-state";
 import {
@@ -37,14 +37,11 @@ interface Props {
   onRemove: (accountId: string) => Promise<void>;
   onMove: MoveAccount;
   formatAmount: (value: number) => string;
-  onOpenAddDialog: () => void;
   groups: GlobalLedgerGroup[];
   groupFilter: string;
   onGroupFilterChange: (value: string) => void;
   canManage: boolean;
-  canAdd: boolean;
   busy: boolean;
-  onManageGroups: () => void;
   legacyCount: number;
   onImport: () => Promise<void>;
   phone?: boolean;
@@ -72,10 +69,8 @@ function AccountRow({
   return (
     <div
       className={
-        "group rounded-lg border px-2 py-1.5 transition-colors " +
-        (selected
-          ? "border-primary/70 bg-primary/10 shadow-sm ring-1 ring-primary/30"
-          : "border-transparent hover:border-primary/30 hover:bg-primary/5")
+        "group rounded-lg border-s-[3px] px-2 py-1.5 transition-colors " +
+        (selected ? "border-primary bg-primary/10" : "border-transparent hover:bg-muted/60")
       }
       data-ledger-key={account.id}
       data-ledger-group={account.groupId ?? ""}
@@ -164,14 +159,11 @@ export function GlobalLedgerListPanel({
   onRemove,
   onMove,
   formatAmount,
-  onOpenAddDialog,
   groups,
   groupFilter,
   onGroupFilterChange,
   canManage,
-  canAdd,
   busy,
-  onManageGroups,
   legacyCount,
   onImport,
   phone = false,
@@ -186,24 +178,16 @@ export function GlobalLedgerListPanel({
     <div
       className={
         phone
-          ? "flex w-full min-w-0 flex-col overflow-hidden rounded-lg border bg-card"
-          : "flex h-full min-h-0 w-full min-w-0 flex-col overflow-hidden rounded-lg border bg-card max-md:max-h-[min(50dvh,32rem)] max-md:flex-none"
+          ? cn(SURFACE_CLASS, "flex w-full min-w-0 flex-col")
+          : cn(
+              SURFACE_CLASS,
+              "flex h-full min-h-0 w-full min-w-0 flex-col max-md:max-h-[min(50dvh,32rem)] max-md:flex-none"
+            )
       }
       data-testid="agent-list-panel"
     >
-      <div className="space-y-3 border-b p-3 sm:p-4">
-        <PageHeader title={t("agents.globalLedgerLabel")} showBackButton={false} showCursorNavButtons={false}>
-          {canAdd && (
-            <Button size="sm" disabled={busy} onClick={onOpenAddDialog} data-testid="button-add-agent">
-              <Plus className="h-4 w-4" />
-              {t("agents.addAccountLabel")}
-            </Button>
-          )}
-        </PageHeader>
-        <GroupFilterRow
-          {...{ canManage, busy, groups, groupFilter, onManageGroups }}
-          onChange={view.changeGroupFilter}
-        />
+      <div className="space-y-3 border-b p-3">
+        <GroupFilterRow {...{ groups, groupFilter }} onChange={view.changeGroupFilter} />
         <SearchNameGroupSection search={search} view={view} />
         <Button
           type="button"

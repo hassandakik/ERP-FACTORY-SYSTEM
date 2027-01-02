@@ -1,8 +1,9 @@
 import { useState, useLayoutEffect, useId, useRef } from "react";
-import { Search, Package } from "lucide-react";
+import { Search } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { MobileBarcodeScanner } from "@/components/MobileBarcodeScanner";
-import { InventoryItem } from "./posTypes";
+import { InventoryItemCard } from "./InventoryItemCard";
+import type { InventoryItem } from "./posTypes";
 import {
   getPosPickerInventory,
   getPosKeyboardHighlightedIndex,
@@ -21,8 +22,9 @@ export interface InventoryPickerProps {
   highlightedIndex: number;
   setHighlightedIndex: React.Dispatch<React.SetStateAction<number>>;
   syncTerm?: string;
-  mobile?: boolean;
   canSellNegativeStock?: boolean;
+  /** The formatted price a new line of this item starts with. */
+  priceOf?: (item: InventoryItem) => string;
 }
 
 export function InventoryPicker({
@@ -35,7 +37,7 @@ export function InventoryPicker({
   highlightedIndex,
   setHighlightedIndex,
   syncTerm,
-  mobile = false,
+  priceOf,
   canSellNegativeStock = false,
 }: InventoryPickerProps) {
   const { t } = useModuleTranslation(posCatalog);
@@ -91,26 +93,16 @@ export function InventoryPicker({
   };
 
   return (
-    <Card
-      data-pos-inventory-picker="true"
-      className={`flex flex-col overflow-hidden ${mobile ? "flex-1 rounded-none border-0 shadow-none" : "w-full lg:w-96 h-[300px] lg:h-auto shrink-0"}`}
-    >
-      {/* Header */}
-      <div className={`shrink-0 ${mobile ? "px-4 pt-4 pb-3" : "px-3 pt-3 pb-2"}`}>
-        <div data-pos-inventory-heading="true" className="flex items-center gap-1.5 mb-2">
-          <Package className={`text-primary shrink-0 ${mobile ? "h-5 w-5" : "h-4 w-4"}`} />
-          <p className={`font-bold text-foreground tracking-wide ${mobile ? "text-base" : "text-sm"}`}>
-            {t("pos.inventoryPicker.items")}
-          </p>
-        </div>
+    <Card data-pos-inventory-picker="true" className="flex min-w-0 flex-1 flex-col overflow-hidden">
+      <div className="shrink-0 border-b p-4">
         <div
           data-pos-product-search="true"
-          className={`flex items-center gap-2 rounded-md border border-primary bg-background px-2.5 focus-within:ring-2 focus-within:ring-primary/40 transition-all ${mobile ? "h-11" : "h-9"}`}
+          className="flex h-10 items-center gap-2 rounded-md border bg-background px-3 transition-all focus-within:ring-2 focus-within:ring-primary/40"
         >
-          <Search className={`text-muted-foreground shrink-0 ${mobile ? "h-5 w-5" : "h-4 w-4"}`} />
+          <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
           <input
             ref={searchInputRef}
-            className={`flex-1 bg-transparent outline-hidden placeholder:text-muted-foreground ${mobile ? "text-base" : "text-sm"}`}
+            className="flex-1 bg-transparent text-sm outline-hidden placeholder:text-muted-foreground"
             placeholder={t("pos.inventoryPicker.scanBarcodeOrSearch")}
             role="combobox"
             aria-autocomplete="list"
@@ -156,91 +148,28 @@ export function InventoryPicker({
         id={listboxId}
         role="listbox"
         aria-label={t("pos.inventoryPicker.matchingInventoryItems")}
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+        className="grid min-h-0 flex-1 auto-rows-min grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-3 overflow-y-auto overscroll-contain p-4"
         ref={itemListRef as React.RefObject<HTMLDivElement>}
       >
-        {filteredInventory.map((item, index) => {
-          const isOut = item.stock === 0;
-          const isLow = !isOut && item.stock < 10;
-          const renderMobile = () => <InventoryStockBadge isLow={isLow} isOut={isOut} item={item} mobile={mobile} />;
-          return (
-            <button
-              key={item.stockItemId ?? item.code}
-              id={`${listboxId}-item-${index}`}
-              role="option"
-              aria-selected={index === selectedIndex}
-              tabIndex={-1}
-              data-pos-keyboard-selected={index === selectedIndex ? "true" : undefined}
-              className={`w-full text-start flex items-center justify-between gap-2 border-b border-muted/40 border-s-4 transition-colors duration-100 ${
-                mobile ? "px-4 py-3 active:bg-primary/10" : "px-3 py-3"
-              } ${
-                index === selectedIndex
-                  ? "border-s-brand bg-brand-soft text-foreground ring-1 ring-inset ring-brand/60 dark:text-white"
-                  : "border-s-transparent hover:bg-muted/40"
-              } ${isOut && index !== selectedIndex ? "opacity-50" : ""}`}
-              onMouseMove={(event) => {
-                const { clientX: x, clientY: y } = event;
-                const last = lastMousePosition.current;
-                if (!last || last.x !== x || last.y !== y) {
-                  lastMousePosition.current = { x, y };
-                  setHighlightedIndex(index);
-                }
-              }}
-              onClick={() => chooseItem(item)}
-              data-testid={`button-select-item-${item.stockItemId ?? item.code}`}
-            >
-              <div className="flex min-w-0 items-center gap-3">
-                {!mobile && (
-                  <span data-pos-product-avatar="true">
-                    <Package className="h-5 w-5" aria-hidden="true" />
-                  </span>
-                )}
-                <div className="min-w-0">
-                  <p className={`font-semibold leading-tight truncate ${mobile ? "text-base" : "text-sm"}`}>
-                    {item.name}
-                  </p>
-                  <p className={`text-muted-foreground font-mono ${mobile ? "text-xs mt-0.5" : "text-[11px]"}`}>
-                    {item.code}
-                  </p>
-                </div>
-              </div>
-              {renderMobile()}
-            </button>
-          );
-        })}
+        {filteredInventory.map((item, index) => (
+          <InventoryItemCard
+            key={item.stockItemId ?? item.code}
+            id={`${listboxId}-item-${index}`}
+            item={item}
+            price={priceOf?.(item) ?? ""}
+            selected={index === selectedIndex}
+            onPointerMove={(x, y) => {
+              const last = lastMousePosition.current;
+              if (!last || last.x !== x || last.y !== y) {
+                lastMousePosition.current = { x, y };
+                setHighlightedIndex(index);
+              }
+            }}
+            onChoose={() => chooseItem(item)}
+          />
+        ))}
       </div>
     </Card>
-  );
-}
-
-function InventoryStockBadge({
-  isLow,
-  isOut,
-  item,
-  mobile,
-}: {
-  isLow: boolean;
-  isOut: boolean;
-  item: InventoryItem;
-  mobile: boolean;
-}) {
-  const { t } = useModuleTranslation(posCatalog);
-  return (
-    <span
-      className={`shrink-0 font-bold rounded ${mobile ? "text-xs px-2 py-1" : "text-[11px] px-1.5 py-0.5"} ${
-        isOut
-          ? "bg-destructive-soft text-destructive-soft-foreground"
-          : isLow
-            ? "bg-warning-soft text-warning-soft-foreground"
-            : "bg-success-soft text-success-soft-foreground"
-      }`}
-    >
-      {isOut
-        ? t("pos.out")
-        : isLow
-          ? t("pos.low", { round: Math.round(item.stock) })
-          : Math.round(item.stock).toLocaleString()}
-    </span>
   );
 }
 

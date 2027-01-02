@@ -203,5 +203,11 @@
   "containers.viewOffload": "Voir le déchargement",
   "containers.viewPo": "Voir le BC",
   "containers.voucherSynced": "Pièce synchronisée",
-  "containers.unknown": "Inconnu"
+  "containers.unknown": "Inconnu",
+  "containers.charges": "Frais",
+  "containers.bales": "Balles",
+  "containers.perBaleCost": "{amount} par balle",
+  "containers.noCharges": "Aucun frais supplémentaire sur ce conteneur.",
+  "containers.itemsTotalCard": "Total des articles",
+  "containers.grandTotalCard": "Total général"
 }

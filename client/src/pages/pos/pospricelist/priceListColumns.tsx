@@ -1,4 +1,6 @@
 import type { DataTableColumn } from "@/components/ui/data-table";
+import { Badge } from "@/components/ui/badge";
+import { avatarColor } from "@/lib/avatars";
 import { formatNumber } from "@/lib/format";
 import { posText } from "@/i18n/catalog/pos";
 import { MasterPriceCell, SingleLocationPriceCell } from "./PriceListTableParts";
@@ -6,6 +8,7 @@ import type { PriceListRow } from "./types";
 import type { PosPriceListModel } from "./usePosPriceListModel";
 
 const DASH_WHEN_NONE = { maximumFractionDigits: 3, zero: "—", placeholder: "—" };
+const PROFIT_TEXT = "text-success-soft-foreground";
 const WIDE_SCREEN_ONLY = "hidden sm:table-cell";
 
 /** An amount or quantity the price list only shows. */
@@ -130,6 +133,60 @@ function singleLocationColumns(model: PosPriceListModel): DataTableColumn<PriceL
   ];
 }
 
+const GROUP_COLUMN: DataTableColumn<PriceListRow> = {
+  id: "group",
+  get header() {
+    return posText("pos.group");
+  },
+  headerClassName: "text-xs",
+  cell: (item) =>
+    item.stockGroupName && (
+      <Badge variant="outline" className={`text-xs ${avatarColor(item.stockGroupName)}`}>
+        {item.stockGroupName}
+      </Badge>
+    ),
+};
+
+/** What one bale earns at this price, after its cost and offloading. Blank without both figures. */
+function profitColumn(
+  model: PosPriceListModel,
+  header: string,
+  priceOf: (item: PriceListRow) => string | null | undefined
+): DataTableColumn<PriceListRow> {
+  const profit = (item: PriceListRow) => {
+    const price = Number(priceOf(item) ?? 0);
+    const cost = Number(item.costPrice ?? 0);
+    return price > 0 && cost > 0 ? price - cost - Number(item.offloadingCost ?? 0) : null;
+  };
+  return {
+    id: "profit",
+    header,
+    headerClassName: `text-xs w-32 ${WIDE_SCREEN_ONLY}`,
+    className: `text-sm font-semibold tabular-nums ${WIDE_SCREEN_ONLY}`,
+    align: "end",
+    phone: "hidden",
+    cellProps: (item) => ({ "data-testid": `text-profit-${item.stockItemId}` }),
+    cell: (item) => {
+      const value = profit(item);
+      if (value === null) return "—";
+      return <span className={value < 0 ? "text-destructive" : PROFIT_TEXT}>{model.formatAmount(value)}</span>;
+    },
+  };
+}
+
+/** Profit is a cost figure, so it follows the cost columns' permission. */
+function profitColumns(model: PosPriceListModel): DataTableColumn<PriceListRow>[] {
+  if (!model.showCostPrice) return [];
+  if (!model.isAllMode) return [profitColumn(model, posText("pos.profitPerBale"), (item) => item.sellingPrice)];
+  return model.visibleMasters
+    .slice(0, 1)
+    .map((master) =>
+      profitColumn(model, posText("pos.profitAt", { name: master.name }), (item) =>
+        model.masterPriceFor(item, master.id)
+      )
+    );
+}
+
 export function priceListColumns(
   model: PosPriceListModel,
   openItemHistory: (stockItemId: number, stockItemName: string) => void
@@ -145,15 +202,18 @@ export function priceListColumns(
         <button
           type="button"
           onClick={() => openItemHistory(item.stockItemId, item.name)}
-          className="font-medium text-start text-primary hover:underline cursor-pointer"
+          className="cursor-pointer text-start font-semibold hover:underline"
           data-testid={`link-price-history-${item.stockItemId}`}
           title={posText("pos.priceListTable.viewStockMovementHistory")}
         >
           {item.name}
+          <span className="block text-xs font-normal text-muted-foreground">{item.code}</span>
         </button>
       ),
     },
+    GROUP_COLUMN,
     ...(model.showCostPrice ? costColumns(model.formatAmount) : []),
     ...(model.isAllMode ? allLocationColumns(model) : singleLocationColumns(model)),
+    ...profitColumns(model),
   ];
 }

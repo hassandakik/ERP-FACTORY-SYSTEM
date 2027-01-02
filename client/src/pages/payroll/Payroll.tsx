@@ -1,6 +1,7 @@
 import { usePositionStatement } from "@/hooks/use-position-statement";
 import { AdvancesTab } from "./AdvancesTab";
 import { EmployeeStatementDialog } from "./EmployeeStatementDialog";
+import { EmployeeHeaderActions } from "./EmployeeHeaderActions";
 import { EmployeesTab } from "./EmployeesTab";
 import { PayrollView } from "./PayrollView";
 import { useEmployeeStatement } from "./useEmployeeStatement";
@@ -31,6 +32,7 @@ export default function Payroll() {
       employeesTab={<EmployeesTab {...employees.tabProps} />}
       workersTab={<WorkersTab {...workers.tabProps} />}
       advancesTab={<AdvancesTab cashAccounts={directory.cashAccounts} />}
+      employeeActions={<EmployeeHeaderActions {...employees.tabProps} />}
       dialogs={
         <>
           {employees.dialogs}

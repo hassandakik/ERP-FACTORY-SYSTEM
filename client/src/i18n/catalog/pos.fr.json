@@ -1105,5 +1105,15 @@
   "pos.posTransferOrders.orderCount_one": "{count} commande",
   "pos.posTransferOrders.orderCount_two": "{count} commandes",
   "pos.posTransferOrders.orderCount_few": "{count} commandes",
-  "pos.posTransferOrders.orderCount_other": "{count} commandes"
+  "pos.posTransferOrders.orderCount_other": "{count} commandes",
+  "pos.itemsPriced": "Articles avec prix",
+  "pos.withoutPrice": "Sans prix",
+  "pos.allItemsListed": "Articles dans la liste",
+  "pos.sellingPricesForEach": "Prix de vente pour chaque lieu",
+  "pos.group": "Groupe",
+  "pos.profitPerBale": "Bénéfice par balle",
+  "pos.profitAt": "Bénéfice à {name}",
+  "pos.itemsLeft": "{count} restantes",
+  "pos.currentSale": "Vente en cours",
+  "pos.completeSale": "Terminer la vente"
 }

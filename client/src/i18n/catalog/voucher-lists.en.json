@@ -86,5 +86,9 @@
   "voucher-lists.voucherItems": "Voucher items",
   "voucher-lists.vouchers": "{name} Vouchers",
   "voucher-lists.voucherS": "{count}{value} voucher(s)",
-  "voucher-lists.vouchers2": "{name} {name2} Vouchers"
+  "voucher-lists.vouchers2": "{name} {name2} Vouchers",
+  "voucher-lists.searchParticulars": "Search particulars",
+  "voucher-lists.opening": "Opening",
+  "voucher-lists.thisPeriod": "this period",
+  "voucher-lists.accountStatement": "Account statement"
 }

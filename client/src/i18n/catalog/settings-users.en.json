@@ -468,5 +468,17 @@
   "settings-users.jnahTemporarySwitchCompany": "Your actual company roles could not be verified. Retry without changing memberships.",
   "settings-users.jnahTemporaryRestoreBlocked": "Your original Developer membership cannot be restored safely. No temporary roles can be added or removed. Contact the account administrator.",
   "settings-users.jnahTemporaryTitle": "My temporary Jnah correction memberships",
-  "settings-users.jnahTemporaryUnverified": "Your own role or company identity could not be verified."
+  "settings-users.jnahTemporaryUnverified": "Your own role or company identity could not be verified.",
+  "settings-users.usersCount": "Users",
+  "settings-users.onlineNow": "Online now",
+  "settings-users.typesInUse": "User types in use",
+  "settings-users.searchUsers": "Search users",
+  "settings-users.allRoles": "All roles",
+  "settings-users.userColumn": "User",
+  "settings-users.roleColumn": "Role",
+  "settings-users.accessColumn": "Access",
+  "settings-users.statusColumn": "Status",
+  "settings-users.online": "Online",
+  "settings-users.noUserMatches": "No user matches",
+  "settings-users.openUser": "Open {name}"
 }

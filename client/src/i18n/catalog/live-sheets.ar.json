@@ -33,5 +33,6 @@
   "live-sheets.thisWillRemoveFrom": "سيزيل هذا {name} من النظام. لن يتأثر ملف Google Sheet نفسه.",
   "live-sheets.tryAgain": "حاول مرة أخرى",
   "live-sheets.updated": "تم التحديث",
-  "live-sheets.whatIsThisSheet": "ما الغرض من هذه الورقة؟"
+  "live-sheets.whatIsThisSheet": "ما الغرض من هذه الورقة؟",
+  "live-sheets.active": "نشط"
 }

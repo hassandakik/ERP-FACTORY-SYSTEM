@@ -158,5 +158,15 @@
   "agents.useAddAccountTo2": "Utilisez Ajouter un compte pour choisir des comptes de différentes sociétés.",
   "agents.youCannotChangeShared": "Vous ne pouvez pas modifier les sélections partagées.",
   "agents.zeroBalanceAccountsHidden": "Comptes à solde nul masqués",
-  "agents.upTo": "Jusqu’au {toDate}"
+  "agents.upTo": "Jusqu’au {toDate}",
+  "agents.globalLedgerSubtitle": "Les comptes de différentes sociétés au même endroit",
+  "agents.agentLedgerSubtitle": "Ce que chaque agent vous doit et ce que vous lui devez",
+  "agents.accountsCard": "Comptes",
+  "agents.theyOweYou": "Ils vous doivent",
+  "agents.youOwe": "Vous devez",
+  "agents.difference": "Différence",
+  "agents.inYourFavour": "en votre faveur",
+  "agents.againstYou": "en votre défaveur",
+  "agents.companiesCount": "{count, plural, one {# société} other {# sociétés}}",
+  "agents.accountsCount": "{count, plural, one {# compte} other {# comptes}}"
 }

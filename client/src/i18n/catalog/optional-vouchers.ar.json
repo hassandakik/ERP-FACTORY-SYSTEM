@@ -38,5 +38,7 @@
   "optional-vouchers.viewVoucherDetails": "عرض تفاصيل السند",
   "optional-vouchers.voucherDeleted": "تم حذف السند",
   "optional-vouchers.voucherFinalized": "تم إنهاء السند",
-  "optional-vouchers.voucherType": "نوع السند"
+  "optional-vouchers.voucherType": "نوع السند",
+  "optional-vouchers.oldestDraft": "أقدم مسودة",
+  "optional-vouchers.daysOld": "{count, plural, zero {# يوم} one {يوم واحد} two {يومان} few {# أيام} many {# يومًا} other {# يوم}}"
 }

@@ -19,7 +19,9 @@ import { formatNumber } from "@/lib/format/numbers";
 import { API } from "@/lib/api/endpoints";
 import { useToolbarColumnRules } from "@/pages/stock-ledger/useToolbarColumnRules";
 import { optionalVoucherColumns } from "./optionalVoucherColumns";
-import { buildGetTypeBadgeVariant } from "./voucherBadgeVariant";
+import { OPTIONAL_VOUCHER_TYPES } from "./optionalVoucherTypes";
+import { voucherTypePillClass } from "@/lib/statusColors";
+import { cn } from "@/lib/utils";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { optionalVouchersCatalog } from "@/i18n/catalog/optional-vouchers";
 export function useOptionalVouchersState() {
@@ -109,8 +111,6 @@ export function useOptionalVouchersState() {
 
   const hasFilters = typeFilter !== "all" || startDate || endDate || search;
 
-  const { getTypeBadgeVariant, voucherTypes } = buildGetTypeBadgeVariant();
-
   const orderedVouchers = useMemo(
     () =>
       [...vouchers].sort((a, b) => {
@@ -166,7 +166,6 @@ export function useOptionalVouchersState() {
     finalizeMutation,
     finalizeVoucherId,
     formatShortDate,
-    getTypeBadgeVariant,
     grandTotal,
     handleEdit,
     isError,
@@ -179,7 +178,7 @@ export function useOptionalVouchersState() {
     setViewVoucher,
     typeFilter,
     viewVoucher,
-    voucherTypes,
+    voucherTypes: OPTIONAL_VOUCHER_TYPES,
     vouchers,
   };
 }
@@ -199,7 +198,6 @@ async function finalizeVoucher(vouchers: Voucher[], id: number) {
 
 export function OptionalVouchersTableBodySection({
   formatShortDate,
-  getTypeBadgeVariant,
   handleEdit,
   orderedVouchers,
   setDeleteVoucherId,
@@ -208,7 +206,6 @@ export function OptionalVouchersTableBodySection({
 }: Pick<
   ReturnType<typeof useOptionalVouchersState>,
   | "formatShortDate"
-  | "getTypeBadgeVariant"
   | "handleEdit"
   | "orderedVouchers"
   | "setDeleteVoucherId"
@@ -228,12 +225,12 @@ export function OptionalVouchersTableBodySection({
             {v.voucherDate ? formatShortDate(v.voucherDate) : "—"}
           </TableCell>
           <TableCell className="px-4 py-3">
-            <Badge variant={getTypeBadgeVariant(v.voucherType)} className="text-xs">
+            <Badge variant="outline" className={cn("text-xs", voucherTypePillClass(v.voucherType))}>
               {v.voucherType}
             </Badge>
           </TableCell>
-          <TableCell className="px-4 py-3 text-muted-foreground text-sm">{v.description || "—"}</TableCell>
-          <TableCell className="px-4 py-3 text-end tabular-nums font-medium">
+          <TableCell className="px-4 py-3 text-sm font-medium">{v.description || "—"}</TableCell>
+          <TableCell className="px-4 py-3 text-end tabular-nums font-semibold">
             {formatNumber(parseFloat(v.totalAmount || "0"), { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
           </TableCell>
           <TableCell className="px-4 py-3">
@@ -250,18 +247,19 @@ export function OptionalVouchersTableBodySection({
                 <Eye className="h-3.5 w-3.5" />
               </ErpRecordAction>
               <ErpRecordAction
-                size="sm"
+                size="icon"
                 variant="ghost"
                 onClick={() => handleEdit(v)}
                 data-testid={`button-edit-voucher-${v.id}`}
-                className="gap-1.5 h-8"
+                className="h-8 w-8"
+                title={t("optional-vouchers.edit")}
+                aria-label={t("optional-vouchers.edit")}
               >
                 <Pencil className="h-3.5 w-3.5" />
-                {t("optional-vouchers.edit")}
               </ErpRecordAction>
               <ErpRecordAction
                 size="sm"
-                variant="ghost"
+                variant="outline"
                 onClick={() => setFinalizeVoucherId(v.id)}
                 data-testid={`button-finalize-voucher-${v.id}`}
                 className="gap-1.5 h-8 text-success-soft-foreground"

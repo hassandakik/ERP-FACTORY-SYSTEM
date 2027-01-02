@@ -1,4 +1,3 @@
-import { interfaceLocale } from "@/lib/format/formatSettings";
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { Link } from "wouter";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
@@ -30,20 +29,18 @@ import {
   type MutationResult,
   type Phase11Readiness,
 } from "./contracts";
-import { ReadinessState, errorMessage, makeRequestId, money, readJson, useReadinessInvalidation } from "./shared";
+import {
+  ReadinessState,
+  errorMessage,
+  makeRequestId,
+  money,
+  monthLabel,
+  readJson,
+  useReadinessInvalidation,
+} from "./shared";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { spCatalog, SpMessage, type SpMessageKey } from "@/i18n/catalog/sp";
 import { useSaveAction } from "@/hooks/use-save-action";
-
-function monthLabel(periodMonth: string): string {
-  const [year, month] = periodMonth.split("-").map(Number);
-  if (!year || !month) return periodMonth;
-  return new Date(Date.UTC(year, month - 1, 1)).toLocaleDateString(interfaceLocale(), {
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  });
-}
 
 /** Where the split was posted: the journal voucher, or the ledger when the server named none. */
 function splitPostedText(
@@ -137,7 +134,6 @@ export function QuickMonthlyClose({ periodMonth, companyKey }: { periodMonth: st
           </div>
           {recordChanges.allowed && (
             <Button
-              variant="outline"
               size="sm"
               onClick={() => setReviewedPlan(phase11?.plan)}
               disabled={!canOpen}
@@ -225,34 +221,50 @@ function MonthlyClosePlan({ plan }: { plan: NonNullable<Phase11Readiness["plan"]
   const { t, tNode } = useModuleTranslation(spCatalog);
   const displayAmount = useDisplayUsdFormatter();
   return (
-    <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
-      <div>
-        <span className="text-muted-foreground">{t("sp.netProfitLoss")}</span>
-        <p className="font-semibold tabular-nums">
-          {money(plan.netProfitLossUsd)}
-          <span className="block text-xs text-muted-foreground">
-            {tNode("sp.display", { displayAmount: displayAmount(Number(plan.netProfitLossUsd)) })}
-          </span>
-        </p>
+    <>
+      <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
+        <div>
+          <span className="text-muted-foreground">{t("sp.netProfitLoss")}</span>
+          <p className="font-semibold tabular-nums">
+            {money(plan.netProfitLossUsd)}
+            <span className="block text-xs text-muted-foreground">
+              {tNode("sp.display", { displayAmount: displayAmount(Number(plan.netProfitLossUsd)) })}
+            </span>
+          </p>
+        </div>
+        <div>
+          <span className="text-muted-foreground">{t("sp.freshStartShare")}</span>
+          <p className="font-semibold tabular-nums">
+            {money(plan.freshStartShareUsd)}
+            <span className="block text-xs text-muted-foreground">
+              {tNode("sp.display", { displayAmount: displayAmount(Number(plan.freshStartShareUsd)) })}
+            </span>
+          </p>
+        </div>
+        <div>
+          <span className="text-muted-foreground">{t("sp.hassanShare")}</span>
+          <p className="font-semibold tabular-nums">
+            {money(plan.hassanShareUsd)}
+            <span className="block text-xs text-muted-foreground">
+              {tNode("sp.display", { displayAmount: displayAmount(Number(plan.hassanShareUsd)) })}
+            </span>
+          </p>
+        </div>
       </div>
-      <div>
-        <span className="text-muted-foreground">{t("sp.freshStartShare")}</span>
-        <p className="font-semibold tabular-nums">
-          {money(plan.freshStartShareUsd)}
-          <span className="block text-xs text-muted-foreground">
-            {tNode("sp.display", { displayAmount: displayAmount(Number(plan.freshStartShareUsd)) })}
-          </span>
-        </p>
-      </div>
-      <div>
-        <span className="text-muted-foreground">{t("sp.hassanShare")}</span>
-        <p className="font-semibold tabular-nums">
-          {money(plan.hassanShareUsd)}
-          <span className="block text-xs text-muted-foreground">
-            {tNode("sp.display", { displayAmount: displayAmount(Number(plan.hassanShareUsd)) })}
-          </span>
-        </p>
-      </div>
+      <SplitBar plan={plan} />
+    </>
+  );
+}
+
+/** The two shares as one bar. Left out for a loss, which has no parts to show. */
+function SplitBar({ plan }: { plan: NonNullable<Phase11Readiness["plan"]> }) {
+  const first = Number(plan.freshStartShareUsd);
+  const second = Number(plan.hassanShareUsd);
+  if (!(first > 0 && second > 0)) return null;
+  return (
+    <div className="flex h-2 gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
+      <div className="bg-primary" style={{ flexGrow: first }} />
+      <div className="bg-success" style={{ flexGrow: second }} />
     </div>
   );
 }

@@ -15,8 +15,10 @@ export function ProfitCell({ value, pct }: { value: number | null; pct: number |
     <div
       className={`text-end font-semibold tabular-nums ${positive ? "text-success-soft-foreground" : "text-destructive-soft-foreground"}`}
     >
-      <div className="text-sm">
-        {value < 0 ? "-" : ""}
+      <div
+        className={`inline-block rounded-full px-2 py-0.5 text-xs ${positive ? "bg-success-soft" : "bg-destructive-soft"}`}
+      >
+        {value < 0 ? "-" : value > 0 ? "+" : ""}
         {formatDisplayUsd(Math.abs(value), 2)}
       </div>
       {pct != null && <div className="text-[11px] font-normal opacity-70">{formatFixed(Math.abs(pct), 1)}%</div>}

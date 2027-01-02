@@ -1,11 +1,15 @@
-import { PageHeader } from "@/components/PageHeader";
+import { useDateFormat } from "@/contexts/DateFormatContext";
+import { QuietPageHeader } from "@/components/QuietPageHeader";
 import { RowsExportMenu } from "@/components/export/RowsExportMenu";
-import { FileText } from "lucide-react";
 import { ReportPeriodFilter } from "@/components/ui/report-period-filter";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/ui/page-state";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { searchAny } from "@shared/searchNormalization";
+import { SURFACE_CLASS } from "@/components/pageLook";
+import { SearchField } from "@/components/ui/search-field";
+import { LedgerVoucherFigures } from "./LedgerVoucherFigures";
 import { useErpPhoneLayout } from "@/hooks/use-erp-phone-layout";
 import { useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
 import { prepareLedgerVoucherLines } from "./ledgerVoucherHeaders";
@@ -39,6 +43,7 @@ export default function LedgerVouchers() {
   } = useLedgerVouchersState();
 
   const isPhone = useErpPhoneLayout();
+  const [search, setSearch] = useState("");
   const fullRows = useMemo(() => prepareLedgerVoucherLines(data), [data]);
   const menus = useLoadedTableColumnMenus(
     fullRows,
@@ -46,7 +51,8 @@ export default function LedgerVouchers() {
     JSON.stringify([readScope, routePrefix, accountId, year, month, periodFilter.fromDate, periodFilter.toDate]),
     "ledger-vouchers-column"
   );
-  const visibleRows = menus.filteredRows;
+  const visibleRows = menus.filteredRows.filter((row) => searchAny(search, row.particulars, row.voucherType));
+  const narrowed = menus.active || search.trim() !== "";
   const matchesAccountId = () => !accountId || !year || !month;
   if (matchesAccountId()) {
     return (
@@ -92,7 +98,7 @@ export default function LedgerVouchers() {
         />
       </div>
 
-      <div className="space-y-6 sm:p-4">
+      <div className="space-y-4 sm:p-4">
         {isLoading ? (
           <div className="space-y-4">
             <Skeleton className="h-[400px] w-full" />
@@ -102,44 +108,34 @@ export default function LedgerVouchers() {
         ) : data ? (
           <>
             {/* Vouchers Table */}
-            <Card>
-              <CardHeader className="pb-0">
-                <div className="flex justify-between items-start">
-                  <div>
-                    <CardTitle className="text-lg flex items-center gap-2">
-                      <FileText className="h-5 w-5" />
-                      {tNode("voucher-lists.ledger", { name: data.account.name })}
-                    </CardTitle>
-                    <p className="text-sm text-muted-foreground">
-                      {tNode("voucher-lists.to", {
-                        startDate: formatShortDate(data.startDate),
-                        endDate: formatShortDate(data.endDate),
-                      })}
-                    </p>
-                  </div>
-                  <div className="text-end">
-                    <p className="text-sm text-muted-foreground">
-                      {tNode("voucher-lists.voucherS", {
-                        count: visibleRows.length,
-                        value: menus.active ? ` ${t("voucher-lists.of", { count: String(fullRows.length) })}` : "",
-                      })}
-                      {menus.active && <span className="block">{t("voucher-lists.totalsAndExportStay")}</span>}
-                    </p>
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent className="pt-4">
-                <LedgerVouchersTable
-                  data={data}
-                  formatAmount={formatAmount}
-                  formatShortDate={formatShortDate}
-                  handleVoucherClick={handleVoucherClick}
-                  isPhone={isPhone}
-                  menus={menus}
-                  visibleRows={visibleRows}
+            <LedgerVoucherFigures data={data} formatAmount={formatAmount} />
+            <section className={SURFACE_CLASS} aria-label={t("voucher-lists.accountStatement")}>
+              <div className="flex flex-wrap items-center gap-3 p-4">
+                <SearchField
+                  value={search}
+                  onValueChange={setSearch}
+                  placeholder={t("voucher-lists.searchParticulars")}
+                  wrapperClassName="min-w-[12rem] flex-1"
+                  data-testid="input-ledger-search"
                 />
-              </CardContent>
-            </Card>
+                <p className="text-sm text-muted-foreground">
+                  {tNode("voucher-lists.voucherS", {
+                    count: visibleRows.length,
+                    value: narrowed ? ` ${t("voucher-lists.of", { count: String(fullRows.length) })}` : "",
+                  })}
+                  {narrowed && <span className="block">{t("voucher-lists.totalsAndExportStay")}</span>}
+                </p>
+              </div>
+              <LedgerVouchersTable
+                data={data}
+                formatAmount={formatAmount}
+                formatShortDate={formatShortDate}
+                handleVoucherClick={handleVoucherClick}
+                isPhone={isPhone}
+                menus={menus}
+                visibleRows={visibleRows}
+              />
+            </section>
           </>
         ) : (
           <Card>
@@ -165,11 +161,17 @@ function LedgerVouchersHeader({
   exportLines: ExportLine[];
 }) {
   const { t } = useModuleTranslation(voucherListsCatalog);
+  const { formatShortDate } = useDateFormat();
   return (
-    <PageHeader
+    <QuietPageHeader
       title={data?.account?.name || t("voucher-lists.loading")}
       onBack={() => navigate(`${routePrefix}/ledger-monthly/${accountId}`)}
-      meta={<span>{t("voucher-lists.ledgerVouchers")}</span>}
+      meta={
+        <span>
+          {t("voucher-lists.accountStatement")}
+          {data && ` · ${formatShortDate(data.startDate)} – ${formatShortDate(data.endDate)}`}
+        </span>
+      }
     >
       <ReportPeriodFilter
         jumpMode="day"
@@ -215,6 +217,6 @@ function LedgerVouchersHeader({
         period={data ? { from: data.startDate, to: data.endDate } : undefined}
         resource="erp.accounts"
       />
-    </PageHeader>
+    </QuietPageHeader>
   );
 }

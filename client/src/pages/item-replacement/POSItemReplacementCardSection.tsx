@@ -3,7 +3,8 @@ import type { ReplacementCandidate } from "@/pages/item-replacement/POSItemRepla
 import type { DataTableColumn } from "@/components/ui/data-table";
 import { Loader2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { BLUE_HEAD_CLASS, SURFACE_CLASS } from "@/components/pageLook";
+import { cn } from "@/lib/utils";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { DataTable } from "@/components/ui/data-table";
 
@@ -161,11 +162,11 @@ export function POSItemReplacementCardSection({
 >) {
   const { t } = useModuleTranslation(itemReplacementCatalog);
   return (
-    <Card>
-      <CardHeader className="pb-3">
+    <section className={cn(SURFACE_CLASS, BLUE_HEAD_CLASS)}>
+      <div className="p-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <CardTitle className="text-base">{t("item-replacement.matchingSales")}</CardTitle>
+            <h2 className="text-sm font-semibold">{t("item-replacement.matchingSales")}</h2>
             <p className="text-xs text-muted-foreground mt-1">{t("item-replacement.enterAReplacementQuantity")}</p>
           </div>
           {selectedReplacements.length > 0 && (
@@ -175,8 +176,8 @@ export function POSItemReplacementCardSection({
             </Button>
           )}
         </div>
-      </CardHeader>
-      <CardContent className="p-0 sm:p-6 sm:pt-0">
+      </div>
+      <div>
         {!locationId || !sourceItem ? (
           <div className="py-16 text-center text-sm text-muted-foreground px-4">
             {t("item-replacement.chooseALocationAnd")}
@@ -217,7 +218,7 @@ export function POSItemReplacementCardSection({
             />
           </div>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }

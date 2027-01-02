@@ -17,7 +17,9 @@ import { useCompany } from "@/contexts/CompanyContext";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { useDateFormat } from "@/contexts/DateFormatContext";
 import { useToast } from "@/hooks/use-toast";
-import { BookOpen } from "lucide-react";
+import { Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { QuietPageHeader } from "@/components/QuietPageHeader";
 import { PeriodFilterValue, getDefaultPeriodValue } from "@/components/ui/period-filter";
 import { useEscapeBack } from "@/hooks/use-escape-back";
 import { ErrorState, LoadingState } from "@/components/ui/page-state";
@@ -33,6 +35,7 @@ import {
 } from "./agentStatementMath";
 import { useAgentLedger } from "./useAgentLedger";
 import { AgentListPanel } from "./AgentListPanel";
+import { LedgerEmptyDetail } from "./LedgerEmptyDetail";
 import { voidAsync } from "@/lib/voidAsync";
 import { buildStatementError } from "./buildStatementError";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -190,15 +193,25 @@ export default function Agents() {
           await removeMutation.mutateAsync(accountId);
         }}
         formatAmount={formatAmount}
-        onOpenAddDialog={() => {
-          setAddSearch("");
-          setAddDialogOpen(true);
-        }}
         phone={isPhone}
       />
     </div>
   );
   const listPanel = resolveListPanel();
+  const heading = (
+    <QuietPageHeader title={t("agents.agentListPanel.agentLedger")} subtitle={t("agents.agentLedgerSubtitle")}>
+      <Button
+        onClick={() => {
+          setAddSearch("");
+          setAddDialogOpen(true);
+        }}
+        data-testid="button-add-agent"
+      >
+        <Plus className="h-4 w-4" aria-hidden="true" />
+        {t("agents.addAccount")}
+      </Button>
+    </QuietPageHeader>
+  );
   const statementPanel = selectedAccount ? (
     <Suspense fallback={<LoadingState title={t("agents.openingAgent")} />}>
       <AgentStatementPanel
@@ -239,7 +252,12 @@ export default function Agents() {
   if (isPhone) {
     return (
       <div className="flex min-w-0 flex-col gap-3 bg-background" data-testid="agents-phone-layout">
-        {statementPanel ?? listPanel}
+        {statementPanel ?? (
+          <>
+            {heading}
+            {listPanel}
+          </>
+        )}
         {addDialog}
       </div>
     );
@@ -247,34 +265,22 @@ export default function Agents() {
 
   return (
     // Below md the panes stack: the list is a bounded pane above the statement.
-    <div className="flex h-full min-w-0 gap-3 bg-background p-3 max-md:h-auto max-md:min-h-full max-md:flex-col max-md:overflow-visible max-md:p-0">
-      {/* ── Left panel — agent list ─────────────────────────────────────── */}
-      {listPanel}
+    <div className="flex h-full min-w-0 flex-col bg-background p-3 max-md:h-auto max-md:min-h-full max-md:flex-col max-md:overflow-visible max-md:p-0">
+      {heading}
+      <div className="flex min-h-[28rem] min-w-0 flex-1 gap-3 max-md:flex-col">
+        {/* ── Left panel — agent list ─────────────────────────────────────── */}
+        {listPanel}
 
-      {/* ── Right panel — statement ─────────────────────────────────────── */}
-      <div className="min-w-0 flex-1 overflow-y-auto max-md:w-full max-md:overflow-visible">
-        {!selectedAccount ? <NoAgentSelected /> : statementPanel}
+        {/* ── Right panel — statement ─────────────────────────────────────── */}
+        <div className="min-w-0 flex-1 overflow-y-auto max-md:w-full max-md:overflow-visible">
+          {statementPanel ?? (
+            <LedgerEmptyDetail title={t("agents.noAgentSelected")} description={t("agents.pickAgentListView")} />
+          )}
+        </div>
       </div>
 
       {/* ── Add account dialog ──────────────────────────────────────────── */}
       {addDialog}
-    </div>
-  );
-}
-
-function NoAgentSelected() {
-  const { t } = useModuleTranslation(agentsCatalog);
-  return (
-    <div className="flex h-full min-h-72 items-center justify-center rounded-2xl border border-border bg-white shadow-sm dark:bg-card">
-      <div className="flex max-w-xs flex-col items-center gap-4 px-4 text-center">
-        <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-brand-soft text-brand-soft-foreground">
-          <BookOpen className="h-8 w-8" />
-        </div>
-        <div>
-          <p className="text-base font-semibold">{t("agents.noAgentSelected")}</p>
-          <p className="text-sm text-muted-foreground mt-1">{t("agents.pickAgentListView")}</p>
-        </div>
-      </div>
     </div>
   );
 }

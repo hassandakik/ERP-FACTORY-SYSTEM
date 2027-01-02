@@ -2,6 +2,8 @@
 import { PhoneTableFilters } from "@/components/ui/phone-filter-row";
 import { ErpListTable } from "@/erp-core";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { BLUE_HEAD_CLASS, TABLE_OPTIONS_CLASS } from "@/components/pageLook";
+import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { useLoadedTableColumnMenus } from "@/hooks/useLoadedTableColumnMenus";
@@ -32,7 +34,7 @@ export function LedgerVouchersTable({
   const { t } = useModuleTranslation(voucherListsCatalog);
   const formatBal = (bal: number) => (bal === 0 ? "—" : `${formatAmount(Math.abs(bal))} ${bal >= 0 ? "Cr" : "Dr"}`);
   return (
-    <div className="border rounded-lg overflow-x-auto max-sm:border-0">
+    <div className={cn("overflow-x-auto", BLUE_HEAD_CLASS, TABLE_OPTIONS_CLASS)}>
       {(isPhone || menus.active) && (
         <div className="flex flex-wrap items-center gap-2 px-2 py-1">
           {isPhone && <PhoneTableFilters menus={menus} />}
@@ -53,15 +55,17 @@ export function LedgerVouchersTable({
             <TableCell className="text-sm text-muted-foreground" colSpan={3}>
               {t("voucher-lists.openingBalance")}
             </TableCell>
-            <TableCell className="text-end font-mono text-sm text-muted-foreground">—</TableCell>
-            <TableCell className="text-end font-mono text-sm text-muted-foreground">—</TableCell>
-            <TableCell className="text-end font-mono text-sm">{formatBal(data.openingBalance)}</TableCell>
+            <TableCell className="text-end text-sm tabular-nums text-muted-foreground">—</TableCell>
+            <TableCell className="text-end text-sm tabular-nums text-muted-foreground">—</TableCell>
+            <TableCell className="text-end text-sm tabular-nums">{formatBal(data.openingBalance)}</TableCell>
           </TableRow>
           {visibleRows.length === 0 ? (
             <TableRow>
               <TableCell colSpan={6} className="text-center py-8">
                 <p className="text-muted-foreground">
-                  {menus.active ? t("voucher-lists.noVouchersMatchThe") : t("voucher-lists.noVouchersFoundFor")}
+                  {data.vouchers.length > 0
+                    ? t("voucher-lists.noVouchersMatchThe")
+                    : t("voucher-lists.noVouchersFoundFor")}
                 </p>
               </TableCell>
             </TableRow>
@@ -119,33 +123,15 @@ function LedgerVoucherTotals({
   const { t } = useModuleTranslation(voucherListsCatalog);
   return (
     <tfoot className="sticky bottom-0 z-20 bg-background">
-      <TableRow className="border-t bg-muted/20 text-sm">
-        <TableCell colSpan={3} className="text-end text-muted-foreground font-medium">
-          {t("voucher-lists.openingBalance2")}
-        </TableCell>
-        <TableCell className="text-end font-mono text-muted-foreground">—</TableCell>
-        <TableCell className="text-end font-mono text-muted-foreground">—</TableCell>
-        <TableCell className="text-end font-mono">{formatBal(data.openingBalance)}</TableCell>
-      </TableRow>
-      <TableRow className="bg-muted/10 text-sm">
-        <TableCell colSpan={3} className="text-end text-muted-foreground font-medium">
-          {t("voucher-lists.currentTotal")}
-        </TableCell>
-        <TableCell className="text-end font-mono font-semibold">
+      <TableRow className="border-t bg-muted/60 text-sm font-semibold" data-testid="row-ledger-total">
+        <TableCell colSpan={3}>{t("voucher-lists.total")}</TableCell>
+        <TableCell className="text-end tabular-nums">
           {data.totals.debit > 0 ? formatAmount(data.totals.debit) : "—"}
         </TableCell>
-        <TableCell className="text-end font-mono font-semibold">
+        <TableCell className="text-end tabular-nums">
           {data.totals.credit > 0 ? formatAmount(data.totals.credit) : "—"}
         </TableCell>
-        <TableCell className="text-end font-mono text-muted-foreground">—</TableCell>
-      </TableRow>
-      <TableRow className="bg-muted/30 font-bold text-sm">
-        <TableCell colSpan={3} className="text-end text-muted-foreground font-semibold">
-          {t("voucher-lists.currentBalance")}
-        </TableCell>
-        <TableCell className="text-end font-mono text-muted-foreground">—</TableCell>
-        <TableCell className="text-end font-mono text-muted-foreground">—</TableCell>
-        <TableCell className={`text-end font-mono ${data.closingBalance >= 0 ? "" : "text-destructive"}`}>
+        <TableCell className={`text-end tabular-nums ${data.closingBalance >= 0 ? "" : "text-destructive"}`}>
           {formatBal(data.closingBalance)}
         </TableCell>
       </TableRow>
@@ -171,7 +157,7 @@ function LedgerVoucherRow({
       onClick={() => handleVoucherClick(voucher.voucherId)}
       data-testid={`row-voucher-${voucher.voucherId}`}
     >
-      <TableCell className="font-mono text-sm whitespace-nowrap">{formatShortDate(voucher.date)}</TableCell>
+      <TableCell className="text-sm tabular-nums whitespace-nowrap">{formatShortDate(voucher.date)}</TableCell>
       <TableCell>
         <Badge variant="secondary" className={`text-xs ${voucherTypePillClass(voucher.voucherType, "")}`}>
           {voucher.voucherType}
@@ -179,13 +165,13 @@ function LedgerVoucherRow({
         {isPhone && <span className="block text-xs text-muted-foreground">{voucher.particulars}</span>}
       </TableCell>
       <TableCell className="text-sm hidden sm:table-cell">{voucher.particulars}</TableCell>
-      <TableCell className="text-end font-mono text-sm">
+      <TableCell className="text-end text-sm tabular-nums">
         {voucher.debit > 0 ? formatAmount(voucher.debit) : <span className="text-muted-foreground">—</span>}
       </TableCell>
-      <TableCell className="text-end font-mono text-sm">
+      <TableCell className="text-end text-sm tabular-nums">
         {voucher.credit > 0 ? formatAmount(voucher.credit) : <span className="text-muted-foreground">—</span>}
       </TableCell>
-      <TableCell className="text-end font-mono text-sm">{formatBal(voucher.runningBalance)}</TableCell>
+      <TableCell className="text-end text-sm tabular-nums">{formatBal(voucher.runningBalance)}</TableCell>
     </TableRow>
   );
 }

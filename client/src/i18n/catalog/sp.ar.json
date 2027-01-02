@@ -130,5 +130,14 @@
   "sp.freshStartShare": "حصة Fresh Start",
   "sp.hassanShare": "حصة حسن",
   "sp.cancel": "إلغاء",
-  "sp.hadiIntercompanyPair": "زوج حسابات HADI بين الشركات"
+  "sp.hadiIntercompanyPair": "زوج حسابات HADI بين الشركات",
+  "sp.costOfGoods": "تكلفة البضاعة",
+  "sp.baseAndLanded": "الأساس والوصول",
+  "sp.ofRevenue": "{percent} من الإيرادات",
+  "sp.earlierMonths": "الأشهر السابقة",
+  "sp.monthColumn": "الشهر",
+  "sp.ourShareColumn": "حصتنا",
+  "sp.supplierShareColumn": "حصة المورد",
+  "sp.splitStatus": "الحالة",
+  "sp.finalized": "نهائي"
 }

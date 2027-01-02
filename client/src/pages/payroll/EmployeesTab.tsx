@@ -1,4 +1,3 @@
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/page-state";
 import {
@@ -8,12 +7,14 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Plus, ChevronDown, ArrowDownCircle, Gift, ArrowUpCircle, Users, UserCheck, WalletCards } from "lucide-react";
+import { Plus, ChevronDown, Clock, Users, UserCheck, WalletCards } from "lucide-react";
+import { StatCard } from "@/components/StatCard";
+import { SURFACE_CLASS } from "@/components/pageLook";
+import { sumRows } from "@/lib/sumRows";
 import { useCurrencyContext } from "@/contexts/CurrencyContext";
 import { SearchField } from "@/components/ui/search-field";
 import type { EmployeesTabProps } from "./EmployeesTabTypes";
 import { EmployeesTabContent } from "./EmployeesTabContent";
-import { API } from "@/lib/api/endpoints";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { payrollCatalog } from "@/i18n/catalog/payroll";
 
@@ -21,14 +22,12 @@ export function EmployeesTab({
   employeeStaff,
   filter,
   employeeGroups,
-  pendingBonusCount,
   actions,
   canChangeExistingRecords,
   canCreate,
 }: EmployeesTabProps) {
   const { t } = useModuleTranslation(payrollCatalog);
   const { empSearch, setEmpSearch, empStatusFilter, setEmpStatusFilter, filteredEmployeeStaff } = filter;
-  const canCreateEmployee = canCreate("POST", API.employees.list.path);
   const canCreateGroup = canCreate("POST", "/api/employee-groups");
   const { formatAmount } = useCurrencyContext();
   const activeCount = employeeStaff.filter((employee) => employee.active).length;
@@ -36,49 +35,33 @@ export function EmployeesTab({
     .filter((employee) => employee.active)
     .reduce((sum, employee) => sum + parseFloat(employee.monthlySalary || "0"), 0);
 
+  // What employees have earned and not yet been paid; an overpaid employee does not reduce it.
+  const stillToPay = sumRows(employeeStaff, (employee) => Math.max(0, parseFloat(employee.calculatedBalance || "0")));
+
   return (
     <div className="space-y-4 py-1">
-      <div className="grid gap-3 md:grid-cols-3">
-        <div className="rounded-xl border bg-card p-4 shadow-xs">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                {t("payroll.employeesText")}
-              </p>
-              <p className="mt-1 text-2xl font-semibold tracking-tight">{employeeStaff.length}</p>
-            </div>
-            <div className="rounded-lg bg-muted p-2.5 text-muted-foreground">
-              <Users className="h-5 w-5" />
-            </div>
-          </div>
-        </div>
-        <div className="rounded-xl border bg-card p-4 shadow-xs">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{t("payroll.active")}</p>
-              <p className="mt-1 text-2xl font-semibold tracking-tight">{activeCount}</p>
-            </div>
-            <div className="rounded-lg bg-muted p-2.5 text-muted-foreground">
-              <UserCheck className="h-5 w-5" />
-            </div>
-          </div>
-        </div>
-        <div className="rounded-xl border bg-card p-4 shadow-xs">
-          <div className="flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                {t("payroll.monthlyPayroll")}
-              </p>
-              <p className="mt-1 truncate text-2xl font-semibold tracking-tight">{formatAmount(monthlyPayroll)}</p>
-            </div>
-            <div className="rounded-lg bg-muted p-2.5 text-muted-foreground">
-              <WalletCards className="h-5 w-5" />
-            </div>
-          </div>
-        </div>
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <StatCard filled icon={Users} title={t("payroll.employeesText")} value={employeeStaff.length} />
+        <StatCard filled tone="success" icon={UserCheck} title={t("payroll.active")} value={activeCount} />
+        <StatCard
+          filled
+          tone="chart-4"
+          icon={WalletCards}
+          title={t("payroll.monthlyPayroll")}
+          value={formatAmount(monthlyPayroll)}
+          hint={t("payroll.activeEmployees")}
+        />
+        <StatCard
+          filled
+          tone="warning"
+          icon={Clock}
+          title={t("payroll.stillToPay")}
+          value={formatAmount(stillToPay)}
+          hint={t("payroll.owedToEmployees")}
+        />
       </div>
 
-      <div className="rounded-xl border bg-card shadow-xs">
+      <div className={SURFACE_CLASS}>
         <div className="flex flex-col gap-3 border-b p-4 lg:flex-row lg:items-center lg:justify-between">
           <SearchField
             placeholder={t("payroll.searchEmployeeName")}
@@ -133,45 +116,6 @@ export function EmployeesTab({
                 ))}
               </DropdownMenuContent>
             </DropdownMenu>
-
-            {canChangeExistingRecords && employeeStaff.length > 0 && (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="outline" data-testid="button-open-payroll-actions">
-                    {t("payroll.payrollActions")}
-                    {pendingBonusCount > 0 && (
-                      <Badge className="ms-2" variant="default">
-                        {pendingBonusCount}
-                      </Badge>
-                    )}
-                    <ChevronDown className="ms-1.5 h-3.5 w-3.5" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-52">
-                  <DropdownMenuItem onClick={actions.openBulkDeposit} data-testid="button-open-bulk-deposit">
-                    <ArrowDownCircle className="me-2 h-4 w-4" /> {t("payroll.bulkDeposit")}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={actions.openBulkBonus} data-testid="button-open-bulk-bonus">
-                    <Gift className="me-2 h-4 w-4" /> {t("payroll.bulkBonusDeposit")}
-                    {pendingBonusCount > 0 && (
-                      <Badge className="ms-auto" variant="default">
-                        {pendingBonusCount}
-                      </Badge>
-                    )}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={actions.openBulkWithdrawal} data-testid="button-open-bulk-withdrawal">
-                    <ArrowUpCircle className="me-2 h-4 w-4" /> {t("payroll.bulkWithdrawal")}
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            )}
-
-            {canCreateEmployee && (
-              <Button onClick={actions.openCreateEmployee} data-testid="button-create-employee">
-                <Plus className="me-2 h-4 w-4" />
-                {t("payroll.newEmployee")}
-              </Button>
-            )}
           </div>
         </div>
 

@@ -9,7 +9,10 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/page-state";
 import { Search } from "lucide-react";
-import { PageHeader } from "@/components/PageHeader";
+import { QuietPageHeader } from "@/components/QuietPageHeader";
+import { useCardLayout } from "@/hooks/use-card-layout";
+import { StockQueryDetailPanel } from "./stock-query/StockQueryDetailPanel";
+import type { StockQueryItem } from "./stock-query/savedStockQuery";
 import { PhoneFilterRow } from "@/components/ui/phone-filter-row";
 import { useCompany } from "@/contexts/CompanyContext";
 import { ErpListFilters, ErpListPagination, formatErpNumber, useErpServerPagination } from "@/erp-core";
@@ -101,6 +104,12 @@ export default function StockQuery({ directoryOnly = false }: { directoryOnly?: 
 
   const presentation = stockQueryPresentation(directoryOnly, navigate, isFactory, selectedCompany?.companyType);
 
+  const cards = useCardLayout();
+  // A computer has room for the details beside the list; phones and the factory open their own page.
+  const beside = !cards && !isFactory && !directoryOnly;
+  const [chosen, setChosen] = useState<StockQueryItem | null>(null);
+  useEffect(() => setChosen(null), [selectedCompany?.id, appMode]);
+
   const hasSearch = debouncedSearch.trim().length > 0;
   const totalResults = isFactory ? items.length : (pagedStockItems?.total ?? 0);
 
@@ -120,7 +129,8 @@ export default function StockQuery({ directoryOnly = false }: { directoryOnly?: 
           items={items}
           companyId={selectedCompany?.id}
           showDensityControl={!isFactory}
-          onItemClick={presentation.onItemClick}
+          onItemClick={beside ? setChosen : presentation.onItemClick}
+          selectedId={beside ? chosen?.id : undefined}
           renderHeader={(field) => (
             <StockQueryHeaderFilter
               field={field}
@@ -147,7 +157,7 @@ export default function StockQuery({ directoryOnly = false }: { directoryOnly?: 
   return (
     <div className="flex flex-col gap-4 sm:p-4 md:p-6">
       {/* ── Header + Search ── */}
-      <PageHeader title={t("stock-query.stockQuery")} subtitle={presentation.subtitle} />
+      <QuietPageHeader title={t("stock-query.stockQuery")} subtitle={presentation.subtitle} />
       <ErpListFilters
         search={searchTerm}
         onSearchChange={(value) => {
@@ -182,7 +192,12 @@ export default function StockQuery({ directoryOnly = false }: { directoryOnly?: 
         debouncedSearch={debouncedSearch}
       />
       {/* ── Table ── */}
-      {isLoading ? <StockQuerySkeleton /> : renderStockQueryResults()}
+      <div className={beside ? "grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]" : undefined}>
+        <div className="min-w-0 space-y-3">{isLoading ? <StockQuerySkeleton /> : renderStockQueryResults()}</div>
+        {beside && !isError && (
+          <StockQueryDetailPanel item={chosen} onView={() => chosen && presentation.onItemClick?.(chosen)} />
+        )}
+      </div>
     </div>
   );
 }

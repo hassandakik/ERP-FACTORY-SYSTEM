@@ -5,6 +5,7 @@ import AccountSidebar from "@/components/AccountSidebar";
 import { PayFromAccountSheet } from "@/components/vouchers/PayFromAccountSheet";
 import { usePaymentReceiptTabModel, type PaymentReceiptTabModel } from "./PaymentReceiptTabModel";
 import { PaymentReceiptTabFields } from "./PaymentReceiptTabFields";
+import { PaymentReceiptFigures } from "./PaymentReceiptFigures";
 import { PaymentReceiptHero } from "./PaymentReceiptHero";
 import { type PaymentReceiptTabProps, paymentReceiptTabValues } from "./paymentReceiptTabValues";
 export type { PaymentReceiptTabProps } from "./paymentReceiptTabValues";
@@ -41,12 +42,13 @@ export function PaymentReceiptTab(props: PaymentReceiptTabProps) {
   const { form, sidebarAccounts, paymentAccountId, paymentAccountType } = tab;
 
   return (
-    // Three columns (type nav, form, account picker) only from xl: at lg with the sidebar pinned the
+    // Form and account picker side by side only from xl: at lg with the sidebar pinned the
     // form had ~450px and its labels wrapped letter by letter.
     <div className="flex flex-col xl:flex-row gap-4">
       {/* ── Left column: form ── */}
       <div className="flex-1 min-w-0">
-        <Card>
+        <PaymentReceiptFigures m={m} tab={tab} />
+        <Card className="rounded-2xl">
           <Form {...form}>
             <form
               onSubmit={voidAsync(submitWithoutBlankEntries(form, tab.onSubmit))}

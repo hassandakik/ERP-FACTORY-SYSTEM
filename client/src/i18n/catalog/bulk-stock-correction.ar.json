@@ -32,5 +32,15 @@
   "bulk-stock-correction.selectAnErpCompany": "اختر شركة ERP.",
   "bulk-stock-correction.setMatchedRowsFull": "تعيين الصفوف المطابقة للإزالة الكاملة",
   "bulk-stock-correction.theWorkbookHasNo": "لا يحتوي الملف على ورقة عمل.",
-  "bulk-stock-correction.useMmDdYyyy": "استخدم MM/DD/YYYY أو YYYY-MM-DD. يتم تخطي كميات الإزالة الفارغة. لا يمكن تطبيق إلا التطابقات الدقيقة في التاريخ والموقع والصنف والكمية المنتجة."
+  "bulk-stock-correction.useMmDdYyyy": "استخدم MM/DD/YYYY أو YYYY-MM-DD. يتم تخطي كميات الإزالة الفارغة. لا يمكن تطبيق إلا التطابقات الدقيقة في التاريخ والموقع والصنف والكمية المنتجة.",
+  "bulk-stock-correction.rowsLoaded": "الصفوف المحمّلة",
+  "bulk-stock-correction.found": "تم العثور عليها",
+  "bulk-stock-correction.readyToApply": "جاهزة للتطبيق",
+  "bulk-stock-correction.notFound": "غير موجودة",
+  "bulk-stock-correction.needsChecking": "تحتاج إلى مراجعة",
+  "bulk-stock-correction.balesToRemove": "البالات المطلوب إزالتها",
+  "bulk-stock-correction.pasteRows": "الصق الصفوف",
+  "bulk-stock-correction.orExcelFile": "أو استخدم ملف Excel",
+  "bulk-stock-correction.checkBeforeApply": "راجع قبل التطبيق",
+  "bulk-stock-correction.noMatch": "لا تطابق"
 }

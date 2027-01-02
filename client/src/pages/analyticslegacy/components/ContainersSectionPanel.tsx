@@ -1,5 +1,6 @@
+import { SURFACE_CLASS } from "@/components/pageLook";
+import { cn } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
-import { Container as ContainerIcon } from "lucide-react";
 
 import { FactoryAllContainersReport } from "./FactoryAllContainersReport";
 
@@ -35,7 +36,7 @@ export function ContainersSectionPanel({ analytics }: { analytics: AnalyticsLega
       {activeSection === "containers" && appMode === "factory" && <FactoryAllContainersReport />}
 
       {activeSection === "containers" && appMode !== "factory" && (
-        <Card className="p-6">
+        <Card className={cn(SURFACE_CLASS, "border-0 p-6")}>
           <ContainerReportHeading />
 
           <ContainerReportFilters
@@ -86,10 +87,7 @@ function ContainerReportHeading() {
   return (
     <div className="flex items-center justify-between -mx-6 px-6 pb-4 mb-4 border-b border-border">
       <div className="flex items-center gap-3">
-        <div className="flex h-8 w-8 items-center justify-center rounded-md bg-primary/10 text-primary">
-          <ContainerIcon className="h-4 w-4" />
-        </div>
-        <h3 className="font-semibold text-base">{t("analytics.containerReportLabel")}</h3>
+        <h3 className="text-sm font-semibold">{t("analytics.containerReportLabel")}</h3>
       </div>
     </div>
   );

@@ -2,6 +2,9 @@ import { uiLabel } from "@/i18n/catalog/erp-interface-labels";
 // Extracted from ./OptionalVouchers.tsx
 import { ErpListTable, ErpRecordAction } from "@/erp-core";
 import { TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { BLUE_HEAD_CLASS, TABLE_OPTIONS_CLASS } from "@/components/pageLook";
+import { voucherTypePillClass } from "@/lib/statusColors";
+import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Pencil, Check, Trash2, Eye } from "lucide-react";
 import { OptionalVouchersTableBodySection, useOptionalVouchersState } from "./useOptionalVouchersState";
@@ -11,7 +14,6 @@ import { optionalVouchersCatalog } from "@/i18n/catalog/optional-vouchers";
 
 export function OptionalVouchersContent({
   formatShortDate,
-  getTypeBadgeVariant,
   grandTotal,
   handleEdit,
   orderedVouchers,
@@ -23,7 +25,6 @@ export function OptionalVouchersContent({
 }: Pick<
   ReturnType<typeof useOptionalVouchersState>,
   | "formatShortDate"
-  | "getTypeBadgeVariant"
   | "grandTotal"
   | "handleEdit"
   | "orderedVouchers"
@@ -41,10 +42,10 @@ export function OptionalVouchersContent({
         pageKey="optional-vouchers"
         companyId={selectedCompany?.id}
         scrollLabel={t("optional-vouchers.optionalVouchers2")}
-        wrapperClassName="hidden md:block phone-land:hidden rounded-xl"
+        wrapperClassName={cn("hidden md:block phone-land:hidden", BLUE_HEAD_CLASS, TABLE_OPTIONS_CLASS)}
       >
         <TableHeader className="sticky top-0 z-30 bg-muted">
-          <TableRow className="h-11 bg-muted/40 border-b">
+          <TableRow className="h-11">
             <TableHead className="text-start px-4 font-medium">{uiLabel("date")}</TableHead>
             <TableHead className="text-start px-4 font-medium">{uiLabel("type")}</TableHead>
             <TableHead className="text-start px-4 font-medium">{uiLabel("description")}</TableHead>
@@ -54,7 +55,6 @@ export function OptionalVouchersContent({
         </TableHeader>
         <OptionalVouchersTableBodySection
           formatShortDate={formatShortDate}
-          getTypeBadgeVariant={getTypeBadgeVariant}
           handleEdit={handleEdit}
           orderedVouchers={orderedVouchers}
           setDeleteVoucherId={setDeleteVoucherId}
@@ -65,7 +65,7 @@ export function OptionalVouchersContent({
       </ErpListTable>
 
       {/* Mobile cards */}
-      <div className="md:hidden phone-land:block space-y-2">
+      <div className="space-y-2 px-4 md:hidden phone-land:block">
         {orderedVouchers.map((v) => (
           <div key={v.id} className="border rounded-xl p-4 space-y-2" data-testid={`card-voucher-${v.id}`}>
             <div className="flex items-start justify-between gap-2">
@@ -73,7 +73,7 @@ export function OptionalVouchersContent({
                 <div className="text-sm font-medium">{v.voucherDate ? formatShortDate(v.voucherDate) : "—"}</div>
                 {v.description && <div className="text-xs text-muted-foreground mt-0.5">{v.description}</div>}
               </div>
-              <Badge variant={getTypeBadgeVariant(v.voucherType)} className="text-xs shrink-0">
+              <Badge variant="outline" className={cn("shrink-0 text-xs", voucherTypePillClass(v.voucherType))}>
                 {v.voucherType}
               </Badge>
             </div>

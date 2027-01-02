@@ -522,5 +522,10 @@
   "payroll.printTotalWorkers": "Total — ouvriers : {count}",
   "payroll.printNotes": "Remarques :",
   "payroll.printDate": "Date : {date}",
-  "payroll.printTotal": "Total : {amount}"
+  "payroll.printTotal": "Total : {amount}",
+  "payroll.payrollTitle": "Paie",
+  "payroll.payrollSubtitle": "Salaires, avances et retenues de votre équipe",
+  "payroll.activeEmployees": "Employés actifs",
+  "payroll.stillToPay": "Reste à payer",
+  "payroll.owedToEmployees": "Dû aux employés actuellement"
 }

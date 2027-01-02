@@ -230,5 +230,12 @@
   "analytics.viewDetails": "View Details",
   "analytics.walkCash": "Walk-in / Cash",
   "analytics.walkInCash": "Walk-in / Cash",
-  "analytics.year": "This Year"
+  "analytics.year": "This Year",
+  "analytics.balancesExpensesSales": "Your balances, expenses and sales",
+  "analytics.cashAndBanks": "Cash and banks",
+  "analytics.whereAssetsAre": "Where your assets are",
+  "analytics.largestLiabilities": "Your largest liabilities",
+  "analytics.whereCashIs": "Where your cash is",
+  "analytics.loansAndBanksLargest": "Your largest loans and bank balances",
+  "analytics.share": "Share"
 }

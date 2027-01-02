@@ -32,5 +32,15 @@
   "bulk-stock-correction.selectAnErpCompany": "Select an ERP company.",
   "bulk-stock-correction.setMatchedRowsFull": "Set matched rows to full removal",
   "bulk-stock-correction.theWorkbookHasNo": "The workbook has no worksheet.",
-  "bulk-stock-correction.useMmDdYyyy": "Use MM/DD/YYYY or YYYY-MM-DD. Blank removal quantities are skipped. Only exact date, location, item and produced-quantity matches can be applied."
+  "bulk-stock-correction.useMmDdYyyy": "Use MM/DD/YYYY or YYYY-MM-DD. Blank removal quantities are skipped. Only exact date, location, item and produced-quantity matches can be applied.",
+  "bulk-stock-correction.rowsLoaded": "Rows loaded",
+  "bulk-stock-correction.found": "Found",
+  "bulk-stock-correction.readyToApply": "ready to apply",
+  "bulk-stock-correction.notFound": "Not found",
+  "bulk-stock-correction.needsChecking": "needs checking",
+  "bulk-stock-correction.balesToRemove": "Bales to remove",
+  "bulk-stock-correction.pasteRows": "Paste rows",
+  "bulk-stock-correction.orExcelFile": "Or use an Excel file",
+  "bulk-stock-correction.checkBeforeApply": "Check before you apply",
+  "bulk-stock-correction.noMatch": "No match"
 }

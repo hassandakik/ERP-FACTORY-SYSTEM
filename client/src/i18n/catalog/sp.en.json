@@ -130,5 +130,14 @@
   "sp.freshStartShare": "Fresh Start share",
   "sp.hassanShare": "Hassan share",
   "sp.cancel": "Cancel",
-  "sp.hadiIntercompanyPair": "HADI intercompany pair"
+  "sp.hadiIntercompanyPair": "HADI intercompany pair",
+  "sp.costOfGoods": "Cost of goods",
+  "sp.baseAndLanded": "base and landed",
+  "sp.ofRevenue": "{percent} of revenue",
+  "sp.earlierMonths": "Earlier months",
+  "sp.monthColumn": "Month",
+  "sp.ourShareColumn": "Our share",
+  "sp.supplierShareColumn": "Supplier share",
+  "sp.splitStatus": "Status",
+  "sp.finalized": "Finalized"
 }

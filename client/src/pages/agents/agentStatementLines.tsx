@@ -12,26 +12,20 @@ import { voucherBadgeClass } from "./AgentStatementPanelTypes";
 
 /** The statement as it reads: opening balance, vouchers (or a note that there are none), closing balance. */
 export type AgentStatementLine =
-  | { kind: "opening" | "noMatches" | "empty" | "closing" }
-  | { kind: "voucher"; voucher: GroupedVoucher; striped: boolean };
+  { kind: "opening" | "noMatches" | "empty" | "closing" } | { kind: "voucher"; voucher: GroupedVoucher };
 
 export function agentStatementLines(vouchers: GroupedVoucher[], noMatches: boolean): AgentStatementLine[] {
   const lines: AgentStatementLine[] = [{ kind: "opening" }];
   if (noMatches) lines.push({ kind: "noMatches" });
   if (vouchers.length === 0) return [...lines, { kind: "empty" }];
-  return [
-    ...lines,
-    ...vouchers.map((voucher, index) => ({ kind: "voucher" as const, voucher, striped: index % 2 === 1 })),
-    { kind: "closing" },
-  ];
+  return [...lines, ...vouchers.map((voucher) => ({ kind: "voucher" as const, voucher })), { kind: "closing" }];
 }
 
 const LINE_CLASS = {
-  opening: "bg-muted/90 hover:bg-muted/90 dark:bg-card dark:hover:bg-card",
+  opening: "bg-muted/40 hover:bg-muted/40",
   noMatches: "print:hidden",
   empty: "",
-  closing:
-    "border-t-2 border-brand-soft-border bg-brand-soft/75 hover:bg-brand-soft/75 dark:bg-card dark:hover:bg-card",
+  closing: "border-t-2 bg-muted/60 hover:bg-muted/60",
 };
 
 /** A voucher hidden by a column rule stays in the printed statement. */
@@ -41,10 +35,10 @@ export function agentStatementRowProps(line: AgentStatementLine, shownIds: Reado
       className: LINE_CLASS[line.kind],
       "data-testid": line.kind === "opening" || line.kind === "closing" ? `row-${line.kind}-balance` : undefined,
     };
-  const { voucher, striped } = line;
+  const { voucher } = line;
   const hidden = shownIds.has(voucher.voucherId) ? "" : "hidden print:table-row";
   return {
-    className: `border-border transition-colors hover:bg-primary/5 ${striped ? "bg-muted/30" : ""} ${hidden}`,
+    className: `border-border transition-colors hover:bg-primary/5 ${hidden}`,
     "data-testid": `row-voucher-${voucher.voucherId}`,
   };
 }

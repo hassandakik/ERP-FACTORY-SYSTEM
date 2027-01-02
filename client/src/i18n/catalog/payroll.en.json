@@ -522,5 +522,10 @@
   "payroll.printTotalWorkers": "Total — {count} worker(s)",
   "payroll.printNotes": "Notes:",
   "payroll.printDate": "Date: {date}",
-  "payroll.printTotal": "Total: {amount}"
+  "payroll.printTotal": "Total: {amount}",
+  "payroll.payrollTitle": "Payroll",
+  "payroll.payrollSubtitle": "Salaries, advances and deductions for your team",
+  "payroll.activeEmployees": "Active employees",
+  "payroll.stillToPay": "Still to pay",
+  "payroll.owedToEmployees": "Owed to employees now"
 }

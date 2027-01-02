@@ -1,5 +1,5 @@
 // Extracted from ./AgentStatementPanelView.tsx
-import { ArrowLeft, FileDown, Printer, Store, TrendingDown, TrendingUp, X } from "lucide-react";
+import { ArrowLeft, FileDown, Printer, TrendingDown, TrendingUp, X } from "lucide-react";
 import { ErpMobileActionsMenu } from "@/components/ui/erp-mobile-records";
 import { Button } from "@/components/ui/button";
 import { ExportButton } from "@/components/export/ReportExportMenu";
@@ -38,11 +38,6 @@ export function AgentStatementPanelHeader({
     <div className="flex flex-wrap items-center justify-between gap-4">
       {phone && <BackAgentsButton onClearAccount={onClearAccount} />}
       <div className={phone ? "min-w-0 flex-1" : "flex min-w-0 flex-1 items-center gap-4"}>
-        {!phone && (
-          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-brand-soft-border bg-brand-soft text-brand-soft-foreground shadow-sm dark:bg-card">
-            <Store className="h-8 w-8" aria-hidden="true" />
-          </div>
-        )}
         {renderStatementHeading({ phone, selectedAccount, fxWallet, formatAmount })}
       </div>
       {phone ? (
@@ -123,7 +118,7 @@ function renderStatementHeading({
     <div className="min-w-0">
       <div className="flex items-center gap-2.5 flex-wrap">
         <h2
-          className={`${phone ? "wrap-break-word text-lg" : "text-2xl"} font-extrabold tracking-tight text-foreground`}
+          className={`${phone ? "wrap-break-word text-lg" : "text-xl"} font-bold tracking-tight text-foreground`}
           data-testid="text-agent-account-name"
         >
           {selectedAccount.name}
@@ -135,14 +130,14 @@ function renderStatementHeading({
           {selectedAccount.type}
         </Badge>
       </div>
-      <div className="mt-2 flex flex-wrap items-center gap-2">
+      <div className="mt-1 flex flex-wrap items-center gap-2">
         {selectedAccount.balanceSide?.toLowerCase() === "cr" ? (
           <TrendingDown className="h-4 w-4 text-destructive-soft-foreground" />
         ) : (
           <TrendingUp className="h-4 w-4 text-success-soft-foreground" />
         )}
         <span
-          className={`font-mono text-lg font-extrabold tabular-nums ${drCrClass(fxWallet ? (Number(fxWallet.state.eur) >= 0 ? "Dr" : "Cr") : selectedAccount.balanceSide)}`}
+          className={`text-base font-semibold tabular-nums ${drCrClass(fxWallet ? (Number(fxWallet.state.eur) >= 0 ? "Dr" : "Cr") : selectedAccount.balanceSide)}`}
           data-testid="text-agent-balance"
         >
           {fxWallet

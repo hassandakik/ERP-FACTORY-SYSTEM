@@ -1,7 +1,7 @@
 // Extracted from ./ContainerDetailErpView.tsx
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { PageHeader } from "@/components/PageHeader";
+import { QuietPageHeader } from "@/components/QuietPageHeader";
 import {
   FileText,
   Truck,
@@ -39,7 +39,7 @@ export function ContainerErpHeader({
 }) {
   const { t, tNode } = useModuleTranslation(containersCatalog);
   return (
-    <PageHeader
+    <QuietPageHeader
       title={
         <span data-testid="text-container-number">
           {tNode("containers.container", { containerNumber: v.container.containerNumber })}
@@ -49,6 +49,12 @@ export function ContainerErpHeader({
       meta={
         <>
           <StatusSection v={v} />
+          {v.supplier && (
+            <span data-testid="text-supplier">
+              {v.supplier.legalName}
+              {v.supplier.code && ` · ${v.supplier.code}`}
+            </span>
+          )}
           <span>{tNode("containers.imported", { importDate: m.formatDisplayDate(v.container.importDate) })}</span>
         </>
       }
@@ -103,14 +109,14 @@ export function ContainerErpHeader({
           <span className="sm:hidden">{t("containers.delete")}</span>
         </Button>
       )}
-    </PageHeader>
+    </QuietPageHeader>
   );
 }
 
 function StatusSection({ v }: { v: ContainerErpView }) {
   return (
     <Badge
-      variant={v.container.status === "OTW" ? "default" : v.container.status === "OFFLOADED" ? "secondary" : "outline"}
+      variant={v.container.status === "OTW" ? "warning" : v.container.status === "OFFLOADED" ? "success" : "outline"}
       className="shrink-0"
       data-testid="badge-status"
     >

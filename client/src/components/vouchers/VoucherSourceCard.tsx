@@ -61,7 +61,6 @@ export function VoucherSourceCard({
   return (
     <div
       className="flex items-center gap-3 rounded-lg border bg-muted/20 px-4 py-3 min-w-0"
-      style={{ borderLeftColor: `hsl(${accentHsl})`, borderLeftWidth: "3px" }}
       data-testid="card-selected-source"
     >
       <div

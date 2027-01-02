@@ -49,8 +49,8 @@ export default function AccountSidebar({
   });
 
   return (
-    <Card className="flex flex-col h-full">
-      <div className="p-4 border-b rounded-t-lg bg-primary/10">
+    <Card className="flex h-full flex-col rounded-2xl">
+      <div className="p-4 border-b">
         <div className="flex items-center justify-between mb-3">
           <SelectAccountSection activeTargetLabel={activeTargetLabel} />
           {onCreateAccount && (

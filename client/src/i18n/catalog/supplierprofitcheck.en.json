@@ -164,5 +164,8 @@
   "supplierprofitcheck.statusCount": "{count} statuses",
   "supplierprofitcheck.allStatuses": "All Statuses",
   "supplierprofitcheck.costPrice": "Cost Price",
-  "supplierprofitcheck.profit": "Profit"
+  "supplierprofitcheck.profit": "Profit",
+  "supplierprofitcheck.balesToOrder": "Bales to order",
+  "supplierprofitcheck.landingCostTotal": "Landing cost",
+  "supplierprofitcheck.expectedProfit": "Expected profit"
 }

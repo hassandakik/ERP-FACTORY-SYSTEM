@@ -1,3 +1,5 @@
+import { SURFACE_CLASS } from "@/components/pageLook";
+import { cn } from "@/lib/utils";
 import { ErrorText } from "@/components/error-help/ErrorText";
 import { useQuery } from "@tanstack/react-query";
 import { AccountLinesTable, type AdjustmentLine } from "./AccountLinesTable";
@@ -5,7 +7,6 @@ import { AnalyticsNetPositionReconciliation } from "./AnalyticsNetPositionReconc
 import { selectExpensePeriodReport } from "../useAnalyticsLegacyWithExpenseParents";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TrendingDown, DollarSign, FileText } from "lucide-react";
 
 import { formatSignedSmartCurrency } from "../accountMath";
 import type { AnalyticsLegacyState } from "../useAnalyticsLegacy";
@@ -37,7 +38,7 @@ export function ExpenseSectionsPanel({ analytics }: { analytics: AnalyticsLegacy
 
   return (
     <div className="space-y-4">
-      <Card className="p-6">
+      <Card className={cn(SURFACE_CLASS, "border-0 p-6")}>
         <ExpenseHeader activeSection={activeSection} report={report} />
         {loadingPeriodExpenses ? (
           <div className="space-y-3">
@@ -62,15 +63,12 @@ type ExpenseReport = NonNullable<ReturnType<typeof selectExpensePeriodReport>>;
 
 function ExpenseHeader({ activeSection, report }: { activeSection: string; report: ExpenseReport | undefined }) {
   const { t } = useModuleTranslation(analyticsCatalog);
-  const { title, Icon, iconClasses } = expenseHeading(activeSection);
+  const title = expenseHeading(activeSection);
   return (
     <div className="flex items-center justify-between -mx-6 px-6 pb-4 mb-4 border-b border-border">
       <div className="flex items-center gap-3">
-        <div className={`flex h-8 w-8 items-center justify-center rounded-md ${iconClasses}`}>
-          <Icon className="h-4 w-4" />
-        </div>
         <div>
-          <h3 className="font-semibold text-base">{title}</h3>
+          <h3 className="text-sm font-semibold">{title}</h3>
           <p className="text-xs text-muted-foreground">
             {report?.stockAdjustmentExpense !== undefined || report?.otherManagementAdjustments.length
               ? t("analytics.postedExpenses")
@@ -79,11 +77,9 @@ function ExpenseHeader({ activeSection, report }: { activeSection: string; repor
         </div>
       </div>
       <div className="text-end">
-        <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-          {t("analytics.totalLabel")}
-        </p>
+        <p className="text-xs text-muted-foreground">{t("analytics.totalLabel")}</p>
         <p
-          className={`text-2xl font-bold font-mono tabular-nums ${report && report.total < 0 ? "text-destructive-soft-foreground" : ""}`}
+          className={`text-lg font-semibold tabular-nums ${report && report.total < 0 ? "text-destructive-soft-foreground" : ""}`}
           data-testid="analytics-expense-period-total"
         >
           {report ? formatSignedSmartCurrency(report.total) : "—"}
@@ -149,13 +145,7 @@ function expenseHeading(activeSection: string) {
     : isDirect
       ? analyticsText("analytics.directExpenseAccounts")
       : analyticsText("analytics.indirectExpenseAccounts");
-  const Icon = isAll ? TrendingDown : isDirect ? DollarSign : FileText;
-  const iconClasses = isAll
-    ? "bg-destructive/10 text-destructive"
-    : isDirect
-      ? "bg-destructive-soft text-destructive-soft-foreground"
-      : "bg-warning-soft text-warning-soft-foreground";
-  return { title, Icon, iconClasses };
+  return title;
 }
 
 function ExpenseNotes({ report }: { report: ExpenseReport }) {

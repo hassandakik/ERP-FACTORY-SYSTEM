@@ -33,7 +33,7 @@ export function GlobalLedgerSplitPane({
   return (
     <div
       ref={frame}
-      className="flex h-full min-w-0 bg-background p-3 max-md:h-auto max-md:min-h-full max-md:flex-col max-md:gap-3 max-md:overflow-visible max-md:p-0"
+      className="flex h-full min-w-0 max-md:h-auto max-md:min-h-full max-md:flex-col max-md:gap-3 max-md:overflow-visible"
     >
       <div
         ref={listPane}

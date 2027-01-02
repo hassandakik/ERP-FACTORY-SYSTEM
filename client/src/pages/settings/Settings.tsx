@@ -1,4 +1,6 @@
-import { PageHeader } from "@/components/PageHeader";
+import { QuietPageHeader } from "@/components/QuietPageHeader";
+import { SURFACE_CLASS } from "@/components/pageLook";
+import { cn } from "@/lib/utils";
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SettingsSectionPanel } from "./SettingsSectionPanel";
@@ -13,7 +15,7 @@ export default function Settings() {
   return (
     <div className="flex flex-col sm:h-full">
       <div className="shrink-0 sm:px-6 sm:pt-4">
-        <PageHeader
+        <QuietPageHeader
           title={t("settings-navigation.settings")}
           meta={activeSectionLabel ? <span>{activeSectionLabel}</span> : undefined}
         />
@@ -57,13 +59,11 @@ function SettingsNavigation({
         </Select>
       </div>
 
-      <nav className="hidden sm:flex sm:flex-col w-56 shrink-0 border-e bg-muted/30 p-3 gap-3 overflow-y-auto">
+      <nav className={cn(SURFACE_CLASS, "my-4 ms-6 hidden w-60 shrink-0 flex-col overflow-y-auto py-3 sm:flex")}>
         <div className="space-y-4">
           {visibleSidebarGroups.map((group) => (
             <div key={group.label}>
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-2 mb-1">
-                {group.label}
-              </p>
+              <p className="mb-1 px-4 text-xs font-semibold text-primary">{group.label}</p>
               <div className="space-y-0.5">
                 {group.items.map((item) => {
                   const Icon = item.icon;
@@ -71,9 +71,15 @@ function SettingsNavigation({
                     <button
                       key={item.key}
                       onClick={() => openSection(item.key)}
-                      className={`flex items-center gap-2 w-full rounded-md px-2 py-1.5 text-sm transition-colors ${activeSection === item.key ? "bg-background font-medium shadow-xs" : "text-muted-foreground hover:bg-muted/50"}`}
+                      aria-current={activeSection === item.key ? "page" : undefined}
+                      className={cn(
+                        "flex w-full items-center gap-2 border-s-4 px-3 py-2 text-start text-sm transition-colors",
+                        activeSection === item.key
+                          ? "border-s-primary bg-primary/10 font-semibold"
+                          : "border-s-transparent hover:bg-muted/50"
+                      )}
                     >
-                      <Icon className="h-4 w-4 shrink-0" />
+                      <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
                       <span className="truncate">{item.label}</span>
                     </button>
                   );

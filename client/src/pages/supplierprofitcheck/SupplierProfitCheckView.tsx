@@ -1,3 +1,4 @@
+import { SURFACE_CLASS } from "@/components/pageLook";
 import { BarChart2, Loader2 } from "lucide-react";
 import { SupplierProfitCheckDialogs } from "./SupplierProfitCheckDialogs";
 import { SupplierProfitCheckFilters } from "./SupplierProfitCheckFilters";
@@ -13,10 +14,14 @@ export function SupplierProfitCheckView({ model, embedded = false }: { model: Pr
   const { t } = useModuleTranslation(supplierprofitcheckCatalog);
   return (
     <div className="h-full overflow-y-auto bg-background">
-      <div className="max-w-full p-4 space-y-3">
+      <div className="max-w-full space-y-4 p-4">
         <SupplierProfitCheckSetup model={model} embedded={embedded} />
-        <SupplierProfitCheckFilters model={model} />
-        <SupplierProfitCheckTable model={model} />
+        {model.loaded && (
+          <section className={SURFACE_CLASS}>
+            <SupplierProfitCheckFilters model={model} />
+            <SupplierProfitCheckTable model={model} />
+          </section>
+        )}
         {!model.supplierId && (
           <div className="flex flex-col items-center justify-center py-24 text-center gap-4">
             <div className="p-5 rounded-2xl bg-muted/60">

@@ -34,5 +34,10 @@
   "stock-hub.totalQty": "Total Qty",
   "stock-hub.totalValue": "Total Value",
   "stock-hub.tryADifferentItem": "Try a different item name or partial name",
-  "stock-hub.tryAgain": "Try again"
+  "stock-hub.tryAgain": "Try again",
+  "stock-hub.baleCountReceived": "Bales received",
+  "stock-hub.averagePrice": "Average price",
+  "stock-hub.perBale": "per bale",
+  "stock-hub.supplierColumn": "Supplier",
+  "stock-hub.supplierPriceOnly": "Supplier price, without landing costs"
 }

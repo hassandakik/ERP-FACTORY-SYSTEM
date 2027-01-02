@@ -34,5 +34,10 @@
   "stock-hub.totalQty": "Qté totale",
   "stock-hub.totalValue": "Valeur totale",
   "stock-hub.tryADifferentItem": "Essayez un autre nom ou une partie du nom",
-  "stock-hub.tryAgain": "Réessayer"
+  "stock-hub.tryAgain": "Réessayer",
+  "stock-hub.baleCountReceived": "Balles reçues",
+  "stock-hub.averagePrice": "Prix moyen",
+  "stock-hub.perBale": "par balle",
+  "stock-hub.supplierColumn": "Fournisseur",
+  "stock-hub.supplierPriceOnly": "Prix fournisseur, sans les frais d’approche"
 }

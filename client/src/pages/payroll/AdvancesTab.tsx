@@ -1,3 +1,4 @@
+import { StatCard } from "@/components/StatCard";
 import { DataTable } from "@/components/ui/data-table";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -230,28 +231,16 @@ function TotalGivenSection({
 }) {
   const { t } = useModuleTranslation(payrollCatalog);
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-      <div className="border rounded-md p-4 flex items-center gap-3">
-        <Banknote className="h-8 w-8 text-brand-soft-foreground shrink-0" />
-        <div>
-          <p className="text-xs text-muted-foreground">{t("payroll.totalGiven")}</p>
-          <p className="text-lg font-bold">{formatAmount(stats.total)}</p>
-        </div>
-      </div>
-      <div className="border rounded-md p-4 flex items-center gap-3">
-        <TrendingDown className="h-8 w-8 text-warning-soft-foreground shrink-0" />
-        <div>
-          <p className="text-xs text-muted-foreground">{t("payroll.outstanding")}</p>
-          <p className="text-lg font-bold">{formatAmount(stats.outstanding)}</p>
-        </div>
-      </div>
-      <div className="border rounded-md p-4 flex items-center gap-3">
-        <Activity className="h-8 w-8 text-success-soft-foreground shrink-0" />
-        <div>
-          <p className="text-xs text-muted-foreground">{t("payroll.activeAdvances")}</p>
-          <p className="text-lg font-bold">{stats.active}</p>
-        </div>
-      </div>
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <StatCard filled icon={Banknote} title={t("payroll.totalGiven")} value={formatAmount(stats.total)} />
+      <StatCard
+        filled
+        tone="warning"
+        icon={TrendingDown}
+        title={t("payroll.outstanding")}
+        value={formatAmount(stats.outstanding)}
+      />
+      <StatCard filled tone="success" icon={Activity} title={t("payroll.activeAdvances")} value={stats.active} />
     </div>
   );
 }

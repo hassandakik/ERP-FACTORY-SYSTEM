@@ -522,5 +522,10 @@
   "payroll.printTotalWorkers": "الإجمالي — عدد العمال: {count}",
   "payroll.printNotes": "ملاحظات:",
   "payroll.printDate": "التاريخ: {date}",
-  "payroll.printTotal": "الإجمالي: {amount}"
+  "payroll.printTotal": "الإجمالي: {amount}",
+  "payroll.payrollTitle": "الرواتب",
+  "payroll.payrollSubtitle": "رواتب فريقك وسلفه واستقطاعاته",
+  "payroll.activeEmployees": "الموظفون النشطون",
+  "payroll.stillToPay": "المتبقي للدفع",
+  "payroll.owedToEmployees": "مستحق للموظفين الآن"
 }

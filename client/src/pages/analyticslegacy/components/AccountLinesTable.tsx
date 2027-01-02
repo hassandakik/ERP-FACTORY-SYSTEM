@@ -1,6 +1,7 @@
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { DataTable } from "@/components/ui/data-table";
 import { drCrClass } from "@/lib/balanceSide";
+import { formatPercent } from "@/lib/format";
 import { activationProps } from "@/lib/keyboardActivation";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { analyticsCatalog } from "@/i18n/catalog/analytics";
@@ -46,6 +47,7 @@ export function AccountLinesTable({
   totalLabel,
   emptyMessage,
   childClassName = "hover:underline",
+  showShare = false,
 }: {
   lines: Line[];
   balanceHeading: string;
@@ -53,8 +55,12 @@ export function AccountLinesTable({
   totalLabel: string;
   emptyMessage?: string;
   childClassName?: string;
+  /** Adds each account's part of the total. Left out when balances pull both ways, where a part has no meaning. */
+  showShare?: boolean;
 }) {
   const { t } = useModuleTranslation(analyticsCatalog);
+  const sameSide = lines.every((line) => line.balance * total >= 0);
+  const share = (amount: number) => formatPercent((amount / total) * 100, { maximumFractionDigits: 1 });
   return (
     <div className="table-responsive">
       <DataTable
@@ -73,20 +79,30 @@ export function AccountLinesTable({
           {
             id: "account",
             header: t("analytics.accountName"),
-            className: "text-sm font-medium",
+            className: "text-sm font-semibold",
             cellProps: (line) => ({ style: { paddingInlineStart: indent(line) } }),
             cell: (line) => <LineName line={line} childClassName={childClassName} />,
             footer: totalLabel,
             footerClassName: "font-semibold",
           },
+          showShare &&
+            total !== 0 &&
+            sameSide && {
+              id: "share",
+              header: t("analytics.share"),
+              numeric: true,
+              className: "text-sm",
+              cell: (line) => share(line.balance),
+              footer: share(total),
+            },
           {
             id: "balance",
             header: balanceHeading,
             numeric: true,
-            className: (line) => `font-mono text-sm ${drCrClass(line.balance < 0 ? "Cr" : "Dr")}`,
+            className: (line) => `text-sm font-semibold ${drCrClass(line.balance < 0 ? "Cr" : "Dr")}`,
             cell: (line) => formatSignedSmartCurrency(line.balance),
             footer: formatSignedSmartCurrency(total),
-            footerClassName: `font-bold font-mono ${negativeColor(total)}`,
+            footerClassName: `font-bold ${negativeColor(total)}`,
           },
         ]}
       />

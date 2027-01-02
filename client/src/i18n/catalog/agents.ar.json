@@ -158,5 +158,15 @@
   "agents.useAddAccountTo2": "استخدم \"إضافة حساب\" لاختيار حسابات من شركات مختلفة.",
   "agents.youCannotChangeShared": "لا يمكنك تغيير الاختيارات المشتركة.",
   "agents.zeroBalanceAccountsHidden": "الحسابات ذات الرصيد الصفري مخفية",
-  "agents.upTo": "حتى {toDate}"
+  "agents.upTo": "حتى {toDate}",
+  "agents.globalLedgerSubtitle": "حسابات من شركات مختلفة في مكان واحد",
+  "agents.agentLedgerSubtitle": "ما يدين لك به كل وكيل وما تدين له به",
+  "agents.accountsCard": "الحسابات",
+  "agents.theyOweYou": "مستحق لك",
+  "agents.youOwe": "مستحق عليك",
+  "agents.difference": "الفرق",
+  "agents.inYourFavour": "لصالحك",
+  "agents.againstYou": "عليك",
+  "agents.companiesCount": "{count, plural, zero {# شركة} one {شركة واحدة} two {شركتان} few {# شركات} many {# شركة} other {# شركة}}",
+  "agents.accountsCount": "{count, plural, zero {# حساب} one {حساب واحد} two {حسابان} few {# حسابات} many {# حسابًا} other {# حساب}}"
 }
