@@ -34,8 +34,10 @@ import { supplierReturnsCopy } from "@/i18n/supplierReturnsTranslations";
 export const ERP_PINNED_ITEMS: NavItem[] = [
   { title: "Dashboard", url: "/financial-overview", icon: LayoutDashboard },
   { title: "Daybook", url: "/daybook", icon: Book },
+  { title: "All Daybook", url: "/transaction-journal", icon: ScrollText },
   { title: "Vouchers", url: "/vouchers", icon: Receipt },
   { title: "Global Ledger", url: "/global-ledger", icon: UserRound },
+  { title: "Agent Ledger", url: "/agents", icon: UserRound },
   { title: "Tracking", url: "/tracking", icon: Ship },
 ];
 
@@ -65,8 +67,6 @@ export const ERP_NAV_SECTIONS: NavSection[] = [
     items: [
       { title: "Accounts", url: "/accounts", icon: Wallet },
       { title: "Parties", url: "/parties", icon: Handshake },
-      { title: "Agent Ledger", url: "/agents", icon: UserRound },
-      { title: "All Daybook", url: "/transaction-journal", icon: ScrollText },
       { title: "Payroll", url: "/payroll", icon: UserCheck },
       { title: "Cost Centers", url: "/cost-centers", icon: ListTree },
       { title: "Accounting Toolbox", url: "/accounting/toolbox", icon: ShieldCheck },
