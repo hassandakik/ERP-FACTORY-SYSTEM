@@ -5,10 +5,6 @@ export function currentUser(req: Request) {
   return req.session.userId == null ? null : String(req.session.userId);
 }
 
-export function shouldAllocate(canonicalBatchKey: string | null, qty: number): canonicalBatchKey is string {
-  return !!canonicalBatchKey && qty > 0;
-}
-
 export function addQuantity(inventoryAdjMap: Map<number, { qty: number }>, erpStockItemId: number) {
   const prev = inventoryAdjMap.get(erpStockItemId) ?? { qty: 0 };
   inventoryAdjMap.set(erpStockItemId, { qty: prev.qty + 1 });

@@ -33,6 +33,11 @@ export interface VoucherOptionalChange {
   actor: { userId?: string; username?: string };
   /** Why the voucher changed, for the audit log; the request's own reason when absent. */
   reason?: string;
+  /**
+   * Set by a caller that retires and posts again the sale's linked settlements
+   * itself, on this transaction. Without it such a sale is refused.
+   */
+  settlementsHandledByCaller?: boolean;
 }
 
 type LockedVoucher = Awaited<ReturnType<typeof assertVoucherEditableTx>>["voucher"];
@@ -71,7 +76,7 @@ export async function setVoucherOptionalTx(tx: DbTransaction, change: VoucherOpt
   const { voucher: locked, before } = await assertVoucherEditableTx(tx, voucherId, { companyId });
   const wasOptional = locked.optional;
   if (wasOptional === optional) return false;
-  await assertPosOptionalSettlementSafeTx(tx, locked);
+  if (!change.settlementsHandledByCaller) await assertPosOptionalSettlementSafeTx(tx, locked);
 
   // Re-check balanced lines while the voucher is locked, not against an
   // earlier snapshot. A failed activation changes no inventory.

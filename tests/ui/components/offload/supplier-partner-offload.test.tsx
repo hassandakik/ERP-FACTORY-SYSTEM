@@ -173,7 +173,12 @@ describe("Fresh Start container", () => {
   it("asks for a payment account per charge and posts one request with a stable id", async () => {
     let refuse = true;
     const { page, onOpenChange } = renderOffload(fresh, {
-      api: (api) => api.post(PATH, () => (refuse ? respond(503, { message: "Try again" }) : { ok: true })),
+      api: (api) =>
+        api.post(PATH, () =>
+          refuse
+            ? respond(503, { message: "Try again" })
+            : { ok: true, restoredSales: { restored: 1, stillOptional: 2 } }
+        ),
     });
     expect(confirm()).toBeDisabled();
     await page.user.click(screen.getByTestId("select-sp-offload-location"));
@@ -202,6 +207,12 @@ describe("Fresh Start container", () => {
     refuse = false;
     await page.user.click(confirm());
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    // The till sales a reversal of this container had made optional: one is back, two still wait.
+    expect(
+      await screen.findByText(
+        "1 POS sale made optional by the reversal was posted again at the new cost. 2 POS sales could not be posted again and are still optional. Review them."
+      )
+    ).toBeInTheDocument();
     const [first, second] = page.sent("POST", PATH);
     expect(second).toEqual(first);
     expect(first).toEqual({

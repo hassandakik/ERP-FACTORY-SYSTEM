@@ -322,10 +322,16 @@ describe("reversing a Golden Coast offload", () => {
     await press();
     await answer(page, "Reverse Offload");
     expect(await screen.findByText("Stock was already sold")).toBeInTheDocument();
-    page.api.post(REVERSE, { success: true });
+    page.api.post(REVERSE, { success: true, heldSales: { suspended: 2, leftPosted: 1 } });
     await press();
     await answer(page, "Reverse Offload");
     await waitFor(() => expect(page.path()).toBe("/tracking"));
+    // The till sales of the container's stock: two stopped counting, one could not be changed.
+    expect(
+      await screen.findByText(
+        /^2 POS sales of this container's stock were made optional and no longer count\. .* 1 POS sale of this container's stock could not be made optional and still counts\. Review it\.$/
+      )
+    ).toBeInTheDocument();
     const [first, second] = page.sent("POST", REVERSE);
     expect(second).toMatchObject({
       confirmation: "REVERSE SP OFFLOAD",

@@ -3217,6 +3217,11 @@
           "expression": "balesProjection",
           "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts Server-selected lite or detailed JSON projection",
           "validation": "The lite flag selects between two predefined SQL expressions. Neither accepts request SQL."
+        },
+        {
+          "expression": "source",
+          "source": "server/services/factory/pendingProductionReporting.ts bindProductionReportingSource (fixed UNION of factory_bales and factory_pending_bales)",
+          "validation": "Rendered by drizzle from fixed SQL. The company ID and the saved company time zone are its only values, and each is renumbered onto a bind() placeholder."
         }
       ],
       "reason": "The history statement combines fixed projections and filter predicates. All request values are passed separately to pool.query."
@@ -12859,6 +12864,11 @@
           "expression": "facetSql",
           "source": "server/lib/columnHeaderSql.ts columnFacetSql over projectedColumns (h_date, h_location, h_worker, h_product, h_article)",
           "validation": "the facet field is contract-validated and mapped to a fixed h_ column; the search text and offset are bound through bind()"
+        },
+        {
+          "expression": "source",
+          "source": "server/services/factory/pendingProductionReporting.ts bindProductionReportingSource (fixed UNION of factory_bales and factory_pending_bales)",
+          "validation": "Rendered by drizzle from fixed SQL. The company ID and the saved company time zone are its only values, and each is renumbered onto a bind() placeholder."
         }
       ],
       "reason": "The facet list reads the toolbar-scoped bales of the session company with the same fixed joins as the history query. The text holds only code-owned group-key expressions, the route's $n-bound conditions and the columnFacetSql page; company, dates, ids, statuses, search, rule values, facet search and offset are all bound parameters."
@@ -13453,10 +13463,10 @@
       "reason": "Company scoping uses the positional marker from the local parameter collector."
     },
     {
-      "id": "57ba8e28f70dcaff5ba1",
-      "path": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts",
+      "id": "ce52cf1dca324ac1487a",
+      "path": "server/routes/factory/stockEntryHistoryProjection.ts",
       "kind": "assembled-sql-text",
-      "context": "registerFactoryStockEntryHistoryPaginationRoutes",
+      "context": "historyFinalizedAtSql",
       "classification": "placeholder-text",
       "userControlled": "no",
       "dynamicInputs": [

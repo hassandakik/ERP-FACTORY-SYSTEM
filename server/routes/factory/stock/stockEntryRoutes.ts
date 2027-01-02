@@ -7,16 +7,16 @@ import { getClientDate } from "../../../lib/dateUtils";
 import { db } from "../../../db";
 import { isFactorySessionLocation } from "../../../services/helpers/companyOwnership";
 import { requireAuth } from "../../../auth";
-import { adjustInventory } from "../../../inventoryHelper";
 import { writeDaybookEntry } from "../../../services/factory/helpers/factoryRecordHelpers";
-import { factoryBaleProducts, factoryBales, stockItems } from "@shared/schema";
-import { eq, and } from "drizzle-orm";
+import { factoryBaleProducts, factoryBales } from "@shared/schema";
+import { eq } from "drizzle-orm";
 import { MoneyDecimal, parseMoneyInput, toMoney } from "../../../lib/money";
 import type Decimal from "decimal.js";
 import { registerStockEntryRoute } from "./registerStockEntryRoute";
 import { validateRequest } from "../../../lib/validateRequest";
 import { baleImportInput } from "./stockEntryRoutesSchemas";
 import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
+import { receiveImportedBalesTx } from "../../../services/factory/stock-entry/receiveImportedBalesTx";
 import { createProductForItemTx } from "../../../services/factory/stockEntryProduct";
 import { validateExistingReferences } from "../../../services/factory/stock/stockEntryReferences";
 import { addFactoryBaleTx } from "../../../services/factory/factory-stock-writes/factoryBaleWrites";
@@ -156,35 +156,12 @@ function registerBaleStockImportRoute(app: Express) {
             await resolveProduct();
           }
 
-          const stockItemCache = new Map<string, number>();
-
-          for (const bale of createdBales) {
-            const product = productByName.get((bale.productName as string).toLowerCase());
-            if (!product) continue;
-            const itemCode: string = product.articleCode || product.code;
-            if (!itemCode) continue;
-
-            let erpStockItemId = stockItemCache.get(itemCode);
-            if (!erpStockItemId) {
-              const [existing] = await tx
-                .select({ id: stockItems.id })
-                .from(stockItems)
-                .where(and(eq(stockItems.companyId, companyId), eq(stockItems.code, itemCode)));
-
-              if (existing) {
-                erpStockItemId = existing.id;
-              } else {
-                const [created] = await tx
-                  .insert(stockItems)
-                  .values({ companyId, code: itemCode, name: product.name as string, uom: "BALE", active: true })
-                  .returning({ id: stockItems.id });
-                erpStockItemId = created.id;
-              }
-              stockItemCache.set(itemCode, erpStockItemId);
-            }
-
-            await adjustInventory(tx, erpLocationId, erpStockItemId, 1, companyId, 0);
-          }
+          await receiveImportedBalesTx(tx, {
+            companyId,
+            locationId: erpLocationId,
+            bales: createdBales,
+            productByName,
+          });
 
           return { bales: createdBales, totalWeight, count: createdBales.length };
         });

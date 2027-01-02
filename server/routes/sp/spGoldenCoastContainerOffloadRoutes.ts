@@ -17,9 +17,11 @@ import {
   resolveGoldenCoastChargeFunding,
 } from "../../services/accounting/golden-coast-container-offload/goldenCoastContainerOffload";
 import { adjustSpInventoryAtomic, respondToSpInventoryIntegrityError } from "../../services/sp/spInventoryIntegrity";
+import { completeGoldenCoastOffloadTx } from "../../services/sp/offload-suspended-sales/restoreGoldenCoastOffloadSalesTx";
 import { requireGoldenCoastModule } from "./requireGoldenCoastCompany";
 import { handleFreshStartExcelImport } from "./spGoldenCoastFreshStartImportRoute";
 import type { GoldenCoastPhase8FreshStartGuards } from "../../services/sp/freshStartContainerGuards";
+import { authorizeGoldenCoastParent } from "./goldenCoastParentScope";
 import { actorFromRequest } from "./spGoldenCoastRouteSupport";
 import {
   GoldenCoastPhase8RouteError,
@@ -228,11 +230,8 @@ async function handleOffload(req: Request, res: Response): Promise<void> {
           sourceVoucherId: Number(posted.voucher.id),
         });
       }
-      await tx
-        .update(spContainers)
-        .set({ status: "offloaded" })
-        .where(and(eq(spContainers.id, offloadInput.containerId), eq(spContainers.companyId, selectedCompany)));
-      return { offload, movements: movementRows, posting: posted, plan, replayed: false };
+      const restoredSales = await completeGoldenCoastOffloadTx(tx, offloadInput, actor);
+      return { offload, movements: movementRows, posting: posted, plan, restoredSales, replayed: false };
     });
     res.json(result);
   } catch (error) {
@@ -278,6 +277,7 @@ export function registerSpGoldenCoastPhase8ContainerOffloadRoutes(app: Express):
     phase8RequestBudget,
     requireAuth,
     validateRequest(phase8OffloadInput),
+    authorizeGoldenCoastParent,
     (req, res) => void handleOffload(req, res)
   );
 }

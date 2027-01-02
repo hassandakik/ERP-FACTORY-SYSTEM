@@ -564,6 +564,10 @@
     {
       "id": "0141_employee_attendance_edit_time",
       "checksum": "f7042cf590712f61f0a4ff900457a308f653fe87136659982f79e6cf7d4e6aba"
+    },
+    {
+      "id": "0142_sp_offload_suspended_sales",
+      "checksum": "f390aacd86d963bff5802499dde4fb318ea10f929f1e84b223940c9f314efc39"
     }
   ]
 }

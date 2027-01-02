@@ -21,7 +21,7 @@ export type ParsedSettlementSource = {
 /**
  * Parse from the right because clientSaleId is caller supplied and may itself
  * contain colons. Normal settlement markers end in:
- *   <digest>:<create|editN>:<role>
+ *   <digest>:<create|editN|reoffloadN>:<role>
  * while edit reversals end in:
  *   <digest>:reversal:<N>:<role>
  */
@@ -56,7 +56,7 @@ export function parseSettlementSourceId(sourceId: string): ParsedSettlementSourc
     .slice(0, parts.length - 3)
     .join(":")
     .trim();
-  if (!clientSaleId || !digest || !/^(?:create|edit\d+)$/.test(revision)) return null;
+  if (!clientSaleId || !digest || !/^(?:create|edit\d+|reoffload\d+)$/.test(revision)) return null;
   return { clientSaleId, digest, role, phase: "posting", revision, reversalRevision: null };
 }
 

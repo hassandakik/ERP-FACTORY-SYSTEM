@@ -1,6 +1,7 @@
 // Extracted from ./stockEntryRoutes.ts to keep that module under the source-size cap.
 import type { Express, Request, Response } from "express";
-import { getErrorMessage } from "../../../lib/httpHandlers";
+import { getErrorMessage, sendHttpError } from "../../../lib/httpHandlers";
+import { StockEntryRefusal } from "../../../services/factory/stock-entry/stockEntryRequest";
 import { logger } from "../../../lib/logger";
 import { db } from "../../../db";
 import { requireAuth } from "../../../auth";
@@ -10,7 +11,7 @@ import { parseStockEntryRequest } from "./parseStockEntryRequest";
 import { validateRequest } from "../../../lib/validateRequest";
 import { stockEntryInput } from "./stockEntryRoutesSchemas";
 
-import { finalizeStockEntryTx } from "./finalizeStockEntryTx";
+import { finalizeStockEntryTx } from "../../../services/factory/stock-entry/finalizeStockEntryTx";
 import { registerPendingBaleRoutes } from "./pendingBaleRoutes";
 
 export function registerStockEntryRoute(app: Express) {
@@ -21,8 +22,7 @@ export function registerStockEntryRoute(app: Express) {
     validateRequest(stockEntryInput),
     async (req: Request, res: Response) => {
       try {
-        const stockEntryRequest = await parseStockEntryRequest(req, res);
-        if (stockEntryRequest.done) return stockEntryRequest.value;
+        const stockEntryRequest = await parseStockEntryRequest(req);
         const { companyId, entryDate } = stockEntryRequest;
 
         // Parse optional backdated entry date; default to the company's business
@@ -49,6 +49,7 @@ export function registerStockEntryRoute(app: Express) {
           },
         });
       } catch (error: unknown) {
+        if (error instanceof StockEntryRefusal) return sendHttpError(res, error);
         if (sendFactoryCostBasisRefusal(res, error)) return;
         logger.error("Error in stock entry:", { error: error });
         res.status(400).json({ message: getErrorMessage(error) });

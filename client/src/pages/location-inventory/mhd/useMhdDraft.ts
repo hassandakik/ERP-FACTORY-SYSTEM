@@ -1,6 +1,6 @@
-import { syncAccount, panelChanged } from "./mhdAccountSync";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { MhdRow } from "./MhdCoverage";
+import { useMhdAccountSync } from "./useMhdAccountSync";
 import { deleteDraft, setQuantity, checkpoint, commitDraft, listDrafts, newDraft, type Draft } from "./mhdDraftStorage";
 import { locationInventoryText } from "@/i18n/catalog/location-inventory";
 
@@ -41,30 +41,8 @@ export function useMhdDraft(scope: string) {
   const current = useRef(state.draft);
   const dirty = useRef(false);
   const pending = useRef<Promise<boolean> | null>(null);
-  const [syncStatus, setSyncStatus] = useState("");
-  const refresh = useCallback(() => {
-    setSyncStatus(locationInventoryText("location-inventory.syncingAccount"));
-    void syncAccount(scope)
-      .then(() => {
-        const list = listDrafts(scope);
-        setState((s) => ({ ...s, list }));
-        setSyncStatus(locationInventoryText("location-inventory.accountSynced"));
-      })
-      .catch(() => setSyncStatus(locationInventoryText("location-inventory.syncRetry")));
-  }, [scope]);
-  useEffect(() => {
-    refresh();
-    const timer = window.setInterval(refresh, 60000);
-    window.addEventListener("online", refresh);
-    window.addEventListener("focus", refresh);
-    window.addEventListener(panelChanged, refresh);
-    return () => {
-      window.clearInterval(timer);
-      window.removeEventListener("online", refresh);
-      window.removeEventListener("focus", refresh);
-      window.removeEventListener(panelChanged, refresh);
-    };
-  }, [refresh]);
+  const showList = useCallback((list: Draft[]) => setState((s) => ({ ...s, list })), []);
+  const { syncStatus, refresh } = useMhdAccountSync(scope, showList);
   const edit = useCallback(
     (next: Draft) => {
       const draft = { ...next, updated: Date.now() };

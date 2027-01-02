@@ -3,15 +3,13 @@ import type { DbTransaction } from "../../../db";
 import { factoryBaleProductionAttributions } from "@shared/schema";
 import { insertStockEntryBalesTx } from "./insertStockEntryBalesTx";
 import { postStockEntryInventoryTx } from "./postStockEntryInventoryTx";
-import { loadDoubleStickerSelectionTx } from "../../../services/factory/doubleStickerSelection";
+import { loadDoubleStickerSelectionTx } from "../doubleStickerSelection";
 import { stickerCopiesForProduct } from "@shared/doubleStickerSelection";
-import type { parseStockEntryRequest } from "./parseStockEntryRequest";
-
-type Entry = Extract<Awaited<ReturnType<typeof parseStockEntryRequest>>, { done: false }>;
+import type { StockEntryRequest } from "./stockEntryRequest";
 
 export async function finalizeStockEntryTx(
   tx: DbTransaction,
-  entry: Pick<Entry, "companyId" | "items" | "erpLocationId" | "mixBatchId">,
+  entry: Pick<StockEntryRequest, "companyId" | "items" | "erpLocationId" | "mixBatchId">,
   req: Request,
   effectiveDateStr: string
 ) {
@@ -64,7 +62,6 @@ export async function finalizeStockEntryTx(
       productMap,
       categoryMap,
       automaticMode,
-      mixBatchId,
       companyId,
       erpLocationId,
     },
