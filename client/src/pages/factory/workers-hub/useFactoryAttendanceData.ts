@@ -1,5 +1,5 @@
+import { dailyAttendanceChanges } from "../factoryattendance/dailyAttendanceChanges";
 import { useAttendanceApproval } from "../factoryattendance/useAttendanceApproval";
-// Extracted from ./FactoryAttendance.tsx to keep that module under the source-size cap.
 import { useSaveAction } from "@/hooks/use-save-action";
 import { getErrorDetails } from "@shared/errorUtils";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -37,8 +37,6 @@ import type { AttendanceWhatsappSettings } from "./factoryAttendanceTypes";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryStaffCatalog } from "@/i18n/catalog/factory-staff";
 
-// ── Per Worker View ────────────────────────────────────────────────────────────
-
 export function useFactoryAttendanceData() {
   const { t } = useModuleTranslation(factoryStaffCatalog);
   const { toast } = useToast();
@@ -57,14 +55,12 @@ export function useFactoryAttendanceData() {
     setModeInUrl("daily");
   };
 
-  // ── Daily attendance state ────────────────────────────────────
   const [selectedDate, setSelectedDate] = useAttendanceDay();
   const { approvalDialog, pendingApprovalRecords, requestApproval, closeApproval } =
     useAttendanceApproval<AttendanceBulkRecord>();
-  // Shift is no longer user-selectable on this screen. Keep an empty value for existing save/export payloads.
+  // Shift is no longer user-selectable on this screen. Keep an empty value for existing exports.
   const shift = "";
 
-  // ── Range export state ────────────────────────────────────────
   const [rangeStart, setRangeStart] = useState<string>(attendanceToday);
   const [rangeEnd, setRangeEnd] = useState<string>(attendanceToday);
   const [isExportingRange, setIsExportingRange] = useState(false);
@@ -150,24 +146,20 @@ export function useFactoryAttendanceData() {
     errorTitle: t("factory-staff.saveFailed"),
   });
 
-  const handleSave = useCallback(() => {
+  const handleSave = () => {
     if (!data?.workers.length) return;
-    const records = data.workers
-      .filter((w) => w.active !== false)
-      .map((w) => ({
-        workerId: w.id,
-        attendanceDate: selectedDate,
-        shift: shift || undefined,
-        status: attendanceMap[w.id] ?? "Present",
-        notes: notesMap[w.id] || undefined,
-      }));
+    const records = dailyAttendanceChanges(data, selectedDate, attendanceMap, notesMap);
+    if (!records.length) {
+      void reloadAttendance();
+      return;
+    }
     const priorDates = attendancePastDates(records.map((record) => record.attendanceDate));
     if (priorDates.length && !canEditPastWithoutPassword(priorDates)) {
       requestApproval(priorDates, records);
     } else {
       saveMutation.mutate({ records });
     }
-  }, [data, selectedDate, shift, attendanceMap, notesMap, saveMutation, canEditPastWithoutPassword, requestApproval]);
+  };
 
   const approveAttendanceSave = (credentials: AttendanceAdminCredentials) => {
     if (pendingApprovalRecords) saveMutation.mutate({ records: pendingApprovalRecords, credentials });
