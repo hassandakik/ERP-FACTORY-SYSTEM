@@ -30,7 +30,7 @@ async function choose(page: RenderedPage, item: string) {
 }
 
 describe("one day", () => {
-  it("starts from what was marked and saves every employee", async () => {
+  it("starts from what was marked and saves only what changed", async () => {
     const page = open({ api: (api) => api.post(BULK, respond(500, { message: "Busy" })) });
     expect(await screen.findByTestId("select-status-1")).toHaveTextContent("Late");
     expect(screen.getByTestId("input-notes-1")).toHaveValue("Traffic");
@@ -42,10 +42,7 @@ describe("one day", () => {
     await click(page, "button-save-attendance");
     expect(await screen.findByText("Attendance saved")).toBeInTheDocument();
     expect(page.sent("POST", BULK).at(-1)).toEqual({
-      records: [
-        { employeeId: 1, attendanceDate: "2026-06-15", status: "Late", notes: "Traffic" },
-        { employeeId: 2, attendanceDate: "2026-06-15", status: "Half Day" },
-      ],
+      records: [{ employeeId: 2, attendanceDate: "2026-06-15", status: "Half Day" }],
     });
   });
 
@@ -76,7 +73,7 @@ describe("one day", () => {
     expect(page.sent("POST", BULK)[0]).toMatchObject({
       adminUsername: "boss",
       adminPassword: "secret",
-      records: [{ attendanceDate: "2026-06-12" }, { attendanceDate: "2026-06-12" }],
+      records: [{ employeeId: 2, attendanceDate: "2026-06-12", status: "Present" }],
     });
   });
 
