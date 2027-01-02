@@ -9,11 +9,6 @@ vi.mock("../server/db", async () => {
   const { getTableName } = await import("drizzle-orm");
   const rowsFor = (table: never) => {
     switch (getTableName(table)) {
-      case "factory_bales":
-        return [
-          { status: "PENDING_PRESSING", weightKg: "0.1" },
-          { status: "IN_STOCK", weightKg: "0.2" },
-        ];
       case "factory_mix_batches":
         return [{ totalWeightKg: "8", usedKg: "2.3" }];
       default:
@@ -23,11 +18,22 @@ vi.mock("../server/db", async () => {
   const chain = (value: unknown) => {
     const q: Record<string, unknown> = {};
     q.where = () => q;
+    q.limit = () => q;
     q.then = (resolve: (v: unknown) => unknown, reject: (r: unknown) => unknown) =>
       Promise.resolve(value).then(resolve, reject);
     return q;
   };
-  return { db: { select: () => ({ from: (table: never) => chain(rowsFor(table)) }) } };
+  // The bales, pending ones included, come from one raw query.
+  const bales = [
+    { status: "PENDING_PRESSING", weightKg: "0.1" },
+    { status: "IN_STOCK", weightKg: "0.2" },
+  ];
+  return {
+    db: {
+      select: () => ({ from: (table: never) => chain(rowsFor(table)) }),
+      execute: () => Promise.resolve({ rows: bales }),
+    },
+  };
 });
 
 import { registerBalesReportRoutes } from "../server/routes/factory/bales/balesReportRoutes";

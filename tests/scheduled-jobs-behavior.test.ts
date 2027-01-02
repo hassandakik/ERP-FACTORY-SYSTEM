@@ -21,6 +21,7 @@ const jobs = vi.hoisted(() => ({
   postDueRental: vi.fn(),
   recurring: vi.fn(),
   convergence: vi.fn(),
+  attendanceClose: vi.fn(),
   query: vi.fn(),
 }));
 
@@ -46,6 +47,7 @@ vi.mock("../server/services/scheduler/daily-export-state", () => ({
   hasTodayExportSucceeded: jobs.exportSucceeded,
   isTodayExportRunning: jobs.exportRunning,
 }));
+vi.mock("../server/services/scheduler/beirutAttendance", () => ({ runBeirutAttendanceClose: jobs.attendanceClose }));
 vi.mock("../server/services/rental/dueRentalPosting", () => ({ postDueRentalForCompany: jobs.postDueRental }));
 vi.mock("../server/services/accounting/recurring-journal/recurringJournalService", () => ({
   runDueRecurringJournals: jobs.recurring,
@@ -139,12 +141,13 @@ it("registers each job once, on its schedule", () => {
       "30 3 * * *",
       "0 9 * * *",
       "0 2 * * *",
-      // Month-end payroll discovery and calculation (posting stays behind its own flag).
+      // Shared by month-end payroll discovery and calculation (posting stays behind
+      // its own flag) and the Beirut attendance day close.
       "*/15 * * * *",
     ].sort()
   );
-  // The second startScheduler() call registered nothing.
-  expect(registrations).toBe(11);
+  // Two jobs share the quarter-hour; the second startScheduler() call registered nothing.
+  expect(registrations).toBe(12);
 });
 
 it("runs the always-on jobs straight through to their modules", async () => {
