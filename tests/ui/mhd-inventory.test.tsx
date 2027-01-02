@@ -1,4 +1,4 @@
-import { MhdName, MhdSales, SoldCell } from "@/pages/location-inventory/mhd/MhdSales";
+import { MhdName, MhdSales, SoldCell, SoldHeader } from "@/pages/location-inventory/mhd/MhdSales";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, screen, render, waitFor } from "@testing-library/react";
 import { it, expect, vi } from "vitest";
@@ -67,8 +67,19 @@ it("uses inclusive calendar dates and never substitutes the active company for a
   expect(mhdQuery([], "all", "", "", "")).toBeNull();
 });
 
-it("shows matched sales with low and high prices but no average column", async () => {
-  const m = { sold: 8, stock: 14, low: 20, high: 35, average: 33, gross: 10, revenue: 330, first: "2026-12-01" };
+it("shows inline selling prices and matched quantities without opening a popup", () => {
+  const m = {
+    sold: 8,
+    stock: 14,
+    low: 20,
+    high: 35,
+    minSellingPrice: 20,
+    maxSellingPrice: 35,
+    average: 33,
+    gross: 10,
+    revenue: 330,
+    first: "2026-12-01",
+  };
   const value = {
     label: "December",
     start: "2026-12-01",
@@ -77,12 +88,17 @@ it("shows matched sales with low and high prices but no average column", async (
     data: {
       sourceCompanyId: 1,
       items: { 7: { 1: 7, 2: 8 }, 9: { 1: 7, 2: "conflict" as const } },
-      performance: { 7: m, 8: { ...m, sold: 2, gross: 2, revenue: 90, average: 45, stock: 6 } },
+      performance: { 7: m, 8: { ...m, sold: 2, gross: 2, revenue: 90, average: 45, maxSellingPrice: 50, stock: 6 } },
     },
   };
   render(
     <MhdSales.Provider value={value}>
       <table>
+        <thead>
+          <tr>
+            <SoldHeader />
+          </tr>
+        </thead>
         <tbody>
           <tr>
             <td>
@@ -97,17 +113,20 @@ it("shows matched sales with low and high prices but no average column", async (
   );
   expect(screen.getByText("8*")).toBeTruthy();
   fireEvent.mouseEnter(screen.getByText("Joggers"));
-  await screen.findByRole("dialog", { name: "Joggers sales" });
-  expect(screen.queryByRole("columnheader", { name: /^Avg$/ })).toBeNull();
+  expect(screen.queryByRole("dialog")).toBeNull();
   expect(screen.getAllByRole("columnheader").map((header) => header.textContent)).toEqual([
-    "Company",
-    "Avg low",
-    "Avg high",
-    "Sold",
-    "Stock",
+    "Beirut FactoryStock in hand (BL)",
+    "Qty Sold",
+    "Avg Selling Price",
+    "Lowest Selling Price",
+    "Highest Selling Price",
   ]);
-  expect(screen.getByText("10", { selector: "tfoot td" })).toBeTruthy();
-  expect(screen.getByText("20", { selector: "tfoot td" })).toBeTruthy();
-  expect(screen.getByText("1 sold/day · 20.0 days of stock")).toBeTruthy();
-  expect(screen.getByText("Kinshasa")).toBeTruthy();
+  expect(screen.getByText("10")).toBeTruthy();
+  expect(screen.getAllByRole("cell").map((cell) => cell.textContent)).toEqual(
+    expect.arrayContaining([
+      expect.stringMatching(/35[.,]00/),
+      expect.stringMatching(/20[.,]00/),
+      expect.stringMatching(/50[.,]00/),
+    ])
+  );
 });

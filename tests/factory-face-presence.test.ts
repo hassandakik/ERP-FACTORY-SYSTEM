@@ -2,40 +2,53 @@ import { it, expect, vi } from "vitest";
 import { recordFacePresence } from "../server/services/factory-attendance/facePresence";
 import { addFacePresenceRows } from "../server/services/factory-attendance/facePresenceRows";
 import { changedEmployeeRows } from "../client/src/pages/factory/factoryattendance/dailyAttendanceChanges";
+import type { MachineReportData, ScanEvent } from "../server/services/factory-attendance/machineAttendanceReportData";
 import type { MachineAttendanceRow } from "../shared/factoryMachineAttendanceContract";
 
 it("leaves other companies and device timezones alone", async () => {
   const execute = vi.fn();
   const device = { companyId: 12, id: 1, timezone: "Asia/Beirut" };
-  await recordFacePresence({ execute } as never, { ...device, companyId: 13 }, new Date());
-  await recordFacePresence({ execute } as never, { ...device, timezone: "UTC" }, new Date());
+  await recordFacePresence({ execute }, { ...device, companyId: 13 }, new Date());
+  await recordFacePresence({ execute }, { ...device, timezone: "UTC" }, new Date());
   expect(execute).not.toHaveBeenCalled();
 });
 
 it("shows one read-only day with the first face time and no inferred hours", () => {
-  const scan = {
+  const face = (id: number, verifyMode = 15): ScanEvent => ({
+    id: BigInt(id),
     employeeId: 3,
     workerId: null,
-    verifyMode: 15,
+    deviceId: 1,
+    deviceUserId: "3",
+    mappingActive: true,
+    mappingUpdatedAt: new Date(0),
+    punchState: 0,
+    verifyMode,
     processedAt: new Date(),
     locationId: 1,
     timezone: "Asia/Beirut",
+    localAt: "2027-01-02 " + id + ":00:00",
+    occurredAt: new Date(Date.UTC(2027, 0, 2, id - 2)),
+  });
+  const employee: MachineReportData["employeeRows"][number] = {
+    id: 3,
+    firstName: "Test",
+    lastName: "Person",
+    code: "E3",
+    active: true,
+    deletedAt: null,
+    joinDate: null,
   };
-  const events = [12, 11].map((hour) => ({
-    ...scan,
-    id: hour,
-    localAt: "2027-01-02 " + hour + ":00:00",
-    occurredAt: new Date(Date.UTC(2027, 0, 2, hour - 2)),
-  }));
   const index = {
-    employeesById: new Map([[3, { id: 3, firstName: "Test", lastName: "Person" }]]),
-    locationsById: new Map(),
-    eventsByPerson: new Map([["employee:3", [...events, { ...events[0], id: 55, verifyMode: 1 }]]]),
-    officialByKey: new Map([["employee:3:2027-01-02", { status: "Present" }]]),
+    workersById: new Map<number, MachineReportData["workerRows"][number]>(),
+    employeesById: new Map([[3, employee]]),
+    locationsById: new Map<number, MachineReportData["locationRows"][number]>(),
+    eventsByPerson: new Map([["employee:3", [face(12), face(11), face(13, 1)]]]),
+    officialByKey: new Map([["employee:3:2027-01-02", { id: 1, status: "Present" }]]),
   };
   const rows: MachineAttendanceRow[] = [];
   const assigned = new Set<string>();
-  addFacePresenceRows(index as never, "2027-01-02", "2027-01-02", rows, assigned);
+  addFacePresenceRows(index, "2027-01-02", "2027-01-02", rows, assigned);
   expect(rows).toHaveLength(1);
   expect(rows[0]).toMatchObject({
     canApprove: false,

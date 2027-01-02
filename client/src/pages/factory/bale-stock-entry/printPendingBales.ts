@@ -5,7 +5,7 @@ import type { FactoryPendingBale } from "@shared/schema";
 
 type PendingPrint = Pick<FactoryPendingBale, "details"> & { referenceNumber: string };
 export function pendingStickerHtml(rows: PendingPrint[]) {
-  return generateStickerLabelsHtml(
+  const html = generateStickerLabelsHtml(
     rows.map((row) => ({
       referenceNumber: row.referenceNumber,
       articleCode: "",
@@ -19,8 +19,13 @@ export function pendingStickerHtml(rows: PendingPrint[]) {
       "</style>",
       ".sticker-page .brand-panel,.sticker-page .article-row,.sticker-page .metadata{display:none!important}.sticker-page .branded-label{grid-template-columns:1fr}.sticker-page .label-details{grid-template-columns:1fr;grid-template-rows:minmax(0,24fr) minmax(0,52fr) minmax(0,24fr);padding:3cqw}.sticker-page .product-name{grid-row:1;grid-column:1;justify-content:center;text-align:center;font-family:Arial,sans-serif;font-size:min(var(--name-scale),7cqw);text-transform:none}.sticker-page .barcode-area{grid-row:2;grid-column:1}.sticker-page .reference{grid-row:3;grid-column:1;text-align:center}</style>"
     )
-    .replaceAll('class="product-name"', 'class="product-name" dir="auto"')
     .replaceAll('>REF <span class="reference-number">FIN', '><span class="reference-number">FIN');
+  // Remove unused DOM fields, not just their visual boxes: the shared text
+  // fitting pass deliberately rejects hidden fields with no printable space.
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  doc.querySelectorAll(".brand-panel,.article-row,.metadata").forEach((element) => element.remove());
+  doc.querySelectorAll(".product-name").forEach((name) => name.setAttribute("dir", "auto"));
+  return "<!DOCTYPE html>" + doc.documentElement.outerHTML;
 }
 
 export function printPendingBales(

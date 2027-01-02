@@ -1,3 +1,5 @@
+import { usesScanAttendance } from "@shared/beirutAttendance";
+import { attendanceDefaults } from "../factoryattendance/dailyAttendanceChanges";
 import { changedEmployeeRows } from "../factoryattendance/dailyAttendanceChanges";
 // Extracted from ./FactoryEmployeeAttendanceTab.tsx to keep that module under the source-size cap.
 import { useSaveAction } from "@/hooks/use-save-action";
@@ -127,18 +129,18 @@ export function useFactoryEmployeeAttendanceTabState() {
     setApprovalOpen(false);
     setPendingApprovalRecords(null);
   }, [selectedCompany?.id, selectedCompany?.role]);
+  const scanAttendance = usesScanAttendance(selectedCompany?.id, selectedDate);
   useEffect(() => {
     if (!data) return;
-    const newMap: Record<number, AttendanceStatus> = {};
-    const newNotes: Record<number, string> = {};
-    for (const e of data.employees ?? []) newMap[e.id] = "Present";
-    for (const a of data.attendance ?? []) {
-      newMap[a.employeeId] = a.status as AttendanceStatus;
-      newNotes[a.employeeId] = a.notes || "";
+    const initial = attendanceDefaults(data.employees, scanAttendance);
+    const notes: Record<number, string> = {};
+    for (const row of data.attendance ?? []) {
+      initial[row.employeeId] = row.status as AttendanceStatus;
+      notes[row.employeeId] = row.notes || "";
     }
-    setAttendanceMap(newMap);
-    setNotesMap(newNotes);
-  }, [data]);
+    setAttendanceMap(initial);
+    setNotesMap(notes);
+  }, [data, scanAttendance]);
 
   const saveMutation = useSaveAction({
     mutationFn: createSaveRequest({ recordChanges }),
@@ -185,19 +187,17 @@ export function useFactoryEmployeeAttendanceTabState() {
 
   const reset = () => {
     if (!data?.employees) return;
-    const next: Record<number, AttendanceStatus> = {};
-    for (const e of data.employees) next[e.id] = "Present";
-    setAttendanceMap(next);
+    setAttendanceMap(attendanceDefaults(data.employees, scanAttendance));
     setNotesMap({});
   };
 
   const emps = data?.employees ?? [];
   const counts = {
     total: emps.length,
-    present: emps.filter((e) => (attendanceMap[e.id] ?? "Present") === "Present").length,
+    present: emps.filter((e) => attendanceMap[e.id] === "Present").length,
     absent: emps.filter((e) => attendanceMap[e.id] === "Absent").length,
     other: emps.filter((e) => {
-      const s = attendanceMap[e.id] ?? "Present";
+      const s = attendanceMap[e.id];
       return s !== "Present" && s !== "Absent";
     }).length,
   };
@@ -249,12 +249,14 @@ function employeeEdits(
   notesMap: Record<number, string>
 ) {
   return changedEmployeeRows(
-    data.employees.map((e) => ({
-      employeeId: e.id,
-      attendanceDate: selectedDate,
-      status: attendanceMap[e.id] ?? "Present",
-      notes: notesMap[e.id] || undefined,
-    })),
+    data.employees
+      .filter((e) => attendanceMap[e.id])
+      .map((e) => ({
+        employeeId: e.id,
+        attendanceDate: selectedDate,
+        status: attendanceMap[e.id],
+        notes: notesMap[e.id] || undefined,
+      })),
     data.attendance
   );
 }

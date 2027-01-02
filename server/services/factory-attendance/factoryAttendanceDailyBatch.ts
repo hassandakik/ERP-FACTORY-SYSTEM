@@ -1,3 +1,4 @@
+import { manualAttendanceNote } from "./automaticAbsence";
 // Extracted from ./registerFactoryAttendanceDailyRoutes.ts (daily attendance sheet read and bulk save).
 import type { Database, DatabaseOrTransaction, DbTransaction } from "../../db";
 import { eq, and, inArray } from "drizzle-orm";
@@ -140,7 +141,7 @@ async function upsertAttendanceRecord(tx: DbTransaction, companyId: number, reco
       attendanceDate: record.attendanceDate,
       shift: record.shift || null,
       status: record.status,
-      notes: record.notes || null,
+      notes: manualAttendanceNote(companyId, record.notes),
       createdAt: now,
       updatedAt: now,
     })
@@ -149,7 +150,7 @@ async function upsertAttendanceRecord(tx: DbTransaction, companyId: number, reco
       set: {
         status: record.status,
         shift: record.shift || null,
-        notes: record.notes || null,
+        notes: manualAttendanceNote(companyId, record.notes),
         updatedAt: now,
       },
     });

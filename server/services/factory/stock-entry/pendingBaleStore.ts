@@ -71,7 +71,10 @@ export async function savePendingBales(
   );
   const values: (typeof factoryPendingBales.$inferInsert)[] = [];
   for (const [index, item] of items.entries()) {
-    const details = buildPendingDetails(item, products, attributions[index], logoId, mixBatchId);
+    const details = {
+      ...buildPendingDetails(item, products, attributions[index], logoId, mixBatchId),
+      productionDate: date,
+    };
     for (let i = 0; i < quantities[index]; i++) {
       values.push({ companyId, erpLocationId: Number(erpLocationId), requestId, requestIndex: values.length, details });
     }

@@ -1,4 +1,4 @@
-import { STOCK_ENTRY_PATHS } from "@/lib/api/stockEntryPaths";
+import { PRODUCTION_REPORT_LISTS, STOCK_ENTRY_PATHS } from "@/lib/api/stockEntryPaths";
 import { useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -208,7 +208,7 @@ function usePendingFinalization(
     invalidate: [
       [path],
       [STOCK_ENTRY_PATHS.inStock],
-      [STOCK_ENTRY_PATHS.dailySummary],
+      ...PRODUCTION_REPORT_LISTS,
       [STOCK_ENTRY_PATHS.loadingList],
       [STOCK_ENTRY_PATHS.priorityScanConfigs],
       [STOCK_ENTRY_PATHS.priorityScanRoute],

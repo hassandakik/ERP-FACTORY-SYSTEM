@@ -3176,7 +3176,7 @@
         {
           "expression": "editable",
           "source": "server/services/factory/bales/managerBaleDate.ts baleDateEditSql",
-          "validation": "Returns only TRUE, FALSE or the fixed manager eligibility predicate. No request text enters the statement."
+          "validation": "A fixed fb.id > 0 test around TRUE, FALSE or the fixed manager eligibility predicate. No request text enters the statement."
         },
         {
           "expression": "productionDate",
@@ -3210,13 +3210,18 @@
         },
         {
           "expression": "effectiveFinalizedAtSql",
-          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts Fixed CASE expression for stock-entry timestamps",
+          "source": "server/routes/factory/stockEntryHistoryProjection.ts historyFinalizedAtSql(companyParam): fixed CASE expression for stock-entry timestamps",
           "validation": "The company parameter is a positional placeholder. All field names and operators are literals."
         },
         {
           "expression": "balesProjection",
           "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts Server-selected lite or detailed JSON projection",
           "validation": "The lite flag selects between two predefined SQL expressions. Neither accepts request SQL."
+        },
+        {
+          "expression": "source",
+          "source": "server/services/factory/pendingProductionReporting.ts bindProductionReportingSource(companyId, bind)",
+          "validation": "A fixed UNION of stocked bales and pending bales. Drizzle emits the text; the session company ID and the saved company time zone are its only parameters, and each goes through the route's bind() as a $n placeholder."
         }
       ],
       "reason": "The history statement combines fixed projections and filter predicates. All request values are passed separately to pool.query."
@@ -12859,6 +12864,11 @@
           "expression": "facetSql",
           "source": "server/lib/columnHeaderSql.ts columnFacetSql over projectedColumns (h_date, h_location, h_worker, h_product, h_article)",
           "validation": "the facet field is contract-validated and mapped to a fixed h_ column; the search text and offset are bound through bind()"
+        },
+        {
+          "expression": "source",
+          "source": "server/services/factory/pendingProductionReporting.ts bindProductionReportingSource(companyId, bind)",
+          "validation": "A fixed UNION of stocked bales and pending bales. Drizzle emits the text; the session company ID and the saved company time zone are its only parameters, and each goes through the route's bind() as a $n placeholder."
         }
       ],
       "reason": "The facet list reads the toolbar-scoped bales of the session company with the same fixed joins as the history query. The text holds only code-owned group-key expressions, the route's $n-bound conditions and the columnFacetSql page; company, dates, ids, statuses, search, rule values, facet search and offset are all bound parameters."
@@ -13453,16 +13463,16 @@
       "reason": "Company scoping uses the positional marker from the local parameter collector."
     },
     {
-      "id": "57ba8e28f70dcaff5ba1",
-      "path": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts",
+      "id": "ce52cf1dca324ac1487a",
+      "path": "server/routes/factory/stockEntryHistoryProjection.ts",
       "kind": "assembled-sql-text",
-      "context": "registerFactoryStockEntryHistoryPaginationRoutes",
+      "context": "historyFinalizedAtSql",
       "classification": "placeholder-text",
       "userControlled": "no",
       "dynamicInputs": [
         {
           "expression": "companyParam",
-          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts bind(companyId) from the active company",
+          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts companyParam = bind(companyId), the only caller",
           "validation": "Only the parameter index enters SQL. The company ID is in the values array."
         }
       ],

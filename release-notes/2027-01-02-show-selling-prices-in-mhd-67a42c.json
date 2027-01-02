@@ -1,0 +1,7 @@
+{
+  "bump": "minor",
+  "created": "2027-01-02T10:30:00.000Z",
+  "changes": [
+    "Show selling prices, quantity sold, Beirut Factory stock and proforma quantities directly in the MHD inventory table without the sales popup."
+  ]
+}

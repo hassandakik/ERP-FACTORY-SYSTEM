@@ -3,14 +3,14 @@ import { factoryLocalDate } from "@shared/factoryLocalDate";
 import { PRESSING_TIME_ZONE } from "@shared/pressingTimeZone";
 import type { DbTransaction } from "../../db";
 
-// Opt-in for the Beirut Factory tenant only. Never replay pre-rollout attendance.
-export const BEIRUT_FACTORY_ID = 12;
-export const FACE_VERIFY_MODE = 15;
+import { BEIRUT_FACTORY_ID } from "@shared/beirutAttendance";
+import { NO_SCAN_NOTE, FACE_VERIFY_MODE } from "./automaticAbsence";
+export { BEIRUT_FACTORY_ID, FACE_VERIFY_MODE };
 
 // Called under the authenticated device lock. Polls also recover a scan when the
 // payroll link was added later that day. The original scan survives unchanged.
 export async function recordFacePresence(
-  tx: DbTransaction,
+  tx: Pick<DbTransaction, "execute">,
   device: { companyId: number; id: number; timezone: string },
   now: Date
 ) {
@@ -43,14 +43,14 @@ export async function recordFacePresence(
       INSERT INTO factory_attendance (company_id,worker_id,attendance_date,status)
       SELECT DISTINCT company_id,worker_id,day,'Present' FROM eligible WHERE worker_id IS NOT NULL
       ORDER BY worker_id,day
-      ON CONFLICT (worker_id,attendance_date) DO UPDATE SET status='Present', updated_at=now()
-      WHERE factory_attendance.company_id=excluded.company_id AND factory_attendance.status='Absent'
+      ON CONFLICT (worker_id,attendance_date) DO UPDATE SET status='Present', notes=NULL, updated_at=now()
+      WHERE factory_attendance.company_id=excluded.company_id AND factory_attendance.status='Absent' AND factory_attendance.notes=${NO_SCAN_NOTE}
     ), staff AS (
       INSERT INTO employee_attendance (company_id,employee_id,attendance_date,status)
       SELECT DISTINCT company_id,employee_id,day,'Present' FROM eligible WHERE employee_id IS NOT NULL
       ORDER BY employee_id,day
-      ON CONFLICT (employee_id,attendance_date) DO UPDATE SET status='Present'
-      WHERE employee_attendance.company_id=excluded.company_id AND employee_attendance.status='Absent'
+      ON CONFLICT (employee_id,attendance_date) DO UPDATE SET status='Present', notes=NULL
+      WHERE employee_attendance.company_id=excluded.company_id AND employee_attendance.status='Absent' AND employee_attendance.notes=${NO_SCAN_NOTE}
     )
     UPDATE factory_attendance_scan_events s SET processed_at=now()
     FROM eligible a WHERE s.company_id=a.company_id AND s.id=a.id AND s.processed_at IS NULL

@@ -1,13 +1,13 @@
 {
   "generatedBy": "node scripts/verify-raw-sql-allowlist.mjs --write-register",
   "summary": {
-    "scannedFiles": 11580,
+    "scannedFiles": 11644,
     "perRoot": {
-      "server": 5947,
-      "shared": 402,
-      "scripts": 449,
-      "migrations": 234,
-      "tests": 4545
+      "server": 5982,
+      "shared": 410,
+      "scripts": 451,
+      "migrations": 238,
+      "tests": 4560
     },
     "totalSites": 1715,
     "byCategory": {
@@ -5390,7 +5390,7 @@
       "findingId": "RSQL-0233",
       "id": "6f8d0bcb089864fc543c",
       "path": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts",
-      "line": 77,
+      "line": 79,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "registerFactoryStockEntryHistoryPaginationRoutes",
@@ -5412,33 +5412,9 @@
     },
     {
       "findingId": "RSQL-0234",
-      "id": "57ba8e28f70dcaff5ba1",
-      "path": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts",
-      "line": 123,
-      "category": "assembled-sql-text",
-      "sink": "string assembly",
-      "context": "registerFactoryStockEntryHistoryPaginationRoutes",
-      "dynamicInputs": [
-        {
-          "expression": "companyParam",
-          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts bind(companyId) from the active company",
-          "validation": "Only the parameter index enters SQL. The company ID is in the values array."
-        }
-      ],
-      "userControlled": "no",
-      "validation": "Only the parameter index enters SQL. The company ID is in the values array.",
-      "parameterization": "dynamic text reviewed (values bound separately)",
-      "risk": "low",
-      "requiredAction": "none",
-      "reviewStatus": "closed",
-      "disposition": "reviewed:placeholder-text",
-      "reason": "The timestamp fallback is fixed SQL with one bound company comparison."
-    },
-    {
-      "findingId": "RSQL-0235",
       "id": "bdc69adde81fdf2d97de",
       "path": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts",
-      "line": 144,
+      "line": 130,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "registerFactoryStockEntryHistoryPaginationRoutes",
@@ -5469,10 +5445,10 @@
       "reason": "The JSON aggregate uses a fixed timestamp expression and UTC conversion."
     },
     {
-      "findingId": "RSQL-0236",
+      "findingId": "RSQL-0235",
       "id": "3d34280337dfd6496014",
       "path": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts",
-      "line": 232,
+      "line": 218,
       "category": "indirect-query-text",
       "sink": "pool.query",
       "context": "registerFactoryStockEntryHistoryPaginationRoutes",
@@ -5480,7 +5456,7 @@
         {
           "expression": "editable",
           "source": "server/services/factory/bales/managerBaleDate.ts baleDateEditSql",
-          "validation": "Returns only TRUE, FALSE or the fixed manager eligibility predicate. No request text enters the statement."
+          "validation": "A fixed fb.id > 0 test around TRUE, FALSE or the fixed manager eligibility predicate. No request text enters the statement."
         },
         {
           "expression": "productionDate",
@@ -5514,17 +5490,22 @@
         },
         {
           "expression": "effectiveFinalizedAtSql",
-          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts Fixed CASE expression for stock-entry timestamps",
+          "source": "server/routes/factory/stockEntryHistoryProjection.ts historyFinalizedAtSql(companyParam): fixed CASE expression for stock-entry timestamps",
           "validation": "The company parameter is a positional placeholder. All field names and operators are literals."
         },
         {
           "expression": "balesProjection",
           "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts Server-selected lite or detailed JSON projection",
           "validation": "The lite flag selects between two predefined SQL expressions. Neither accepts request SQL."
+        },
+        {
+          "expression": "source",
+          "source": "server/services/factory/pendingProductionReporting.ts bindProductionReportingSource(companyId, bind)",
+          "validation": "A fixed UNION of stocked bales and pending bales. Drizzle emits the text; the session company ID and the saved company time zone are its only parameters, and each goes through the route's bind() as a $n placeholder."
         }
       ],
       "userControlled": "no",
-      "validation": "Returns only TRUE, FALSE or the fixed manager eligibility predicate. No request text enters the statement. / The alias is a fixed literal and the date expression comes from the production scope helper. / Only the parameter index enters SQL. The company ID is in the values array. / The builders use fixed SQL clauses and bind values separately, including each ID and search term. / Only predefined date, worker and location ordering expressions are used. / The integer is stored in values and the text contains only a positional placeholder. / The offset is sent in the parameter array, never concatenated into the statement. / The company parameter is a positional placeholder. All field names and operators are literals. / The lite flag selects between two predefined SQL expressions. Neither accepts request SQL.",
+      "validation": "A fixed fb.id > 0 test around TRUE, FALSE or the fixed manager eligibility predicate. No request text enters the statement. / The alias is a fixed literal and the date expression comes from the production scope helper. / Only the parameter index enters SQL. The company ID is in the values array. / The builders use fixed SQL clauses and bind values separately, including each ID and search term. / Only predefined date, worker and location ordering expressions are used. / The integer is stored in values and the text contains only a positional placeholder. / The offset is sent in the parameter array, never concatenated into the statement. / The company parameter is a positional placeholder. All field names and operators are literals. / The lite flag selects between two predefined SQL expressions. Neither accepts request SQL. / A fixed UNION of stocked bales and pending bales. Drizzle emits the text; the session company ID and the saved company time zone are its only parameters, and each goes through the route's bind() as a $n placeholder.",
       "parameterization": "dynamic text reviewed (values bound separately)",
       "risk": "low",
       "requiredAction": "none",
@@ -5533,10 +5514,10 @@
       "reason": "The history statement combines fixed projections and filter predicates. All request values are passed separately to pool.query."
     },
     {
-      "findingId": "RSQL-0237",
+      "findingId": "RSQL-0236",
       "id": "3bc6408d8322e4761702",
       "path": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts",
-      "line": 237,
+      "line": 223,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "registerFactoryStockEntryHistoryPaginationRoutes.filterCategories",
@@ -5557,10 +5538,10 @@
       "reason": "A single category uses exactly one generated positional marker."
     },
     {
-      "findingId": "RSQL-0238",
+      "findingId": "RSQL-0237",
       "id": "27fd4441b3d6b1ef799b",
       "path": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts",
-      "line": 247,
+      "line": 233,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "registerFactoryStockEntryHistoryPaginationRoutes.filterWorkerCategories",
@@ -5586,10 +5567,10 @@
       "reason": "The company and worker category list share the statement parameter collector."
     },
     {
-      "findingId": "RSQL-0239",
+      "findingId": "RSQL-0238",
       "id": "9e609f1ca4274f235e9e",
       "path": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts",
-      "line": 285,
+      "line": 271,
       "category": "assembled-sql-text",
       "sink": "string assembly",
       "context": "filterSearchText",
@@ -5615,7 +5596,7 @@
       "reason": "Both variants of the reference search use values bound separately from the LIKE operators."
     },
     {
-      "findingId": "RSQL-0240",
+      "findingId": "RSQL-0239",
       "id": "ddad6c1ac1e7485c58d3",
       "path": "server/routes/factory/pagination/factoryDaybookPaginationRoutes.ts",
       "line": 38,
@@ -5633,7 +5614,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0241",
+      "findingId": "RSQL-0240",
       "id": "2cfecc87e6d047aa9b42",
       "path": "server/routes/factory/pagination/factoryDaybookPaginationRoutes.ts",
       "line": 62,
@@ -5651,7 +5632,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0242",
+      "findingId": "RSQL-0241",
       "id": "56cc01a24457a5b6fe2d",
       "path": "server/routes/factory/pagination/factoryDaybookPaginationRoutes.ts",
       "line": 76,
@@ -5669,7 +5650,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0243",
+      "findingId": "RSQL-0242",
       "id": "d75cc1ce17fc57ec2d74",
       "path": "server/routes/factory/pagination/factoryDaybookPaginationRoutes.ts",
       "line": 81,
@@ -5687,7 +5668,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0244",
+      "findingId": "RSQL-0243",
       "id": "f6fad27222d884f11e7d",
       "path": "server/routes/factory/pagination/factoryDaybookPaginationRoutes.ts",
       "line": 86,
@@ -5705,7 +5686,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0245",
+      "findingId": "RSQL-0244",
       "id": "b3253bee176c650c22a1",
       "path": "server/routes/factory/pagination/factoryDaybookPaginationRoutes.ts",
       "line": 93,
@@ -5723,7 +5704,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0246",
+      "findingId": "RSQL-0245",
       "id": "5dd0eaa18a4066f4d8b2",
       "path": "server/routes/factory/pagination/factoryDaybookPaginationRoutes.ts",
       "line": 94,
@@ -5741,7 +5722,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0247",
+      "findingId": "RSQL-0246",
       "id": "78cde7991b4a8ff284ce",
       "path": "server/routes/factory/pagination/factoryDaybookPaginationRoutes.ts",
       "line": 237,
@@ -5785,7 +5766,7 @@
       "reason": "The endpoint assembles its authorized sources and result shape from fixed SQL fragments. Its positional values array carries every company, user and request filter."
     },
     {
-      "findingId": "RSQL-0248",
+      "findingId": "RSQL-0247",
       "id": "e3a46039df5095121cad",
       "path": "server/routes/factory/pagination/factoryDaybookPaginationRoutes.ts",
       "line": 242,
@@ -5803,7 +5784,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0249",
+      "findingId": "RSQL-0248",
       "id": "5a1877c363ea0f474cf1",
       "path": "server/routes/factory/pagination/factoryDaybookPaginationRoutes.ts",
       "line": 245,
@@ -5821,7 +5802,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0250",
+      "findingId": "RSQL-0249",
       "id": "ef79070e01eb8b0818b3",
       "path": "server/routes/factory/pagination/factoryDaybookResultSql.ts",
       "line": 19,
@@ -5850,7 +5831,7 @@
       "reason": "Both text patterns are sent as bound values to ILIKE or LIKE. Neither search input nor its normalized form is inserted into SQL syntax."
     },
     {
-      "findingId": "RSQL-0251",
+      "findingId": "RSQL-0250",
       "id": "188463e61374fc6914c4",
       "path": "server/routes/factory/pagination/factoryDaybookResultSql.ts",
       "line": 64,
@@ -5868,7 +5849,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0252",
+      "findingId": "RSQL-0251",
       "id": "98d5a1b88de0f39b9cbd",
       "path": "server/routes/factory/pagination/factoryDaybookResultSql.ts",
       "line": 67,
@@ -5886,7 +5867,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0253",
+      "findingId": "RSQL-0252",
       "id": "5845cab25fe4de14a14f",
       "path": "server/routes/factory/pagination/factoryDaybookResultSql.ts",
       "line": 73,
@@ -5910,7 +5891,7 @@
       "reason": "Result mode selects fixed projections, predicates and ordered keys. The only variable SQL keywords are the two normalized sort directions. Filter, limit and offset values are bound."
     },
     {
-      "findingId": "RSQL-0254",
+      "findingId": "RSQL-0253",
       "id": "9c0323a01296356e1624",
       "path": "server/routes/factory/pagination/factoryDaybookResultSql.ts",
       "line": 79,
@@ -5934,7 +5915,7 @@
       "reason": "Result mode selects fixed projections, predicates and ordered keys. The only variable SQL keywords are the two normalized sort directions. Filter, limit and offset values are bound."
     },
     {
-      "findingId": "RSQL-0255",
+      "findingId": "RSQL-0254",
       "id": "06ba9f6db0a9636ad3b8",
       "path": "server/routes/factory/pagination/factoryDaybookResultSql.ts",
       "line": 83,
@@ -5978,7 +5959,7 @@
       "reason": "Result mode selects fixed projections, predicates and ordered keys. The only variable SQL keywords are the two normalized sort directions. Filter, limit and offset values are bound."
     },
     {
-      "findingId": "RSQL-0256",
+      "findingId": "RSQL-0255",
       "id": "15abbb30f3cc1e0e4359",
       "path": "server/routes/factory/pagination/factoryProductionDaybookProjection.ts",
       "line": 19,
@@ -6002,7 +5983,7 @@
       "reason": "The role selects a fixed ownership rule over the latest linked event. The authenticated user ID is passed as a PostgreSQL parameter."
     },
     {
-      "findingId": "RSQL-0257",
+      "findingId": "RSQL-0256",
       "id": "47811ea21e279ca1b5cc",
       "path": "server/routes/factory/pagination/factoryProductionDaybookProjection.ts",
       "line": 20,
@@ -6026,7 +6007,7 @@
       "reason": "The role selects a fixed ownership rule over the latest linked event. The authenticated user ID is passed as a PostgreSQL parameter."
     },
     {
-      "findingId": "RSQL-0258",
+      "findingId": "RSQL-0257",
       "id": "8a85329889dea8a4ef82",
       "path": "server/routes/factory/pagination/factoryProductionDaybookProjection.ts",
       "line": 39,
@@ -6050,7 +6031,7 @@
       "reason": "The two projections share application-built bale eligibility and date predicates. Company, reviewing user and requested date range stay bound in both the detailed and type-only paths."
     },
     {
-      "findingId": "RSQL-0259",
+      "findingId": "RSQL-0258",
       "id": "0d6f900ec0980312aa3e",
       "path": "server/routes/factory/pagination/factoryProductionDaybookProjection.ts",
       "line": 47,
@@ -6074,7 +6055,7 @@
       "reason": "The two projections share application-built bale eligibility and date predicates. Company, reviewing user and requested date range stay bound in both the detailed and type-only paths."
     },
     {
-      "findingId": "RSQL-0260",
+      "findingId": "RSQL-0259",
       "id": "a834881f0d9e74705252",
       "path": "server/routes/factory/pagination/factoryProductionDaybookProjection.ts",
       "line": 55,
@@ -6103,7 +6084,7 @@
       "reason": "The two projections share application-built bale eligibility and date predicates. Company, reviewing user and requested date range stay bound in both the detailed and type-only paths."
     },
     {
-      "findingId": "RSQL-0261",
+      "findingId": "RSQL-0260",
       "id": "498050ae7f90e26c386f",
       "path": "server/routes/factory/pagination/factoryProductionDaybookProjection.ts",
       "line": 60,
@@ -6127,7 +6108,7 @@
       "reason": "The two projections share application-built bale eligibility and date predicates. Company, reviewing user and requested date range stay bound in both the detailed and type-only paths."
     },
     {
-      "findingId": "RSQL-0262",
+      "findingId": "RSQL-0261",
       "id": "76c053bed2d56086fb40",
       "path": "server/routes/factory/pagination/factoryProductionDaybookProjection.ts",
       "line": 63,
@@ -6151,7 +6132,7 @@
       "reason": "The two projections share application-built bale eligibility and date predicates. Company, reviewing user and requested date range stay bound in both the detailed and type-only paths."
     },
     {
-      "findingId": "RSQL-0263",
+      "findingId": "RSQL-0262",
       "id": "019365865467e2fa926c",
       "path": "server/routes/factory/pagination/factoryProductionDaybookProjection.ts",
       "line": 89,
@@ -6180,7 +6161,7 @@
       "reason": "The bale list of a page row uses fixed keys and columns. It reads only bales whose ids are in that row and whose company matches the bound company."
     },
     {
-      "findingId": "RSQL-0264",
+      "findingId": "RSQL-0263",
       "id": "5d0a2a17a8b8f8e3f183",
       "path": "server/routes/factory/pagination/linkedProductionBalesSql.ts",
       "line": 6,
@@ -6209,7 +6190,7 @@
       "reason": "The projection, joins and aliases of one bale row are fixed text. The function takes no request value; its callers add the bound company and date predicates."
     },
     {
-      "findingId": "RSQL-0265",
+      "findingId": "RSQL-0264",
       "id": "c547b9a31429d7af1c0c",
       "path": "server/routes/factory/pagination/linkedProductionBalesSql.ts",
       "line": 27,
@@ -6243,7 +6224,7 @@
       "reason": "The bale and product aliases, the read of stock_entry_bale_ids and the ordering are fixed text. Runtime tenant and date values travel in the bound parameter list."
     },
     {
-      "findingId": "RSQL-0266",
+      "findingId": "RSQL-0265",
       "id": "01244d20a2a7bb36ca47",
       "path": "server/routes/factory/pressing-report/registerFactoryPressingReportRoutes.ts",
       "line": 42,
@@ -6267,7 +6248,7 @@
       "reason": "The only interpolated value is the shared literal constant \"Asia/Beirut\"; the Zod-regex-validated day and company id are bound params."
     },
     {
-      "findingId": "RSQL-0267",
+      "findingId": "RSQL-0266",
       "id": "106fbfd23d368b418975",
       "path": "server/routes/factory/pressing-report/registerFactoryPressingReportRoutes.ts",
       "line": 88,
@@ -6285,7 +6266,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0268",
+      "findingId": "RSQL-0267",
       "id": "2813d2c8735b2cfe1a1f",
       "path": "server/routes/factory/pressing-report/registerFactoryPressingReportRoutes.ts",
       "line": 98,
@@ -6303,7 +6284,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0269",
+      "findingId": "RSQL-0268",
       "id": "2bafa72f450181646b48",
       "path": "server/routes/factory/pressing-report/registerFactoryPressingReportRoutes.ts",
       "line": 139,
@@ -6327,7 +6308,7 @@
       "reason": "The only interpolated value is the shared literal constant \"Asia/Beirut\"; request day/company values are bound ($1/$2)."
     },
     {
-      "findingId": "RSQL-0270",
+      "findingId": "RSQL-0269",
       "id": "1ef10e37d274866ffb33",
       "path": "server/routes/factory/pressing-report/registerPressingReportTargetRoutes.ts",
       "line": 94,
@@ -6345,7 +6326,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0271",
+      "findingId": "RSQL-0270",
       "id": "11bdf10611dcd6e86fa4",
       "path": "server/routes/factory/pressing-report/registerPressingReportTargetRoutes.ts",
       "line": 104,
@@ -6363,7 +6344,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0272",
+      "findingId": "RSQL-0271",
       "id": "97428033045981dccb18",
       "path": "server/routes/factory/pressing-report/registerPressingReportViewRoutes.ts",
       "line": 27,
@@ -6381,7 +6362,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0273",
+      "findingId": "RSQL-0272",
       "id": "d14ee2bad5f325ff73c4",
       "path": "server/routes/factory/pressing-report/registerPressingReportViewRoutes.ts",
       "line": 46,
@@ -6399,7 +6380,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0274",
+      "findingId": "RSQL-0273",
       "id": "8ed730cb49364fd181f3",
       "path": "server/routes/factory/shipping-containers/registerShippingContainerRowCrudRoutes.ts",
       "line": 59,
@@ -6417,7 +6398,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0275",
+      "findingId": "RSQL-0274",
       "id": "c1c3f2d04d4937266e19",
       "path": "server/routes/factory/shipping-containers/registerShippingContainerRowCrudRoutes.ts",
       "line": 69,
@@ -6435,7 +6416,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0276",
+      "findingId": "RSQL-0275",
       "id": "17f4f4cf94b4776d8e9e",
       "path": "server/routes/factory/status-builder-sheets/registerStatusBuilderSheetRoutes.ts",
       "line": 222,
@@ -6453,7 +6434,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0277",
+      "findingId": "RSQL-0276",
       "id": "0a140cbc9debed00fc85",
       "path": "server/routes/factory/stock-allocation-v5-pagination/registerFactoryStockAllocationV5PaginationRoutes.ts",
       "line": 28,
@@ -6471,7 +6452,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0278",
+      "findingId": "RSQL-0277",
       "id": "7a2032e7446940c125f7",
       "path": "server/routes/factory/stock-allocation-v5-pagination/registerFactoryStockAllocationV5PaginationRoutes.ts",
       "line": 29,
@@ -6489,7 +6470,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0279",
+      "findingId": "RSQL-0278",
       "id": "e891ab989a20dbf4478a",
       "path": "server/routes/factory/stock-allocation-v5-pagination/registerFactoryStockAllocationV5PaginationRoutes.ts",
       "line": 34,
@@ -6507,7 +6488,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0280",
+      "findingId": "RSQL-0279",
       "id": "a25602ba802add1b58c9",
       "path": "server/routes/factory/stock-allocation-v5-pagination/registerFactoryStockAllocationV5PaginationRoutes.ts",
       "line": 69,
@@ -6525,7 +6506,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0281",
+      "findingId": "RSQL-0280",
       "id": "90f538099aca5dff793d",
       "path": "server/routes/factory/stock-allocation-v5-pagination/registerFactoryStockAllocationV5PaginationRoutes.ts",
       "line": 79,
@@ -6543,7 +6524,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0282",
+      "findingId": "RSQL-0281",
       "id": "7c8cf2c126fb4c72031c",
       "path": "server/routes/factory/stock-allocation-v5-pagination/registerFactoryStockAllocationV5PaginationRoutes.ts",
       "line": 94,
@@ -6561,7 +6542,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0283",
+      "findingId": "RSQL-0282",
       "id": "7a4cbd0378a63f83770b",
       "path": "server/routes/factory/stock-allocation-v5-pagination/registerFactoryStockAllocationV5PaginationRoutes.ts",
       "line": 108,
@@ -6579,7 +6560,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0284",
+      "findingId": "RSQL-0283",
       "id": "17697a5da9d6d6ad7a60",
       "path": "server/routes/factory/stock-allocation-v5-pagination/registerFactoryStockAllocationV5PaginationRoutes.ts",
       "line": 126,
@@ -6597,7 +6578,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0285",
+      "findingId": "RSQL-0284",
       "id": "07b11c1cb8c3f391b0b2",
       "path": "server/routes/factory/stock-allocation-v5-pagination/registerFactoryStockAllocationV5PaginationRoutes.ts",
       "line": 139,
@@ -6615,7 +6596,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0286",
+      "findingId": "RSQL-0285",
       "id": "c7bc3c289d1e64429437",
       "path": "server/routes/factory/stock-allocation-v5-pagination/registerFactoryStockAllocationV5PaginationRoutes.ts",
       "line": 288,
@@ -6633,7 +6614,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0287",
+      "findingId": "RSQL-0286",
       "id": "e3d7c01f7dbcad63a303",
       "path": "server/routes/factory/stock-allocation-v5/container-plan-allocations-data.ts",
       "line": 11,
@@ -6651,7 +6632,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0288",
+      "findingId": "RSQL-0287",
       "id": "3bb531ee41fc7f2aaefb",
       "path": "server/routes/factory/stock-allocation-v5/container-plan-allocations-data.ts",
       "line": 102,
@@ -6669,7 +6650,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0289",
+      "findingId": "RSQL-0288",
       "id": "c80395f675d693947dfe",
       "path": "server/routes/factory/stock-allocation-v5/container-planner-data.ts",
       "line": 179,
@@ -6693,7 +6674,7 @@
       "reason": "The VALUES text is integer-index $n placeholders only; plan line data is bound."
     },
     {
-      "findingId": "RSQL-0290",
+      "findingId": "RSQL-0289",
       "id": "b5623e321182db565ff0",
       "path": "server/routes/factory/stock-allocation-v5/container-planner-reconciliation-helpers.ts",
       "line": 49,
@@ -6711,7 +6692,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0291",
+      "findingId": "RSQL-0290",
       "id": "c8b95502eba579269801",
       "path": "server/routes/factory/stock-allocation-v5/container-planner-reconciliation-helpers.ts",
       "line": 65,
@@ -6729,7 +6710,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0292",
+      "findingId": "RSQL-0291",
       "id": "7eed06c258ab84fc61fb",
       "path": "server/routes/factory/stock-allocation-v5/container-planner-reconciliation-helpers.ts",
       "line": 78,
@@ -6747,7 +6728,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0293",
+      "findingId": "RSQL-0292",
       "id": "2efb46b70c28e026d630",
       "path": "server/routes/factory/stock-allocation-v5/container-planner-reconciliation.ts",
       "line": 43,
@@ -6771,7 +6752,7 @@
       "reason": "The VALUES text is integer-index $n placeholders only; plan line data is bound."
     },
     {
-      "findingId": "RSQL-0294",
+      "findingId": "RSQL-0293",
       "id": "7b63e70cd736c29a1cb5",
       "path": "server/routes/factory/stock-allocation-v5/loadShipmentRows.ts",
       "line": 11,
@@ -6789,7 +6770,7 @@
       "reason": null
     },
     {
-      "findingId": "RSQL-0295",
+      "findingId": "RSQL-0294",
       "id": "f685ad13e057cb1e8703",
       "path": "server/routes/factory/stock-allocation-v5/registerV5ContainerPlanBaleRoutes.ts",
       "line": 155,
@@ -6811,6 +6792,30 @@
       "reviewStatus": "closed",
       "disposition": "reviewed:placeholder-text",
       "reason": "The tuple text is generated from integer offsets only; every bale/user value is bound through the values array."
+    },
+    {
+      "findingId": "RSQL-0295",
+      "id": "ce52cf1dca324ac1487a",
+      "path": "server/routes/factory/stockEntryHistoryProjection.ts",
+      "line": 5,
+      "category": "assembled-sql-text",
+      "sink": "string assembly",
+      "context": "historyFinalizedAtSql",
+      "dynamicInputs": [
+        {
+          "expression": "companyParam",
+          "source": "server/routes/factory/factoryStockEntryHistoryPaginationRoutes.ts companyParam = bind(companyId), the only caller",
+          "validation": "Only the parameter index enters SQL. The company ID is in the values array."
+        }
+      ],
+      "userControlled": "no",
+      "validation": "Only the parameter index enters SQL. The company ID is in the values array.",
+      "parameterization": "dynamic text reviewed (values bound separately)",
+      "risk": "low",
+      "requiredAction": "none",
+      "reviewStatus": "closed",
+      "disposition": "reviewed:placeholder-text",
+      "reason": "The timestamp fallback is fixed SQL with one bound company comparison."
     },
     {
       "findingId": "RSQL-0296",
@@ -17078,10 +17083,15 @@
           "expression": "facetSql",
           "source": "server/lib/columnHeaderSql.ts columnFacetSql over projectedColumns (h_date, h_location, h_worker, h_product, h_article)",
           "validation": "the facet field is contract-validated and mapped to a fixed h_ column; the search text and offset are bound through bind()"
+        },
+        {
+          "expression": "source",
+          "source": "server/services/factory/pendingProductionReporting.ts bindProductionReportingSource(companyId, bind)",
+          "validation": "A fixed UNION of stocked bales and pending bales. Drizzle emits the text; the session company ID and the saved company time zone are its only parameters, and each goes through the route's bind() as a $n placeholder."
         }
       ],
       "userControlled": "no",
-      "validation": "code-owned literal expression; no request value reaches it / code-owned literal expression; no request value reaches it / code-owned literal expression; no request value reaches it / code-owned literal expression; no request value reaches it / code-owned literal expression; no request value reaches it / the route's bind() returns only `$${values.length}`; the session company id is pushed to values / toolbar conditions are literals around bind()-generated $n placeholders; columnHeaderWhere uses only contract-validated fields mapped to code-owned expressions, and every rule value goes through bind() / the facet field is contract-validated and mapped to a fixed h_ column; the search text and offset are bound through bind()",
+      "validation": "code-owned literal expression; no request value reaches it / code-owned literal expression; no request value reaches it / code-owned literal expression; no request value reaches it / code-owned literal expression; no request value reaches it / code-owned literal expression; no request value reaches it / the route's bind() returns only `$${values.length}`; the session company id is pushed to values / toolbar conditions are literals around bind()-generated $n placeholders; columnHeaderWhere uses only contract-validated fields mapped to code-owned expressions, and every rule value goes through bind() / the facet field is contract-validated and mapped to a fixed h_ column; the search text and offset are bound through bind() / A fixed UNION of stocked bales and pending bales. Drizzle emits the text; the session company ID and the saved company time zone are its only parameters, and each goes through the route's bind() as a $n placeholder.",
       "parameterization": "dynamic text reviewed (values bound separately)",
       "risk": "low",
       "requiredAction": "none",

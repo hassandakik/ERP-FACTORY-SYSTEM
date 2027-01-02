@@ -1,4 +1,5 @@
 import type { Request } from "express";
+import { z } from "zod";
 import { and, eq } from "drizzle-orm";
 import { factoryPendingBales } from "@shared/schema";
 import { db } from "../../../db";
@@ -36,16 +37,16 @@ export async function savePendingStockEntry(
       if (existing)
         throw new Error("This entry was already saved. Reprint FIN in Pending Bales and REF in stock history.");
     }
+    const effectiveDate = entry.entryDate ? z.iso.date().parse(entry.entryDate) : date;
     const bales = await savePendingBales(
       tx,
       { ...entry, items: pending },
       requestId,
       Number(req.body.logoId) || null,
-      date
+      effectiveDate
     );
     if (!regular.length) return { pending: true, bales };
 
-    const effectiveDate = entry.entryDate && /^\d{4}-\d{2}-\d{2}$/.test(entry.entryDate) ? entry.entryDate : date;
     const result = await finalize(tx, { ...entry, items: regular }, req, effectiveDate);
     return {
       ...result,

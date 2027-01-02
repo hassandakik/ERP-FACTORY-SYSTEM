@@ -32,3 +32,16 @@ export function changedEmployeeRows<T extends { employeeId: number; status: stri
     return !before || before.status !== row.status || (before.notes || "") !== (row.notes || "");
   });
 }
+
+// An unscanned person must not be submitted as Present when someone else is edited.
+export function attendanceDefaults(
+  people: readonly { id: number; active?: boolean | null }[],
+  scanAttendance: boolean
+) {
+  const statuses: Record<number, AttendanceStatus> = {};
+  for (const person of people) {
+    if (person.active === false) statuses[person.id] = "Absent";
+    else if (!scanAttendance) statuses[person.id] = "Present";
+  }
+  return statuses;
+}

@@ -1,3 +1,5 @@
+import { usesScanAttendance } from "@shared/beirutAttendance";
+import { attendanceDefaults } from "../factoryattendance/dailyAttendanceChanges";
 import { dailyAttendanceChanges } from "../factoryattendance/dailyAttendanceChanges";
 import { useAttendanceApproval } from "../factoryattendance/useAttendanceApproval";
 import { useSaveAction } from "@/hooks/use-save-action";
@@ -88,20 +90,18 @@ export function useFactoryAttendanceData() {
 
   const { data: attendanceWhatsappSettings } = useAttendanceWhatsappSettings(selectedCompany?.id);
 
+  const scanAttendance = usesScanAttendance(selectedCompany?.id, selectedDate);
   useEffect(() => {
     if (!data) return;
-    const newMap: Record<number, AttendanceStatus> = {};
-    const newNotes: Record<number, string> = {};
-    for (const w of data.workers) {
-      newMap[w.id] = w.active === false ? "Absent" : "Present";
+    const initial = attendanceDefaults(data.workers, scanAttendance);
+    const notes: Record<number, string> = {};
+    for (const row of data.attendance ?? []) {
+      initial[row.workerId] = row.status as AttendanceStatus;
+      notes[row.workerId] = row.notes || "";
     }
-    for (const a of data.attendance) {
-      newMap[a.workerId] = a.status as AttendanceStatus;
-      newNotes[a.workerId] = a.notes || "";
-    }
-    setAttendanceMap(newMap);
-    setNotesMap(newNotes);
-  }, [data]);
+    setAttendanceMap(initial);
+    setNotesMap(notes);
+  }, [data, scanAttendance]);
 
   const attendanceWaGroupId = attendanceWhatsappSettings?.attendanceWhatsappGroupId ?? "";
 
@@ -174,9 +174,7 @@ export function useFactoryAttendanceData() {
 
   const reset = () => {
     if (!data?.workers) return;
-    const next: Record<number, AttendanceStatus> = {};
-    for (const w of data.workers.filter((w) => w.active !== false)) next[w.id] = "Present";
-    setAttendanceMap(next);
+    setAttendanceMap(attendanceDefaults(data.workers, scanAttendance));
     setNotesMap({});
   };
 

@@ -9,6 +9,7 @@ import { pendingStockEntryInput } from "./stockEntryRoutesSchemas";
 import { sendFactoryCostBasisRefusal } from "../../../services/factory/bale-cost-basis/baleCostBasis";
 import { sendHttpError, getErrorMessage } from "../../../lib/httpHandlers";
 import { parseStockEntryRequest, StockEntryRefusal } from "./parseStockEntryRequest";
+import { invalidateFactoryKpis } from "../bales/_helpers";
 import { finalizePendingBales } from "../../../services/factory/stock-entry/finalizePendingBales";
 import { listPendingBales, pendingRow } from "../../../services/factory/stock-entry/pendingBaleStore";
 import type { FinalizeStockEntry } from "../../../services/factory/stock-entry/stockEntryTypes";
@@ -53,10 +54,13 @@ async function handlePendingStockEntry(req: Request, res: Response, finalize: Fi
   if (req.body.pendingIds) {
     if (req.body.pending) return res.status(400).json({ message: "Choose one pending bale action" });
     const result = await finalizePendingBales(req, companyId, date, req.body.pendingIds, finalize);
+    invalidateFactoryKpis(companyId);
     return res.json(result);
   }
   if (!req.body.pending) return res.status(400).json({ message: "Choose a pending bale action" });
   const entry = await parseStockEntryRequest(req, companyId);
   if (!req.body.pendingRequestId) return res.status(400).json({ message: "Pending entry request ID is required" });
-  return res.json(await savePendingStockEntry(req, entry, date, finalize));
+  const result = await savePendingStockEntry(req, entry, date, finalize);
+  invalidateFactoryKpis(companyId);
+  return res.json(result);
 }
