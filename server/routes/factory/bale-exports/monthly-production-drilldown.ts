@@ -149,7 +149,7 @@ export function registerFactoryMonthlyProductionDrilldownRoutes(app: Express): v
       // Daily groups are paginated in SQL, not grouped after paginating bales:
       // otherwise one production day can be split into several partial totals.
       const dateExpr = sql`COALESCE(b.stock_entry_date::date, b.created_at::date)`;
-      const loadProductionMetrics = () =>
+      const loadProductionMetrics = async () =>
         Promise.all([
           db.execute(sql`
           SELECT COUNT(*)::int AS "totalBales",
