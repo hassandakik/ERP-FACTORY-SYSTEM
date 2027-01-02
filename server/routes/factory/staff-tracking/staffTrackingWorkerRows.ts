@@ -195,6 +195,7 @@ export function buildStaffTrackingWorkerRow(context: WorkerRowContext, worker: T
     ...workerCategory(context, worker, savedRow, productionDefault),
     ...workerTargetBales(context, savedRow, productionDefault),
     producedBales: workerProducedBales(context, worker, savedRow),
+    ...(query.page === "production" ? { pendingBales: pendingWorkerOutput(context, worker) } : {}),
     status: query.page === "production" && !finalized ? defaultStatus : (savedRow?.status ?? defaultStatus),
     notes: savedRow?.notes ?? "",
     active: worker.active,

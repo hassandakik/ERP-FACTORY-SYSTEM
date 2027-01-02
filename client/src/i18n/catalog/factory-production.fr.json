@@ -1629,5 +1629,7 @@
   "factory-production.pendingCondensed": "Vue condensée",
   "factory-production.reprintPending": "Réimprimer FIN",
   "factory-production.finalizePending": "Finaliser et imprimer les étiquettes",
-  "factory-production.pendingRetry": "Réessayer de charger les balles en attente"
+  "factory-production.pendingRetry": "Réessayer de charger les balles en attente",
+  "factory-production.pendingFinCount": "En attente (FIN) : {count}",
+  "factory-production.normalRefCount": "Normales (REF) : {count}"
 }
