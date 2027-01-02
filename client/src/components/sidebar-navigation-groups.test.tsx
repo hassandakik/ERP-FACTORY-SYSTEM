@@ -130,7 +130,7 @@ describe("sidebar navigation grouping", () => {
     ]);
     expect(groupFor(FACTORY_NAV_SECTIONS, "/factory/analytics")).toBe("Reports");
     expect(groupFor(FACTORY_NAV_SECTIONS, "/factory/intelligence/kpis")).toBe("Reports");
-    expect(groupFor(FACTORY_NAV_SECTIONS, "/factory/stock-summary-profitability")).toBe("Reports");
+    expect(groupFor(FACTORY_NAV_SECTIONS, "/factory/stock-summary-profitability")).toBeUndefined();
     expect(groupFor(FACTORY_NAV_SECTIONS, "/factory/tickets")).toBe("Finance");
     expect(groupFor(FACTORY_NAV_SECTIONS, "/factory/stock-query")).toBe("Inventory");
   });

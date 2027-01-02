@@ -37,5 +37,7 @@ export async function runBootDataOperations() {
     await maybeRunJnahFoldedReceiptRepair();
     const { correctFactoryLease62 } = await import("./services/rental/correctFactoryLease62");
     await correctFactoryLease62();
+    const { runStockRecordCorrections } = await import("./services/inventory/stockRecordCorrectionsStartup");
+    await runStockRecordCorrections();
   }
 }

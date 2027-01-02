@@ -115,6 +115,13 @@ function ReportBody({ m }: { m: StockSummaryModel }) {
 export default function StockSummaryReport() {
   const { t } = useModuleTranslation(stockSummaryProfitabilityCatalog);
   const m = useStockSummaryReport();
+  if (m.selectedCompany && m.selectedCompany.companyType !== "erp") {
+    return (
+      <ErpPage title={t("stock-summary-profitability.title")}>
+        <EmptyState title={t("stock-summary-profitability.erpOnly")} />
+      </ErpPage>
+    );
+  }
   return (
     <ErpPage
       title={t("stock-summary-profitability.title")}

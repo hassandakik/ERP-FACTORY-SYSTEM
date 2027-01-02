@@ -143,12 +143,12 @@ The three split voucher planning routes are a non-tool exclusion. A signed-in Ad
 ### Stock Summary & Profitability (2026-12-31)
 
 The page adds three read-only routes under `/api/reports/stock-summary-profitability`: the choices, the report and the
-lines behind an amount. Non-tool exclusion: the report reads several companies at once, each only where the signed-in
+lines behind an amount. Non-tool exclusion: the report reads several ERP companies at once, each only where the signed-in
 user may see its cost and profit, and it shows checks and notes that say which figures accounting does not confirm. A
 connector tool would need its own contract that carries those checks with the figures. No existing route, permission or
 business operation changed. The connector records the routes in `audit/stock-summary-exclusion.json` and this
 repository pins that commit. The check removes exactly these routes, requires the previously reviewed bytes of both
-route manifests, and accepts only the exact reviewed bytes of the three page-registration sources that changed.
+route manifests, and accepts only the exact reviewed bytes of the two page-registration sources that changed.
 
 ### POS sales of a reversed container offload (2027-01-01)
 

@@ -128,5 +128,6 @@
   "stock-summary-profitability.value": "Value",
   "stock-summary-profitability.verification": "Verification of the figures",
   "stock-summary-profitability.verificationHint": "Each check compares the whole company for these dates and locations. Item filters do not change it.",
-  "stock-summary-profitability.workInProgress": "Work in progress"
+  "stock-summary-profitability.workInProgress": "Work in progress",
+  "stock-summary-profitability.erpOnly": "This report is for ERP companies. Choose an ERP company to open it."
 }

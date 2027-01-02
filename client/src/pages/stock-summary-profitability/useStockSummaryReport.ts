@@ -8,6 +8,7 @@ import { stockSummaryProfitabilityText as text } from "@/i18n/catalog/stock-summ
 import { useDebounce } from "@/hooks/use-debounce";
 import { queryCompanyIdentity } from "@/lib/frontendDataArchitecture";
 import { API } from "@/lib/api/endpoints";
+import { toIsoLocalDate } from "@/lib/format/dates";
 import { groupName } from "./stockSummaryRows";
 
 export interface ReportChoices {
@@ -17,6 +18,15 @@ export interface ReportChoices {
   groups: string[];
 }
 
+/** Before the first record of any company, so that "All time" has the first day the server asks for. */
+const FIRST_DAY = "2000-01-01";
+
+/** "All time" has no dates of its own: it runs from the first record until today. */
+export function reportDates(period: PeriodFilterValue): { startDate: string; endDate: string } {
+  if (period.preset !== "all_time") return { startDate: period.fromDate, endDate: period.toDate };
+  return { startDate: FIRST_DAY, endDate: toIsoLocalDate(new Date()) };
+}
+
 const startingChoices = (companyId: number | undefined): ReportChoices => ({
   companyIds: companyId ? [String(companyId)] : [],
   locationIds: [],
@@ -24,7 +34,7 @@ const startingChoices = (companyId: number | undefined): ReportChoices => ({
 });
 
 export function reportQuery(period: PeriodFilterValue, choices: ReportChoices, search: string): URLSearchParams {
-  const params = new URLSearchParams({ startDate: period.fromDate, endDate: period.toDate });
+  const params = new URLSearchParams(reportDates(period));
   if (choices.companyIds.length) params.set("companyIds", choices.companyIds.join(","));
   if (choices.locationIds.length) params.set("locationIds", choices.locationIds.join(","));
   for (const group of choices.groups) params.append("group", group);
@@ -60,17 +70,19 @@ export function useStockSummaryReport() {
 
   const optionsQuery = useQuery<StockReportOptions>({
     queryKey: erpCompanyDataKey(API.reports.stockSummaryProfitabilityOptions.path, companyId),
-    enabled: Boolean(companyId),
+    enabled: selectedCompany?.companyType === "erp",
   });
   const companyIdentity = queryCompanyIdentity(
     erpCompanyDataKey(API.reports.stockSummaryProfitability.path, companyId)
   );
   const everyCompany = (optionsQuery.data?.companies ?? []).map((company) => String(company.companyId));
   const companyIds = choices.companyIds.length ? choices.companyIds : everyCompany;
+  const { startDate, endDate } = reportDates(period);
+  const reportable = selectedCompany?.companyType === "erp" && Boolean(startDate && endDate);
   const query = reportQuery(period, { ...choices, companyIds }, settledSearch).toString();
   const report = useQuery<StockSummaryProfitabilityReport>({
     queryKey: erpCompanyDataKey(`${API.reports.stockSummaryProfitability.path}?${query}`, companyId),
-    enabled: Boolean(companyId && period.fromDate && period.toDate),
+    enabled: reportable,
     refetchOnWindowFocus: false,
     // Keep the page steady while a filter changes, but never show another company's figures.
     placeholderData: (previous, previousQuery) =>

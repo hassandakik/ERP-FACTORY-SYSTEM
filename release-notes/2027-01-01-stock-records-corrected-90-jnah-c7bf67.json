@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2027-01-01T21:20:26.276Z",
+  "changes": [
+    "Stock records corrected: 90 Jnah bales entered without a cost on 30 December are taken back out, sale SV-1-2026-000303 in Lubumbashi carries the cost of the stock it took, and two Kinshasa bales have a cost."
+  ]
+}

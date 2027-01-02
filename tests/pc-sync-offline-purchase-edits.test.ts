@@ -28,6 +28,7 @@ import { applyMigrations, databaseUrlFor } from "./helpers/migrateDisposableData
 import { withFixtureTransaction } from "./helpers/voucherFixtureTransaction";
 import { cleanupTestData, closeTestServer, seedTestData, type TestContext } from "./setup";
 import { defined } from "@shared/defined";
+import { businessToday } from "../server/lib/dateUtils";
 
 const PREFIX = `pcpedit_${Date.now()}`;
 const DEVICE = randomUUID();
@@ -39,7 +40,7 @@ let seq = 0;
 let supplierId: number;
 let expenseId: number;
 let payableId: number;
-const today = () => new Date().toISOString().slice(0, 10);
+const today = businessToday;
 const next = (label: string) => `${PREFIX}-${label}-${(seq += 1)}`;
 
 async function account(name: string, type: string) {
