@@ -1,3 +1,4 @@
+import { STOCK_ENTRY_PATHS } from "@/lib/api/stockEntryPaths";
 import type { UseStockEntryTabSubmissionOptions } from "./useStockEntryTabSubmission";
 import { printLabels } from "./StockEntryPrinting";
 import { printPendingBales } from "./printPendingBales";
@@ -26,7 +27,7 @@ export async function submitStockEntry({
   selectedLogoId,
 }: SubmissionInput) {
   if (pending && !pendingRequest.current) pendingRequest.current = crypto.randomUUID();
-  return modeApiRequest("POST", pending ? "/api/factory/stock-entry/pending" : "/api/factory/stock-entry", {
+  return modeApiRequest("POST", pending ? STOCK_ENTRY_PATHS.pending : STOCK_ENTRY_PATHS.entry, {
     ...(pending ? { pending: true, pendingRequestId: pendingRequest.current } : {}),
     erpLocationId: parseInt(selectedLocationId),
     items: cart.map((item) => ({

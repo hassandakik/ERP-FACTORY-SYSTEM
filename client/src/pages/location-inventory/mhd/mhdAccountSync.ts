@@ -1,3 +1,4 @@
+import { PROFORMA_SYNC_PATH } from "@/lib/api/proformaSyncPath";
 import { defined } from "@shared/defined";
 import { accountRequest, accountResponse, type AccountRequest } from "@shared/mhdAccount";
 import { apiRequest } from "@/lib/queryClient";
@@ -41,13 +42,7 @@ async function exchange(scope: string) {
   if (pending || (position && !localStorage.getItem(key + ":loaded"))) {
     request.position = { initial: !pending, point: position ? JSON.parse(position) : null };
   }
-  const response = await apiRequest(
-    "POST",
-    "/api/reports/item-market-analysis/proformas/sync",
-    accountRequest.parse(request),
-    false,
-    20000
-  );
+  const response = await apiRequest("POST", PROFORMA_SYNC_PATH, accountRequest.parse(request), false, 20000);
   const result = accountResponse.parse(await response.json());
   if (result.scope !== scope) throw new Error("MHD account changed");
   const apply = () => {
