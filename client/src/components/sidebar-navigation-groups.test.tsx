@@ -35,12 +35,14 @@ describe("daily menu", () => {
 });
 
 describe("sidebar navigation grouping", () => {
-  it("keeps the ERP menu to five daily pages and six groups", () => {
+  it("keeps the ERP menu to seven daily pages and six groups", () => {
     expect(ERP_PINNED_ITEMS.map((item) => item.url)).toEqual([
       "/financial-overview",
       "/daybook",
+      "/transaction-journal",
       "/vouchers",
       "/global-ledger",
+      "/agents",
       "/tracking",
     ]);
     expect(ERP_NAV_SECTIONS.map((section) => section.label)).toEqual([
@@ -93,7 +95,8 @@ describe("sidebar navigation grouping", () => {
   });
 
   it("files the accounting, report and tool pages under one group each", () => {
-    expect(groupFor(ERP_NAV_SECTIONS, "/agents")).toBe("Accounting");
+    expect(groupFor(ERP_NAV_SECTIONS, "/agents")).toBeUndefined();
+    expect(groupFor(ERP_NAV_SECTIONS, "/transaction-journal")).toBeUndefined();
     expect(groupFor(ERP_NAV_SECTIONS, "/accounting/toolbox")).toBe("Accounting");
     expect(groupFor(ERP_NAV_SECTIONS, "/sales-report")).toBe("Reports");
     expect(groupFor(ERP_NAV_SECTIONS, "/supplier-profit-check")).toBe("Reports");
