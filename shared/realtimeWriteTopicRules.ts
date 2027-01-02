@@ -39,7 +39,10 @@ const DOCUMENTS: RealtimeInvalidationTopic[] = ["documents"];
 const COMMUNICATIONS: RealtimeInvalidationTopic[] = ["communications"];
 
 export const REALTIME_WRITE_RULES: readonly RealtimeWriteRule[] = [
-  { match: "/api/reports/item-market-analysis/proformas/sync", silent: "Private drafts and panel position sync directly between the user's devices" },
+  {
+    match: "/api/reports/item-market-analysis/proformas/sync",
+    silent: "Private drafts and panel position sync directly between the user's devices",
+  },
   // Sign-in, credentials and per-user display preferences.
   {
     match: "/api/auth/set-company",

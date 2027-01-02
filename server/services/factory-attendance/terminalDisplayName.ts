@@ -186,7 +186,7 @@ export function displayName(serial: string, name: string) {
   if (serial !== latinTerminal || !/\p{Script=Arabic}/u.test(name)) return name;
   return name
     .normalize("NFC")
-    .replace(/[\u0640\u064b-\u065f\u0670]/g, "")
+    .replace(/\u0640|[\u064b-\u065f\u0670]/g, "")
     .replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 1632))
     .replace(/\p{Script=Arabic}+/gu, romanize)
     .replace(/ +/g, " ")
