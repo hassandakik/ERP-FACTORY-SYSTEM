@@ -1,3 +1,4 @@
+import { positionKey } from "./mhdAccountSync";
 import { DeleteConfirmDialog } from "@/components/DeleteConfirmDialog";
 import { MhdFloatingSales } from "./MhdFloatingSales";
 import { ChevronDown, X } from "lucide-react";
@@ -231,7 +232,7 @@ export function MhdDraftEditor({ scope, children }: { scope: string; children: R
   }
   return (
     <Coverage.Provider value={offers ? target : 0}>
-      <PositionKey.Provider value={"mhd-sales-position:" + scope.split(":")[2]}>
+      <PositionKey.Provider value={positionKey(scope)}>
         <Editor.Provider value={editor}>
           {renderDraftFields()}
           {review && <MhdReview editor={editor} scope={scope} />}
@@ -251,7 +252,7 @@ export function MhdDraftEditor({ scope, children }: { scope: string; children: R
               <span>{tNode("location-inventory.weightUnknownForBales", { unknown: totals.unknown })}</span>
             )}
             <span role="status" className="ms-auto">
-              {status}
+              <span>{status}</span> · <span>{editor.syncStatus}</span>
             </span>
             <Button size="sm" onClick={() => void save()}>
               {t("location-inventory.save")}
