@@ -31,9 +31,9 @@ export function saveEmployeeAttendance({
         : null;
       const before = (beforeRows?.rows as Array<{ id: number; status: string; notes: string | null }> | undefined)?.[0];
       await tx.execute(sql`
-            INSERT INTO employee_attendance (company_id, employee_id, attendance_date, status, notes)
-            VALUES (${companyId}, ${record.employeeId}, ${record.attendanceDate}, ${record.status}, ${manualAttendanceNote(companyId, record.notes)})
-            ON CONFLICT (employee_id, attendance_date) DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes
+            INSERT INTO employee_attendance (company_id, employee_id, attendance_date, status, notes, manual_edit_at)
+            VALUES (${companyId}, ${record.employeeId}, ${record.attendanceDate}, ${record.status}, ${manualAttendanceNote(companyId, record.notes)}, clock_timestamp())
+            ON CONFLICT (employee_id, attendance_date) DO UPDATE SET status = EXCLUDED.status, notes = EXCLUDED.notes, manual_edit_at = clock_timestamp()
           `);
       if (
         approvedBy &&

@@ -74,6 +74,18 @@ const updateFailedMessage = (error: unknown) => ({
   variant: "destructive" as const,
 });
 
+function useProfitSuppliers(companyId: number | undefined) {
+  return useQuery<SupplierOption[]>({
+    queryKey: ["/api/suppliers-all-spc", companyId],
+    enabled: !!companyId,
+    queryFn: async () => {
+      const response = await fetch(API.suppliers.list.path, { credentials: "include" });
+      return response.ok ? ((await response.json()) as SupplierOption[]) : [];
+    },
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
 export function useSupplierProfitCheckInputs(
   companyId: number | undefined,
   supplierId: string,
@@ -114,14 +126,7 @@ export function useSupplierProfitCheckInputs(
   const [importLoading, setImportLoading] = useState(false);
   const importFileRef = useRef<HTMLInputElement>(null);
 
-  const { data: suppliers = [] } = useQuery<SupplierOption[]>({
-    queryKey: ["/api/suppliers-all-spc"],
-    queryFn: async () => {
-      const response = await fetch(API.suppliers.list.path, { credentials: "include" });
-      return response.ok ? ((await response.json()) as SupplierOption[]) : [];
-    },
-    staleTime: 5 * 60 * 1000,
-  });
+  const { data: suppliers = [] } = useProfitSuppliers(companyId);
 
   const { data: stockGroups = [] } = useQuery<StockGroupOption[]>({
     queryKey: [API.stockGroups.list.path, companyId],

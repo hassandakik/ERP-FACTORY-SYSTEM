@@ -20,12 +20,13 @@ import {
   type SelectionMode,
   type SelectionProduct,
 } from "./NonBaleSelectionParts";
-import { useSelectionView } from "./useNonBaleSelectionView";
+import { useSelectionView, updateItemSelection } from "./useNonBaleSelectionView";
 import { FormDialog } from "@/components/form-dialog/FormDialog";
 import { useLinkedDialogForm } from "@/components/form-dialog/useFormDialogForm";
 
 type Selection = {
   selectedIds: number[];
+  doubleStickerExcludedIds?: number[];
   doubleStickerIds?: number[];
   doubleStickerColorSlugs?: DoubleStickerColor[];
   labelColors?: LabelColorOption[];
@@ -52,6 +53,32 @@ function useSavedSelection(companyId: number | null, open: boolean) {
   });
 }
 
+function savedChoices(data: Selection, isDouble: boolean) {
+  if (!isDouble) return { selected: data.selectedIds, excluded: [], colors: [] };
+  const available = new Set(data.products.map((product) => product.id));
+  const active = (id: number) => available.has(id);
+  const colors = new Set(data.labelColors?.map((color) => color.slug));
+  return {
+    selected: (data.doubleStickerIds ?? []).filter(active),
+    excluded: (data.doubleStickerExcludedIds ?? []).filter(active),
+    colors: (data.doubleStickerColorSlugs ?? []).filter((slug) => slug === null || colors.has(slug)),
+  };
+}
+
+function useItemChoices(data: Selection | undefined, dirty: boolean, isDouble: boolean) {
+  const [selected, setSelected] = useState<number[]>([]);
+  const [excluded, setExcluded] = useState<number[]>([]);
+  const [selectedColors, setSelectedColors] = useState<DoubleStickerColor[]>([]);
+  useEffect(() => {
+    if (!data || dirty) return;
+    const choices = savedChoices(data, isDouble);
+    setSelected(choices.selected);
+    setExcluded(choices.excluded);
+    setSelectedColors(choices.colors);
+  }, [data, dirty, isDouble]);
+  return { selected, setSelected, excluded, setExcluded, selectedColors, setSelectedColors };
+}
+
 function CompanySelectionManager({ companyId }: { companyId: number | null }) {
   const { t } = useModuleTranslation(factorySetupCatalog);
   const { toast } = useToast();
@@ -60,31 +87,27 @@ function CompanySelectionManager({ companyId }: { companyId: number | null }) {
   const [search, setSearch] = useState("");
   const [minKg, setMinKg] = useState("");
   const [maxKg, setMaxKg] = useState("");
-  const [selected, setSelected] = useState<number[]>([]);
-  const [selectedColors, setSelectedColors] = useState<DoubleStickerColor[]>([]);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const { data, isPending, isError, refetch } = useSavedSelection(companyId, open);
   const isDouble = mode === "doubleSticker";
-  useEffect(() => {
-    if (!data || dirty) return;
-    const ids = isDouble ? (data.doubleStickerIds ?? []) : data.selectedIds;
-    const available = new Set(data.products.map((product) => product.id));
-    setSelected(isDouble ? ids.filter((id) => available.has(id)) : ids);
-    const colors = new Set(data.labelColors?.map((color) => color.slug) ?? []);
-    setSelectedColors(
-      isDouble ? (data.doubleStickerColorSlugs ?? []).filter((slug) => slug === null || colors.has(slug)) : []
-    );
-  }, [data, dirty, isDouble]);
-  const { products, colorCounts, rules, qualifyingCount, filtered } = useSelectionView(data, {
+  const { selected, setSelected, excluded, setExcluded, selectedColors, setSelectedColors } = useItemChoices(
+    data,
+    dirty,
+    isDouble
+  );
+  const { products, colorCounts, rules, checked, filtered } = useSelectionView(data, {
     selected,
+    excluded,
     selectedColors,
     search,
     minKg,
     maxKg,
   });
   const change = (ids: number[]) => {
-    setSelected([...new Set(ids)]);
+    const next = updateItemSelection(products, rules, ids);
+    setSelected(next.selected);
+    setExcluded(next.excluded);
     setDirty(true);
   };
 
@@ -108,7 +131,9 @@ function CompanySelectionManager({ companyId }: { companyId: number | null }) {
       await factoryApiRequest(
         "PUT",
         URL,
-        isDouble ? { doubleStickerIds: selected, doubleStickerColorSlugs: selectedColors } : { selectedIds: selected }
+        isDouble
+          ? { doubleStickerIds: selected, doubleStickerExcludedIds: excluded, doubleStickerColorSlugs: selectedColors }
+          : { selectedIds: selected }
       );
       await refetch();
       setDirty(false);
@@ -153,7 +178,7 @@ function CompanySelectionManager({ companyId }: { companyId: number | null }) {
             selected={selectedColors}
             counts={colorCounts}
             canEdit={canEdit}
-            qualifyingCount={qualifyingCount}
+            qualifyingCount={checked.length}
             onChange={(colors) => {
               setSelectedColors(colors);
               setDirty(true);
@@ -173,7 +198,7 @@ function CompanySelectionManager({ companyId }: { companyId: number | null }) {
         <SelectionBulkActions
           isDouble={isDouble}
           canEdit={canEdit}
-          selected={selected}
+          selected={checked}
           products={products}
           filtered={filtered}
           onChange={change}
@@ -188,7 +213,7 @@ function CompanySelectionManager({ companyId }: { companyId: number | null }) {
           <SelectionItemsList
             isDouble={isDouble}
             canEdit={canEdit}
-            selected={selected}
+            selected={checked}
             filtered={filtered}
             rules={rules}
             labelColors={data?.labelColors}

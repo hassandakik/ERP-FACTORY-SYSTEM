@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2027-01-02T11:03:43.753Z",
+  "changes": [
+    "Filter pending bales by production date and item name in detailed and condensed views."
+  ]
+}

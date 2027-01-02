@@ -139,6 +139,17 @@ describe("Double sticker item selection", () => {
     expect((await agent.get(URL)).body.doubleStickerIds).toEqual([productId]);
   });
 
+  it("saves company-scoped exceptions separately from priority settings", async () => {
+    const rules = { doubleStickerIds: [], doubleStickerColorSlugs: [null], doubleStickerExcludedIds: [productId] };
+    expect((await agent.put(URL).send(rules)).status).toBe(200);
+    expect((await agent.get(URL)).body).toMatchObject(rules);
+    expect((await agent.put(URL).send({ ...rules, doubleStickerExcludedIds: [otherProductId] })).status).toBe(400);
+    expect((await agent.put("/api/factory/settings").send({ doubleStickerExcludedIds: [] })).status).toBe(403);
+    expect(
+      (await agent.put(URL).send({ ...rules, doubleStickerExcludedIds: [], doubleStickerColorSlugs: [] })).status
+    ).toBe(200);
+  });
+
   it("persists color rules and keeps mixed-count stock, references and accounting independent of stickers", async () => {
     expect((await agent.get(URL)).body.labelColors).toEqual(
       expect.arrayContaining([expect.objectContaining({ slug: "no-bale", label: "No Bale" })])

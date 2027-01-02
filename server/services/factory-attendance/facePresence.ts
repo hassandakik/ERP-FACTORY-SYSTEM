@@ -17,9 +17,11 @@ export async function recordFacePresence(
   if (device.companyId !== BEIRUT_FACTORY_ID || device.timezone !== PRESSING_TIME_ZONE) return;
   const today = factoryLocalDate(now);
   if (today < FIRST_AUTOMATIC_DAY) return;
+  // A manual absence wins over old, replayed or delayed evidence. Only a
+  // same-day face scan both made and received after the edit can replace it.
   await tx.execute(sql`
     WITH eligible AS MATERIALIZED (
-      SELECT s.id, s.company_id, m.worker_id, m.employee_id, s.device_local_at::date AS day
+      SELECT s.id, s.company_id, s.occurred_at, s.received_at, m.worker_id, m.employee_id, s.device_local_at::date AS day
       FROM factory_attendance_scan_events s
       JOIN factory_attendance_device_people m ON m.company_id=s.company_id AND m.device_id=s.device_id
         AND m.device_user_id=s.device_user_id AND m.active
@@ -44,14 +46,28 @@ export async function recordFacePresence(
       INSERT INTO factory_attendance (company_id,worker_id,attendance_date,status)
       SELECT DISTINCT company_id,worker_id,day,'Present' FROM eligible WHERE worker_id IS NOT NULL
       ORDER BY worker_id,day
-      ON CONFLICT (worker_id,attendance_date) DO UPDATE SET status='Present', notes=NULL, updated_at=now()
-      WHERE factory_attendance.company_id=excluded.company_id AND factory_attendance.status='Absent' AND factory_attendance.notes=${NO_SCAN_NOTE}
+      ON CONFLICT (worker_id,attendance_date) DO UPDATE SET status='Present', notes=NULLIF(factory_attendance.notes, ${NO_SCAN_NOTE}), updated_at=now()
+      WHERE factory_attendance.company_id=excluded.company_id AND factory_attendance.status='Absent'
+        AND (factory_attendance.notes=${NO_SCAN_NOTE} OR EXISTS (
+          SELECT 1 FROM eligible scan
+          WHERE scan.company_id=factory_attendance.company_id AND scan.worker_id=factory_attendance.worker_id
+            AND scan.day=factory_attendance.attendance_date
+            AND scan.occurred_at > (factory_attendance.updated_at AT TIME ZONE 'UTC')
+            AND scan.received_at > (factory_attendance.updated_at AT TIME ZONE 'UTC')
+        ))
     ), staff AS (
       INSERT INTO employee_attendance (company_id,employee_id,attendance_date,status)
       SELECT DISTINCT company_id,employee_id,day,'Present' FROM eligible WHERE employee_id IS NOT NULL
       ORDER BY employee_id,day
-      ON CONFLICT (employee_id,attendance_date) DO UPDATE SET status='Present', notes=NULL
-      WHERE employee_attendance.company_id=excluded.company_id AND employee_attendance.status='Absent' AND employee_attendance.notes=${NO_SCAN_NOTE}
+      ON CONFLICT (employee_id,attendance_date) DO UPDATE SET status='Present', notes=NULLIF(employee_attendance.notes, ${NO_SCAN_NOTE})
+      WHERE employee_attendance.company_id=excluded.company_id AND employee_attendance.status='Absent'
+        AND (employee_attendance.notes=${NO_SCAN_NOTE} OR EXISTS (
+          SELECT 1 FROM eligible scan
+          WHERE scan.company_id=employee_attendance.company_id AND scan.employee_id=employee_attendance.employee_id
+            AND scan.day=employee_attendance.attendance_date
+            AND scan.occurred_at > coalesce(employee_attendance.manual_edit_at, employee_attendance.created_at AT TIME ZONE 'UTC')
+            AND scan.received_at > coalesce(employee_attendance.manual_edit_at, employee_attendance.created_at AT TIME ZONE 'UTC')
+        ))
     )
     UPDATE factory_attendance_scan_events s SET processed_at=now()
     FROM eligible a WHERE s.company_id=a.company_id AND s.id=a.id AND s.processed_at IS NULL

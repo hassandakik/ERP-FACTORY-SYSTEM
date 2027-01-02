@@ -7,6 +7,7 @@ import {
 import type { SelectionProduct } from "./NonBaleSelectionParts";
 
 type SelectionFilters = {
+  excluded: number[];
   selected: number[];
   selectedColors: DoubleStickerColor[];
   search: string;
@@ -17,7 +18,7 @@ type SelectionFilters = {
 /** What the item picker shows for the current choices and filters. */
 export function useSelectionView(
   data: { products: SelectionProduct[] } | undefined,
-  { selected, selectedColors, search, minKg, maxKg }: SelectionFilters
+  { selected, excluded, selectedColors, search, minKg, maxKg }: SelectionFilters
 ) {
   const products = useMemo(() => data?.products ?? [], [data]);
   const colorCounts = useMemo(() => {
@@ -28,9 +29,12 @@ export function useSelectionView(
     }
     return counts;
   }, [products]);
-  const rules = useMemo(() => doubleStickerSelection(selected, selectedColors), [selected, selectedColors]);
-  const qualifyingCount = useMemo(
-    () => products.filter((item) => stickerCopiesForProduct(rules, item) === 2).length,
+  const rules = useMemo(
+    () => doubleStickerSelection(selected, selectedColors, excluded),
+    [selected, selectedColors, excluded]
+  );
+  const checked = useMemo(
+    () => products.filter((item) => stickerCopiesForProduct(rules, item) === 2).map((item) => item.id),
     [products, rules]
   );
   const filtered = useMemo(
@@ -46,5 +50,27 @@ export function useSelectionView(
       }),
     [products, search, minKg, maxKg]
   );
-  return { products, colorCounts, rules, qualifyingCount, filtered };
+  return { products, colorCounts, rules, checked: selectedColors.length ? checked : selected, filtered };
+}
+
+/** Keep color rules dynamic instead of copying all matches into manual selections. */
+export function updateItemSelection(
+  products: SelectionProduct[],
+  rules: ReturnType<typeof doubleStickerSelection>,
+  checkedIds: number[]
+) {
+  const checked = new Set(checkedIds);
+  if (!rules.colorSlugs.size && !rules.excludedIds.size) return { selected: [...checked], excluded: [] };
+  const selected: number[] = [];
+  const excluded = new Set(rules.excludedIds);
+  for (const item of products) {
+    const matches = rules.colorSlugs.has(item.labelDesignColor || null);
+    if (checked.has(item.id)) {
+      excluded.delete(item.id);
+      if (!matches || rules.productIds.has(item.id)) selected.push(item.id);
+    } else if (matches) {
+      excluded.add(item.id);
+    }
+  }
+  return { selected, excluded: [...excluded] };
 }

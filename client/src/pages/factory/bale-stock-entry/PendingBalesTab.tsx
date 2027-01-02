@@ -19,6 +19,8 @@ import { balePrefix } from "@shared/baleArticleCodes";
 import type { FactoryPendingBale, FactoryBaleProduct } from "@shared/schema";
 import { printLabels } from "./StockEntryPrinting";
 import { printPendingBales } from "./printPendingBales";
+import { filterPendingBales, pendingDateRange } from "./pendingBaleFilters";
+import { PendingBaleFilterControls, usePendingBaleFilters } from "./PendingBaleFilterControls";
 
 type Pending = FactoryPendingBale & { referenceNumber: string };
 type PrintBatch = {
@@ -39,6 +41,7 @@ function usePendingBalesPanel() {
   const request = getApiRequest(useAppMode());
   const [selected, setSelected] = useState<number[]>([]);
   const [search, setSearch] = useState("");
+  const filterControls = usePendingBaleFilters(() => setSelected([]));
   const [condensed, setCondensed] = useState(false);
   const windows = useRef<{ a4: Window | null; sticker: Window | null } | null>(null);
   const query = useQuery<Pending[]>({
@@ -46,7 +49,7 @@ function usePendingBalesPanel() {
     enabled: Boolean(selectedCompany?.id),
     queryFn: async () => (await request("GET", path)).json(),
   });
-  const rows = query.data ?? [];
+  const rows = filterPendingBales(query.data ?? [], filterControls.filters);
   const visible = rows.filter((row) =>
     (row.referenceNumber + " " + row.details.productName + " " + row.details.articleCode)
       .toLowerCase()
@@ -63,6 +66,7 @@ function usePendingBalesPanel() {
   const mutation = usePendingFinalization(windows, () => setSelected([]));
   return {
     t,
+    filterControls,
     rows,
     visible,
     groups,
@@ -84,6 +88,7 @@ function PendingBalesPanel() {
   const columns = pendingColumns(model);
   return (
     <div className="space-y-4 rounded-lg border p-4">
+      <PendingBaleFilterControls {...model.filterControls} />
       <PendingBalesControls model={model} />
       {query.isError && (
         <Button variant="outline" onClick={() => void query.refetch()}>
@@ -132,6 +137,7 @@ function pendingColumns({ t, selected, visible, toggle, condensed }: Model) {
       cell: (group) => (condensed ? group[0].details.articleCode : group[0].referenceNumber),
     },
     { id: "product", header: t("factory-production.product"), cell: (group) => group[0].details.productName },
+    { id: "date", header: t("factory-production.productionDate"), cell: pendingDateRange },
     { id: "qty", header: t("factory-production.qty"), cell: (group) => group.length },
     {
       id: "kg",

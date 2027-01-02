@@ -18,6 +18,25 @@ function changedSince(before: FactorySettingsData, edited: FactorySettingsData):
   return Object.fromEntries(Object.entries(edited).filter(([key, value]) => original.get(key) !== value));
 }
 
+function bulkFactorySettings(data?: FactorySettingsData) {
+  if (!data) return defaultSettings;
+  const {
+    automaticPriorityPrintingEnabled: _automaticMode,
+    monthlyProductionRowOrder: _rowOrder,
+    doubleStickerExcludedIds: _doubleStickerExcludedIds,
+    doubleStickerProductIds: _doubleStickerProductIds,
+    doubleStickerColorSlugs: _doubleStickerColorSlugs,
+    ...bulkSettings
+  } = data as FactorySettingsData & {
+    automaticPriorityPrintingEnabled?: boolean;
+    monthlyProductionRowOrder?: unknown;
+    doubleStickerExcludedIds?: unknown;
+    doubleStickerProductIds?: unknown;
+    doubleStickerColorSlugs?: unknown;
+  };
+  return { ...defaultSettings, ...bulkSettings };
+}
+
 export function useFactorySettingsPersistence({
   selectedCompany,
   setCodePrefix,
@@ -55,20 +74,7 @@ export function useFactorySettingsPersistence({
   // never leak into the generic bulk settings Save payload.
   // The bulk settings as last saved, so the page can show unsaved changes and discard them.
   const savedSettings = useMemo<FactorySettingsData>(() => {
-    if (!data) return defaultSettings;
-    const {
-      automaticPriorityPrintingEnabled: _automaticMode,
-      monthlyProductionRowOrder: _rowOrder,
-      doubleStickerProductIds: _doubleStickerProductIds,
-      doubleStickerColorSlugs: _doubleStickerColorSlugs,
-      ...bulkSettings
-    } = data as FactorySettingsData & {
-      automaticPriorityPrintingEnabled?: boolean;
-      monthlyProductionRowOrder?: unknown;
-      doubleStickerProductIds?: unknown;
-      doubleStickerColorSlugs?: unknown;
-    };
-    return { ...defaultSettings, ...bulkSettings };
+    return bulkFactorySettings(data);
   }, [data]);
 
   useEffect(() => {
