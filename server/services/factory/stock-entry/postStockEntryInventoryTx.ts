@@ -88,15 +88,7 @@ export async function postStockEntryInventoryTx(
     };
   });
 
-  if (mixBatch) {
-    const mixRemaining = toMoney(mixBatch.totalWeightKg).minus(toMoney(mixBatch.usedKg));
-    verifyWeight(totalWeight, mixRemaining);
-
-    await tx
-      .update(factoryMixBatches)
-      .set({ usedKg: sql`${factoryMixBatches.usedKg} + ${totalWeight.toString()}`, updatedAt: now })
-      .where(eq(factoryMixBatches.id, mixBatch.id));
-  }
+  if (mixBatch) await consumeMixBatchTx(tx, mixBatch, totalWeight, now);
 
   const inventoryAdjMap = await buildStockAdjustmentsTx(tx, companyId, bales, { productMap, categoryMap });
 
@@ -257,4 +249,20 @@ async function writeStockEntryDaybookTx(tx: DbTransaction, companyId: number, to
     amountUsd: totalBaleValue,
     metaJson: baleMetaJson,
   });
+}
+
+/** Takes the entry's weight out of its mix batch; refuses more than the batch has left. */
+async function consumeMixBatchTx(
+  tx: DbTransaction,
+  mixBatch: NonNullable<InsertedEntry["mixBatch"]>,
+  totalWeight: InsertedEntry["totalWeight"],
+  now: Date
+) {
+  const mixRemaining = toMoney(mixBatch.totalWeightKg).minus(toMoney(mixBatch.usedKg));
+  verifyWeight(totalWeight, mixRemaining);
+
+  await tx
+    .update(factoryMixBatches)
+    .set({ usedKg: sql`${factoryMixBatches.usedKg} + ${totalWeight.toString()}`, updatedAt: now })
+    .where(eq(factoryMixBatches.id, mixBatch.id));
 }
