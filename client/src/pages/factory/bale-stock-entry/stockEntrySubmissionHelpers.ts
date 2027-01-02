@@ -2,6 +2,8 @@ import type { UseStockEntryTabSubmissionOptions } from "./useStockEntryTabSubmis
 import { printLabels } from "./StockEntryPrinting";
 import { printPendingBales } from "./printPendingBales";
 
+export type StockEntryPrintWindows = { a4: Window | null; sticker: Window | null; pendingSticker?: Window | null };
+
 type SubmissionInput = Pick<
   UseStockEntryTabSubmissionOptions,
   | "modeApiRequest"
@@ -32,7 +34,7 @@ export async function submitStockEntry({
       qty: item.qty,
       weightPerBaleKg: item.weightPerBaleKg,
       finalizedBy: item.finalizedBy,
-      ...(pending ? { overrideLogoId: item.overrideLogoId } : {}),
+      ...(pending ? { pending: item.pending === true, overrideLogoId: item.overrideLogoId } : {}),
       productionPositionId: productionPositionByProduct[item.productId] ?? null,
     })),
     entryDate,
@@ -47,12 +49,13 @@ type PrintResult = Pick<
 > & {
   data: {
     pending?: boolean;
+    pendingBales?: Parameters<typeof printPendingBales>[0];
     bales: Parameters<typeof printLabels>[0] & Parameters<typeof printPendingBales>[0];
     autoPriorityAllocations?: Parameters<typeof printLabels>[7];
     automaticPriorityModeEnabled?: boolean;
   };
   defaultLogo?: "H&M";
-  preOpenedWindowsRef: Parameters<typeof printLabels>[6];
+  preOpenedWindowsRef: React.RefObject<StockEntryPrintWindows | null>;
   pendingRequest: React.RefObject<string | null>;
 };
 export function printEntryResult({
@@ -70,7 +73,11 @@ export function printEntryResult({
     printPendingBales(data.bales, preOpenedWindowsRef.current);
     preOpenedWindowsRef.current = null;
     pendingRequest.current = null;
-  } else
+  } else {
+    if (data.pendingBales?.length) {
+      printPendingBales(data.pendingBales, { a4: null, sticker: preOpenedWindowsRef.current?.pendingSticker ?? null });
+      pendingRequest.current = null;
+    }
     void printLabels(
       data.bales,
       cart,
@@ -83,4 +90,5 @@ export function printEntryResult({
       data.automaticPriorityModeEnabled === true,
       defaultLogo
     );
+  }
 }

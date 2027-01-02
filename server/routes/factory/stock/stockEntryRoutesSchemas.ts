@@ -42,7 +42,7 @@ export const pendingStockEntryInput = {
     pendingIds: z.array(z.number().int().positive()).min(1).max(500).optional(),
     pendingRequestId: z.string().uuid().optional(),
     items: z
-      .array(stockEntryItem.extend({ overrideLogoId: optionalNumberLike }))
+      .array(stockEntryItem.extend({ overrideLogoId: optionalNumberLike, pending: z.boolean().optional() }))
       .nullable()
       .optional(),
   }),

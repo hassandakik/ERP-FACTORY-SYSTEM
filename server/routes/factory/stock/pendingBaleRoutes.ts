@@ -14,7 +14,8 @@ import { sendFactoryCostBasisRefusal } from "../../../services/factory/bale-cost
 import { sendHttpError, getErrorMessage } from "../../../lib/httpHandlers";
 import { parseStockEntryRequest } from "./parseStockEntryRequest";
 import { finalizeStockEntryTx } from "./finalizeStockEntryTx";
-import { pendingRow, savePendingBales } from "./pendingBaleStore";
+import { pendingRow } from "./pendingBaleStore";
+import { savePendingStockEntry } from "./savePendingStockEntry";
 import { lockCompany } from "../../../lib/companyLocks";
 
 export function registerPendingBaleRoutes(app: Express) {
@@ -65,10 +66,7 @@ async function handlePendingStockEntry(req: Request, res: Response) {
   const entry = await parseStockEntryRequest(req, res);
   if (entry.done) return entry.value;
   if (!req.body.pendingRequestId) return res.status(400).json({ message: "Pending entry request ID is required" });
-  const bales = await db.transaction((tx) =>
-    savePendingBales(tx, entry, req.body.pendingRequestId, Number(req.body.logoId) || null, date)
-  );
-  return res.json({ pending: true, bales });
+  return res.json(await savePendingStockEntry(req, entry, date));
 }
 
 async function finalizePendingBales(req: Request, companyId: number, date: string, ids: number[]) {

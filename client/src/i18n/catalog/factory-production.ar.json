@@ -1637,6 +1637,7 @@
   "factory-production.exportSnapshotNote": "هذه الورقة جزء من لقطة الإنتاج المصدّرة. انقر على الكميات المسطّرة لفتح ورقة العمل التالية.",
   "factory-production.pendingBales": "بالات قيد الانتظار",
   "factory-production.savePending": "حفظ معلق وطباعة FIN",
+  "factory-production.mixedEntrySummary": "سيتم طباعة FIN فقط لعدد {pendingQty} بالة قيد الانتظار. ستتبع {readyQty} بالة جاهزة مسار المخزون والأولوية المعتاد.",
   "factory-production.pendingSaved": "تم حفظ البالات المعلقة",
   "factory-production.pendingBarcode": "باركود FIN",
   "factory-production.pendingWorker": "العامل",
