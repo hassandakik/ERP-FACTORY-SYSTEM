@@ -3,6 +3,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 
 import { FactoryWorkerFormFields } from "./FactoryWorkerFormFields";
+import { PersonAttendanceDeviceSection } from "../people/PersonAttendanceDeviceSection";
 import { PersonFormDialog } from "../people/PersonFormDialog";
 import { FactoryWorkerEndContractDialog, type FactoryWorkersModelProps } from "./FactoryWorkerEndContractDialog";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
@@ -14,10 +15,6 @@ import { useLinkedDialogForm } from "@/components/form-dialog/useFormDialogForm"
 export function FactoryWorkersDialogs({ model }: FactoryWorkersModelProps) {
   const { t } = useModuleTranslation(factoryStaffCatalog);
   const {
-    createOpen,
-    setCreateOpen,
-    editingWorker,
-    setEditingWorker,
     endContractWorker,
     setEndContractWorker,
     endStep,
@@ -44,10 +41,6 @@ export function FactoryWorkersDialogs({ model }: FactoryWorkersModelProps) {
     updateCatMutation,
     toggleCatWorker,
     handleSaveCategory,
-    createMutation,
-    updateMutation,
-    resetForm,
-    handleSubmit,
     handleCalculate,
     handleEndContract,
     balance,
@@ -123,23 +116,7 @@ export function FactoryWorkersDialogs({ model }: FactoryWorkersModelProps) {
         </div>
       </FormDialog>
 
-      <PersonFormDialog
-        open={createOpen || editingWorker !== null}
-        onOpenChange={(open) => {
-          if (!open) {
-            setCreateOpen(false);
-            setEditingWorker(null);
-            resetForm();
-          }
-        }}
-        title={editingWorker ? t("factory-staff.editWorker") : t("factory-staff.addWorker")}
-        description={editingWorker ? t("factory-staff.updateWorkerDetails") : t("factory-staff.fillInTheWorker")}
-        onSave={handleSubmit}
-        saving={createMutation.isPending || updateMutation.isPending}
-        testIds={{ dialog: "dialog-worker-form", cancel: "button-cancel-worker", save: "button-submit-worker" }}
-      >
-        <FactoryWorkerFormFields model={model} />
-      </PersonFormDialog>
+      <WorkerEditDialog model={model} />
 
       <FactoryWorkerEndContractDialog
         endContractWorker={endContractWorker}
@@ -162,5 +139,46 @@ export function FactoryWorkersDialogs({ model }: FactoryWorkersModelProps) {
         endSubmitting={endSubmitting}
       />
     </>
+  );
+}
+
+function WorkerEditDialog({ model }: FactoryWorkersModelProps) {
+  const { t } = useModuleTranslation(factoryStaffCatalog);
+  const {
+    createOpen,
+    setCreateOpen,
+    editingWorker,
+    setEditingWorker,
+    resetForm,
+    handleSubmit,
+    createMutation,
+    updateMutation,
+  } = model;
+  return (
+    <PersonFormDialog
+      open={createOpen || editingWorker !== null}
+      onOpenChange={(open) => {
+        if (!open) {
+          setCreateOpen(false);
+          setEditingWorker(null);
+          resetForm();
+        }
+      }}
+      title={editingWorker ? t("factory-staff.editWorker") : t("factory-staff.addWorker")}
+      description={editingWorker ? t("factory-staff.updateWorkerDetails") : t("factory-staff.fillInTheWorker")}
+      onSave={handleSubmit}
+      saving={createMutation.isPending || updateMutation.isPending}
+      testIds={{ dialog: "dialog-worker-form", cancel: "button-cancel-worker", save: "button-submit-worker" }}
+    >
+      <FactoryWorkerFormFields model={model} />
+      {editingWorker && model.canChangeExistingRecords && (
+        <PersonAttendanceDeviceSection
+          kind="worker"
+          personId={editingWorker.id}
+          name={editingWorker.fullName}
+          code={editingWorker.employeeCode}
+        />
+      )}
+    </PersonFormDialog>
   );
 }

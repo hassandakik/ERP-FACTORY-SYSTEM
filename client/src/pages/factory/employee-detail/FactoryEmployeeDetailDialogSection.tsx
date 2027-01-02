@@ -13,6 +13,7 @@ import { PersonInfoCard, PersonInfoRow } from "@/pages/factory/people/PersonDeta
 import { PersonAttendancePanel } from "@/pages/factory/people/PersonAttendancePanel";
 import { EmployeeAdvancesCard } from "@/pages/factory/people/EmployeeAdvancesCard";
 import { PersonFormDialog } from "@/pages/factory/people/PersonFormDialog";
+import { PersonAttendanceDeviceSection } from "@/pages/factory/people/PersonAttendanceDeviceSection";
 import { EmployeeFormFields } from "@/pages/factory/people/EmployeeFormFields";
 import type { Employee, EmployeeDetailTab, StatementRow } from "./FactoryEmployeeDetailTypes";
 import { useDisplayUsdFormatter } from "@/hooks/use-display-usd-formatter";
@@ -191,6 +192,8 @@ export function FactoryEmployeeDetailSection({
 }
 
 export function FactoryEmployeeDetailDialogSection({
+  employee,
+  recordChanges,
   editForm,
   editOpen,
   setEditForm,
@@ -199,7 +202,14 @@ export function FactoryEmployeeDetailDialogSection({
   wrapAdminAction,
 }: Pick<
   ReturnType<typeof useFactoryEmployeeDetailState>,
-  "editForm" | "editOpen" | "setEditForm" | "setEditOpen" | "updateMutation" | "wrapAdminAction"
+  | "editForm"
+  | "editOpen"
+  | "setEditForm"
+  | "setEditOpen"
+  | "updateMutation"
+  | "wrapAdminAction"
+  | "employee"
+  | "recordChanges"
 >) {
   const { t } = useModuleTranslation(factoryStaffCatalog);
   return (
@@ -217,6 +227,14 @@ export function FactoryEmployeeDetailDialogSection({
         onChange={(key, value) => setEditForm((form) => ({ ...form, [key]: value }))}
         testIdPrefix="input-edit"
       />
+      {editOpen && employee && recordChanges.allowed && (
+        <PersonAttendanceDeviceSection
+          kind="employee"
+          personId={employee.id}
+          name={`${employee.firstName} ${employee.lastName}`}
+          code={employee.code}
+        />
+      )}
     </PersonFormDialog>
   );
 }

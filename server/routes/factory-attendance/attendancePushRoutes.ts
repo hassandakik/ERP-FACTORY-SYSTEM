@@ -1,6 +1,8 @@
 import express, { type Express, type Request, type Response, type NextFunction } from "express";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
+import { directoryBatch } from "@shared/factoryAttendanceDirectory";
+import type { DirectoryOperation } from "../../services/factory-attendance/deviceDirectory";
 import { pcLocalMode } from "../../offline/pcLocal/pcLocalMode";
 import { validateRequest } from "../../lib/validateRequest";
 import { logger } from "../../lib/logger";
@@ -39,27 +41,12 @@ async function handlePush(req: Request, res: Response) {
   const credential = attendanceBearer(req.headers.authorization);
   // Never accept an ERP session or serial alone as a device credential.
   if (!req.secure || !validDeviceSerial(serial) || !credential) return sendText(res, 401, "Unauthorized");
-  if (req.method === "POST" && req.query.table !== "ATTLOG") {
-    return sendText(res, 415, "Only ATTLOG supported");
-  }
-  let punches;
-  if (req.method === "POST") {
-    try {
-      if (typeof req.body !== "string") return sendText(res, 400, "Invalid ATTLOG");
-      punches = parseAttendanceLog(req.body);
-    } catch {
-      return sendText(res, 400, "Invalid ATTLOG");
-    }
-  }
+  const input = decodePush(req);
+  if ("status" in input) return sendText(res, input.status, input.message);
+  const { punches, directory } = input;
   try {
-    if (!(await acceptCloudAttendanceDeviceRequest(serial, credential, punches))) {
-      return sendText(res, 401, "Unauthorized");
-    }
-    if (punches !== undefined) return sendText(res, 200, `OK: ${punches.length}`);
-    if (req.query.options === "all" && /\/cdata(?:\.aspx)?$/.test(req.path)) {
-      return sendText(res, 200, attendanceOptions(serial));
-    }
-    return sendText(res, 200, "OK");
+    const accepted = await acceptCloudAttendanceDeviceRequest(serial, credential, punches, directory);
+    return replyToPush(req, res, serial, accepted, input);
   } catch {
     // Do not log body, headers, PINs, serial or database error details.
     logger.warn("Factory attendance push temporarily unavailable");
@@ -78,4 +65,43 @@ export function registerAttendancePushRoutes(app: Express) {
   );
   app.get(["/iclock/getrequest", "/iclock/getrequest.aspx"], limitAttendancePush, handlePush);
   app.get(["/iclock/ping", "/iclock/ping.aspx"], limitAttendancePush, handlePush);
+}
+
+function decodePush(
+  req: Request
+):
+  | { punches?: ReturnType<typeof parseAttendanceLog>; directory?: DirectoryOperation }
+  | { status: number; message: string } {
+  if (req.method !== "POST") {
+    const poll = req.query.directory === "1" && /\/getrequest(?:\.aspx)?$/.test(req.path);
+    return poll ? { directory: { kind: "poll" } } : {};
+  }
+  if (req.query.table !== "ATTLOG" && req.query.table !== "USERDIRECTORY")
+    return { status: 415, message: "Only attendance and sanitized directory supported" };
+  try {
+    if (typeof req.body !== "string") return { status: 400, message: "Invalid records" };
+    return req.query.table === "USERDIRECTORY"
+      ? { directory: { kind: "upsert", users: directoryBatch.parse(JSON.parse(req.body)) } }
+      : { punches: parseAttendanceLog(req.body) };
+  } catch {
+    return { status: 400, message: "Invalid records" };
+  }
+}
+function replyToPush(
+  req: Request,
+  res: Response,
+  serial: string,
+  accepted: boolean | string,
+  { punches, directory }: { punches?: ReturnType<typeof parseAttendanceLog>; directory?: DirectoryOperation }
+) {
+  if (!accepted) {
+    return sendText(res, 401, "Unauthorized");
+  }
+  if (punches !== undefined) return sendText(res, 200, `OK: ${punches.length}`);
+  if (directory?.kind === "upsert") return sendText(res, 200, `OK: ${directory.users.length}`);
+  if (typeof accepted === "string") return sendText(res, 200, accepted);
+  if (req.query.options === "all" && /\/cdata(?:\.aspx)?$/.test(req.path)) {
+    return sendText(res, 200, attendanceOptions(serial));
+  }
+  return sendText(res, 200, "OK");
 }

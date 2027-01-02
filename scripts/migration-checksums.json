@@ -550,7 +550,11 @@
       "checksum": "1daefd7f20c1967a52f97306a8bae33b6c150fafc59e7089ac66d29e9dbec21e"
     },
     {
-      "id": "0138_sp_offload_suspended_sales",
+      "id": "0138_factory_attendance_user_directory",
+      "checksum": "73520d5f2e2b35aa15cb49636ffefd6b58120c9cacef2c9d478640a781786f49"
+    },
+    {
+      "id": "0139_sp_offload_suspended_sales",
       "checksum": "f390aacd86d963bff5802499dde4fb318ea10f929f1e84b223940c9f314efc39"
     }
   ]
