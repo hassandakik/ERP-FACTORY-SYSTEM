@@ -1,3 +1,4 @@
+import { acceptInfo, nextProbe, recordVerifiedPin } from "./terminalInventory";
 import { and, eq } from "drizzle-orm";
 import {
   factoryAttendanceDevices as devices,
@@ -46,18 +47,43 @@ async function context(tx: DbTransaction, d: Device) {
 }
 type Context = Awaited<ReturnType<typeof context>>;
 
+export function allocationPins(occupied: ReadonlySet<string>, jobs: ProvisionJob[]) {
+  return new Set([...occupied, ...jobs.map((j) => canonical(j.pin))]);
+}
+
+function safeUnsent(j: ProvisionJob) {
+  return (
+    j.state === "review" &&
+    j.attempts === 0 &&
+    !j.commandId &&
+    !j.sentAt &&
+    /^1[0-9]{4}$/.test(j.pin) &&
+    validPersonnelName(j.name, 48)
+  );
+}
+
+// Recheck only unsent reservations from the original automatic hire sweep.
+// prepare still checks current payroll, directory, mapping and scan history.
+export function recoverUnsent(s: Provisioning) {
+  if (!s.auto || s.reservationsChecked) return;
+  s.reservationsChecked = true;
+  for (const j of s.jobs ?? []) {
+    if (safeUnsent(j)) j.state = "queued";
+  }
+}
+
 function reserve(d: Device, c: Context, selection: string[] | "all") {
   const state = d.provisioning;
   const jobs = (state.jobs ??= []);
   const keys = new Set([...jobs.map((j) => j.key), ...c.mapped.map(keyForLink)]);
   const names = new Set(d.userDirectory.map((u) => normalize(u.name)));
-  for (const job of jobs) c.used.add(job.pin);
+  const allocated = allocationPins(c.used, jobs);
   let pin = 10001;
   const before = jobs.length;
   for (const p of c.people) {
     const key = keyOf(p);
     if (keys.has(key) || (selection !== "all" && !selection.includes(key))) continue;
-    while (c.used.has(String(pin))) pin++;
+    while (allocated.has(String(pin))) pin++;
     const review = names.has(normalize(p.name)) || !validPersonnelName(p.name, 48);
     jobs.push({ key, pin: String(pin++), name: p.name, state: review ? "review" : "queued", attempts: 0 });
   }
@@ -123,9 +149,7 @@ async function readback(
 ) {
   const s = d.provisioning;
   if (!d.directoryRequestedAt || now - d.directoryRequestedAt.getTime() > 60000) return;
-  const pins = op.users.map((u) => u.deviceUserId).sort();
-  s.snapshot = pins;
-  s.snapshotAt = now;
+
   const inFlight = s.jobs?.filter((j) => j.state === "sent" || j.state === "acknowledged") ?? [];
   if (!inFlight.length) return;
   const c = await context(tx, d);
@@ -154,6 +178,8 @@ function prepare(job: ProvisionJob, c: Context, d: Device, now: number) {
   }
   const s = d.provisioning;
   s.sequence = (s.sequence ?? 10000000) + 1;
+  s.readAt = undefined;
+  s.readId = undefined;
   job.commandId = s.sequence;
   job.sentAt = now;
   job.attempts++;
@@ -173,6 +199,7 @@ async function dispatch(tx: DbTransaction, d: Device, now: number) {
     s.baseline = [...baseline, ...fresh];
     s.checkedAt = now;
   }
+  recoverUnsent(s);
   const pending = s.jobs?.find((j) => j.state === "queued");
   if (!pending) return null;
   return prepare(pending, c, d, now);
@@ -180,14 +207,12 @@ async function dispatch(tx: DbTransaction, d: Device, now: number) {
 
 export async function processPersonnel(tx: DbTransaction, d: Device, op: DirectoryOperation, now: number) {
   const s = d.provisioning;
+  if (op.kind === "info") acceptInfo(d, op, now);
   if (op.kind === "receipt") receipt(s, op.id, op.result);
   if (op.kind === "upsert") await readback(tx, d, op, now);
   if (op.kind !== "poll" || !op.personnel) return null;
-  if (op.count !== undefined) {
-    s.count = op.count;
-    s.countAt = now;
-  }
-  if (s.jobs?.some((j) => j.state === "sent" || j.state === "acknowledged")) return null;
+  const probe = nextProbe(d, now);
+  if (probe !== undefined) return probe;
   return dispatch(tx, d, now);
 }
 
@@ -209,7 +234,9 @@ async function reconcile({
   s: Provisioning;
 }) {
   const row = op.users.find((u) => u.deviceUserId === job.pin);
-  if (row && row.name === job.name) await confirm(tx, d, c, job);
-  else if (row) job.state = "review";
+  if (row && row.name === job.name) {
+    await confirm(tx, d, c, job);
+    recordVerifiedPin(s, job, now);
+  } else if (row) job.state = "review";
   else if (now - (job.sentAt ?? now) > 90000 && complete(s, now)) job.state = job.attempts < 3 ? "queued" : "review";
 }

@@ -136,6 +136,7 @@ export async function deleteDraft(scope: string, draft: Draft, discard: () => bo
     const stored = read(key);
     if (!stored || (recovery ? stored.updated !== recovery.updated : stored.revision !== draft.revision)) return false;
     if (!discard()) return false;
+    if (!recovery) localStorage.setItem("delete:" + scope + draft.id, draft.revision);
     localStorage.removeItem(key);
     return true;
   };

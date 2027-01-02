@@ -179,3 +179,7 @@ company on their own: the parent is the company's `parent_company_id` and the us
 till request that names the parent. Non-tool exclusion: the connector has no Supplier Partner offload, reversal or till
 operation, so no contract, service or permission changes. Exposing either effect to an AI needs its own
 approval-bound contract and qualification.
+
+### Pending production bales
+
+The human-facing FIN workflow is intentionally excluded from HMD connector tool activation pending a separate reviewed contract. GET and POST /api/factory/stock-entry/pending are session-authorized under the existing Stock Entry page and operational location checks. The ordinary stock entry request schema is unchanged. The FIN lookup is a human-facing extension of the existing Bale Explorer read. No AI capability or connector permission is widened. The pinned external audit must be refreshed and reviewed before this workflow is qualified for release.

@@ -87,6 +87,7 @@ export interface AuditHistoryEntry {
 }
 
 export interface ReferenceLookupResult {
+  pendingBale?: { referenceNumber: string; details: import("@shared/schema").PendingBaleDetails; createdAt: string };
   labelPrint: LookupLabelPrint | null;
   product: LookupBaleProduct | null;
   baleInfo: BaleInfo | null;

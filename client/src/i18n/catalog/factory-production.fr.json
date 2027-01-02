@@ -1616,5 +1616,16 @@
   "factory-production.mixBatchCount_other": "{count} lots",
   "factory-production.noneCapital": "Aucun",
   "factory-production.exportLegend": "VERT = mois le plus élevé     |     ROUGE = mois le plus bas     |     CLIQUEZ SUR LES NOMBRES = parcourir les feuilles de ce fichier Excel",
-  "factory-production.exportSnapshotNote": "Cette feuille fait partie de l’instantané de production exporté. Cliquez sur les quantités soulignées pour ouvrir la feuille suivante."
+  "factory-production.exportSnapshotNote": "Cette feuille fait partie de l’instantané de production exporté. Cliquez sur les quantités soulignées pour ouvrir la feuille suivante.",
+  "factory-production.pendingBales": "Balles en attente",
+  "factory-production.savePending": "Mettre en attente et imprimer FIN",
+  "factory-production.pendingSaved": "Balles en attente enregistrées",
+  "factory-production.pendingBarcode": "Code-barres FIN",
+  "factory-production.pendingWorker": "Ouvrier",
+  "factory-production.pendingSearch": "Rechercher ou scanner le code FIN",
+  "factory-production.pendingDetailed": "Vue détaillée",
+  "factory-production.pendingCondensed": "Vue condensée",
+  "factory-production.reprintPending": "Réimprimer FIN",
+  "factory-production.finalizePending": "Finaliser et imprimer les étiquettes",
+  "factory-production.pendingRetry": "Réessayer de charger les balles en attente"
 }

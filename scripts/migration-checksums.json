@@ -558,7 +558,11 @@
       "checksum": "2ad4b833b00f6f369acc75eb4ad216f5e95411b079dd0d6ecbc813bdd40f082a"
     },
     {
-      "id": "0140_sp_offload_suspended_sales",
+      "id": "0140_factory_pending_bales",
+      "checksum": "281f8aea7700d676365be68fa60e722d8c21aa02ec33e5b50d5b98a0efd975fb"
+    },
+    {
+      "id": "0141_sp_offload_suspended_sales",
       "checksum": "f390aacd86d963bff5802499dde4fb318ea10f929f1e84b223940c9f314efc39"
     }
   ]

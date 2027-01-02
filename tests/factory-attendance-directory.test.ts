@@ -37,3 +37,10 @@ describe("machine user metadata", () => {
     expect(directoryUpdate({ ...device, directoryRequestedAt: now }, { kind: "poll" }, now).command).toBeNull();
   });
 });
+
+it("retains confirmed inventory through a single new hire readback after 24 hours", () => {
+  const old = { deviceUserId: "1", name: "Old", seenAt: "2026-12-30T07:00:00Z" };
+  expect(mergeDirectory([old], [{ deviceUserId: "10001", name: "New" }], new Date("2027-01-02"), ["1"])[0]).toEqual(
+    old
+  );
+});

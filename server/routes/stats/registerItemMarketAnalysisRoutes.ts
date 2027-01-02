@@ -1,3 +1,4 @@
+import { registerMhdAccount } from "./mhdAccount";
 // Extracted from ./itemMarketAnalysisRoutes.ts to keep that module under the source-size cap.
 import { readMhdMatches } from "../../services/stats/readMhdMatches";
 import type { Express, Request } from "express";
@@ -46,6 +47,7 @@ function parseItemMarketAnalysisQuery(query: Request["query"]) {
 }
 
 export function registerItemMarketAnalysisRoutes(app: Express) {
+  registerMhdAccount(app);
   const { reportPageAccess } = registerItemSalePriceRoutes(app);
 
   app.get("/api/reports/item-market-analysis", requireAuth, requireNonPOS, reportPageAccess, async (req, res) => {

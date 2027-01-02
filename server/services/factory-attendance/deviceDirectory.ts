@@ -8,13 +8,22 @@ const DIRECTORY_FRESH_MS = 24 * 60 * 60 * 1000;
 
 export type DirectoryOperation =
   | { kind: "poll"; personnel?: boolean; count?: number; firmware?: string }
+  | { kind: "info"; id: number; count: number; capacity: number; firmware: string }
   | { kind: "receipt"; id: number; result: number }
   | { kind: "upsert"; users: DirectoryUser[] };
 
-export function mergeDirectory(existing: DirectoryEntry[], incoming: DirectoryUser[], now: Date): DirectoryEntry[] {
+export function mergeDirectory(
+  existing: DirectoryEntry[],
+  incoming: DirectoryUser[],
+  now: Date,
+  retained: readonly string[] = []
+): DirectoryEntry[] {
   const cutoff = now.getTime() - DIRECTORY_FRESH_MS;
+  const keep = new Set(retained);
   const entries = new Map(
-    existing.filter((row) => Date.parse(row.seenAt) >= cutoff).map((row) => [row.deviceUserId, row])
+    existing
+      .filter((row) => keep.has(row.deviceUserId) || Date.parse(row.seenAt) >= cutoff)
+      .map((row) => [row.deviceUserId, row])
   );
   for (const user of incoming) entries.set(user.deviceUserId, { ...user, seenAt: now.toISOString() });
   if (entries.size > MAX_DIRECTORY_USERS) throw new Error("Device directory capacity exceeded");
@@ -26,13 +35,17 @@ export function directoryQueryCommand(now: Date): string {
 }
 
 export function directoryUpdate(
-  device: Pick<typeof devices.$inferSelect, "directoryRequestedAt" | "userDirectory">,
+  device: Pick<typeof devices.$inferSelect, "directoryRequestedAt" | "userDirectory"> &
+    Partial<Pick<typeof devices.$inferSelect, "provisioning">>,
   operation: DirectoryOperation | undefined,
   now: Date
 ) {
   if (operation?.kind === "upsert")
     return {
-      patch: { userDirectory: mergeDirectory(device.userDirectory, operation.users, now), directorySyncedAt: now },
+      patch: {
+        userDirectory: mergeDirectory(device.userDirectory, operation.users, now, device.provisioning?.snapshot),
+        directorySyncedAt: now,
+      },
       command: null,
     };
   if (
