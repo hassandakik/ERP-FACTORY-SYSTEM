@@ -515,5 +515,9 @@
   "location-inventory.beirutFactoryAvailable": "Balles actuellement disponibles à l’usine de Beyrouth",
   "location-inventory.beirutFactoryStockBl": "Stock disponible (BL)",
   "location-inventory.beirutFactoryUnavailable": "Stock de l’usine de Beyrouth indisponible.",
-  "location-inventory.matchedItemsOf": "Articles correspondants : {matched} / {total}"
+  "location-inventory.matchedItemsOf": "Articles correspondants : {matched} / {total}",
+  "location-inventory.avgSellingPrice": "Prix de vente moyen",
+  "location-inventory.highestSellingPrice": "Prix de vente le plus élevé",
+  "location-inventory.lowestSellingPrice": "Prix de vente le plus bas",
+  "location-inventory.qtySold": "Qté vendue"
 }
