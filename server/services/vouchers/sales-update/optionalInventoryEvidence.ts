@@ -22,7 +22,7 @@ import { vouchers } from "@shared/schema";
 
 import type { DbTransaction } from "../../../db";
 import { syncStockAdjustmentInventoryTx } from "../../accounting/perpetualInventory/stockAdjustments";
-import { nextCanonicalSourceRevision } from "../../inventory/canonicalSourceRevision";
+import { nextOptionalToggleRevision } from "../../inventory/canonicalSourceRevision";
 import { assertPosOptionalSettlementSafeTx } from "../../pos/posOptionalSafety";
 import { recalculateClosedPosShiftForOptionalToggleTx } from "../../pos/posOptionalShift";
 import { postOptionalToggleResidualTx, toggleVoucherStockTx, voucherInventoryLedgerTx } from "./optionalStockToggle";
@@ -38,12 +38,7 @@ export async function applyVoucherOptionalInventoryChange(
   if (voucher.optional === willBeOptional) return;
   await assertPosOptionalSettlementSafeTx(tx, voucher);
 
-  const evidenceRevision = await nextCanonicalSourceRevision(
-    tx,
-    voucher.companyId,
-    "voucher-optional-toggle",
-    String(voucher.id)
-  );
+  const evidenceRevision = await nextOptionalToggleRevision(tx, voucher.companyId, voucher.id);
   const toggleVoucher = {
     id: voucher.id,
     companyId: voucher.companyId,

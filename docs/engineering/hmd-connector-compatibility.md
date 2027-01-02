@@ -149,3 +149,17 @@ connector tool would need its own contract that carries those checks with the fi
 business operation changed. The connector records the routes in `audit/stock-summary-exclusion.json` and this
 repository pins that commit. The check removes exactly these routes, requires the previously reviewed bytes of both
 route manifests, and accepts only the exact reviewed bytes of the two page-registration sources that changed.
+
+### POS sales of a reversed container offload (2027-01-01)
+
+Reversing a Trading container's offload (`POST /api/containers/:id/reverse-offload`) now makes the POS sales of that
+container's stock optional, and the next offload of the container posts them again at the new cost. No route,
+permission, page or company scope changed; the two existing routes only add counts to their replies (`heldSales`,
+`restoredSales`). Non-tool exclusion: no connector tool reverses an offload with this effect, and the connector's own
+reversal keeps its reviewed behaviour and holds no sales. A connector offload runs the same lifecycle as the screen, so
+it would post held sales again; its exact stock read-back then differs from the plan and the tool fails closed without
+committing. Exposing either effect to an AI needs its own approval-bound contract and qualification.
+
+Deleting a container is refused with `409 CONTAINER_HAS_HELD_POS_SALES` while such sales still wait for its next
+offload, on every path that removes a container. The connector's purchasing delete only removes a container that was
+never offloaded, which holds no such sales, and it fails closed on any refusal, so its contract is unchanged.

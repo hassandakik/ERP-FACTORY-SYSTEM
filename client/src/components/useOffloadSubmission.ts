@@ -165,16 +165,29 @@ function queuedOffloadPayload(
   };
 }
 
-function offloadSuccessToast(correcting: boolean, correctionAction: string, containerNumber: string) {
+/** What offloading a container again did to the POS sales its reversal had made optional. */
+function restoredSalesText(reply: unknown): string {
+  const restored = (reply as { restoredSales?: { restored?: number; stillOptional?: number } } | null)?.restoredSales;
+  const sentences: string[] = [];
+  if (Number(restored?.restored) > 0)
+    sentences.push(offloadText("offload.heldSalesPostedAgain", { count: Number(restored?.restored) }));
+  if (Number(restored?.stillOptional) > 0)
+    sentences.push(offloadText("offload.heldSalesStillOptional", { count: Number(restored?.stillOptional) }));
+  return sentences.join(" ");
+}
+
+function offloadSuccessToast(correcting: boolean, correctionAction: string, containerNumber: string, reply: unknown) {
+  if (correcting)
+    return {
+      title: offloadText("offload.linkedOffloadCorrected"),
+      description:
+        correctionAction === "reverse"
+          ? offloadText("offload.originalReceiptCompensatedCont")
+          : offloadText("offload.originalReceiptCompensatedAnd"),
+    };
   return {
-    title: correcting
-      ? offloadText("offload.linkedOffloadCorrected")
-      : offloadText("offload.containerOffloadedSuccessfully"),
-    description: correcting
-      ? correctionAction === "reverse"
-        ? offloadText("offload.originalReceiptCompensatedCont")
-        : offloadText("offload.originalReceiptCompensatedAnd")
-      : offloadText("offload.containerHasBeenOffloaded", { containerNumber }),
+    title: offloadText("offload.containerOffloadedSuccessfully"),
+    description: restoredSalesText(reply) || offloadText("offload.containerHasBeenOffloaded", { containerNumber }),
   };
 }
 
@@ -233,7 +246,7 @@ export function useOffloadSubmission(
       await reviewDraft.assertLiveReceiving();
       return mutationFn();
     },
-    success: () => offloadSuccessToast(correcting, correctionAction, containerNumber),
+    success: (reply) => offloadSuccessToast(correcting, correctionAction, containerNumber, reply),
     onSaved: () => {
       void reviewDraft.clearAfterPosting();
       invalidateOffloadQueries(containerId);

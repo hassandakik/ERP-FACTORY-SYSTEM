@@ -6,6 +6,7 @@
  * authoritative. Feature-page grants are still evaluated separately.
  */
 import { isExistingRecordReadOnlyRole } from "./createOnlyRolePolicy";
+import { isHiddenPage } from "./hiddenPages";
 import {
   canonicalErpAccessPath,
   getErpRouteFeatureKeys,
@@ -130,6 +131,10 @@ export function canEnterErpGuardedRoute(url: string, role: string | null | undef
 }
 
 export function isErpRouteRoleAllowed(url: string, role: string | null | undefined): boolean {
+  return !isHiddenPage(url) && roleMayOpenErpRoute(url, role);
+}
+
+function roleMayOpenErpRoute(url: string, role: string | null | undefined): boolean {
   const path = canonicalErpAccessPath(url);
   const isDeveloper = role === "Developer";
   const isAdmin = role === "Admin";

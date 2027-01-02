@@ -48,8 +48,8 @@ describe("declared role routes", () => {
 
 describe("isErpRouteRoleAllowed", () => {
   it.each([
-    ["/cost-centers", "Developer", true],
-    ["/cost-centers", "Admin", false],
+    ["/spreadsheet", "Developer", true],
+    ["/spreadsheet", "Admin", false],
     ["/ai-command-center", "Developer", true],
     ["/ai-command-center", "Admin", true],
     ["/ai-command-center", "Owner", true],
@@ -99,8 +99,10 @@ describe("isErpNavigationItemVisible", () => {
       expect(isErpNavigationItemVisible({ role: "Admin", path: "/factory/raw-stock", companyType })).toBe(true);
     }
     expect(isErpNavigationItemVisible({ role: "Admin", path: "/factory/raw-stock", companyType: "erp" })).toBe(false);
-    expect(isErpNavigationItemVisible({ role: "Admin", path: "/item-market-analysis", companyType: "erp" })).toBe(true);
-    expect(isErpNavigationItemVisible({ role: "Admin", path: "/item-market-analysis", companyType: "retail" })).toBe(
+    expect(isErpNavigationItemVisible({ role: "Admin", path: "/bulk-stock-correction", companyType: "erp" })).toBe(
+      true
+    );
+    expect(isErpNavigationItemVisible({ role: "Admin", path: "/bulk-stock-correction", companyType: "retail" })).toBe(
       false
     );
   });

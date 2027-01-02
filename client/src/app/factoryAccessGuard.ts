@@ -14,6 +14,7 @@ import {
   resolveFactoryPage,
   resolveFactoryPageKey,
 } from "@/app/factoryAccessRegistry";
+import { isHiddenPage } from "@shared/hiddenPages";
 import { resolveFactoryTabRouteRestriction } from "@/app/factoryTabRouteRestrictions";
 
 export interface MyAccess {
@@ -50,6 +51,22 @@ export function resolvePageKey(path: string): string | null {
   return resolveFactoryPageKey(path);
 }
 
+interface FactoryGuardParams {
+  isFactoryRoute: boolean;
+  isAdminOwner: boolean;
+  userRole?: string | null;
+  myAccess: MyAccess | undefined;
+  factorySettings: Record<string, unknown> | undefined;
+  factoryDefaultPage: string;
+  currentLocation: string;
+}
+
+/** A page hidden for everyone redirects before any access rule is read. */
+export function computeFactoryGuardRedirect(params: FactoryGuardParams): string | null {
+  const isHiddenFactoryPage = params.isFactoryRoute && isHiddenPage(params.currentLocation);
+  return isHiddenFactoryPage ? params.factoryDefaultPage : computeAccessRedirect(params);
+}
+
 /**
  * Evaluate Factory route-level access conditions.
  *
@@ -60,15 +77,7 @@ export function resolvePageKey(path: string): string | null {
  * 4. per-user page allow-list
  * 5. per-user tab restrictions on legacy/detail routes
  */
-export function computeFactoryGuardRedirect(params: {
-  isFactoryRoute: boolean;
-  isAdminOwner: boolean;
-  userRole?: string | null;
-  myAccess: MyAccess | undefined;
-  factorySettings: Record<string, unknown> | undefined;
-  factoryDefaultPage: string;
-  currentLocation: string;
-}): string | null {
+function computeAccessRedirect(params: FactoryGuardParams): string | null {
   const { isFactoryRoute, isAdminOwner, userRole, myAccess, factorySettings, factoryDefaultPage, currentLocation } =
     params;
 

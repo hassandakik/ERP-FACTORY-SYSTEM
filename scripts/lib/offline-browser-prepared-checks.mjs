@@ -125,12 +125,6 @@ export async function verifyPreparedOfflineRoutes(page, origin, passphrase) {
   const preparedStockSalesText = await page.evaluate(() => document.body.innerText);
   assert.match(preparedStockSalesText, /160\.00/); assert.match(preparedStockSalesText, /45\.00/);
   assert.doesNotMatch(preparedStockSalesText, /SECRET-STOCK-SALES|Prepared stock sales A/);
-  await page.goto(`${origin}/item-market-analysis`, { waitUntil: "domcontentloaded" });
-  await page.waitForSelector('input[type="password"]', { timeout: 10000 });
-  await page.type('input[type="password"]', passphrase); await page.click('button[type="submit"]');
-  await page.waitForFunction(() => document.body.innerText.includes("Prepared market item B"), { timeout: 15000 });
-  const preparedItemMarketText = await page.evaluate(() => document.body.innerText);
-  assert.match(preparedItemMarketText, /MARKET-B/); assert.doesNotMatch(preparedItemMarketText, /SECRET-PURCHASE|SECRET-GENERATED|Prepared market item A/);
   await page.goto(`${origin}/stock?tab=query&q=fabric`, { waitUntil: "domcontentloaded" });
   await page.waitForSelector('input[type="password"]', { timeout: 10000 }); await page.type('input[type="password"]', passphrase); await page.click('button[type="submit"]');
   await page.waitForFunction(() => document.body.innerText.includes("Prepared Stock Query B"), { timeout: 15000 });

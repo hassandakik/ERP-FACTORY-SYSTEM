@@ -77,7 +77,6 @@ export const STATIC_ROUTES = [
   "/factory/accounting/rentals",
   "/factory/accounting/rollout",
   "/factory/accounting/statements",
-  "/factory/accounting/toolbox",
   "/factory/balance-repair",
   "/factory/bale-product-images",
   "/factory/bale-products",
@@ -102,8 +101,6 @@ export const STATIC_ROUTES = [
   "/factory/sales/loadings",
   "/factory/spreadsheet",
   "/factory/stock-bale-list",
-  "/factory/tickets",
-  "/factory/tickets/new",
   "/factory/transporters",
   // Every hub section/tab, not only the default one
   "/factory/production-report?tab=production",

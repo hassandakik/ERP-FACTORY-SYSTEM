@@ -30,7 +30,6 @@ export const PROPERTIES_ROUTES = [
   "/properties/analytics",
   "/properties/net-position-details",
   "/properties/accounting/dashboard",
-  "/properties/accounting/toolbox",
   "/properties/accounting/open-items",
   "/properties/accounting/cash-bank",
   "/properties/accounting/monetary-fx",

@@ -63,6 +63,7 @@ async function runCentralOffload(req: Request, res: Response, mode: ContainerOff
   const data = validation.data;
   const offloadDate = data.offloadDate || getClientDate(req);
   try {
+    const actor = { userId: String(req.session.userId), username: req.session.username || "unknown" };
     const resolveInput = () => ({
       companyId,
       containerId,
@@ -82,15 +83,10 @@ async function runCentralOffload(req: Request, res: Response, mode: ContainerOff
       agentChargeLines: data.agentChargeLines ?? [],
       // Wave 15 (M10): cost corrections need Admin/Owner.
       actorRole: req.session.currentRole ?? null,
+      actor,
     });
     const input = resolveInput();
-    const result = await executeContainerOffloadLifecycle(
-      input,
-      offlineReceivingCapture(
-        { userId: String(req.session.userId), username: req.session.username || "unknown" },
-        input
-      )
-    );
+    const result = await executeContainerOffloadLifecycle(input, offlineReceivingCapture(actor, input));
 
     logger.info("Atomic container offload lifecycle completed", {
       module: "containers",
@@ -109,12 +105,12 @@ async function runCentralOffload(req: Request, res: Response, mode: ContainerOff
         offload: result.offload,
       });
     } else {
-      res.json(result.offload);
+      res.json({ ...result.offload, restoredSales: result.restoredSales });
     }
 
-    // A receipt changes current inventory cost only. Posted sales keep the
-    // historical cost captured when they were sold; a later offload must not
-    // retroactively rewrite sales_items.costPrice / totalCost / profit.
+    // A receipt changes current inventory cost only. Posted sales keep the cost
+    // captured when they were sold. Only the sales a reversal of a container
+    // made optional are posted again here, at the cost of the stock they take.
   } catch (error: unknown) {
     logger.error("Atomic container offload lifecycle failed", {
       module: "containers",

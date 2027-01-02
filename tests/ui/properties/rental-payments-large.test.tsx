@@ -100,7 +100,9 @@ describe("Rental payments log with 1,500 payments", () => {
   it("narrows to a tenant and keeps the total and export to the matching payments", async () => {
     const page = openPayments();
     await screen.findByTestId("row-payment-1");
-    await page.user.type(screen.getByTestId("input-prop-rental-payments-search"), "Tenant 7");
+    // Pasted, so the 1,500 rows are filtered once instead of once per letter.
+    await page.user.click(screen.getByTestId("input-prop-rental-payments-search"));
+    await page.user.paste("Tenant 7");
     // "Tenant 7" would also match Tenant 70..79, but there are only 60 tenants.
     const matching = payments.filter((p) => p.tenantName === "Tenant 7");
     await waitFor(() => expect(rowsMounted()).toBe(matching.length));

@@ -1,3 +1,4 @@
+import { isHiddenPage } from "@shared/hiddenPages";
 import { PreparationScopeInput } from "./PreparationScopeInput";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { offlineWorkspaceCatalog } from "@/i18n/catalog/offline-workspace";
@@ -172,7 +173,9 @@ export function SalesPreparationFields({
 }) {
   return (
     <>
-      <SupplierProfitPreparationFields draft={model.supplierProfit} disabled={disabled} />
+      {!isHiddenPage("/supplier-profit-reconciliation") && (
+        <SupplierProfitPreparationFields draft={model.supplierProfit} disabled={disabled} />
+      )}
       <SalesComparisonPreparationFields draft={model.salesComparison} disabled={disabled} />
       <SalesSummaryPreparationFields
         draft={model.salesSummary}

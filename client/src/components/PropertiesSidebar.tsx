@@ -1,3 +1,4 @@
+import { isHiddenPage } from "@shared/hiddenPages";
 import {
   Book,
   ScrollText,
@@ -63,7 +64,9 @@ export const PROPERTIES_NAV_SECTIONS: NavSection[] = [
   {
     label: "Accounting Tools",
     color: NAV_COLOR.accounting,
-    items: [{ title: "Accounting Toolbox", url: "/properties/accounting/toolbox", icon: ClipboardList }],
+    items: [{ title: "Accounting Toolbox", url: "/properties/accounting/toolbox", icon: ClipboardList }].filter(
+      (item) => !isHiddenPage(item.url)
+    ),
   },
   {
     label: "Analytics",
