@@ -1,3 +1,4 @@
+import { parsePersonnelCommandReceipt } from "../../services/factory-attendance/personnelSyncProtocol";
 import express, { type Express, type Request, type Response, type NextFunction } from "express";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
@@ -74,7 +75,10 @@ function decodePush(
   | { status: number; message: string } {
   if (req.method !== "POST") {
     const poll = req.query.directory === "1" && /\/getrequest(?:\.aspx)?$/.test(req.path);
-    return poll ? { directory: { kind: "poll" } } : {};
+    return poll ? { directory: decodePoll(req) } : {};
+  }
+  if (req.query.table === "PERSONNELACK") {
+    return decodeReceipt(req);
   }
   if (req.query.table !== "ATTLOG" && req.query.table !== "USERDIRECTORY")
     return { status: 415, message: "Only attendance and sanitized directory supported" };
@@ -104,4 +108,22 @@ function replyToPush(
     return sendText(res, 200, attendanceOptions(serial));
   }
   return sendText(res, 200, "OK");
+}
+
+function decodePoll(req: Request): DirectoryOperation {
+  const { userCount, firmware, personnel } = req.query;
+  return {
+    kind: "poll",
+    personnel: personnel === "1",
+    count: typeof userCount === "string" && /^\d{1,5}$/.test(userCount) ? Number(userCount) : undefined,
+    firmware: typeof firmware === "string" && /^[\w. -]{1,70}$/.test(firmware) ? firmware : undefined,
+  };
+}
+
+function decodeReceipt(req: Request): ReturnType<typeof decodePush> {
+  try {
+    return { directory: { kind: "receipt", ...parsePersonnelCommandReceipt(req.body) } };
+  } catch {
+    return { status: 400, message: "Invalid receipt" };
+  }
 }

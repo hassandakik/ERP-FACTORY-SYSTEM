@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { MhdRow } from "./MhdCoverage";
-import { setQuantity, checkpoint, commitDraft, listDrafts, newDraft, type Draft } from "./mhdDraftStorage";
+import { deleteDraft, setQuantity, checkpoint, commitDraft, listDrafts, newDraft, type Draft } from "./mhdDraftStorage";
 import { locationInventoryText } from "@/i18n/catalog/location-inventory";
 
 function initial(scope: string) {
@@ -8,12 +8,8 @@ function initial(scope: string) {
     const list = listDrafts(scope);
     return {
       list,
-      draft: list[0] ?? newDraft(),
-      status: list[0]?.recovery
-        ? locationInventoryText("location-inventory.recoveredSaveACopy")
-        : list.length
-          ? locationInventoryText("location-inventory.openedOnThisBrowser")
-          : locationInventoryText("location-inventory.newDraft"),
+      draft: newDraft(),
+      status: locationInventoryText("location-inventory.newDraft"),
     };
   } catch {
     return {
@@ -115,5 +111,30 @@ export function useMhdDraft(scope: string) {
     current.current = next;
     setState((s) => ({ ...s, draft: next, status: openedStatus(next) }));
   }
-  return { ...state, edit, quantity, save, open };
+  async function remove(target: Draft) {
+    try {
+      const removed = await deleteDraft(scope, target, () => {
+        if (pending.current) return false;
+        if (current.current.id === target.id && dirty.current) {
+          localStorage.removeItem(scope + "pending:" + tab);
+        }
+        return true;
+      });
+      const list = listDrafts(scope);
+      if (!removed) {
+        setState((s) => ({ ...s, list, status: locationInventoryText("location-inventory.deleteFailed") }));
+        return false;
+      }
+      if (current.current.id === target.id) {
+        current.current = newDraft();
+        dirty.current = false;
+        setState({ list, draft: current.current, status: openedStatus(current.current) });
+      } else setState((s) => ({ ...s, list }));
+      return true;
+    } catch {
+      setState((s) => ({ ...s, status: locationInventoryText("location-inventory.deleteFailed") }));
+      return false;
+    }
+  }
+  return { ...state, edit, quantity, save, open, remove };
 }

@@ -22,6 +22,24 @@ export const attendanceDeviceAction = z.discriminatedUnion("action", [
     timezone: z.string().trim().min(1).max(100),
   }),
   z.strictObject({ action: z.literal("enable"), companyId: positiveId, deviceId: positiveId, enabled: z.boolean() }),
+  z.strictObject({
+    action: z.literal("syncPersonnel"),
+    companyId: positiveId,
+    deviceId: positiveId,
+    selection: z.union([
+      z.literal("all"),
+      z
+        .array(z.string().regex(/^(worker|employee):[1-9]\d*$/))
+        .min(1)
+        .max(500),
+    ]),
+  }),
+  z.strictObject({
+    action: z.literal("autoPersonnel"),
+    companyId: positiveId,
+    deviceId: positiveId,
+    enabled: z.boolean(),
+  }),
   z.strictObject({ action: z.literal("rotate"), companyId: positiveId, deviceId: positiveId }),
   z.strictObject({
     action: z.literal("map"),
@@ -59,6 +77,7 @@ export type AttendanceMappingRow = {
   workerId: number | null;
   employeeId: number | null;
   active: boolean;
+  faceScanAt?: string | null;
   workerName: string | null;
   employeeFirstName: string | null;
   employeeLastName: string | null;
@@ -72,6 +91,7 @@ export type AttendanceDeviceView = {
   mappings: AttendanceMappingRow[];
   mappingsMore: boolean;
   unknownPins: { deviceUserId: string; count: number }[];
+  provisioning?: import("./attendanceProvisioning").Provisioning;
   directoryUsers?: DirectoryOption[];
   directorySyncedAt?: string | null;
 };

@@ -1,0 +1,7 @@
+{
+  "bump": "minor",
+  "created": "2027-01-02T08:11:46.550Z",
+  "changes": [
+    "Queue selected or all active workers and employees for a compatible attendance machine, verify returned PINs and names, and optionally sync new hires."
+  ]
+}

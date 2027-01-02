@@ -1,3 +1,4 @@
+import { AttendancePersonnelSync } from "./AttendancePersonnelSync";
 import { confirmAction } from "@/components/ConfirmHost";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -71,6 +72,7 @@ export function AttendanceDeviceDetails({ companyId, current, data, devices }: P
           {t("factory.factoryAttendanceDevicesCard.rotateCredential")}
         </Button>
       </div>
+      {current.enabled && <AttendancePersonnelSync key={deviceId} data={data} devices={devices} />}
       <AttendanceDeviceMappings
         key={deviceId}
         data={data}
