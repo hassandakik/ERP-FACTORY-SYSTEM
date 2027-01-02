@@ -24,6 +24,9 @@ export const ONLINE_ONLY_REASONS = Object.freeze({
   EMAIL_EXPORT: "Sends exports by email from the cloud.",
   SPLIT_VOUCHER: "Monthly split schedules: the cloud posts each month on its date, so plans are kept there only.",
   DRAFT_TRANSFER: "Saves and approves a draft transfer together, against the charges the cloud holds at that moment.",
+  PENDING_BALES: "A pending bale's FIN number comes from the cloud, so two PCs never print the same one.",
+  DRAFT_SYNC:
+    "Keeps one person's proforma drafts in step across computers; a PC keeps its own copy until it is online.",
   REFSAC:
     "Master bale and REF SAC stock: weight is reserved atomically online; offline creation is unsupported (REF SAC docs, phases 2 and 5).",
   WALLET:

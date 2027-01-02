@@ -98,10 +98,9 @@ describe("one day", () => {
     await click(page, "button-save-attendance-sticky");
     expect(await screen.findByText("Saved for 2026-06-15")).toBeInTheDocument();
     const saved = { attendanceDate: "2026-06-15" };
+    // Rows already saved as shown stay out, so an older sheet cannot undo another person's correction.
     expect(page.sent("POST", BULK).at(-1)).toEqual({
       records: [
-        { ...saved, workerId: 2, status: "Absent" },
-        { ...saved, workerId: 1, status: "Late", notes: "Traffic" },
         { ...saved, workerId: 5, status: "Half Day" },
         { ...saved, workerId: 6, status: "Leave", notes: "Family" },
       ],

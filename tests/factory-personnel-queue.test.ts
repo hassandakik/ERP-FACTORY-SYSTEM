@@ -24,20 +24,18 @@ describe("device provisioning", () => {
 import { allocationPins, recoverUnsent } from "../server/services/factory-attendance/provisionPersonnel";
 it("reserves without marking a pending PIN occupied on the same poll", () => {
   const occupied = new Set(["1"]);
-  const s: Provisioning = {
-    auto: true,
-    jobs: [
-      { key: "worker:2", pin: "10001", name: "Test", state: "review", attempts: 0 },
-      { key: "worker:3", pin: "10002", name: "Sent", state: "review", attempts: 1 },
-    ],
-  };
-  expect(allocationPins(occupied, s.jobs!)).toEqual(new Set(["1", "10001", "10002"]));
+  const jobs: NonNullable<Provisioning["jobs"]> = [
+    { key: "worker:2", pin: "10001", name: "Test", state: "review", attempts: 0 },
+    { key: "worker:3", pin: "10002", name: "Sent", state: "review", attempts: 1 },
+  ];
+  const s: Provisioning = { auto: true, jobs };
+  expect(allocationPins(occupied, jobs)).toEqual(new Set(["1", "10001", "10002"]));
   expect(occupied.has("10001")).toBe(false);
   recoverUnsent(s);
   expect(s.jobs?.map((j) => j.state)).toEqual(["queued", "review"]);
-  s.jobs![0].state = "review";
+  jobs[0].state = "review";
   recoverUnsent(s);
-  expect(s.jobs![0].state).toBe("review");
+  expect(jobs[0].state).toBe("review");
 });
 
 import { planManualLink } from "../server/services/factory-attendance/manualPersonnelLink";

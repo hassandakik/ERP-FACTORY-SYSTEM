@@ -143,6 +143,7 @@ export const ERP_ONLINE_ONLY_ROUTES: readonly OnlineOnlyRoute[] = Object.freeze(
   online("POST", "/api/report-builder/templates/restore", WHY.REPORT_BUILDER),
   online("POST", "/api/report-builder/templates/save", WHY.REPORT_BUILDER),
   online("POST", "/api/report-builder/templates/versions", WHY.REPORT_BUILDER),
+  online("POST", "/api/reports/item-market-analysis/proformas/sync", WHY.DRAFT_SYNC),
   online("POST", "/api/retail/online-orders/:id/decision", WHY.LIVE_APPROVAL2),
   online("POST", "/api/sales-report/recalculate-costs", WHY.REPAIR),
   online("POST", "/api/screen-feed", WHY.LIVE_PEOPLE),

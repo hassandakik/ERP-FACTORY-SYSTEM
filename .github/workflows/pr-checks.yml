@@ -780,11 +780,13 @@ jobs:
             scripts/hmd-connector-contract-check.mjs
             scripts/lib/hmd-connector-ai-dates.mjs
             scripts/lib/hmd-connector-contract.mjs
+            scripts/lib/hmd-connector-pending-bales.mjs
             scripts/lib/hmd-connector-stock-summary.mjs
             tests/hmd-connector-contract.node.test.mjs
             tests/hmd-connector-later-reviews.node.test.mjs
             tests/helpers/hmdConnectorAdministrationReview.mjs
             tests/helpers/hmdConnectorLaterReviews.mjs
+            tests/helpers/hmdConnectorPendingBalesReview.mjs
             tests/helpers/hmdConnectorReviews.mjs
             tests/helpers/hmdConnectorStockSummaryReview.mjs
       - name: Set up canonical Node.js

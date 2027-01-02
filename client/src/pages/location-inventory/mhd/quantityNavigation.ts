@@ -17,3 +17,6 @@ export function navigateQuantity(e: KeyboardEvent<HTMLInputElement>) {
   next?.focus();
   next?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
 }
+
+/** A quantity box takes whole numbers only, with the number keys on a phone. */
+export const WHOLE_NUMBER_INPUT = { type: "text", inputMode: "numeric", autoComplete: "off", maxLength: 9 } as const;

@@ -35,23 +35,18 @@ function savedStatus(conflict: boolean, editedMeanwhile: boolean) {
     : locationInventoryText("location-inventory.savedOnThisBrowser");
 }
 
-export function useMhdDraft(scope: string) {
-  const [state, setState] = useState(() => initial(scope));
-  const [tab] = useState(() => crypto.randomUUID());
-  const current = useRef(state.draft);
-  const dirty = useRef(false);
-  const pending = useRef<Promise<boolean> | null>(null);
+/** Keeps the saved drafts in step with the account: on open, every minute, and when the browser comes back. */
+function useAccountSync(scope: string, onSynced: (list: Draft[]) => void) {
   const [syncStatus, setSyncStatus] = useState("");
   const refresh = useCallback(() => {
     setSyncStatus(locationInventoryText("location-inventory.syncingAccount"));
     void syncAccount(scope)
       .then(() => {
-        const list = listDrafts(scope);
-        setState((s) => ({ ...s, list }));
+        onSynced(listDrafts(scope));
         setSyncStatus(locationInventoryText("location-inventory.accountSynced"));
       })
       .catch(() => setSyncStatus(locationInventoryText("location-inventory.syncRetry")));
-  }, [scope]);
+  }, [scope, onSynced]);
   useEffect(() => {
     refresh();
     const timer = window.setInterval(refresh, 60000);
@@ -65,6 +60,17 @@ export function useMhdDraft(scope: string) {
       window.removeEventListener(panelChanged, refresh);
     };
   }, [refresh]);
+  return { syncStatus, refresh };
+}
+
+export function useMhdDraft(scope: string) {
+  const [state, setState] = useState(() => initial(scope));
+  const [tab] = useState(() => crypto.randomUUID());
+  const current = useRef(state.draft);
+  const dirty = useRef(false);
+  const pending = useRef<Promise<boolean> | null>(null);
+  const showList = useCallback((list: Draft[]) => setState((s) => ({ ...s, list })), []);
+  const { syncStatus, refresh } = useAccountSync(scope, showList);
   const edit = useCallback(
     (next: Draft) => {
       const draft = { ...next, updated: Date.now() };

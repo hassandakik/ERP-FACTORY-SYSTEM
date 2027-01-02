@@ -93,6 +93,7 @@ const ISOLATED_TABLES = [
   "factory_intelligence_stock_reviews",
   "factory_intelligence_targets",
   "factory_master_bales",
+  "factory_pending_bales",
   "factory_ref_sacs",
   "factory_row_history",
   "fixed_assets",

@@ -1,7 +1,7 @@
-/** The review of the stock report's read-only routes, undone before every older review is replayed. */
-import { readFileSync } from "node:fs";
+/** The review of the stock report's read-only routes, undone before the older reviews are replayed. */
 import { verifyStockSummaryDelta } from "../../scripts/lib/hmd-connector-stock-summary.mjs";
 import { administrationReview } from "./hmdConnectorAdministrationReview.mjs";
+import { pendingBalesDelta } from "./hmdConnectorPendingBalesReview.mjs";
 import { splitVouchers } from "./hmdConnectorReviews.mjs";
 
 export const stockSummaryReview = {
@@ -37,7 +37,8 @@ export const stockSummaryReview = {
   ],
 };
 
-export const readErp = (file) => readFileSync(new URL("../../" + file, import.meta.url), "utf8");
+/** The manifests as they were before the pending bale routes. */
+export const readErp = pendingBalesDelta.read;
 export const stockSummaryDelta = verifyStockSummaryDelta(
   stockSummaryReview,
   [administrationReview, splitVouchers],

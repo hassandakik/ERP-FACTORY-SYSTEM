@@ -3,7 +3,7 @@ import { ChevronDown, X } from "lucide-react";
 import { formatQuantity } from "@/lib/format";
 import { formatDateTime } from "@/lib/format/dates";
 import { MobileCardsTable } from "@/components/ui/mobile-cards-table";
-import { navigateQuantity } from "./quantityNavigation";
+import { navigateQuantity, WHOLE_NUMBER_INPUT } from "./quantityNavigation";
 import { MhdReview } from "./MhdReview";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { MhdSales } from "./MhdSales";
@@ -54,10 +54,7 @@ const Quantity = memo(function Quantity({
       className={"px-3 py-1 text-end " + (selected ? "bg-success-soft" : "bg-background")}
     >
       <input
-        type="text"
-        inputMode="numeric"
-        autoComplete="off"
-        maxLength={9}
+        {...WHOLE_NUMBER_INPUT}
         className="w-24 rounded-md border bg-background px-2 py-1.5 text-end tabular-nums focus:ring-2 focus:ring-primary"
         aria-label={locationInventoryText("location-inventory.proformaQuantityForStockitemname", {
           stockItemName: row.stockItemName,

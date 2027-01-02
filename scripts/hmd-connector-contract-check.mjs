@@ -4,6 +4,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { checkConnectorContract, verifyAccountTwoFactorDelta, verifyAttendanceDelta, verifyChatAttachmentDelta, verifyCompanyReach, verifyConnectorAdministrationDelta, verifyFactoryIntelligenceDelta, verifyLabelArtworkCompany, verifyPartialReturnReplayPreviewDelta, verifyPartialReturnReplayApplyDelta, verifyJnahSelfRoleReadDelta, verifyPosTempPdfRemoval, verifySignInDelta, verifyPrintSettingsAuthorizationDelta, verifyRouteGuardTightening, verifyShopTillRefusals, verifyTransferConfirmationDelta, verifySplitVoucherDelta } from "./lib/hmd-connector-contract.mjs";
+import { verifyPendingBalesDelta } from "./lib/hmd-connector-pending-bales.mjs";
 import { verifyStockSummaryDelta } from "./lib/hmd-connector-stock-summary.mjs";
 import { verifyAiAssistantDates } from "./lib/hmd-connector-ai-dates.mjs";
 
@@ -38,7 +39,9 @@ const jnahSelfRoleReview=read(connector,"audit/jnah-self-role-read-exclusion.jso
 const transferConfirmationReview=read(connector,"audit/transfer-confirmation-review.json");
 const splitVoucherReview=read(connector,"audit/split-voucher-exclusions.json");
 const administrationReview=read(connector,"audit/connector-administration-exclusion.json");
-const stockSummary=verifyStockSummaryDelta(read(connector,"audit/stock-summary-exclusion.json"),[administrationReview,splitVoucherReview],file=>readFileSync(path.join(erp,file),"utf8"));
+const stockSummaryReview=read(connector,"audit/stock-summary-exclusion.json");
+const pendingBales=verifyPendingBalesDelta(read(connector,"audit/pending-bales-exclusion.json"),[stockSummaryReview],file=>readFileSync(path.join(erp,file),"utf8"));
+const stockSummary=verifyStockSummaryDelta(stockSummaryReview,[administrationReview,splitVoucherReview],pendingBales.read);
 const administration=verifyConnectorAdministrationDelta(administrationReview,splitVoucherReview,stockSummary.read);
 const splitVoucher=verifySplitVoucherDelta(splitVoucherReview,[transferConfirmationReview],administration.read);
 const transferConfirmation=verifyTransferConfirmationDelta(transferConfirmationReview,[jnahSelfRoleReview,posTempPdfReview],splitVoucher.read);
@@ -73,6 +76,7 @@ transferConfirmation.apply(sourceLock,reconciliation,[navigation.sources,permiss
 splitVoucher.apply(sourceLock,reconciliation);
 administration.apply(sourceLock,reconciliation);
 stockSummary.apply(sourceLock,reconciliation,[navigation.sources,permissionSources.files]);
+pendingBales.apply(sourceLock,reconciliation);
 verifyAiAssistantDates(read(connector,"audit/ai-assistant-business-day.json")).apply(sourceLock.sources,permissionSources.files);
 const facts = checkConnectorContract({
   pin,

@@ -139,12 +139,13 @@ it("registers each job once, on its schedule", () => {
       "30 3 * * *",
       "0 9 * * *",
       "0 2 * * *",
-      // Month-end payroll discovery and calculation (posting stays behind its own flag).
+      // Shared by month-end payroll discovery and calculation (posting stays behind
+      // its own flag) and the Beirut attendance day close.
       "*/15 * * * *",
     ].sort()
   );
-  // The second startScheduler() call registered nothing.
-  expect(registrations).toBe(11);
+  // Two jobs share the quarter-hour; the second startScheduler() call registered nothing.
+  expect(registrations).toBe(12);
 });
 
 it("runs the always-on jobs straight through to their modules", async () => {

@@ -1,5 +1,5 @@
 import { it, expect, vi, afterEach } from "vitest";
-import { accountRequest, mergeProformas, type SavedProforma } from "@shared/mhdAccount";
+import { accountRequestBody, mergeProformas, type SavedProforma } from "@shared/mhdAccount";
 import { syncAccount, positionKey } from "@/pages/location-inventory/mhd/mhdAccountSync";
 import {
   draftScope,
@@ -8,19 +8,17 @@ import {
   listDrafts,
   newDraft,
 } from "@/pages/location-inventory/mhd/mhdDraftStorage";
-import { apiRequest } from "@/lib/queryClient";
-vi.mock("@/lib/queryClient", () => ({ apiRequest: vi.fn() }));
 
 const scope = draftScope("owner", 5);
 afterEach(() => {
   localStorage.clear();
-  vi.resetAllMocks();
+  vi.unstubAllGlobals();
 });
 function server() {
   let drafts: SavedProforma[] = [];
   let position: { x: number; y: number } | null | undefined;
-  vi.mocked(apiRequest).mockImplementation(async (_method, _url, body) => {
-    const r = accountRequest.parse(body);
+  vi.stubGlobal("fetch", async (_url: RequestInfo | URL, init?: RequestInit) => {
+    const r = accountRequestBody.parse(JSON.parse(String(init?.body)));
     const next = mergeProformas(drafts, r);
     drafts = Array.from(next.values());
     if (r.position && (!r.position.initial || position === undefined)) position = r.position.point;
@@ -49,7 +47,7 @@ it("imports existing drafts and position, downloads on a clean PC, propagates de
   localStorage.clear();
   await syncAccount(scope);
   expect(listDrafts(scope)[0].name).toBe("Winter");
-  expect(JSON.parse(localStorage.getItem(key)!)).toEqual({ x: 120, y: 90 });
+  expect(JSON.parse(localStorage.getItem(key) ?? "null")).toEqual({ x: 120, y: 90 });
   await deleteDraft(scope, listDrafts(scope)[0], () => true);
   localStorage.removeItem(key);
   localStorage.setItem(key + ":pending", "reset");

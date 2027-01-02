@@ -24,7 +24,7 @@ import { sumMoney, toMoney } from "../../../lib/money";
 import { canonicalStockMovementAdapter } from "./canonicalStockMovementAdapter";
 import type { DbTransaction } from "../../../db";
 import type { insertStockEntryBalesTx } from "./insertStockEntryBalesTx";
-import type { parseStockEntryRequest } from "./parseStockEntryRequest";
+import type { StockEntry } from "../../../services/factory/stock-entry/stockEntryTypes";
 
 type DescribedBale = {
   productName: string | null;
@@ -63,7 +63,6 @@ export async function postStockEntryInventoryTx(
     productMap,
     categoryMap,
     automaticMode,
-    mixBatchId,
     companyId,
     erpLocationId,
   }: Pick<
@@ -78,10 +77,7 @@ export async function postStockEntryInventoryTx(
     | "categoryMap"
     | "automaticMode"
   > &
-    Pick<
-      Extract<Awaited<ReturnType<typeof parseStockEntryRequest>>, { done: false }>,
-      "mixBatchId" | "companyId" | "erpLocationId"
-    >,
+    Pick<StockEntry, "companyId" | "erpLocationId">,
   tx: DbTransaction,
   req: Request,
   effectiveDateStr: string
@@ -103,7 +99,7 @@ export async function postStockEntryInventoryTx(
     await tx
       .update(factoryMixBatches)
       .set({ usedKg: sql`${factoryMixBatches.usedKg} + ${totalWeight.toString()}`, updatedAt: now })
-      .where(eq(factoryMixBatches.id, mixBatchId));
+      .where(eq(factoryMixBatches.id, mixBatch.id));
   }
 
   const stockGroupCache = new Map<string, number>();

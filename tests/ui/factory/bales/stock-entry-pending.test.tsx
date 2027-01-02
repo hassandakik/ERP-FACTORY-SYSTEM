@@ -10,7 +10,10 @@ import {
 } from "./stockEntryFixtures";
 
 const PENDING_ENTRY = STOCK_ENTRY + "/pending";
-const fin = { referenceNumber: "FIN000001", details: { weightKg: "45", workerName: "Ali Presser" } };
+const fin = {
+  referenceNumber: "FIN000001",
+  details: { weightKg: "45", workerName: "Ali Presser", productName: "MEN JEANS" },
+};
 const ref = {
   id: 701,
   productId: 2,
@@ -53,6 +56,7 @@ describe("Stock Entry row-level pending status", () => {
     expect(windows).toHaveLength(1);
     expect(String(windows[0].document.write.mock.calls[0][0])).toContain("FIN000001");
     expect(String(windows[0].document.write.mock.calls[0][0])).toContain("Ali Presser");
+    expect(String(windows[0].document.write.mock.calls[0][0])).toContain("MEN JEANS");
     await waitFor(() => expect(cartRows()).toEqual([]));
   });
 

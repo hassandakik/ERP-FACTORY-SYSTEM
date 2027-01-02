@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useCompany } from "@/contexts/CompanyContext";
+import { voidAsync } from "@/lib/voidAsync";
 import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { factoryCatalog } from "@/i18n/catalog/factory";
 import { hasRolePermission } from "@shared/accessControlV2RolePermissions";
@@ -176,7 +177,7 @@ function DirectorySelector({
           {query.data?.directorySyncedAt ? t("factory.personDevice.synced") : t("factory.personDevice.waiting")}
         </p>
         {options.length > 200 && <p className="text-xs text-muted-foreground">{t("factory.personDevice.refine")}</p>}
-        <Button type="button" disabled={disabled || !choice} onClick={link}>
+        <Button type="button" disabled={disabled || !choice} onClick={voidAsync(link)}>
           {t("factory.attendanceDeviceMappings.linkPersonnel")}
         </Button>
       </div>

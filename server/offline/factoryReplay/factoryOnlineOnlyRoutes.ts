@@ -47,6 +47,7 @@ export const FACTORY_ONLINE_ONLY_ROUTES: readonly OnlineOnlyRoute[] = Object.fre
   online("POST", "/api/factory/settings/machine-attendance", WHY.DEVICES),
   online("POST", "/api/factory/shipping-container-docs/cleanup-ghosts", WHY.REPAIR),
   online("POST", "/api/factory/shipping-containers/track-now", WHY.TRACKING),
+  online("POST", "/api/factory/stock-entry/pending", WHY.PENDING_BALES),
   online("POST", "/api/factory/users", WHY.SECURITY),
   online("DELETE", "/api/factory/users/:userId", WHY.SECURITY),
   online("PUT", "/api/factory/users/:userId", WHY.SECURITY),

@@ -1,4 +1,4 @@
-import { PRODUCTION_REPORT_LISTS } from "./productionReportInvalidations";
+import { PRODUCTION_REPORT_LISTS, STOCK_ENTRY_PATHS } from "@/lib/api/stockEntryPaths";
 import { useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -28,7 +28,7 @@ type PrintBatch = {
   autoPriorityAllocations: NonNullable<Parameters<typeof printLabels>[7]>;
   automaticPriorityModeEnabled: boolean;
 };
-const path = "/api/factory/stock-entry/pending";
+const path = STOCK_ENTRY_PATHS.pending;
 
 export function PendingBalesTab() {
   const { selectedCompany } = useCompany();
@@ -213,11 +213,11 @@ function usePendingFinalization(
     mutationFn: async (ids) => (await request("POST", path, { pendingIds: ids })).json(),
     invalidate: [
       [path],
-      ["/api/factory/stock-entry/in-stock"],
+      [STOCK_ENTRY_PATHS.inStock],
       ...PRODUCTION_REPORT_LISTS,
-      ["/api/factory/customer-orders/loading-list"],
-      ["/api/factory/customer-orders/loading-list/priority-scan-configs"],
-      ["/api/factory/customer-orders/loading-list/priority-scan-route"],
+      [STOCK_ENTRY_PATHS.loadingList],
+      [STOCK_ENTRY_PATHS.priorityScanConfigs],
+      [STOCK_ENTRY_PATHS.priorityScanRoute],
     ],
     errorTitle: t("factory-production.stockEntryFailedLabels"),
     success: t("factory-production.stockEntryRecorded"),

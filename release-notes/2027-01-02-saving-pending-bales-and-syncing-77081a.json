@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2027-01-02T09:59:58.564Z",
+  "changes": [
+    "Saving pending bales and syncing proforma drafts keep working as before; their code was tidied so the system's own safety checks pass again."
+  ]
+}

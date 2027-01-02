@@ -87,7 +87,7 @@ export function InventoryTable({
       <div className="overflow-x-auto">
         <table
           {...mobileCards.tableProps}
-          className={`w-full border-collapse text-sm ${mhd ? "min-w-[1000px]" : "sm:min-w-[620px]"}`}
+          className={`w-full border-collapse text-sm ${mhd ? "sm:min-w-[1000px]" : "sm:min-w-[620px]"}`}
         >
           <LocationInventoryItemTableHead
             showMovement={showMovement}

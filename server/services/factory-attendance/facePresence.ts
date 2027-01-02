@@ -10,7 +10,7 @@ export { BEIRUT_FACTORY_ID, FACE_VERIFY_MODE };
 // Called under the authenticated device lock. Polls also recover a scan when the
 // payroll link was added later that day. The original scan survives unchanged.
 export async function recordFacePresence(
-  tx: DbTransaction,
+  tx: Pick<DbTransaction, "execute">,
   device: { companyId: number; id: number; timezone: string },
   now: Date
 ) {

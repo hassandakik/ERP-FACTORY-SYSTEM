@@ -1,4 +1,4 @@
-import { PRODUCTION_REPORT_LISTS } from "./productionReportInvalidations";
+import { PRODUCTION_REPORT_LISTS, STOCK_ENTRY_PATHS } from "@/lib/api/stockEntryPaths";
 import { warmLabelPrintIntent } from "@/lib/baleLabelWarmup";
 import { balePrefix } from "@shared/baleArticleCodes";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -33,12 +33,12 @@ export type UseStockEntryTabSubmissionOptions = Pick<
   | "tr"
 >;
 
-const STOCK_ENTRY_LISTS = [["/api/factory/stock-entry/in-stock"], ...PRODUCTION_REPORT_LISTS];
+const STOCK_ENTRY_LISTS = [[STOCK_ENTRY_PATHS.inStock], ...PRODUCTION_REPORT_LISTS];
 /** Also change when received bales went straight into customer loadings. */
 const PRIORITY_SCAN_LISTS = [
-  ["/api/factory/customer-orders/loading-list/priority-scan-configs"],
-  ["/api/factory/customer-orders/loading-list/priority-scan-route"],
-  ["/api/factory/customer-orders/loading-list"],
+  [STOCK_ENTRY_PATHS.priorityScanConfigs],
+  [STOCK_ENTRY_PATHS.priorityScanRoute],
+  [STOCK_ENTRY_PATHS.loadingList],
 ];
 
 export function useStockEntryTabSubmission({
@@ -267,9 +267,8 @@ function entryInvalidations(data: {
   automaticPriorityModeEnabled?: boolean;
   autoPrioritySummary?: { allocated?: number };
 }) {
-  if (data.pending) return [["/api/factory/stock-entry/pending"], ...PRODUCTION_REPORT_LISTS];
-  if (data.pendingBales?.length)
-    return [...STOCK_ENTRY_LISTS, ...PRIORITY_SCAN_LISTS, ["/api/factory/stock-entry/pending"]];
+  if (data.pending) return [[STOCK_ENTRY_PATHS.pending], ...PRODUCTION_REPORT_LISTS];
+  if (data.pendingBales?.length) return [...STOCK_ENTRY_LISTS, ...PRIORITY_SCAN_LISTS, [STOCK_ENTRY_PATHS.pending]];
   return data.automaticPriorityModeEnabled && Number(data.autoPrioritySummary?.allocated ?? 0) > 0
     ? [...STOCK_ENTRY_LISTS, ...PRIORITY_SCAN_LISTS]
     : STOCK_ENTRY_LISTS;

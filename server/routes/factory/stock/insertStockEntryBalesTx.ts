@@ -15,7 +15,7 @@ import {
   stockEntryBaleCost,
 } from "../../../services/factory/bale-cost-basis/baleCostBasis";
 import type { DbTransaction } from "../../../db";
-import type { parseStockEntryRequest } from "./parseStockEntryRequest";
+import type { StockEntry } from "../../../services/factory/stock-entry/stockEntryTypes";
 import { factoryBaleReferenceMaxSql } from "../../../lib/factoryBaleReferenceMax";
 import { addFactoryBalesTx } from "../../../services/factory/factory-stock-writes/factoryBaleWrites";
 import { lockCompany } from "../../../lib/companyLocks";
@@ -26,10 +26,7 @@ export async function insertStockEntryBalesTx(
     mixBatchId,
     items,
     erpLocationId,
-  }: Pick<
-    Extract<Awaited<ReturnType<typeof parseStockEntryRequest>>, { done: false }>,
-    "companyId" | "mixBatchId" | "items" | "erpLocationId"
-  >,
+  }: Pick<StockEntry, "companyId" | "mixBatchId" | "items" | "erpLocationId">,
   tx: DbTransaction,
   effectiveDateStr: string
 ) {
@@ -57,7 +54,10 @@ export async function insertStockEntryBalesTx(
   // cost their product's production price per bale.
   const mixCostPerKg = mixBatch ? await mixCostForPressing(tx, companyId, effectiveDateStr, mixBatch) : null;
 
-  const totalExpected = items.reduce((sum: number, item) => sum + parseInt(item.quantity || item.qty || "1"), 0);
+  const totalExpected = items.reduce(
+    (sum: number, item) => sum + parseInt(String(item.quantity || item.qty || "1")),
+    0
+  );
 
   // Always derive safe floor from actual DB max to handle stale sequences
   const [maxRow] = await countExistingBales(tx, companyId);
@@ -118,7 +118,7 @@ export async function insertStockEntryBalesTx(
   const baleAttributionRefs: Awaited<ReturnType<typeof resolveStockEntryProductionAttributions>>[number][] = [];
   for (const [itemIndex, item] of items.entries()) {
     const resolveEntryTerms = () => {
-      const qty = parseInt(item.quantity || item.qty || "1");
+      const qty = parseInt(String(item.quantity || item.qty || "1"));
       const rawWeight = item.weightPerBale ?? item.weightPerBaleKg ?? "25";
       const parsedWeight = parseMoneyInput(String(rawWeight));
       const weight = parsedWeight && !parsedWeight.isZero() ? parsedWeight : new MoneyDecimal(25);
