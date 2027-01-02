@@ -88,6 +88,13 @@ export const ERP_RETAIL_HIDDEN_ROUTES: ReadonlySet<string> = new Set([
   "/ai-validation",
 ]);
 
+/** Pages whose figures exist for ERP companies only, not for supplier partners or retail. */
+const ERP_COMPANY_ONLY_ROUTES: ReadonlySet<string> = new Set([
+  "/item-market-analysis",
+  "/bulk-stock-correction",
+  "/stock-summary-profitability",
+]);
+
 export const ERP_PERSONAL_SETTINGS_HIDDEN_ROLES: ReadonlySet<string> = new Set(["Admin", "Developer", "ERP Tester"]);
 
 export function effectiveErpRole(user: ErpNavigationUser | undefined): string {
@@ -163,7 +170,7 @@ export function isErpNavigationItemVisible({
   const isRestrictedRawStock = () =>
     path === "/factory/raw-stock" && companyType !== "factory" && companyType !== "factory_v2";
   if (isRestrictedRawStock()) return false;
-  if ((path === "/item-market-analysis" || path === "/bulk-stock-correction") && companyType !== "erp") return false;
+  if (ERP_COMPANY_ONLY_ROUTES.has(path) && companyType !== "erp") return false;
 
   // POS menus intentionally expose only a small curated subset, including
   // Excel import when company settings permit it; retain legacy behavior.

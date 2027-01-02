@@ -1,7 +1,7 @@
 import { retryVoucherRead } from "./retryVoucherRead";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { monthlyAnniversary } from "@shared/splitCoverage";
+import { defaultCoverageEnd } from "@shared/splitCoverage";
 import type { AuthMe } from "@shared/apiTypes";
 import type { SplitVoucherInput } from "@shared/splitVoucherSchedule";
 import { buildSplitEditorInput, type Workspace, type SplitEditorOptions } from "./splitVoucherPlanInput";
@@ -16,9 +16,6 @@ import { useToast } from "@/hooks/use-toast";
 import type { SplitEditorSource } from "./splitVoucherEditorSource";
 
 const ENDPOINT = erpEndpoints.splitVoucherPlans;
-export function defaultSplitEnd(start: string, months: number) {
-  return monthlyAnniversary(start, months);
-}
 
 function useSplitScheduleState(date: string) {
   const [enabled, setEnabled] = useState(false);
@@ -31,7 +28,7 @@ function useSplitScheduleState(date: string) {
   const [requestId, setRequestId] = useState(() => crypto.randomUUID());
   const startDate = start || date;
   const coverageMonths = !end ? months : undefined;
-  const endDate = end || defaultSplitEnd(startDate, months);
+  const endDate = end || defaultCoverageEnd(startDate, months);
   function reset() {
     setEnabled(false);
     setStart("");

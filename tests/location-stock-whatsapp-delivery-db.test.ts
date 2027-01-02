@@ -17,7 +17,6 @@ vi.mock("../server/services/whatsappService", () => ({
   sendWhatsAppFileToChatIdPos: (...args: unknown[]) => h.send(...args),
 }));
 
-import { businessToday } from "../server/lib/dateUtils";
 import { logger } from "../server/lib/logger";
 import {
   deliverLocationStockWhatsApp,
@@ -25,6 +24,7 @@ import {
   recoverStaleLocationStockDeliveries,
   type LocationStockDeliveryRequest,
 } from "../server/services/location-stock-whats-app-delivery/locationStockWhatsAppDelivery";
+import { businessToday } from "../server/lib/dateUtils";
 
 let seq = 0;
 const PDF = Buffer.from("%PDF-stock");

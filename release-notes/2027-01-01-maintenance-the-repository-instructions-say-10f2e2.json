@@ -1,0 +1,7 @@
+{
+  "bump": "patch",
+  "created": "2027-01-01T21:45:10.795Z",
+  "changes": [
+    "Maintenance: the repository instructions say when Claude may merge its own finished changes."
+  ]
+}

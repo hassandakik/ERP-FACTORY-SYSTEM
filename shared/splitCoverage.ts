@@ -24,6 +24,14 @@ export function monthlyAnniversary(start: string, months: number) {
   return target.toISOString().slice(0, 10);
 }
 
+/**
+ * The end date a chosen number of months gives. Whole calendar months end on the last day of the last
+ * month, so each month carries its own cost; any other start day ends on its anniversary.
+ */
+export function defaultCoverageEnd(start: string, months: number) {
+  return start.endsWith("-01") ? coverageEnd(start, months) : monthlyAnniversary(start, months);
+}
+
 /** Include the selected end date once, even when it is a partial final month. */
 export function anniversaryDates(start: string, end: string): string[] {
   if (start > end) throw new Error("Invalid split voucher date range");

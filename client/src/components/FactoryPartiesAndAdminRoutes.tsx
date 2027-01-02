@@ -22,7 +22,6 @@ import {
   FactoryEmployeeDetail,
   FactoryFinancialHub,
   FactoryFinancialSnapshot,
-  StockSummaryReport,
   FactoryImport,
   FactoryIntelSettings,
   FactoryIntelligenceFeature,
@@ -115,7 +114,6 @@ const stockAdministrationRoutes = (
   <>
     <Route path="/factory/inventory-repair" component={InventoryRepair} />
     <Route path="/factory/company-data-reset" component={CompanyDataReset} />
-    <Route path="/factory/stock-summary-profitability" component={StockSummaryReport} />
   </>
 );
 
