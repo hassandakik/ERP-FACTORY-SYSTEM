@@ -1616,5 +1616,16 @@
   "factory-production.mixBatchCount_other": "{count} batches",
   "factory-production.noneCapital": "None",
   "factory-production.exportLegend": "GREEN = highest month     |     RED = lowest month     |     CLICK COUNTS = explore worksheets inside this Excel file",
-  "factory-production.exportSnapshotNote": "This sheet is part of the exported production snapshot. Click underlined quantities to open the next worksheet."
+  "factory-production.exportSnapshotNote": "This sheet is part of the exported production snapshot. Click underlined quantities to open the next worksheet.",
+  "factory-production.pendingBales": "Pending Bales",
+  "factory-production.savePending": "Save Pending & Print FIN",
+  "factory-production.pendingSaved": "Pending bales saved",
+  "factory-production.pendingBarcode": "FIN barcode",
+  "factory-production.pendingWorker": "Worker",
+  "factory-production.pendingSearch": "Search or scan FIN barcode",
+  "factory-production.pendingDetailed": "Detailed view",
+  "factory-production.pendingCondensed": "Condensed view",
+  "factory-production.reprintPending": "Reprint FIN",
+  "factory-production.finalizePending": "Finalize & print labels",
+  "factory-production.pendingRetry": "Retry loading pending bales"
 }

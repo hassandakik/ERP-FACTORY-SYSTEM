@@ -19,6 +19,7 @@ interface PrintBale {
   weightKg: string;
   /** Server-determined physical sticker quantity for this newly created bale. */
   stickerCopies?: 1 | 2;
+  logoId?: number | null;
 }
 
 interface PrintCartItem {
@@ -84,7 +85,7 @@ export const printLabels = async (
     const labels: LabelData[] = bales.map((bale) => {
       const product = baleProducts?.find((p) => p.id === bale.productId);
       const cartItem = cart.find((c) => c.productId === bale.productId);
-      const logoId = cartItem?.overrideLogoId || selectedLogoId;
+      const logoId = resolvePrintLogo(bale, cartItem, selectedLogoId);
       const assignment = assignmentMap.get(bale.id);
       const effectiveColor: A4DesignColor | null = logoId
         ? null
@@ -169,4 +170,8 @@ function printPayloadForPrintLabels({ bales, cart }: { bales: PrintBale[]; cart:
       };
     }),
   };
+}
+
+function resolvePrintLogo(bale: PrintBale, cartItem: PrintCartItem | undefined, selectedLogoId: number | null) {
+  return bale.logoId ?? (cartItem?.overrideLogoId || selectedLogoId);
 }

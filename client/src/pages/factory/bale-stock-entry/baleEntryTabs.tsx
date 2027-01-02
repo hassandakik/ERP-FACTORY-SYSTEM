@@ -58,6 +58,7 @@ export function tabHeading(activeTab: string) {
 /** The page's sections, in the order the first open one is picked from. */
 export const STOCK_ENTRY_TABS = [
   "entry",
+  "pending",
   "history",
   "ground-scan",
   "daily-scan",
@@ -68,6 +69,7 @@ export const STOCK_ENTRY_TABS = [
 /** The sections this user may open: not hidden by their access, nor switched off in Settings. */
 export function visibleStockEntryTabs(hiddenTabs: readonly string[], shown: { entry: boolean; history: boolean }) {
   return STOCK_ENTRY_TABS.filter((tab) => {
+    if (tab === "pending") return shown.entry;
     if (tab === "entry" || tab === "history") return shown[tab];
     return !hiddenTabs.includes(`hide_tab_stockentry_${tab.replaceAll("-", "_")}`);
   });

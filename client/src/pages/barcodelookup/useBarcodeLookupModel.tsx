@@ -184,7 +184,7 @@ export function useBarcodeLookupModel() {
 
   useEffect(() => {
     const value = searchValue.trim().toUpperCase();
-    if (value.startsWith("REF")) setSearchMode("reference");
+    if (/^(REF|FIN)/.test(value)) setSearchMode("reference");
     else if (value.length > 0) setSearchMode("article");
   }, [searchValue, setSearchMode]);
 
@@ -201,7 +201,7 @@ export function useBarcodeLookupModel() {
   const handleSearch = (code = searchValue) => {
     const value = code.trim();
     if (!value) return;
-    if (searchMode === "article") articleLookup.mutate(value);
+    if (searchMode === "article" && !/^(REF|FIN)/i.test(value)) articleLookup.mutate(value);
     else referenceLookup.mutate(value);
   };
 

@@ -145,19 +145,8 @@ export function StockEntryTab(props: StockEntryTabProps) {
         totalKg={totalKg}
         selectedLogoId={selectedLogoId}
         isPending={stockEntryMutation.isPending}
-        onConfirm={() => {
-          if (OFFLINE_MODE_ENABLED && isKnownOffline()) {
-            stockEntryMutation.mutate();
-            return;
-          }
-          preOpenedWindowsRef.current = isAutomaticPrinterMode()
-            ? null
-            : {
-                a4: window.open("", "_blank"),
-                sticker: window.open("", "_blank"),
-              };
-          stockEntryMutation.mutate();
-        }}
+        onPending={() => submitEntryPrint(true, preOpenedWindowsRef, stockEntryMutation.mutate)}
+        onConfirm={() => submitEntryPrint(false, preOpenedWindowsRef, stockEntryMutation.mutate)}
       />
 
       <QuickCreateProductDialog
@@ -192,4 +181,19 @@ export function StockEntryTab(props: StockEntryTabProps) {
       />
     </div>
   );
+}
+
+function submitEntryPrint(
+  pending: boolean,
+  windows: React.MutableRefObject<{ a4: Window | null; sticker: Window | null } | null>,
+  submit: (pending: boolean) => void
+) {
+  if (OFFLINE_MODE_ENABLED && isKnownOffline()) return submit(pending);
+  windows.current = isAutomaticPrinterMode()
+    ? null
+    : {
+        a4: pending ? null : window.open("", "_blank"),
+        sticker: window.open("", "_blank"),
+      };
+  submit(pending);
 }

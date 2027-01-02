@@ -1,3 +1,4 @@
+import { PendingBaleReferenceCard } from "./PendingBaleReferenceCard";
 import { formatDateTime } from "@/lib/format";
 import { ArchiveRestore, ArrowLeftRight, Hash, History, Layers, Pencil, Trash2, Undo2, User } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -17,6 +18,11 @@ import { useModuleTranslation } from "@/i18n/moduleCatalog";
 import { barcodelookupCatalog, BarcodelookupMessage } from "@/i18n/catalog/barcodelookup";
 
 export function BarcodeReferenceResults({ model }: { model: BarcodeLookupModel }) {
+  const pending = model.referenceResult?.pendingBale;
+  return pending ? <PendingBaleReferenceCard bale={pending} /> : <FinalizedReferenceResults model={model} />;
+}
+
+function FinalizedReferenceResults({ model }: { model: BarcodeLookupModel }) {
   const { t, tNode } = useModuleTranslation(barcodelookupCatalog);
   const result = model.referenceResult;
   if (!result) return null;

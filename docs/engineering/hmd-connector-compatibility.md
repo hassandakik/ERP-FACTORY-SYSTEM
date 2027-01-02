@@ -166,3 +166,7 @@ committing. Exposing either effect to an AI needs its own approval-bound contrac
 Deleting a container is refused with `409 CONTAINER_HAS_HELD_POS_SALES` while such sales still wait for its next
 offload, on every path that removes a container. The connector's purchasing delete only removes a container that was
 never offloaded, which holds no such sales, and it fails closed on any refusal, so its contract is unchanged.
+
+### Pending production bales
+
+The human-facing FIN workflow is intentionally excluded from HMD connector tool activation pending a separate reviewed contract. GET and POST /api/factory/stock-entry/pending are session-authorized under the existing Stock Entry page and operational location checks. The ordinary stock entry request schema is unchanged. The FIN lookup is a human-facing extension of the existing Bale Explorer read. No AI capability or connector permission is widened. The pinned external audit must be refreshed and reviewed before this workflow is qualified for release.

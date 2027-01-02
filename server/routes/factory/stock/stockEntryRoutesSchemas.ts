@@ -35,6 +35,19 @@ export const stockEntryInput = {
   }),
 } satisfies RequestSchemas;
 
+export const pendingStockEntryInput = {
+  query: emptyQuery,
+  body: stockEntryInput.body.extend({
+    pending: z.literal(true).optional(),
+    pendingIds: z.array(z.number().int().positive()).min(1).max(500).optional(),
+    pendingRequestId: z.string().uuid().optional(),
+    items: z
+      .array(stockEntryItem.extend({ overrideLogoId: optionalNumberLike }))
+      .nullable()
+      .optional(),
+  }),
+} satisfies RequestSchemas;
+
 /** One parsed Excel row from client/src/pages/factory/bale-stock-entry/ImportBalesTab.tsx (ImportBaleRow). */
 const importedBale = z.strictObject({
   itemName: optionalText,
