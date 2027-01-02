@@ -6,9 +6,8 @@ import { db } from "../../../db";
 import { lockCompany } from "../../../lib/companyLocks";
 import { savePendingBales } from "./pendingBaleStore";
 import { finalizeStockEntryTx } from "./finalizeStockEntryTx";
-import type { parseStockEntryRequest } from "./parseStockEntryRequest";
+import type { StockEntryRequest } from "./stockEntryRequest";
 
-type Entry = Extract<Awaited<ReturnType<typeof parseStockEntryRequest>>, { done: false }>;
 type EntryItem = { pending?: boolean };
 
 export function splitPendingEntryItems<T extends EntryItem>(items: T[]) {
@@ -19,7 +18,7 @@ export function splitPendingEntryItems<T extends EntryItem>(items: T[]) {
   };
 }
 
-export async function savePendingStockEntry(req: Request, entry: Entry, date: string) {
+export async function savePendingStockEntry(req: Request, entry: StockEntryRequest, date: string) {
   const requestId: string = req.body.pendingRequestId;
   const { pending, regular } = splitPendingEntryItems(entry.items);
   if (!pending.length) throw new Error("At least one pending bale is required");

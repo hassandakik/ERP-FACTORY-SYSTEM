@@ -1,25 +1,24 @@
-import { factoryOperationalLocationRefusal } from "../../../services/factory/operationalLocationPolicy";
 // Extracted from ./registerStockEntryRoute.ts
-import type { Request, Response } from "express";
+import type { Request } from "express";
+import { factoryOperationalLocationRefusal } from "../../../services/factory/operationalLocationPolicy";
+import { StockEntryRefusal, type StockEntryRequest } from "../../../services/factory/stock-entry/stockEntryRequest";
 import { isFactorySessionLocation } from "../../../services/helpers/companyOwnership";
-import { sendNoCompanySelected } from "../../../lib/noCompanySelected";
 import { resolveActiveCompanyId } from "../../helpers/resolveActiveCompanyId";
 
-export async function parseStockEntryRequest(req: Request, res: Response) {
+/** The checked stock entry of a request; throws `StockEntryRefusal` when it may not be entered. */
+export async function parseStockEntryRequest(req: Request): Promise<StockEntryRequest> {
   const companyId = resolveActiveCompanyId(req);
-  if (!companyId) return { done: true as const, value: sendNoCompanySelected(res) };
+  if (!companyId) throw new StockEntryRefusal(400, "No company selected");
 
   const { items, erpLocationId, mixBatchId, entryDate } = req.body;
   if (!items || !Array.isArray(items) || items.length === 0) {
-    return { done: true as const, value: res.status(400).json({ message: "items array is required" }) };
+    throw new StockEntryRefusal(400, "items array is required");
   }
-  if (!erpLocationId) {
-    return { done: true as const, value: res.status(400).json({ message: "Location is required" }) };
-  }
+  if (!erpLocationId) throw new StockEntryRefusal(400, "Location is required");
   if (!(await isFactorySessionLocation(req.session, erpLocationId))) {
-    return { done: true as const, value: res.status(400).json({ message: "Location not found" }) };
+    throw new StockEntryRefusal(400, "Location not found");
   }
   const refusal = await factoryOperationalLocationRefusal(req, erpLocationId);
-  if (refusal) return { done: true as const, value: res.status(403).json({ message: refusal }) };
-  return { done: false as const, companyId, items, erpLocationId, mixBatchId, entryDate };
+  if (refusal) throw new StockEntryRefusal(403, refusal);
+  return { companyId, items, erpLocationId, mixBatchId, entryDate };
 }

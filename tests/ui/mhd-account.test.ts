@@ -1,4 +1,4 @@
-import { it, expect, vi, afterEach } from "vitest";
+import { it, expect, beforeEach, afterEach } from "vitest";
 import { accountRequest, mergeProformas, type SavedProforma } from "@shared/mhdAccount";
 import { syncAccount, positionKey } from "@/pages/location-inventory/mhd/mhdAccountSync";
 import {
@@ -8,28 +8,31 @@ import {
   listDrafts,
   newDraft,
 } from "@/pages/location-inventory/mhd/mhdDraftStorage";
-import { apiRequest } from "@/lib/queryClient";
-vi.mock("@/lib/queryClient", () => ({ apiRequest: vi.fn() }));
+import { queryClient, resetCsrfToken } from "@/lib/queryClient";
+import { installFakeApi } from "./fakeApi";
 
 const scope = draftScope("owner", 5);
-afterEach(() => {
-  localStorage.clear();
-  vi.resetAllMocks();
+beforeEach(() => {
+  queryClient.clear();
+  resetCsrfToken();
 });
+afterEach(() => localStorage.clear());
 function server() {
   let drafts: SavedProforma[] = [];
   let position: { x: number; y: number } | null | undefined;
-  vi.mocked(apiRequest).mockImplementation(async (_method, _url, body) => {
+  const api = installFakeApi();
+  api.get("/api/auth/csrf-token", { csrfToken: "test" });
+  api.post("/api/reports/item-market-analysis/proformas/sync", ({ body }) => {
     const r = accountRequest.parse(body);
     const next = mergeProformas(drafts, r);
     drafts = Array.from(next.values());
     if (r.position && (!r.position.initial || position === undefined)) position = r.position.point;
-    return Response.json({
+    return {
       scope,
       position: position ?? null,
       drafts: drafts.filter((d) => d.revision !== r.known[d.id]),
       removed: Object.keys(r.known).filter((id) => !next.has(id)),
-    });
+    };
   });
 }
 function snapshot() {
@@ -49,7 +52,7 @@ it("imports existing drafts and position, downloads on a clean PC, propagates de
   localStorage.clear();
   await syncAccount(scope);
   expect(listDrafts(scope)[0].name).toBe("Winter");
-  expect(JSON.parse(localStorage.getItem(key)!)).toEqual({ x: 120, y: 90 });
+  expect(JSON.parse(localStorage.getItem(key) ?? "null")).toEqual({ x: 120, y: 90 });
   await deleteDraft(scope, listDrafts(scope)[0], () => true);
   localStorage.removeItem(key);
   localStorage.setItem(key + ":pending", "reset");

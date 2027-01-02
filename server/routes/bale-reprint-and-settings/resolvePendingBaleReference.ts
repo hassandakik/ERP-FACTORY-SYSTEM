@@ -1,20 +1,15 @@
 import type { Request, Response } from "express";
-import { and, eq } from "drizzle-orm";
-import { factoryPendingBales } from "@shared/schema";
 import { pendingBaleId, pendingBaleReference } from "@shared/pendingBaleReferences";
-import { db } from "../../db";
 import { resolveActiveCompanyId } from "../helpers/resolveActiveCompanyId";
 import { factoryOperationalLocationRefusal } from "../../services/factory/operationalLocationPolicy";
+import { findPendingBale } from "../../services/factory/stock-entry/pendingBaleStore";
 
 /** Only Explorer resolves FIN aliases; operational scans continue to require REF. */
 export async function resolvePendingBaleReference(req: Request, res: Response): Promise<boolean> {
   const id = pendingBaleId(req.params.referenceNumber);
   const companyId = resolveActiveCompanyId(req);
   if (!id || !companyId) return false;
-  const [row] = await db
-    .select()
-    .from(factoryPendingBales)
-    .where(and(eq(factoryPendingBales.companyId, companyId), eq(factoryPendingBales.id, id)));
+  const row = await findPendingBale(companyId, id);
   if (!row) return false;
   if (await factoryOperationalLocationRefusal(req, row.erpLocationId)) {
     res.status(404).json({ message: "Reference number not found" });
