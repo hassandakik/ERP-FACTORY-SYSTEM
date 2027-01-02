@@ -13,6 +13,7 @@ import { PhysicalBaleDeletionError } from "../factory/stock/physicalBaleDeletion
 
 import { auditLog, baleLabelPrints, factoryBales } from "@shared/schema";
 import { baleLookupRoutesStep } from "./baleLookupRoutesStep";
+import { resolvePendingBaleReference } from "./resolvePendingBaleReference";
 import { lookupBaleByReference } from "./lookupBaleByReference";
 import { loadPurgedBaleInfo } from "../../services/bale-reprint-and-settings/purgedBaleRecordRecovery";
 import { hasLegacyMissingBale } from "../../services/bale-reprint-and-settings/legacyMissingBaleRecovery";
@@ -50,7 +51,7 @@ export function registerBaleReferenceLookupRoutes(app: Express) {
   // Lookup by REFERENCE number
   app.get("/api/lookup/reference/:referenceNumber", requireAuth, async (req, res) => {
     try {
-      const blr1 = await baleLookupRoutesStep({ req, res });
+      const blr1 = await pendingAwareLookup(req, res);
       if (blr1.done) return blr1.value;
       const { labelPrint, printedByName, scannedByName, product } = blr1;
       const baleByReferenceResult = await lookupBaleByReference({ blr1, res });
@@ -219,4 +220,9 @@ export function registerBaleReferenceLookupRoutes(app: Express) {
       }
     }
   );
+}
+
+async function pendingAwareLookup(req: import("express").Request, res: import("express").Response) {
+  if (await resolvePendingBaleReference(req, res)) return { done: true as const, value: undefined };
+  return baleLookupRoutesStep({ req, res });
 }

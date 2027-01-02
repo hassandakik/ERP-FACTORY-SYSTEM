@@ -24,7 +24,7 @@ import FactoryProductionTargets from "./FactoryProductionTargets";
 import { useApplicationLanguage } from "@/contexts/ApplicationLanguageContext";
 import { translateFactoryStaffTrackingText } from "@/i18n/factoryStaffTrackingTranslations";
 
-import { StockEntryTab } from "./StockEntryTab";
+import { StockEntryPendingTrigger, StockEntryPendingContent } from "./StockEntryPendingSections";
 import { DailyStockSummary } from "./DailyStockSummary";
 import type { AuthMe, FactoryMyAccess } from "@shared/apiTypes";
 import { useCompany } from "@/contexts/CompanyContext";
@@ -127,12 +127,7 @@ export default function BaleStockEntry() {
   const renderFactoryProductionTargets = () => (
     <Tabs value={activeTab} onValueChange={setActiveTab} className="min-w-0">
       <TabsList aria-label={t("factory-production.baleStockEntrySections")}>
-        {showEntry && (
-          <TabsTrigger value="entry" data-testid="tab-stock-entry">
-            <ScanLine className="me-1 h-4 w-4" />
-            {t("factory-production.stockEntry")}
-          </TabsTrigger>
-        )}
+        <StockEntryPendingTrigger showEntry={showEntry} />
         {showGroundScan && (
           <TabsTrigger value="ground-scan" data-testid="tab-ground-scan">
             <ScanLine className="me-1 h-4 w-4" />
@@ -158,11 +153,11 @@ export default function BaleStockEntry() {
           </TabsTrigger>
         )}
       </TabsList>
-      {showEntry && (
-        <TabsContent value="entry" className="mt-4 min-w-0">
-          <StockEntryTab showHistory={showHistory} onOpenHistory={() => setActiveTab("history")} />
-        </TabsContent>
-      )}
+      <StockEntryPendingContent
+        showEntry={showEntry}
+        showHistory={showHistory}
+        onOpenHistory={() => setActiveTab("history")}
+      />
       {historyTab(showHistory, mountedTabs)}
       {groundScanTab(showGroundScan, mountedTabs)}
       {dailyScanTab(showDailyScan, mountedTabs)}

@@ -1,0 +1,35 @@
+import { describe, expect, it, vi } from "vitest";
+vi.mock("@/lib/baleLabelPrinterRouting", () => ({ routeBaleLabelJobs: vi.fn() }));
+vi.mock("@/lib/zebraPrint", () => ({ isZebraMode: () => false, printRawZpl: vi.fn() }));
+import { pendingStickerHtml } from "./printPendingBales";
+
+describe("pending barcode sticker", () => {
+  it("outputs one sticker and one scannable FIN barcode per bale with no paper sheets", () => {
+    const details = {
+      productId: 1,
+      productName: "Example",
+      articleCode: "ABC",
+      weightKg: "40",
+      finalizedBy: null,
+      workerName: null,
+      productionPositionId: null,
+      logoId: null,
+      mixBatchId: null,
+    };
+    const doc = new DOMParser().parseFromString(
+      pendingStickerHtml([
+        { referenceNumber: "FIN000001", details },
+        { referenceNumber: "FIN000002", details },
+      ]),
+      "text/html"
+    );
+    expect(doc.querySelectorAll(".sticker-page")).toHaveLength(2);
+    expect(doc.querySelectorAll("[data-print-barcode]")).toHaveLength(2);
+    expect(doc.querySelectorAll(".a4-page,.a5-page1,.a5-page2")).toHaveLength(0);
+    expect([...doc.querySelectorAll(".reference-number")].map((node) => node.textContent)).toEqual([
+      "FIN000001",
+      "FIN000002",
+    ]);
+    expect(doc.querySelector(".reference")?.textContent).toBe("FIN000001");
+  });
+});

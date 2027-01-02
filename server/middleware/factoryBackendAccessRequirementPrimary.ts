@@ -52,6 +52,7 @@ function resolveStockAccess(path: string): FactoryApiAccessRequirement | null {
   if (
     hasPrefix(path, "/pressing") ||
     path === "/stock-entry" ||
+    path === "/stock-entry/pending" ||
     path === "/finalize" ||
     path === "/bales/create-batch"
   ) {

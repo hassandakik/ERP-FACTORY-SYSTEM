@@ -1,0 +1,7 @@
+{
+  "bump": "minor",
+  "created": "2027-01-02T08:39:45.950Z",
+  "changes": [
+    "Save production bales as FIN pending labels, then finalize them in bulk with normal REF labels."
+  ]
+}

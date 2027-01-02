@@ -92,6 +92,7 @@ export function ConfirmStockEntryDialog({
   selectedLogoId,
   isPending,
   onConfirm,
+  onPending,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -102,6 +103,7 @@ export function ConfirmStockEntryDialog({
   selectedLogoId: number | null;
   isPending: boolean;
   onConfirm: () => void;
+  onPending: () => void;
 }) {
   const { t, tNode } = useModuleTranslation(factoryProductionCatalog);
   return (
@@ -141,6 +143,9 @@ export function ConfirmStockEntryDialog({
         <DialogFooter className="gap-2">
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             {t("factory-production.cancel")}
+          </Button>
+          <Button variant="outline" onClick={onPending} disabled={isPending}>
+            {t("factory-production.savePending")}
           </Button>
           <Button onClick={onConfirm} disabled={isPending} data-testid="button-dialog-confirm-entry">
             <Printer className="h-4 w-4 me-2" />
